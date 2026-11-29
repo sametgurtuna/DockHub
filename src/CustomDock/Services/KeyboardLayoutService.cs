@@ -35,7 +35,9 @@ public sealed class KeyboardLayoutService
 
     public IReadOnlyList<KeyboardLayoutInfo> Layouts { get; private set; } = Array.Empty<KeyboardLayoutInfo>();
 
-    public KeyboardLayoutInfo? Current => Layouts.FirstOrDefault(l => l.Handle == _current) ?? (Layouts.Count > 0 ? Describe(_current) : null);
+    public KeyboardLayoutInfo? Current => _current == IntPtr.Zero
+        ? null
+        : Layouts.FirstOrDefault(l => l.Handle == _current) ?? (Layouts.Count > 0 ? Describe(_current) : null);
 
     /// <summary>Raised on the UI thread when the active layout or the installed layouts change.</summary>
     public event Action? Changed;
@@ -45,6 +47,7 @@ public sealed class KeyboardLayoutService
         if (_subscribers++ > 0) return;
         ReloadLayouts();
         _current = ActiveLayout();
+        if (_current == IntPtr.Zero) _current = GetKeyboardLayout(0);
         _foregroundProc ??= (_, _, _, _, _, _, _) => Poll();
         _foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND_EVENT, EVENT_SYSTEM_FOREGROUND_EVENT, IntPtr.Zero, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT);
         _timer.Start();
@@ -66,6 +69,8 @@ public sealed class KeyboardLayoutService
         // Only while a dock is on screen; the value is refreshed as soon as it comes back.
         if (!DockVisibility.IsAnyDockVisible) return;
         var active = ActiveLayout();
+        // Some foreground threads report no layout (GetKeyboardLayout returns 0): keep the last known one.
+        if (active == IntPtr.Zero) active = _current;
         int count = GetKeyboardLayoutList(0, null);
         if (active == _current && count == Layouts.Count) return;
         if (count != Layouts.Count) ReloadLayouts();
@@ -119,20 +124,24 @@ public sealed class KeyboardLayoutService
         return word.Length <= 3 ? word.ToUpperInvariant() : "";
     }
 
-    private static KeyboardLayoutInfo Describe(IntPtr hkl)
+    internal static KeyboardLayoutInfo Describe(IntPtr hkl)
     {
         int languageId = (int)(hkl.ToInt64() & 0xFFFF);
         string abbreviation = "?";
         string language = "";
-        try
+        // GetCultureInfo(0) throws ArgumentOutOfRangeException, not CultureNotFoundException.
+        if (languageId != 0)
         {
-            var culture = CultureInfo.GetCultureInfo(languageId);
-            abbreviation = culture.ThreeLetterISOLanguageName.ToUpperInvariant();
-            language = culture.DisplayName;
-        }
-        catch (CultureNotFoundException)
-        {
-            abbreviation = languageId.ToString("X4");
+            try
+            {
+                var culture = CultureInfo.GetCultureInfo(languageId);
+                abbreviation = culture.ThreeLetterISOLanguageName.ToUpperInvariant();
+                language = culture.DisplayName;
+            }
+            catch (ArgumentException) // CultureNotFoundException and ArgumentOutOfRangeException
+            {
+                abbreviation = languageId.ToString("X4");
+            }
         }
         return new KeyboardLayoutInfo(hkl, abbreviation, language, LayoutName(hkl));
     }

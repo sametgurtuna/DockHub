@@ -45,6 +45,7 @@ public sealed class KeyboardLayoutService
         if (_subscribers++ > 0) return;
         ReloadLayouts();
         _current = ActiveLayout();
+        if (_current == IntPtr.Zero && Layouts.Count > 0) _current = Layouts[0].Handle;
         _foregroundProc ??= (_, _, _, _, _, _, _) => Poll();
         _foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND_EVENT, EVENT_SYSTEM_FOREGROUND_EVENT, IntPtr.Zero, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT);
         _timer.Start();
@@ -66,6 +67,8 @@ public sealed class KeyboardLayoutService
         // Only while a dock is on screen; the value is refreshed as soon as it comes back.
         if (!DockVisibility.IsAnyDockVisible) return;
         var active = ActiveLayout();
+        // No layout to read (secure desktop, a window that is closing): keep showing the last one.
+        if (active == IntPtr.Zero) active = _current;
         int count = GetKeyboardLayoutList(0, null);
         if (active == _current && count == Layouts.Count) return;
         if (count != Layouts.Count) ReloadLayouts();
@@ -130,8 +133,10 @@ public sealed class KeyboardLayoutService
             abbreviation = culture.ThreeLetterISOLanguageName.ToUpperInvariant();
             language = culture.DisplayName;
         }
-        catch (CultureNotFoundException)
+        catch (ArgumentException)
         {
+            // A custom locale id throws CultureNotFoundException; id 0 (a zero handle: no foreground thread,
+            // lock screen, UAC prompt) throws ArgumentOutOfRangeException. Both are ArgumentExceptions.
             abbreviation = languageId.ToString("X4");
         }
         return new KeyboardLayoutInfo(hkl, abbreviation, language, LayoutName(hkl));

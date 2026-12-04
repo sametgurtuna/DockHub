@@ -1190,7 +1190,8 @@
   "The bar slides off its edge and comes back when the pointer reaches it.": "Die Leiste gleitet vom Rand und kommt zurück, wenn der Mauszeiger ihn erreicht.",
   "Clock on the bar": "Uhr in der Leiste",
   "Media notch": "Medien-Notch",
-  "A small black pill at the top center of the main display shows what is playing. Point at it to see the song, click it for the cover, progress and controls. The wheel changes the volume, a middle click plays or pauses. It hides in full screen apps.": "Eine kleine schwarze Pille oben in der Mitte des Hauptbildschirms zeigt, was gerade läuft. Zeige darauf, um den Titel zu sehen, klicke für Cover, Fortschritt und Steuerung. Das Mausrad ändert die Lautstärke, ein Mittelklick spielt ab oder pausiert. In Vollbild-Apps wird sie ausgeblendet.",
+  "Volume": "Lautstärke",
+  "A small black pill at the top center of the main display shows what is playing. Point at it to see the song, click it for the cover, progress and controls. The wheel changes the volume of the app that plays, a middle click plays or pauses. It hides in full screen apps.": "Eine kleine schwarze Pille oben in der Mitte des Hauptbildschirms zeigt, was gerade läuft. Zeige darauf, um den Titel zu sehen, klicke für Cover, Fortschritt und Steuerung. Das Mausrad ändert die Lautstärke der wiedergebenden App, ein Mittelklick spielt ab oder pausiert. In Vollbild-Apps wird sie ausgeblendet.",
   "Add to the top bar": "Zur oberen Leiste hinzufügen",
   "Add to the top bar…": "Zur oberen Leiste hinzufügen…",
 

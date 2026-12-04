@@ -17,6 +17,9 @@ public sealed class MediaState
     public string Artist { get; init; } = "";
     public string Album { get; init; } = "";
     public string SourceApp { get; init; } = "";
+
+    /// <summary>The player's AppUserModelID as Windows reports it ("Spotify.exe", "Chrome", "SpotifyAB.SpotifyMusic_...!Spotify").</summary>
+    public string SourceAppId { get; init; } = "";
     public ImageSource? Thumbnail { get; init; }
     public bool IsPlaying { get; init; }
     public bool CanPlayPause { get; init; }
@@ -164,6 +167,7 @@ public sealed class MediaService
                 Artist = string.IsNullOrWhiteSpace(props?.Artist) ? props?.AlbumArtist ?? "" : props!.Artist,
                 Album = props?.AlbumTitle ?? "",
                 SourceApp = FriendlyAppName(session.SourceAppUserModelId),
+                SourceAppId = session.SourceAppUserModelId ?? "",
                 Thumbnail = _thumbnail,
                 IsPlaying = playback?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
                 CanPlayPause = controls?.IsPlayPauseToggleEnabled ?? controls?.IsPlayEnabled ?? false,

@@ -1190,7 +1190,8 @@
   "The bar slides off its edge and comes back when the pointer reaches it.": "Bar kenardan kayıp gider ve imleç oraya ulaşınca geri gelir.",
   "Clock on the bar": "Barda saat",
   "Media notch": "Medya çentiği",
-  "A small black pill at the top center of the main display shows what is playing. Point at it to see the song, click it for the cover, progress and controls. The wheel changes the volume, a middle click plays or pauses. It hides in full screen apps.": "Ana ekranın üst ortasındaki küçük siyah bir hap, çalan şarkıyı gösterir. Üzerine gelince şarkıyı, tıklayınca kapağı, ilerlemeyi ve kontrolleri görürsün. Fare tekerleği sesi değiştirir, orta tık oynatır veya duraklatır. Tam ekran uygulamalarda gizlenir.",
+  "Volume": "Ses",
+  "A small black pill at the top center of the main display shows what is playing. Point at it to see the song, click it for the cover, progress and controls. The wheel changes the volume of the app that plays, a middle click plays or pauses. It hides in full screen apps.": "Ana ekranın üst ortasındaki küçük siyah bir hap, çalan şarkıyı gösterir. Üzerine gelince şarkıyı, tıklayınca kapağı, ilerlemeyi ve kontrolleri görürsün. Fare tekerleği çalan uygulamanın sesini değiştirir, orta tık oynatır veya duraklatır. Tam ekran uygulamalarda gizlenir.",
   "Add to the top bar": "Üst bara ekle",
   "Add to the top bar…": "Üst bara ekle…",
 

@@ -25,7 +25,8 @@ namespace CustomDock.Notch;
 /// hovering shows the title, clicking opens the cover, progress and controls.
 /// <para>
 /// The window is always as large as the expanded pill and transparent around it: a layered window lets clicks on fully
-/// transparent pixels through, so only the pill itself takes the mouse. The pill grows and shrinks inside the window.
+/// transparent pixels through, so only the pill itself takes the mouse. The pill is laid out once at its largest size
+/// and only its rounded clip is animated: no layout pass per frame, so the resize stays smooth.
 /// </para>
 /// </summary>
 public sealed class MediaNotchWindow : Window
@@ -38,7 +39,8 @@ public sealed class MediaNotchWindow : Window
     private static readonly (double W, double H, double R) ExpandedSize = (372, 156, 28);
     private const double WindowWidth = 392;
     private const double WindowHeight = 168;
-    private const int ResizeMilliseconds = 220;
+    private const int GrowMilliseconds = 300;
+    private const int ShrinkMilliseconds = 200;
 
     /// <summary>A paused player keeps the notch this long, then it goes away until playback starts again.</summary>
     private static readonly TimeSpan PausedLinger = TimeSpan.FromSeconds(30);
@@ -53,6 +55,7 @@ public sealed class MediaNotchWindow : Window
     private readonly ShellHost _shell;
     private readonly IntPtr _hwnd;
     private readonly Border _pill;
+    private readonly RectangleGeometry _clip = new();
     private readonly Grid _collapsedPanel;
     private readonly Grid _compactPanel;
     private readonly Grid _expandedPanel;
@@ -76,12 +79,14 @@ public sealed class MediaNotchWindow : Window
     private readonly Button _nextButton;
 
     // Created up front: the mouse handlers set up in the constructor use them.
-    private readonly DispatcherTimer _hoverTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
+    private readonly DispatcherTimer _hoverTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
     private readonly DispatcherTimer _leaveTimer = new();
     /// <summary>A new song opens the compact view for a moment.</summary>
     private readonly DispatcherTimer _peekTimer = new() { Interval = TimeSpan.FromSeconds(3) };
     private readonly DispatcherTimer _pausedTimer = new(DispatcherPriority.Background) { Interval = PausedLinger };
     /// <summary>Display changes arrive in bursts and before the new layout is final: place again once it has settled.</summary>
+    /// <summary>After a volume change the compact view goes back to the artist.</summary>
+    private readonly DispatcherTimer _volumeTimer = new() { Interval = TimeSpan.FromSeconds(1.5) };
     private readonly DispatcherTimer _settleTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1.5) };
 
     private NotchState _state = NotchState.Collapsed;
@@ -175,16 +180,20 @@ public sealed class MediaNotchWindow : Window
         _expandedPanel = new Grid();
         _expandedPanel.Children.Add(expandedStack);
 
+        // Each view sits in a slot of its own size at the top center of the full-size pill.
         var content = new Grid();
-        content.Children.Add(_collapsedPanel);
-        content.Children.Add(_compactPanel);
-        content.Children.Add(_expandedPanel);
+        content.Children.Add(Slot(_collapsedPanel, CollapsedSize));
+        content.Children.Add(Slot(_compactPanel, CompactSize));
+        content.Children.Add(Slot(_expandedPanel, ExpandedSize));
         _pill = new Border
         {
             Background = PillBrush,
+            Width = ExpandedSize.W,
+            Height = ExpandedSize.H,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Top,
-            ClipToBounds = true,
+            // The clip also limits hit testing, so the mouse only meets the pill as large as it shows.
+            Clip = _clip,
             Child = content,
             Cursor = Cursors.Hand,
         };
@@ -193,7 +202,7 @@ public sealed class MediaNotchWindow : Window
         ShowPanel(NotchState.Collapsed, animate: false);
 
         _pill.MouseEnter += (_, _) => { _leaveTimer.Stop(); if (_state == NotchState.Collapsed || _peeking) _hoverTimer.Start(); };
-        _pill.MouseLeave += (_, _) => { _hoverTimer.Stop(); _leaveTimer.Interval = TimeSpan.FromMilliseconds(_state == NotchState.Expanded ? 700 : 250); _leaveTimer.Start(); };
+        _pill.MouseLeave += (_, _) => { _hoverTimer.Stop(); _leaveTimer.Interval = TimeSpan.FromMilliseconds(_state == NotchState.Expanded ? 600 : 200); _leaveTimer.Start(); };
         _pill.MouseLeftButtonUp += OnPillClick;
         _pill.MouseDown += OnPillMouseDown;
         _pill.MouseWheel += OnPillWheel;
@@ -223,6 +232,7 @@ public sealed class MediaNotchWindow : Window
             UpdateVisibility();
         };
         _settleTimer.Tick += (_, _) => { _settleTimer.Stop(); Place(); };
+        _volumeTimer.Tick += (_, _) => { _volumeTimer.Stop(); Render(AppServices.Media.Current); };
 
         _hwnd = new WindowInteropHelper(this).EnsureHandle();
         WindowEffects.MakeToolWindow(_hwnd, noActivate: true);
@@ -249,6 +259,7 @@ public sealed class MediaNotchWindow : Window
         _peekTimer.Stop();
         _pausedTimer.Stop();
         _settleTimer.Stop();
+        _volumeTimer.Stop();
         SubscribeSecondTick(false);
         _collapsedBars.SetPlaying(false);
         _compactBars.SetPlaying(false);
@@ -445,21 +456,33 @@ public sealed class MediaNotchWindow : Window
         if (state == NotchState.Expanded) Dispatcher.BeginInvoke(DispatcherPriority.Loaded, UpdateProgress);
     }
 
+    /// <summary>The clip for a pill size: centered, its top corners pushed above the window so only the bottom ones round.</summary>
+    private static Rect ClipRect((double W, double H, double R) size)
+        => new((ExpandedSize.W - size.W) / 2, -size.R, size.W, size.H + size.R);
+
     private void ApplySize((double W, double H, double R) size, bool animate)
     {
-        _pill.CornerRadius = new CornerRadius(0, 0, size.R, size.R);
+        var rect = ClipRect(size);
         if (!animate)
         {
-            _pill.BeginAnimation(WidthProperty, null);
-            _pill.BeginAnimation(HeightProperty, null);
-            _pill.Width = size.W;
-            _pill.Height = size.H;
+            _clip.BeginAnimation(RectangleGeometry.RectProperty, null);
+            _clip.BeginAnimation(RectangleGeometry.RadiusXProperty, null);
+            _clip.BeginAnimation(RectangleGeometry.RadiusYProperty, null);
+            _clip.Rect = rect;
+            _clip.RadiusX = _clip.RadiusY = size.R;
             return;
         }
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var duration = TimeSpan.FromMilliseconds(Motion.IsReduced ? 120 : ResizeMilliseconds);
-        _pill.BeginAnimation(WidthProperty, new DoubleAnimation(size.W, duration) { EasingFunction = ease }, HandoffBehavior.SnapshotAndReplace);
-        _pill.BeginAnimation(HeightProperty, new DoubleAnimation(size.H, duration) { EasingFunction = ease }, HandoffBehavior.SnapshotAndReplace);
+        // Growing springs out a little past its size and settles, shrinking is quicker and plain.
+        bool grow = size.W * size.H > _clip.Rect.Width * (_clip.Rect.Height - _clip.RadiusY);
+        IEasingFunction ease = grow && !Motion.IsReduced
+            ? new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.28 }
+            : new QuinticEase { EasingMode = EasingMode.EaseOut };
+        var duration = TimeSpan.FromMilliseconds(Motion.IsReduced ? 120 : grow ? GrowMilliseconds : ShrinkMilliseconds);
+        _clip.BeginAnimation(RectangleGeometry.RectProperty,
+            new RectAnimation(rect, duration) { EasingFunction = ease }, HandoffBehavior.SnapshotAndReplace);
+        var radius = new DoubleAnimation(size.R, duration) { EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut } };
+        _clip.BeginAnimation(RectangleGeometry.RadiusXProperty, radius, HandoffBehavior.SnapshotAndReplace);
+        _clip.BeginAnimation(RectangleGeometry.RadiusYProperty, radius, HandoffBehavior.SnapshotAndReplace);
     }
 
     private void ShowPanel(NotchState state, bool animate)
@@ -468,7 +491,13 @@ public sealed class MediaNotchWindow : Window
         {
             bool shown = panelState == state;
             panel.IsHitTestVisible = shown;
-            if (animate) Motion.Fade(panel, shown ? 1 : 0, shown ? 160 : 90);
+            // The new view comes in a beat after the pill starts to move; the old one is gone almost at once.
+            if (animate)
+                panel.BeginAnimation(OpacityProperty, new DoubleAnimation(shown ? 1 : 0, TimeSpan.FromMilliseconds(shown ? 170 : 70))
+                {
+                    BeginTime = TimeSpan.FromMilliseconds(shown ? 60 : 0),
+                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+                }, HandoffBehavior.SnapshotAndReplace);
             else
             {
                 panel.BeginAnimation(OpacityProperty, null);
@@ -494,11 +523,62 @@ public sealed class MediaNotchWindow : Window
         e.Handled = true;
     }
 
-    /// <summary>The wheel changes the volume, like the volume icon on the dock.</summary>
+    /// <summary>
+    /// The wheel changes the volume of the app that plays (Spotify, the browser...) when Windows has an audio session
+    /// for it, otherwise the system volume. The compact view shows the new level for a moment.
+    /// </summary>
     private void OnPillWheel(object sender, MouseWheelEventArgs e)
     {
-        AppServices.Audio.StepVolume(e.Delta > 0 ? 0.02f : -0.02f);
         e.Handled = true;
+        float step = e.Delta > 0 ? 0.04f : -0.04f;
+        var media = AppServices.Media.Current;
+        int percent;
+        string target;
+        var sessions = AppSessions(media.SourceAppId);
+        if (sessions.Count > 0)
+        {
+            float volume = Math.Clamp(sessions[0].Volume + step, 0f, 1f);
+            foreach (var session in sessions) AppServices.Audio.SetSessionVolume(session, volume);
+            percent = (int)Math.Round(volume * 100);
+            target = media.SourceApp;
+        }
+        else
+        {
+            AppServices.Audio.StepVolume(step);
+            percent = AppServices.Audio.VolumePercent;
+            target = "";
+        }
+        ShowVolume(target, percent);
+    }
+
+    /// <summary>Windows' audio sessions of the app behind a media session, matched by process name in its app id.</summary>
+    private static List<AudioService.AudioSessionInfo> AppSessions(string appId)
+    {
+        if (appId.Length == 0) return new();
+        try
+        {
+            return AppServices.Audio.GetAudioSessions()
+                .Where(s => !s.IsSystemSounds && s.ProcessName.Length > 2 && appId.Contains(s.ProcessName, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            Log.Debug($"Audio sessions could not be read: {ex.Message}");
+            return new();
+        }
+    }
+
+    private void ShowVolume(string app, int percent)
+    {
+        string text = L.T("Volume") + $" {percent}%";
+        _compactSubtitle.Text = app.Length > 0 ? $"{app} · {text}" : text;
+        _compactSubtitle.Visibility = Visibility.Visible;
+        if (_state == NotchState.Collapsed) SetState(NotchState.Compact);
+        _peeking = true;
+        _peekTimer.Stop();
+        _peekTimer.Start();
+        _volumeTimer.Stop();
+        _volumeTimer.Start();
     }
 
     private void OnProgressClick(object sender, MouseButtonEventArgs e)
@@ -517,6 +597,13 @@ public sealed class MediaNotchWindow : Window
     {
         freezable.Freeze();
         return freezable;
+    }
+
+    private static Grid Slot(FrameworkElement view, (double W, double H, double R) size)
+    {
+        var slot = new Grid { Width = size.W, Height = size.H, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
+        slot.Children.Add(view);
+        return slot;
     }
 
     private static Border Cover(double size, double radius) => new()

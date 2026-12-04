@@ -21,6 +21,7 @@ public partial class App : Application
     /// <summary>Docks on the other displays (when "Show on all displays" is on), keyed by device name.</summary>
     private readonly Dictionary<string, DockWindow> _secondaryDocks = new(StringComparer.OrdinalIgnoreCase);
     private DockWindow? _topBar;
+    private Notch.MediaNotchWindow? _mediaNotch;
     private TopBarSettings? _topBarSettings;
     private TrayIconManager? _tray;
     private SettingsWindow? _settings;
@@ -274,6 +275,7 @@ public partial class App : Application
         SyncSecondaryDocks();
         WatchTopBar();
         SyncTopBar();
+        SyncMediaNotch();
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         if (AppServices.Config.SyncFolder is not null) AppServices.Sync.Start();
     }
@@ -330,6 +332,34 @@ public partial class App : Application
         }
         // The bar's widgets move between the bar and the dock.
         foreach (var dock in DockWindow.All.ToList()) dock.ApplySettings();
+    }
+
+    /// <summary>Opens or closes the media notch with its setting.</summary>
+    private void SyncMediaNotch()
+    {
+        if (_shell is null || _dock is null || _cleanedUp) return;
+        bool wanted = AppServices.Config.MediaNotch;
+        if (wanted == (_mediaNotch is not null)) return;
+        if (wanted)
+        {
+            try
+            {
+                _mediaNotch = new Notch.MediaNotchWindow(_shell);
+                Log.Info("Media notch opened.");
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Failed to open the media notch");
+                try { _mediaNotch?.CloseNotch(); } catch (Exception closeError) { Log.Error(closeError, "Failed to close the media notch"); }
+                _mediaNotch = null;
+            }
+        }
+        else
+        {
+            _mediaNotch!.CloseNotch();
+            _mediaNotch = null;
+            Log.Info("Media notch closed.");
+        }
     }
 
     private void OnFirstDockFrame(object? sender, EventArgs e)
@@ -529,6 +559,9 @@ public partial class App : Application
             case nameof(AppConfig.SyncFolder):
                 AppServices.Sync.Start();
                 break;
+            case nameof(AppConfig.MediaNotch):
+                SyncMediaNotch();
+                break;
             case nameof(AppConfig.TopBar):
                 // Replaced by a profile: follow the new switch and settings.
                 WatchTopBar();
@@ -706,6 +739,8 @@ public partial class App : Application
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             foreach (var dock in _secondaryDocks.Values) dock.CloseDock();
             _secondaryDocks.Clear();
+            _mediaNotch?.CloseNotch();
+            _mediaNotch = null;
             _topBar?.CloseDock();
             _topBar = null;
             _dock?.CloseDock();

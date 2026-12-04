@@ -272,6 +272,15 @@ public sealed class AppConfig : ObservableObject
     /// <summary>The top bar (off by default; settings from before it existed load as off).</summary>
     public TopBarSettings TopBar { get => _topBar; set => Set(ref _topBar, value ?? new TopBarSettings()); }
 
+    private bool _mediaNotch;
+
+    /// <summary>
+    /// The media notch at the top center of the main display (off by default). Not written while off, so settings files
+    /// stay the same for DockHub for Mac, which has no notch yet.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool MediaNotch { get => _mediaNotch; set => Set(ref _mediaNotch, value); }
+
     private double _textScale;
 
     /// <summary>Text size of settings, panels and menus. 0 follows Windows' "Text size" setting.</summary>

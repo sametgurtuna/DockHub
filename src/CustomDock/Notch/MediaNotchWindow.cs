@@ -75,11 +75,14 @@ public sealed class MediaNotchWindow : Window
     private readonly Button _playPauseButton;
     private readonly Button _nextButton;
 
-    private readonly DispatcherTimer _hoverTimer;
-    private readonly DispatcherTimer _leaveTimer;
-    private readonly DispatcherTimer _peekTimer;
-    private readonly DispatcherTimer _pausedTimer;
-    private readonly DispatcherTimer _settleTimer;
+    // Created up front: the mouse handlers set up in the constructor use them.
+    private readonly DispatcherTimer _hoverTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
+    private readonly DispatcherTimer _leaveTimer = new();
+    /// <summary>A new song opens the compact view for a moment.</summary>
+    private readonly DispatcherTimer _peekTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+    private readonly DispatcherTimer _pausedTimer = new(DispatcherPriority.Background) { Interval = PausedLinger };
+    /// <summary>Display changes arrive in bursts and before the new layout is final: place again once it has settled.</summary>
+    private readonly DispatcherTimer _settleTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1.5) };
 
     private NotchState _state = NotchState.Collapsed;
     private bool _fullscreen;
@@ -195,7 +198,6 @@ public sealed class MediaNotchWindow : Window
         _pill.MouseDown += OnPillMouseDown;
         _pill.MouseWheel += OnPillWheel;
 
-        _hoverTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
         _hoverTimer.Tick += (_, _) =>
         {
             _hoverTimer.Stop();
@@ -203,29 +205,23 @@ public sealed class MediaNotchWindow : Window
             _peekTimer.Stop();
             if (_state == NotchState.Collapsed) SetState(NotchState.Compact);
         };
-        _leaveTimer = new DispatcherTimer();
         _leaveTimer.Tick += (_, _) =>
         {
             _leaveTimer.Stop();
             if (!_pill.IsMouseOver) SetState(NotchState.Collapsed);
         };
-        // A new song opens the compact view for a moment.
-        _peekTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         _peekTimer.Tick += (_, _) =>
         {
             _peekTimer.Stop();
             if (_peeking && !_pill.IsMouseOver && _state == NotchState.Compact) SetState(NotchState.Collapsed);
             _peeking = false;
         };
-        _pausedTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = PausedLinger };
         _pausedTimer.Tick += (_, _) =>
         {
             _pausedTimer.Stop();
             _pausedTooLong = true;
             UpdateVisibility();
         };
-        // Display changes arrive in bursts and before the new layout is final: place again once it has settled.
-        _settleTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1.5) };
         _settleTimer.Tick += (_, _) => { _settleTimer.Stop(); Place(); };
 
         _hwnd = new WindowInteropHelper(this).EnsureHandle();

@@ -67,6 +67,25 @@ public sealed class UpdateService
     public static Version CurrentVersion => typeof(UpdateService).Assembly.GetName().Version is { } v
         ? new Version(v.Major, v.Minor, Math.Max(v.Build, 0)) : new Version(0, 0, 0);
 
+    /// <summary>
+    /// This build carries a prerelease label (1.1.0-beta.1). Its assembly version is the bare number (1.1.0), so the
+    /// label is read from the informational version.
+    /// </summary>
+    public static bool IsPrereleaseBuild => IsPrereleaseLabel(
+        (Attribute.GetCustomAttribute(typeof(UpdateService).Assembly, typeof(System.Reflection.AssemblyInformationalVersionAttribute))
+            as System.Reflection.AssemblyInformationalVersionAttribute)?.InformationalVersion);
+
+    /// <summary>"1.1.0-beta.1" or "1.1.0-beta.1+abc123" is a prerelease; "1.1.0" or "1.1.0+abc123" is not.</summary>
+    public static bool IsPrereleaseLabel(string? informationalVersion)
+        => informationalVersion is not null && informationalVersion.Split('+')[0].Contains('-');
+
+    /// <summary>
+    /// Whether a release should be offered. A prerelease build also moves to the final release of its own number
+    /// (1.1.0-beta.1 to 1.1.0), which compares equal by number alone.
+    /// </summary>
+    public static bool IsNewer(Version release, bool releaseIsPrerelease, Version current, bool currentIsPrerelease)
+        => release > current || (release == current && currentIsPrerelease && !releaseIsPrerelease);
+
     /// <summary>Newer release found by the last check (null when up to date or not checked yet).</summary>
     public ReleaseInfo? Available { get; private set; }
 
@@ -95,7 +114,7 @@ public sealed class UpdateService
             if (release is null || release.Draft || (release.Prerelease && !AppServices.Config.IncludePrereleases)) return null;
 
             var info = ToInfo(release);
-            if (info is null || info.Version <= CurrentVersion)
+            if (info is null || !IsNewer(info.Version, release.Prerelease, CurrentVersion, IsPrereleaseBuild))
             {
                 Available = null;
                 return null;

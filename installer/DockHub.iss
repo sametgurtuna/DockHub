@@ -10,6 +10,11 @@
   #define MyAppVersion "0.6.1"
 #endif
 
+; Numbers only (VersionInfoVersion refuses "1.1.0-beta.1"); build.ps1 passes the version without its prerelease label.
+#ifndef MyAppFileVersion
+  #define MyAppFileVersion MyAppVersion
+#endif
+
 ; x64 or arm64: the processor the published DockHub is for (build.ps1 -Runtime win-arm64 passes arm64).
 #ifndef MyArch
   #define MyArch "x64"
@@ -49,7 +54,7 @@ OutputBaseFilename=DockHub-Setup-{#MyAppVersion}-{#MyArch}
 SetupIconFile=..\src\CustomDock\Assets\DockHub.ico
 UninstallDisplayIcon={app}\{#MyAppExe}
 UninstallDisplayName={#MyAppName}
-VersionInfoVersion={#MyAppVersion}
+VersionInfoVersion={#MyAppFileVersion}
 VersionInfoProductName={#MyAppName}
 VersionInfoDescription={#MyAppName} Setup
 Compression=lzma2/ultra64

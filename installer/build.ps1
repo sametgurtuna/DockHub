@@ -41,7 +41,9 @@ $iscc = @(
 ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 if (-not $iscc) { throw 'Inno Setup 6 was not found. Install it with: winget install JRSoftware.InnoSetup' }
 
-& $iscc "/DMyAppVersion=$version" "/DMyArch=$arch" "/DSourceDir=$publish" (Join-Path $PSScriptRoot 'DockHub.iss')
+# Windows file versions are numbers only: a prerelease (1.1.0-beta.1) is 1.1.0 there.
+$fileVersion = ($version -split '-')[0]
+& $iscc "/DMyAppVersion=$version" "/DMyAppFileVersion=$fileVersion" "/DMyArch=$arch" "/DSourceDir=$publish" (Join-Path $PSScriptRoot 'DockHub.iss')
 if ($LASTEXITCODE) { throw 'ISCC failed' }
 
 Write-Host "Installer: $(Join-Path $PSScriptRoot "Output\DockHub-Setup-$version-$arch.exe")"

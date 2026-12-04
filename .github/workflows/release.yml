@@ -127,6 +127,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           draft: true
+          # A tag with a label (v1.1.0-beta.1) is a prerelease: GitHub never offers it as the latest release.
+          prerelease: ${{ contains(github.ref_name, '-') }}
           name: DockHub ${{ env.VERSION }}
           body_path: docs/release-notes/v${{ env.VERSION }}.md
           files: |
@@ -170,6 +172,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           draft: true
+          # A tag with a label (v1.1.0-beta.1) is a prerelease: GitHub never offers it as the latest release.
+          prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
             macos/.build/DockHub-${{ env.VERSION }}.dmg
             macos/.build/DockHub-${{ env.VERSION }}.dmg.sha256

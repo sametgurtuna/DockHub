@@ -164,8 +164,10 @@ public partial class DockWindow
     private void UpdateReserver()
     {
         bool needed = !_surface.AutoHide && !_closing;
-        // A new display or edge needs a new AppBar; size and DPI changes only move the existing one.
-        var key = (_monitor.DeviceName, _surface.Edge, _monitor.Bounds);
+        // A new display or edge needs a new AppBar; size and DPI changes only move the existing one. The handle is
+        // part of it: after a topology change (laptop screen off, external one on) a display can keep its device
+        // name and bounds but get a new HMONITOR, and the AppBar must not stay registered against the old one.
+        var key = (_monitor.DeviceName, _monitor.Handle, _surface.Edge, _monitor.Bounds);
 
         if (needed && _reserver is not null && _reserverKey == key)
         {
@@ -238,8 +240,18 @@ public partial class DockWindow
     {
         // A full-screen app legitimately covers the whole display.
         if (_closing || _fullscreen || _reserver is not { Handle: not 0 } reserver) return;
-        if (MonitorHelper.TryGet(_monitor.Handle) is { } monitor && reserver.Verify(monitor))
-            ScheduleReservationCheck();
+        bool repaired = MonitorHelper.TryGet(_monitor.Handle) is { } monitor && reserver.Verify(monitor);
+        EnsureAtShownRect();
+        if (repaired) ScheduleReservationCheck();
+    }
+
+    /// <summary>Puts the dock back where it was last placed if something else (Windows, WPF) moved or resized it.</summary>
+    private void EnsureAtShownRect()
+    {
+        if (_hwnd == IntPtr.Zero || _closing || _animating || !_shown || !IsVisible || _shownRect.Width <= 0) return;
+        if (!GetWindowRect(_hwnd, out var actual) || actual.Equals(_shownRect)) return;
+        Log.Info($"Dock window is at {actual} instead of {_shownRect}; moving it back.");
+        MoveTo(_shownRect);
     }
 
     private void QueueReposition()
@@ -346,14 +358,50 @@ public partial class DockWindow
         => Dispatcher.BeginInvoke(() =>
         {
             if (_closing) return;
-            _monitor = ResolveMonitor();
-            // The reserver no longer handles display changes itself; keep ManagedShell's screen cache fresh.
-            _shell.Manager.FullScreenHelper.NotifyScreensChanged();
-            ApplyBackdrop();
-            UpdateReserver();
-            QueueReposition();
+            ApplyDisplayChange();
             RefreshMissingIcons();
+            ScheduleDisplaySettle();
         });
+
+    /// <summary>Re-reads the display and lays the dock (and its reserved band) out again for it.</summary>
+    private void ApplyDisplayChange()
+    {
+        if (_closing) return;
+        _monitor = ResolveMonitor();
+        // The reserver no longer handles display changes itself; keep ManagedShell's screen cache fresh.
+        _shell.Manager.FullScreenHelper.NotifyScreensChanged();
+        ApplyBackdrop();
+        UpdateReserver();
+        QueueReposition();
+    }
+
+    /// <summary>
+    /// Display changes arrive in bursts, and the event can come before Windows has settled the new topology (work
+    /// areas, DPI, which display is primary): lay the dock out again twice more once things have calmed down, the
+    /// same as a fresh start would.
+    /// </summary>
+    private void ScheduleDisplaySettle()
+    {
+        if (_displaySettleTimer is null)
+        {
+            _displaySettleTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
+            _displaySettleTimer.Tick += (_, _) =>
+            {
+                ApplyDisplayChange();
+                if (++_displaySettlePasses >= 2 || _closing)
+                {
+                    _displaySettleTimer?.Stop();
+                    return;
+                }
+                _displaySettleTimer!.Interval = TimeSpan.FromSeconds(2.5);
+            };
+        }
+        // Each new event in a burst starts the wait again.
+        _displaySettlePasses = 0;
+        _displaySettleTimer.Interval = TimeSpan.FromSeconds(1);
+        _displaySettleTimer.Stop();
+        _displaySettleTimer.Start();
+    }
 
     private static readonly HashSet<string> MenuWindowClasses = new(StringComparer.Ordinal)
     {

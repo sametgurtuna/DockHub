@@ -50,7 +50,9 @@ public partial class DockWindow : Window, IWidgetHost
 
     private IntPtr _hwnd;
     private SpaceReserver? _reserver;
-    private (string Device, DockEdge Edge, RECT Bounds)? _reserverKey;
+    private (string Device, IntPtr Handle, DockEdge Edge, RECT Bounds)? _reserverKey;
+    private DispatcherTimer? _displaySettleTimer;
+    private int _displaySettlePasses;
     private DispatcherTimer? _reservationCheckTimer;
     private EdgeTriggerWindow? _trigger;
     private MonitorInfo _monitor;
@@ -337,10 +339,12 @@ public partial class DockWindow : Window, IWidgetHost
         }
         if (msg == WM_DPICHANGED)
         {
+            // Left unhandled so WPF takes the new display's scale: swallowing it kept the content at the DPI the
+            // dock started with (wrong size after moving to a display with another scale, until a restart).
+            // WPF also moves the window to Windows' suggested rectangle; the queued reposition puts it back.
             _monitor = ResolveMonitor();
             UpdateReserver();
             QueueReposition();
-            handled = true;
             return IntPtr.Zero;
         }
         if ((msg == WM_SETTINGCHANGE && wParam.ToInt32() == SPI_SETWORKAREA) || msg == WM_DISPLAYCHANGE)
@@ -465,6 +469,7 @@ public partial class DockWindow : Window, IWidgetHost
         OverflowTray.ItemsSource = null;
 
         _reservationCheckTimer?.Stop();
+        _displaySettleTimer?.Stop();
         if (_reserver is not null)
         {
             _reserver.RectChanged -= QueueReposition;

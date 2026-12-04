@@ -535,10 +535,9 @@ public sealed class MediaNotchWindow : Window
         int percent;
         string target;
         var sessions = AppSessions(media.SourceAppId);
-        if (sessions.Count > 0)
+        Log.Debug($"Notch wheel: app id '{media.SourceAppId}', {sessions.Count} audio session(s): {string.Join(", ", sessions.Select(x => x.ProcessName))}");
+        if (sessions.Count > 0 && TrySetAppVolume(sessions, step, out float volume))
         {
-            float volume = Math.Clamp(sessions[0].Volume + step, 0f, 1f);
-            foreach (var session in sessions) AppServices.Audio.SetSessionVolume(session, volume);
             percent = (int)Math.Round(volume * 100);
             target = media.SourceApp;
         }
@@ -549,6 +548,21 @@ public sealed class MediaNotchWindow : Window
             target = "";
         }
         ShowVolume(target, percent);
+    }
+
+    private static bool TrySetAppVolume(List<AudioService.AudioSessionInfo> sessions, float step, out float volume)
+    {
+        volume = Math.Clamp(sessions[0].Volume + step, 0f, 1f);
+        try
+        {
+            foreach (var session in sessions) AppServices.Audio.SetSessionVolume(session, volume);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Could not set the app's volume, changing the system volume instead: {ex.Message}");
+            return false;
+        }
     }
 
     /// <summary>Windows' audio sessions of the app behind a media session, matched by process name in its app id.</summary>

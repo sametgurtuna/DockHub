@@ -225,11 +225,13 @@ public sealed class AudioService : IMMNotificationClient, IAudioEndpointVolumeCa
                 catch { }
                 finally
                 {
-                    if (!keepVolumeControl && vol is not null)
+                    // The volume control is the same runtime wrapper as the session (a cast, not a new object):
+                    // releasing the session also cut off the kept volume control, and every later SetMasterVolume
+                    // failed. A kept session is left to the garbage collector instead.
+                    if (!keepVolumeControl)
                     {
-                        try { Marshal.ReleaseComObject(vol); } catch { }
+                        try { Marshal.ReleaseComObject(session); } catch { }
                     }
-                    try { Marshal.ReleaseComObject(session); } catch { }
                 }
             }
             Marshal.ReleaseComObject(enumerator);

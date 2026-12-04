@@ -15,6 +15,7 @@ using CustomDock.Services;
 using CustomDock.Shell;
 using Microsoft.Win32;
 using static CustomDock.Native.NativeMethods;
+using MediaState = CustomDock.Services.MediaState;
 
 namespace CustomDock.Notch;
 

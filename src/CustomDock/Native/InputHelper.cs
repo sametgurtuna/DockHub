@@ -12,6 +12,7 @@ public static class InputHelper
     public const ushort VK_A = 0x41;
     public const ushort VK_N = 0x4E;
     public const ushort VK_S = 0x53;
+    public const ushort VK_V = 0x56;
     public const ushort VK_X = 0x58;
     public const ushort VK_D = 0x44;
     public const ushort VK_CONTROL = 0x11;

@@ -30,7 +30,7 @@ public sealed class NetworkStatusIconView : StatusIconViewBase
         Glyph.Opacity = status == NetworkStatusKind.Disconnected ? 0.45 : service.HasInternet ? 1.0 : 0.7;
     }
 
-    protected override void OnClick() => OpenQuickSettings();
+    protected override void OnClick() => OpenShellPanel(shell => shell.ShowNetworkFlyout());
 
     protected override void BuildMenu(ItemCollection items)
     {

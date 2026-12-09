@@ -68,7 +68,7 @@ public sealed class BatteryStatusIconView : StatusIconViewBase
         ToolTip = L.T("Battery {0}%", percent) + remaining;
     }
 
-    protected override void OnClick() => NetworkStatusIconView.OpenSettings("ms-settings:batterysaver");
+    protected override void OnClick() => OpenShellPanel(shell => shell.ShowBatteryFlyout());
 
     protected override void BuildMenu(ItemCollection items)
     {

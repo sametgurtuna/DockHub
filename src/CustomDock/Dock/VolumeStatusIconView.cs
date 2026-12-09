@@ -41,7 +41,11 @@ public sealed class VolumeStatusIconView : StatusIconViewBase
             : $"{Audio.DefaultDevice!.Name}: {(muted ? L.T("muted") : $"{percent}%")}";
     }
 
-    protected override void OnClick() => OpenQuickSettings();
+    protected override void OnClick()
+    {
+        var anchor = ScreenAnchor();
+        OpenShellPanel(shell => shell.ShowVolumeFlyout(anchor));
+    }
 
     protected override void OnMiddleClick() => Audio.ToggleMute();
 

@@ -107,6 +107,13 @@ public sealed class ShellHost : IDisposable
     /// <summary>Notification center + calendar (clock click).</summary>
     public void ShowNotificationCenter()
     {
+        // Newer Windows 11 versions changed the shell's internal interface, and a call to it can do nothing without
+        // an error. Windows' own shortcut opens the same panel on every Windows 11 version.
+        if (WindowEffects.IsWindows11)
+        {
+            InputHelper.SendKeyCombo(InputHelper.VK_LWIN, InputHelper.VK_N);
+            return;
+        }
         try
         {
             ImmersiveShellHelper.ShowActionCenter();
@@ -114,13 +121,18 @@ public sealed class ShellHost : IDisposable
         catch (Exception ex)
         {
             Log.Error(ex, "Failed to open notification center");
-            InputHelper.SendKeyCombo(InputHelper.VK_LWIN, InputHelper.VK_N);
+            InputHelper.SendKeyCombo(InputHelper.VK_LWIN, InputHelper.VK_A);
         }
     }
 
-    /// <summary>Quick settings (network, volume, battery).</summary>
+    /// <summary>Quick settings (network, volume, battery); the action center on Windows 10.</summary>
     public void ShowQuickSettings()
     {
+        if (WindowEffects.IsWindows11)
+        {
+            InputHelper.SendKeyCombo(InputHelper.VK_LWIN, InputHelper.VK_A);
+            return;
+        }
         try
         {
             ImmersiveShellHelper.ShowControlCenter();
@@ -130,6 +142,56 @@ public sealed class ShellHost : IDisposable
             Log.Error(ex, "Failed to open quick settings");
             InputHelper.SendKeyCombo(InputHelper.VK_LWIN, InputHelper.VK_A);
         }
+    }
+
+    /// <summary>What the network icon opens in Windows: quick settings on Windows 11, the network list on Windows 10.</summary>
+    public void ShowNetworkFlyout()
+    {
+        if (WindowEffects.IsWindows11) ShowQuickSettings();
+        else Launch("ms-availablenetworks:");
+    }
+
+    /// <summary>
+    /// What the volume icon opens in Windows: quick settings on Windows 11, the volume slider at the icon on Windows 10
+    /// (<paramref name="anchor"/> in physical pixels).
+    /// </summary>
+    public void ShowVolumeFlyout(System.Drawing.Point anchor)
+    {
+        if (WindowEffects.IsWindows11)
+        {
+            ShowQuickSettings();
+            return;
+        }
+        try
+        {
+            int packed = (anchor.Y << 16) | (anchor.X & 0xFFFF);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("SndVol.exe", $"-f {packed}") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Failed to open the volume slider");
+            ShowQuickSettings();
+        }
+    }
+
+    /// <summary>What the battery icon opens in Windows: quick settings on Windows 11, the power settings on Windows 10.</summary>
+    public void ShowBatteryFlyout()
+    {
+        if (WindowEffects.IsWindows11) ShowQuickSettings();
+        else Launch("ms-settings:batterysaver");
+    }
+
+    /// <summary>The sound output list of quick settings (Windows 11), else the sound settings.</summary>
+    public void ShowSoundOutput()
+    {
+        if (WindowEffects.IsWindows11) InputHelper.SendKeyCombo(InputHelper.VK_LWIN, InputHelper.VK_CONTROL, InputHelper.VK_V);
+        else Launch("ms-settings:sound");
+    }
+
+    private static void Launch(string uri)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true }); }
+        catch (Exception ex) { Log.Error(ex, $"Failed to open {uri}"); }
     }
 
     public void ToggleDesktop() => Taskbar.ToggleDesktop();

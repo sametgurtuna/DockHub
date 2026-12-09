@@ -101,6 +101,34 @@ public abstract class StatusIconViewBase : Border
         }
     }
 
+    /// <summary>Opens one of Windows' panels (network, volume, battery) next to the dock that hosts this icon.</summary>
+    protected void OpenShellPanel(Action<Shell.ShellHost> open)
+    {
+        try
+        {
+            if (Window.GetWindow(this) is DockWindow dock) dock.OpenShellPanel(open);
+            else if (AppServices.Shell is { } shell) open(shell);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, $"Failed to open a Windows panel from {GetType().Name}");
+        }
+    }
+
+    /// <summary>The top center of this icon on screen, in physical pixels (where Windows 10 anchors its flyouts).</summary>
+    protected System.Drawing.Point ScreenAnchor()
+    {
+        try
+        {
+            var point = PointToScreen(new Point(ActualWidth / 2, 0));
+            return new System.Drawing.Point((int)point.X, (int)point.Y);
+        }
+        catch (InvalidOperationException)
+        {
+            return System.Drawing.Point.Empty;
+        }
+    }
+
     /// <summary>Refresh on the UI thread (system notifications may arrive on other threads).</summary>
     protected void RefreshSoon(object? sender = null, EventArgs? e = null) => Dispatcher.BeginInvoke(Update);
 

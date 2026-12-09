@@ -232,9 +232,8 @@ public sealed partial class MediaNotchWindow
         if (!ReferenceEquals(media.Thumbnail, _coverImage))
         {
             _coverImage = media.Thumbnail;
-            _coverColor = CoverColors.Dominant(media.Thumbnail);
             SetCovers(media.Thumbnail, animateCover && Motion.Level == MotionLevel.Full);
-            ApplyColors(animate: true);
+            UpdateCoverColor(media.Thumbnail);
         }
 
         _compactTitle.Text = title;
@@ -310,6 +309,25 @@ public sealed partial class MediaNotchWindow
             scale.BeginAnimation(ScaleTransform.ScaleYProperty, outScale);
             cover.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(110)));
         }
+    }
+
+    /// <summary>Reads the cover's color on a worker thread (the cover is frozen) and fades the pill to it.</summary>
+    private async void UpdateCoverColor(ImageSource? image)
+    {
+        Color? color = null;
+        try
+        {
+            if (image is { IsFrozen: true }) color = await Task.Run(() => CoverColors.Dominant(image));
+            else color = CoverColors.Dominant(image);
+        }
+        catch (Exception ex)
+        {
+            Log.Debug($"Cover color failed: {ex.Message}");
+        }
+        // A newer song may have arrived in the meantime.
+        if (_closing || !ReferenceEquals(image, _coverImage)) return;
+        _coverColor = color;
+        ApplyColors(animate: true);
     }
 
     private void SetCover(Border cover, ImageSource? image)
@@ -496,7 +514,24 @@ public sealed partial class MediaNotchWindow
             ReadVolume();
             return;
         }
-        ShowVolumeNotice(percent, muted: false, app ? AppServices.Media.Current.SourceApp : "", force: true);
+        ShowWheelVolume(percent, app);
+    }
+
+    /// <summary>The wheel's new level: on the side indicator when it is on (where it can be adjusted further), else in the notch.</summary>
+    private void ShowWheelVolume(int percent, bool app)
+    {
+        string name = app ? AppServices.Media.Current.SourceApp : "";
+        if (SideIndicatorWindow.Current is { } side)
+        {
+            side.ShowLevel(new SideIndicatorWindow.Level(SideIndicatorWindow.VolumeGlyph(percent, false), percent / 100.0, $"{percent}%", name, 0.04,
+                value =>
+                {
+                    var (now, isApp) = SetVolume(_ => (float)value);
+                    ShowWheelVolume(now, isApp);
+                }));
+            return;
+        }
+        ShowVolumeNotice(percent, muted: false, name, force: true);
     }
 
     private void OnVolumeSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -568,7 +603,7 @@ public sealed partial class MediaNotchWindow
     private void UpdateBars()
     {
         var media = AppServices.Media.Current;
-        bool barsShown = IsVisible && !_closing && _activity is null && _state != NotchState.Expanded;
+        bool barsShown = IsVisible && !_closing && !_hiding && _activity is null && _state != NotchState.Expanded;
         bool playing = media.IsPlaying && barsShown && Motion.Level != MotionLevel.Off;
         bool live = playing && !AppServices.Config.MediaNotchSimpleBars && EnsureMeter();
 

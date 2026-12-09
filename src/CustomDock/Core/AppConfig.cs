@@ -308,9 +308,15 @@ public sealed class AppConfig : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool MediaNotchDesktopOnly { get => _mediaNotchDesktopOnly; set => Set(ref _mediaNotchDesktopOnly, value); }
 
-    /// <summary>No volume, brightness, charging and audio device notices in the notch.</summary>
+    /// <summary>No device, audio output and charging notices in the notch.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool MediaNotchNoActivities { get => _mediaNotchNoActivities; set => Set(ref _mediaNotchNoActivities, value); }
+
+    private bool _volumeIndicator;
+
+    /// <summary>A pill at the right edge of the main display shows volume and brightness changes.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool VolumeIndicator { get => _volumeIndicator; set => Set(ref _volumeIndicator, value); }
 
     private double _textScale;
 

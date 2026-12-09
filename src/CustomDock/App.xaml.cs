@@ -22,6 +22,7 @@ public partial class App : Application
     private readonly Dictionary<string, DockWindow> _secondaryDocks = new(StringComparer.OrdinalIgnoreCase);
     private DockWindow? _topBar;
     private Notch.MediaNotchWindow? _mediaNotch;
+    private Notch.SideIndicatorWindow? _sideIndicator;
     private TopBarSettings? _topBarSettings;
     private TrayIconManager? _tray;
     private SettingsWindow? _settings;
@@ -276,6 +277,7 @@ public partial class App : Application
         WatchTopBar();
         SyncTopBar();
         SyncMediaNotch();
+        SyncSideIndicator();
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         if (AppServices.Config.SyncFolder is not null) AppServices.Sync.Start();
     }
@@ -359,6 +361,34 @@ public partial class App : Application
             _mediaNotch!.CloseNotch();
             _mediaNotch = null;
             Log.Info("Media notch closed.");
+        }
+    }
+
+    /// <summary>Opens or closes the volume and brightness indicator with its setting.</summary>
+    private void SyncSideIndicator()
+    {
+        if (_shell is null || _dock is null || _cleanedUp) return;
+        bool wanted = AppServices.Config.VolumeIndicator;
+        if (wanted == (_sideIndicator is not null)) return;
+        if (wanted)
+        {
+            try
+            {
+                _sideIndicator = new Notch.SideIndicatorWindow();
+                Log.Info("Volume indicator opened.");
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Failed to open the volume indicator");
+                try { _sideIndicator?.CloseIndicator(); } catch (Exception closeError) { Log.Error(closeError, "Failed to close the volume indicator"); }
+                _sideIndicator = null;
+            }
+        }
+        else
+        {
+            _sideIndicator!.CloseIndicator();
+            _sideIndicator = null;
+            Log.Info("Volume indicator closed.");
         }
     }
 
@@ -562,6 +592,9 @@ public partial class App : Application
             case nameof(AppConfig.MediaNotch):
                 SyncMediaNotch();
                 break;
+            case nameof(AppConfig.VolumeIndicator):
+                SyncSideIndicator();
+                break;
             case nameof(AppConfig.TopBar):
                 // Replaced by a profile: follow the new switch and settings.
                 WatchTopBar();
@@ -741,6 +774,8 @@ public partial class App : Application
             _secondaryDocks.Clear();
             _mediaNotch?.CloseNotch();
             _mediaNotch = null;
+            _sideIndicator?.CloseIndicator();
+            _sideIndicator = null;
             _topBar?.CloseDock();
             _topBar = null;
             _dock?.CloseDock();

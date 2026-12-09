@@ -178,3 +178,125 @@ internal sealed class LevelBars : StackPanel
         }
     }
 }
+
+/// <summary>
+/// A value that moves toward its target like a damped spring. Unlike a fixed-length animation, a new target keeps the
+/// current speed, so a pill that is opening and then asked to close turns around smoothly instead of jumping.
+/// </summary>
+internal sealed class Spring
+{
+    public Spring(double value, double epsilon = 0.25)
+    {
+        Value = Target = value;
+        Epsilon = epsilon;
+    }
+
+    public double Value { get; private set; }
+    public double Target { get; set; }
+    public double Velocity { get; private set; }
+
+    /// <summary>Roughly how long one swing takes, in seconds: smaller is quicker.</summary>
+    public double Response { get; set; } = 0.35;
+
+    /// <summary>1 settles without passing the target; below 1 springs a little past it first.</summary>
+    public double Damping { get; set; } = 1;
+
+    /// <summary>Close enough to the target to stop.</summary>
+    public double Epsilon { get; }
+
+    public bool AtRest => Value == Target && Velocity == 0;
+
+    public void Snap(double value)
+    {
+        Value = Target = value;
+        Velocity = 0;
+    }
+
+    /// <summary>Advances by <paramref name="seconds"/>; true once the value has settled on the target.</summary>
+    public bool Step(double seconds)
+    {
+        if (AtRest) return true;
+        double omega = 2 * Math.PI / Math.Max(0.05, Response);
+        double stiffness = omega * omega;
+        double friction = 2 * Damping * omega;
+        // Small steps keep a stiff spring stable at any frame rate.
+        int steps = Math.Max(1, (int)Math.Ceiling(seconds / 0.004));
+        double h = seconds / steps;
+        for (int i = 0; i < steps; i++)
+        {
+            double acceleration = -stiffness * (Value - Target) - friction * Velocity;
+            Velocity += acceleration * h;
+            Value += Velocity * h;
+        }
+        if (Math.Abs(Value - Target) < Epsilon && Math.Abs(Velocity) < Epsilon * 10)
+        {
+            Snap(Target);
+            return true;
+        }
+        return false;
+    }
+}
+
+/// <summary>
+/// Moves a few springs together once per rendered frame and applies them; it only listens to frames while a spring is
+/// moving, so it costs nothing at rest.
+/// </summary>
+internal sealed class SpringGroup
+{
+    private readonly Spring[] _springs;
+    private readonly Action _apply;
+    private TimeSpan _lastFrame;
+    private bool _running;
+
+    public SpringGroup(Action apply, params Spring[] springs)
+    {
+        _apply = apply;
+        _springs = springs;
+    }
+
+    /// <summary>Raised once all springs have come to rest after a <see cref="Start"/>.</summary>
+    public event Action? Settled;
+
+    public bool IsRunning => _running;
+
+    public void Start()
+    {
+        if (_running) return;
+        _running = true;
+        _lastFrame = TimeSpan.Zero;
+        CompositionTarget.Rendering += OnRendering;
+    }
+
+    /// <summary>Puts every spring on its target at once and applies it.</summary>
+    public void SnapAll()
+    {
+        Stop();
+        foreach (var spring in _springs) spring.Snap(spring.Target);
+        _apply();
+    }
+
+    public void Stop()
+    {
+        if (!_running) return;
+        _running = false;
+        CompositionTarget.Rendering -= OnRendering;
+    }
+
+    private void OnRendering(object? sender, EventArgs e)
+    {
+        var time = e is RenderingEventArgs rendering ? rendering.RenderingTime : TimeSpan.FromMilliseconds(Environment.TickCount64);
+        // The event can come more than once for the same frame.
+        if (time == _lastFrame) return;
+        double seconds = _lastFrame == TimeSpan.Zero ? 1 / 60.0 : (time - _lastFrame).TotalSeconds;
+        _lastFrame = time;
+        // A long pause (the window was busy) is not made up in one jump.
+        seconds = Math.Clamp(seconds, 0.001, 1 / 30.0);
+
+        bool settled = true;
+        foreach (var spring in _springs) settled &= spring.Step(seconds);
+        _apply();
+        if (!settled) return;
+        Stop();
+        Settled?.Invoke();
+    }
+}

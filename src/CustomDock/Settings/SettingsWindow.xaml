@@ -790,10 +790,15 @@
                             <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MediaNotchDesktopOnly}" />
                         </ctl:SettingRow>
                         <ctl:SettingRow Glyph="&#xEA8F;" Header="Notices in the notch"
-                                        Description="Volume, brightness, audio device and charging changes show for a moment in the notch.">
+                                        Description="Plugging in or connecting a device (a mouse on its cable, a phone, headphones), a new audio output and charging show for a moment in the notch.">
                             <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MediaNotchNoActivities, Converter={StaticResource Not}}" />
                         </ctl:SettingRow>
                     </StackPanel>
+                    <TextBlock Text="Volume and brightness indicator" Style="{StaticResource SectionHeader}" />
+                    <ctl:SettingRow Glyph="&#xE995;" Header="Volume and brightness indicator"
+                                    Description="A tall pill slides out of the right edge of the screen when the volume or the brightness changes. While it shows, scroll or drag on it to adjust. The wheel on the media notch shows the app's volume here too.">
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding VolumeIndicator}" />
+                    </ctl:SettingRow>
                 </StackPanel>
 
                 <!-- ============ Dock items ============ -->

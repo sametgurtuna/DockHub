@@ -60,9 +60,9 @@ public sealed class AudioService : IMMNotificationClient, IAudioEndpointVolumeCa
             try
             {
                 float level = Math.Clamp(value, 0f, 1f);
-                Guid context = Guid.Empty;
+                Guid context = DockHubContext;
                 _endpointVolume.SetMasterVolumeLevelScalar(level, ref context);
-                VolumeChanged?.Invoke(this, EventArgs.Empty);
+                RaiseVolumeChanged(fromDockHub: true);
             }
             catch (Exception ex)
             {
@@ -94,9 +94,9 @@ public sealed class AudioService : IMMNotificationClient, IAudioEndpointVolumeCa
             if (_endpointVolume is null) return;
             try
             {
-                Guid context = Guid.Empty;
+                Guid context = DockHubContext;
                 _endpointVolume.SetMute(value, ref context);
-                VolumeChanged?.Invoke(this, EventArgs.Empty);
+                RaiseVolumeChanged(fromDockHub: true);
             }
             catch (Exception ex)
             {
@@ -107,6 +107,21 @@ public sealed class AudioService : IMMNotificationClient, IAudioEndpointVolumeCa
 
     public event EventHandler? VolumeChanged;
     public event EventHandler? DevicesChanged;
+
+    /// <summary>Marks the volume changes DockHub makes itself, so they can be told apart from keys and other apps.</summary>
+    private static readonly Guid DockHubContext = new("6F1E3C2A-8B4D-4E5F-9A7B-D0C4E2F81A93");
+
+    /// <summary>
+    /// The last <see cref="VolumeChanged"/> came from DockHub itself (a slider, the wheel, a device switch) rather than
+    /// the volume keys, Windows or another app. Read it inside the event.
+    /// </summary>
+    public bool LastChangeFromDockHub { get; private set; }
+
+    private void RaiseVolumeChanged(bool fromDockHub)
+    {
+        LastChangeFromDockHub = fromDockHub;
+        VolumeChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     public void ToggleMute() => IsMuted = !IsMuted;
 
@@ -430,7 +445,8 @@ public sealed class AudioService : IMMNotificationClient, IAudioEndpointVolumeCa
             Log.Error(ex, "Failed to hook default volume listener");
         }
 
-        Application.Current?.Dispatcher.BeginInvoke(() => VolumeChanged?.Invoke(this, EventArgs.Empty));
+        // A new default device, not a change of volume by the user.
+        Application.Current?.Dispatcher.BeginInvoke(() => RaiseVolumeChanged(fromDockHub: true));
     }
 
     private static string GetDeviceFriendlyName(IMMDevice device)
@@ -536,7 +552,11 @@ public sealed class AudioService : IMMNotificationClient, IAudioEndpointVolumeCa
     // IAudioEndpointVolumeCallback
     int IAudioEndpointVolumeCallback.OnNotify(IntPtr pNotify)
     {
-        Application.Current?.Dispatcher.BeginInvoke(() => VolumeChanged?.Invoke(this, EventArgs.Empty));
+        // AUDIO_VOLUME_NOTIFICATION_DATA starts with the event context the change was made with.
+        bool ours = false;
+        try { ours = pNotify != IntPtr.Zero && Marshal.PtrToStructure<Guid>(pNotify) == DockHubContext; }
+        catch { }
+        Application.Current?.Dispatcher.BeginInvoke(() => RaiseVolumeChanged(ours));
         return 0;
     }
 

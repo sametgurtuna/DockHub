@@ -1,4 +1,3 @@
-using System.Management;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -6,16 +5,14 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using CustomDock.Controls;
 using CustomDock.Core;
-using CustomDock.Services;
-using Microsoft.Win32;
 using static CustomDock.Native.NativeMethods;
-using Forms = System.Windows.Forms;
 
 namespace CustomDock.Notch;
 
 /// <summary>
-/// Short notices in the notch's compact size (volume, brightness, audio device, charging), and the rule that shows the
-/// media part only while the desktop is in front.
+/// Short notices in the notch's compact size (devices plugged in or connected, audio outputs, charging), and the rule
+/// that shows the media part only while the desktop is in front. Volume and brightness have their own indicator at the
+/// side of the screen (<see cref="SideIndicatorWindow"/>).
 /// </summary>
 public sealed partial class MediaNotchWindow
 {
@@ -32,11 +29,7 @@ public sealed partial class MediaNotchWindow
     private Border _activityFill = null!;
     private readonly DispatcherTimer _activityTimer = new() { Interval = ActivityDuration };
 
-    private (int Percent, bool Muted)? _lastVolume;
-    private string? _lastDeviceId;
-    private Forms.PowerLineStatus? _lastPowerLine;
-    private ManagementEventWatcher? _brightnessWatcher;
-    private bool _activitiesStarted;
+    private DeviceNoticeSource? _devices;
 
     // Desktop rule: a foreground hook, only while the setting is on. The delegate is kept so it is not collected.
     private WinEventProc? _foregroundProc;
@@ -102,7 +95,7 @@ public sealed partial class MediaNotchWindow
         _activityTimer.Stop();
         _activityTimer.Start();
         _hoverTimer.Stop();
-        if (!IsVisible) UpdateVisibility();
+        if (!IsVisible || _hiding) UpdateVisibility();
         else if (!wasShown) ApplyView(animate: true);
     }
 
@@ -120,139 +113,46 @@ public sealed partial class MediaNotchWindow
 
     // ------------------------------------------------------------------ Sources
 
+    /// <summary>Device notices run while the notices setting is on (they also wake the device battery scan).</summary>
     private void StartActivities()
     {
-        if (_activitiesStarted) return;
-        _activitiesStarted = true;
-        var audio = AppServices.Audio;
-        _lastVolume = (audio.VolumePercent, audio.IsMuted);
-        _lastDeviceId = audio.DefaultDevice?.Id;
-        audio.VolumeChanged += OnSystemVolumeChanged;
-        audio.DevicesChanged += OnAudioDevicesChanged;
-
-        _lastPowerLine = ReadPowerLine();
-        SystemEvents.PowerModeChanged += OnPowerModeChanged;
-
-        StartBrightnessWatch();
+        if (AppServices.Config.MediaNotchNoActivities)
+        {
+            StopActivities();
+            return;
+        }
+        if (_devices is not null) return;
+        _devices = new DeviceNoticeSource(Dispatcher);
+        _devices.Notice += OnDeviceNotice;
+        try
+        {
+            _devices.Start();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Device notices could not start");
+        }
     }
 
     private void StopActivities()
     {
-        _activityTimer.Stop();
-        if (!_activitiesStarted) return;
-        _activitiesStarted = false;
-        AppServices.Audio.VolumeChanged -= OnSystemVolumeChanged;
-        AppServices.Audio.DevicesChanged -= OnAudioDevicesChanged;
-        SystemEvents.PowerModeChanged -= OnPowerModeChanged;
-        StopBrightnessWatch();
+        if (_devices is null) return;
+        _devices.Notice -= OnDeviceNotice;
+        _devices.Stop();
+        _devices = null;
+        if (_activity is not null) EndActivity(animate: true);
     }
 
-    /// <summary>The volume notice; also used by the wheel on the notch, with the app it changed.</summary>
+    private void OnDeviceNotice(DeviceNotice notice)
+        => ShowActivity(new Activity(notice.Glyph, notice.Title, notice.Detail, notice.Level));
+
+    /// <summary>The wheel's volume, when the side indicator is off: the user turned the wheel on the notch itself.</summary>
     private void ShowVolumeNotice(int percent, bool muted, string app, bool force)
     {
-        string glyph = muted || percent == 0 ? "" : percent < 34 ? "" : percent < 67 ? "" : "";
+        string glyph = muted || percent == 0 ? "\uE74F" : percent < 34 ? "\uE993" : percent < 67 ? "\uE994" : "\uE995";
         string detail = muted ? L.T("Muted") : $"{percent}%";
         string title = string.IsNullOrWhiteSpace(app) ? L.T("Volume") : app;
         ShowActivity(new Activity(glyph, title, detail, muted ? 0 : percent / 100.0), force);
-    }
-
-    private void OnSystemVolumeChanged(object? sender, EventArgs e)
-    {
-        var audio = AppServices.Audio;
-        var now = (audio.VolumePercent, audio.IsMuted);
-        if (_lastVolume == now) return;
-        _lastVolume = now;
-        // The open notch shows the volume in its own row; a notice would cover the controls.
-        if (IsVisible && _activity is null && _state == NotchState.Expanded)
-        {
-            ReadVolume();
-            return;
-        }
-        ShowVolumeNotice(now.VolumePercent, now.IsMuted, "", force: false);
-    }
-
-    private void OnAudioDevicesChanged(object? sender, EventArgs e)
-    {
-        var device = AppServices.Audio.DefaultDevice;
-        if (device is null || device.Id == _lastDeviceId) return;
-        bool first = _lastDeviceId is null;
-        _lastDeviceId = device.Id;
-        if (first) return;
-        ShowActivity(new Activity(device.IsHeadphone ? "" : "", L.T("Output device"), device.Name, null));
-    }
-
-    private static Forms.PowerLineStatus? ReadPowerLine()
-    {
-        try
-        {
-            var status = Forms.SystemInformation.PowerStatus;
-            // Desktops have no battery: nothing to tell.
-            if (status.BatteryChargeStatus.HasFlag(Forms.BatteryChargeStatus.NoSystemBattery)) return null;
-            return status.PowerLineStatus == Forms.PowerLineStatus.Unknown ? null : status.PowerLineStatus;
-        }
-        catch { return null; }
-    }
-
-    private void OnPowerModeChanged(object? sender, PowerModeChangedEventArgs e)
-    {
-        if (e.Mode != PowerModes.StatusChange) return;
-        Dispatcher.BeginInvoke(() =>
-        {
-            if (_closing) return;
-            var line = ReadPowerLine();
-            if (line is null || line == _lastPowerLine) return;
-            bool first = _lastPowerLine is null;
-            _lastPowerLine = line;
-            if (first) return;
-            float charge = Forms.SystemInformation.PowerStatus.BatteryLifePercent;
-            int percent = (int)Math.Round(Math.Clamp(charge, 0, 1) * 100);
-            bool charging = line == Forms.PowerLineStatus.Online;
-            string glyph = charging ? (percent >= 95 ? "" : "") : (percent >= 95 ? "" : "");
-            ShowActivity(new Activity(glyph, charging ? L.T("Charging") : L.T("On battery"), $"{percent}%", percent / 100.0));
-        });
-    }
-
-    /// <summary>Laptop panels report brightness keys through WMI; external screens do not, and then nothing is shown.</summary>
-    private void StartBrightnessWatch()
-    {
-        try
-        {
-            var watcher = new ManagementEventWatcher(new ManagementScope(@"root\WMI"), new EventQuery("SELECT * FROM WmiMonitorBrightnessEvent"));
-            watcher.EventArrived += OnBrightnessEvent;
-            watcher.Start();
-            _brightnessWatcher = watcher;
-        }
-        catch (Exception ex)
-        {
-            Log.Debug($"Notch brightness watch unavailable: {ex.Message}");
-            _brightnessWatcher = null;
-        }
-    }
-
-    private void StopBrightnessWatch()
-    {
-        var watcher = _brightnessWatcher;
-        _brightnessWatcher = null;
-        if (watcher is null) return;
-        try
-        {
-            watcher.EventArrived -= OnBrightnessEvent;
-            watcher.Stop();
-            watcher.Dispose();
-        }
-        catch { }
-    }
-
-    private void OnBrightnessEvent(object sender, EventArrivedEventArgs e)
-    {
-        int percent;
-        try { percent = Convert.ToInt32(e.NewEvent["Brightness"]); }
-        catch { return; }
-        Dispatcher.BeginInvoke(() =>
-        {
-            if (_closing) return;
-            ShowActivity(new Activity("", L.T("Brightness"), $"{percent}%", Math.Clamp(percent, 0, 100) / 100.0));
-        });
     }
 
     // ------------------------------------------------------------------ Only on the desktop

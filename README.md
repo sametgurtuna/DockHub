@@ -25,7 +25,8 @@ Start menu, running apps, tray and 30+ live widgets in one floating dock. No adm
 
 - **Replaces the taskbar, keeps Windows intact.** The Start button opens the real Start menu; the Windows key, search and notification center work as before.
 - **32 widgets.** Clocks, calendar, to-do, clipboard history, media, CPU/GPU/network, device batteries, AI usage, weather and more. Add any widget as many times as you like. [Full list →](docs/widgets.md)
-- **Media notch.** A small pill at the top of the screen shows what is playing; point at it for the song, click for the cover, controls, app volume, shuffle and repeat. Level bars follow the music, colors come from the cover, and volume, brightness and charging changes show as short notices. Turn it on in *Settings › Appearance*.
+- **Media notch.** A small pill at the top of the screen shows what is playing; point at it for the song, click for the cover, controls, app volume, shuffle and repeat. Level bars follow the music, colors come from the cover, and devices you plug in or connect show as short notices. Turn it on in *Settings › Appearance*.
+- **Volume and brightness indicator.** A tall pill slides out of the right edge of the screen when the volume or the brightness changes; scroll or drag on it to adjust.
 - **Live app buttons.** Window thumbnails, Jump Lists, badges, progress, and folders by drag and drop.
 - **Any edge, any look.** Bottom, top or sides; floating or attached; glass, Acrylic or solid; light and dark.
 - **Build your own widgets** in HTML, CSS and JavaScript.

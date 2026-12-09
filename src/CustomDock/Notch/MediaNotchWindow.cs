@@ -24,7 +24,8 @@ namespace CustomDock.Notch;
 /// <para>
 /// The window is always as large as the expanded pill and transparent around it: a layered window lets clicks on fully
 /// transparent pixels through, so only the pill itself takes the mouse. The pill is laid out once at its largest size
-/// and only its rounded clip is animated: no layout pass per frame, so the resize stays smooth.
+/// and only its rounded clip moves, driven by springs once per frame: no layout pass per frame, and a change of mind
+/// halfway (the pointer leaves while it opens) turns around smoothly instead of starting a new animation from rest.
 /// </para>
 /// </summary>
 public sealed partial class MediaNotchWindow : Window
@@ -37,10 +38,12 @@ public sealed partial class MediaNotchWindow : Window
     private static readonly PillSize CollapsedSize = new(164, 30, 13);
     private static readonly PillSize CompactSize = new(300, 50, 20);
     private static readonly PillSize ExpandedSize = new(372, 218, 28);
+    // Room around the expanded pill for the springs to swing a little past its size.
     private const double WindowWidth = 392;
     private const double WindowHeight = 230;
-    private const int GrowMilliseconds = 300;
-    private const int ShrinkMilliseconds = 200;
+
+    /// <summary>The pill appears from, and goes back into, a thin line at the top edge.</summary>
+    private static readonly PillSize HiddenSize = new(90, 0, 13);
 
     /// <summary>A paused player keeps the notch this long, then it goes away until playback starts again.</summary>
     private static readonly TimeSpan PausedLinger = TimeSpan.FromSeconds(30);
@@ -50,6 +53,10 @@ public sealed partial class MediaNotchWindow : Window
     private readonly Border _pill;
     private readonly RectangleGeometry _clip = new();
     private readonly ScaleTransform _scale = new(1, 1);
+    private readonly Spring _width = new(HiddenSize.W);
+    private readonly Spring _height = new(HiddenSize.H);
+    private readonly Spring _radius = new(HiddenSize.R, 0.05);
+    private readonly SpringGroup _springs;
     private readonly Grid _collapsedPanel;
     private readonly Grid _compactPanel;
     private readonly Grid _expandedPanel;
@@ -64,7 +71,7 @@ public sealed partial class MediaNotchWindow : Window
     private readonly SolidColorBrush _coverPlaceholderBrush = new(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF));
 
     // Created up front: the mouse handlers set up in the constructor use them.
-    private readonly DispatcherTimer _hoverTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
+    private readonly DispatcherTimer _hoverTimer = new() { Interval = TimeSpan.FromMilliseconds(90) };
     private readonly DispatcherTimer _leaveTimer = new();
     /// <summary>A new song opens the compact view for a moment.</summary>
     private readonly DispatcherTimer _peekTimer = new() { Interval = TimeSpan.FromSeconds(3) };
@@ -77,6 +84,11 @@ public sealed partial class MediaNotchWindow : Window
     private bool _pausedTooLong;
     private bool _peeking;
     private bool _closing;
+    /// <summary>Shrinking away before the window hides.</summary>
+    private bool _hiding;
+    /// <summary>The expanded view's slower reads (volume, players) wait until it has finished opening.</summary>
+    private bool _expandPending;
+    private Grid? _shownPanel;
 
     public MediaNotchWindow(ShellHost shell)
     {
@@ -96,6 +108,9 @@ public sealed partial class MediaNotchWindow : Window
         SetResourceReference(FontFamilyProperty, "UiFont");
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
 
+        _springs = new SpringGroup(ApplyClip, _width, _height, _radius);
+        _springs.Settled += OnSpringsSettled;
+
         _collapsedPanel = BuildCollapsedPanel();
         _compactPanel = BuildCompactPanel();
         _expandedPanel = BuildExpandedPanel();
@@ -110,24 +125,31 @@ public sealed partial class MediaNotchWindow : Window
         _pill = new Border
         {
             Background = _pillBrush,
-            Width = ExpandedSize.W,
-            Height = ExpandedSize.H,
+            Width = WindowWidth,
+            Height = WindowHeight,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Top,
             // The clip also limits hit testing, so the mouse only meets the pill as large as it shows.
             Clip = _clip,
             Child = content,
             Cursor = Cursors.Hand,
-            // The size setting scales the drawing from the top center; the layout itself never changes.
-            RenderTransform = _scale,
-            RenderTransformOrigin = new Point(0.5, 0),
         };
-        Content = _pill;
-        ApplySize(CollapsedSize, animate: false);
+        // The size setting scales the whole layout, so the window and everything in it shrink or grow together.
+        Content = new Grid { Width = WindowWidth, Height = WindowHeight, LayoutTransform = _scale, Children = { _pill } };
+        ApplySize(HiddenSize, animate: false);
         ShowPanel(_collapsedPanel, animate: false);
 
-        _pill.MouseEnter += (_, _) => { _leaveTimer.Stop(); if (_activity is null && (_state == NotchState.Collapsed || _peeking)) _hoverTimer.Start(); };
-        _pill.MouseLeave += (_, _) => { _hoverTimer.Stop(); _leaveTimer.Interval = TimeSpan.FromMilliseconds(_state == NotchState.Expanded ? 600 : 200); _leaveTimer.Start(); };
+        _pill.MouseEnter += (_, _) =>
+        {
+            _leaveTimer.Stop();
+            if (_activity is null && !_hiding && (_state == NotchState.Collapsed || _peeking)) _hoverTimer.Start();
+        };
+        _pill.MouseLeave += (_, _) =>
+        {
+            _hoverTimer.Stop();
+            _leaveTimer.Interval = TimeSpan.FromMilliseconds(_state == NotchState.Expanded ? 450 : 250);
+            _leaveTimer.Start();
+        };
         _pill.MouseLeftButtonUp += OnPillClick;
         _pill.MouseDown += OnPillMouseDown;
         _pill.MouseWheel += OnPillWheel;
@@ -142,8 +164,14 @@ public sealed partial class MediaNotchWindow : Window
         _leaveTimer.Tick += (_, _) =>
         {
             _leaveTimer.Stop();
-            // An open menu (player list) keeps the pill open.
-            if (!_pill.IsMouseOver && !_menuOpen) SetState(NotchState.Collapsed);
+            if (_pill.IsMouseOver) return;
+            // An open menu (player list) or a drag that left the pill (the volume slider) keeps it open.
+            if (_menuOpen || Mouse.Captured is DependencyObject captured && IsInPill(captured))
+            {
+                _leaveTimer.Start();
+                return;
+            }
+            SetState(NotchState.Collapsed);
         };
         _peekTimer.Tick += (_, _) =>
         {
@@ -188,6 +216,8 @@ public sealed partial class MediaNotchWindow : Window
         _peekTimer.Stop();
         _pausedTimer.Stop();
         _settleTimer.Stop();
+        _springs.Stop();
+        _activityTimer.Stop();
         StopMedia();
         StopActivities();
         StopDesktopWatch();
@@ -218,6 +248,9 @@ public sealed partial class MediaNotchWindow : Window
             case nameof(AppConfig.MediaNotchDesktopOnly):
                 UpdateDesktopWatch();
                 UpdateVisibility();
+                break;
+            case nameof(AppConfig.MediaNotchNoActivities):
+                StartActivities();
                 break;
         }
     }
@@ -294,29 +327,71 @@ public sealed partial class MediaNotchWindow : Window
         }
     }
 
+    private bool Animated => Motion.Level != MotionLevel.Off;
+
     private void UpdateVisibility()
     {
         if (_closing) return;
         bool wanted = !_fullscreen && (MediaWanted || _activity is not null);
-        if (wanted && !IsVisible)
+        if (wanted && (!IsVisible || _hiding))
         {
-            // Appear small, then grow into the current view.
-            _state = NotchState.Collapsed;
-            ApplySize(CollapsedSize, animate: false);
-            Show();
-            Place();
-            ApplyView(animate: _activity is not null);
+            if (!IsVisible)
+            {
+                // Appear from a thin line at the top edge and grow into the current view.
+                _state = NotchState.Collapsed;
+                ApplySize(HiddenSize, animate: false);
+                ShowPanel(null, animate: false);
+                Show();
+                Place();
+            }
+            _hiding = false;
+            ApplyView(animate: true);
         }
-        else if (!wanted && IsVisible)
+        else if (!wanted && IsVisible && !_hiding)
         {
             _peeking = false;
             _peekTimer.Stop();
-            Hide();
+            _hoverTimer.Stop();
+            _leaveTimer.Stop();
             _state = NotchState.Collapsed;
-            ApplyView(animate: false);
+            if (Animated && !_fullscreen)
+            {
+                // Shrink back into the edge, then hide (see OnSpringsSettled).
+                _hiding = true;
+                ShowPanel(null, animate: true);
+                ApplySize(HiddenSize, animate: true);
+            }
+            else
+            {
+                FinishHiding();
+            }
         }
         UpdateBars();
         UpdateSecondTick();
+    }
+
+    private void FinishHiding()
+    {
+        _hiding = false;
+        Hide();
+        _state = NotchState.Collapsed;
+        ApplySize(HiddenSize, animate: false);
+        ShowPanel(null, animate: false);
+    }
+
+    private void OnSpringsSettled()
+    {
+        if (_hiding)
+        {
+            FinishHiding();
+            UpdateBars();
+            return;
+        }
+        if (_expandPending && _state == NotchState.Expanded && _activity is null)
+        {
+            _expandPending = false;
+            OnExpanded();
+        }
     }
 
     private (Grid Panel, PillSize Size) CurrentView()
@@ -332,8 +407,9 @@ public sealed partial class MediaNotchWindow : Window
 
     private void ApplyView(bool animate)
     {
+        if (_hiding) return;
         var (panel, size) = CurrentView();
-        bool motion = animate && Motion.Level != MotionLevel.Off;
+        bool motion = animate && Animated;
         ApplySize(size, motion);
         ShowPanel(panel, motion);
         UpdateSecondTick();
@@ -345,56 +421,87 @@ public sealed partial class MediaNotchWindow : Window
         if (state == _state && animate) return;
         _state = state;
         ApplyView(animate);
-        if (state == NotchState.Expanded) Dispatcher.BeginInvoke(DispatcherPriority.Loaded, OnExpanded);
-    }
-
-    /// <summary>The clip for a pill size: centered, its top corners pushed above the window so only the bottom ones round.</summary>
-    private static Rect ClipRect(PillSize size)
-        => new((ExpandedSize.W - size.W) / 2, -size.R, size.W, size.H + size.R);
-
-    private void ApplySize(PillSize size, bool animate)
-    {
-        var rect = ClipRect(size);
-        if (!animate)
+        if (state != NotchState.Expanded)
         {
-            _clip.BeginAnimation(RectangleGeometry.RectProperty, null);
-            _clip.BeginAnimation(RectangleGeometry.RadiusXProperty, null);
-            _clip.BeginAnimation(RectangleGeometry.RadiusYProperty, null);
-            _clip.Rect = rect;
-            _clip.RadiusX = _clip.RadiusY = size.R;
+            _expandPending = false;
             return;
         }
-        // Growing springs out a little past its size and settles, shrinking is quicker and plain.
-        bool grow = size.W * size.H > _clip.Rect.Width * (_clip.Rect.Height - _clip.RadiusY);
-        IEasingFunction ease = grow && !Motion.IsReduced
-            ? new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.28 }
-            : new QuinticEase { EasingMode = EasingMode.EaseOut };
-        var duration = TimeSpan.FromMilliseconds(Motion.IsReduced ? 120 : grow ? GrowMilliseconds : ShrinkMilliseconds);
-        _clip.BeginAnimation(RectangleGeometry.RectProperty,
-            new RectAnimation(rect, duration) { EasingFunction = ease }, HandoffBehavior.SnapshotAndReplace);
-        var radius = new DoubleAnimation(size.R, duration) { EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut } };
-        _clip.BeginAnimation(RectangleGeometry.RadiusXProperty, radius, HandoffBehavior.SnapshotAndReplace);
-        _clip.BeginAnimation(RectangleGeometry.RadiusYProperty, radius, HandoffBehavior.SnapshotAndReplace);
+        // Reading the volume and the player list takes a moment: done once the pill has opened, not on its first frame.
+        _expandPending = true;
+        if (!_springs.IsRunning) Dispatcher.BeginInvoke(DispatcherPriority.Background, OnSpringsSettled);
     }
 
-    private void ShowPanel(Grid target, bool animate)
+    private bool IsInPill(DependencyObject element)
     {
+        for (DependencyObject? node = element; node is not null; node = node is Visual ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node))
+            if (ReferenceEquals(node, _pill)) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// Moves the pill toward a size. Growing springs a touch past it and settles; shrinking is a little quicker and does
+    /// not bounce. A new size while it moves keeps the current speed.
+    /// </summary>
+    private void ApplySize(PillSize size, bool animate)
+    {
+        bool grow = size.W * size.H > _width.Target * _height.Target;
+        _width.Target = size.W;
+        _height.Target = size.H;
+        _radius.Target = size.R;
+        if (!animate || !Animated)
+        {
+            _springs.SnapAll();
+            return;
+        }
+        double response = Motion.IsReduced ? 0.22 : grow ? 0.42 : 0.34;
+        double damping = Motion.IsReduced || !grow ? 1.0 : 0.8;
+        foreach (var spring in new[] { _width, _height, _radius })
+        {
+            spring.Response = response;
+            spring.Damping = damping;
+        }
+        _springs.Start();
+    }
+
+    /// <summary>The clip for the springs' current size: centered, its top corners above the window so only the bottom ones round.</summary>
+    private void ApplyClip()
+    {
+        double width = Math.Max(0, _width.Value);
+        double height = Math.Max(0, _height.Value);
+        double radius = Math.Clamp(_radius.Value, 0, Math.Min(width / 2, 40));
+        _clip.Rect = new Rect((WindowWidth - width) / 2, -radius, width, height + radius);
+        _clip.RadiusX = _clip.RadiusY = radius;
+    }
+
+    private void ShowPanel(Grid? target, bool animate)
+    {
+        _shownPanel = target;
         foreach (var panel in new[] { _collapsedPanel, _compactPanel, _activityPanel, _expandedPanel })
         {
             bool shown = ReferenceEquals(panel, target);
             panel.IsHitTestVisible = shown;
-            // The new view comes in a beat after the pill starts to move; the old one is gone almost at once.
-            if (animate)
-                panel.BeginAnimation(OpacityProperty, new DoubleAnimation(shown ? 1 : 0, TimeSpan.FromMilliseconds(shown ? 170 : 70))
-                {
-                    BeginTime = TimeSpan.FromMilliseconds(shown ? 60 : 0),
-                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
-                }, HandoffBehavior.SnapshotAndReplace);
-            else
+            if (shown) panel.Visibility = Visibility.Visible;
+            if (!animate || !Animated)
             {
                 panel.BeginAnimation(OpacityProperty, null);
                 panel.Opacity = shown ? 1 : 0;
+                if (!shown) panel.Visibility = Visibility.Hidden;
+                continue;
             }
+            if (!shown && panel.Visibility != Visibility.Visible) continue;
+            // The new view fades in a beat after the pill starts to move; the old one is gone almost at once. A view
+            // that is faded out stops being drawn.
+            var fade = new DoubleAnimation(shown ? 1 : 0, TimeSpan.FromMilliseconds(shown ? 180 : 80))
+            {
+                BeginTime = TimeSpan.FromMilliseconds(shown ? 70 : 0),
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+            };
+            if (!shown)
+            {
+                var faded = panel;
+                fade.Completed += (_, _) => { if (!ReferenceEquals(_shownPanel, faded)) faded.Visibility = Visibility.Hidden; };
+            }
+            panel.BeginAnimation(OpacityProperty, fade, HandoffBehavior.SnapshotAndReplace);
         }
     }
 
@@ -411,7 +518,10 @@ public sealed partial class MediaNotchWindow : Window
         }
         _peeking = false;
         _peekTimer.Stop();
-        SetState(_state == NotchState.Expanded ? NotchState.Compact : NotchState.Expanded);
+        _hoverTimer.Stop();
+        // A click opens the full view. Once open, a click that misses a control does nothing: the pill closes when the
+        // pointer leaves it, so a near miss never snaps it shut under the hand.
+        if (_state != NotchState.Expanded) SetState(NotchState.Expanded);
     }
 
     private void OnPillMouseDown(object sender, MouseButtonEventArgs e)

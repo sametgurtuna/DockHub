@@ -1,0 +1,48 @@
+# Widgets
+
+[← Back to the README](../README.md)
+
+DockHub has 32 built-in widgets, and you can [write your own](widget-sdk.md) in HTML and JavaScript.
+
+Every widget can be added more than once, and each copy has its own settings. Change a widget's layout from its right-click **Layout** menu or in *Settings › Dock items*.
+
+| Category | Widget | Layouts | Notes |
+|---|---|---|---|
+| Clocks | **Clock** | Analog, Digital, Calendar | 12 or 24 hour format, seconds, date format. The calendar layout shows your next reminder. |
+| | **World clock** | Single city, Multiple cities | Add and reorder cities; day and night dial. |
+| | **Stopwatch** | Single | Click to start or pause, right-click to reset. |
+| | **Focus timer** | Single | Pomodoro with focus and break lengths and a notification at the end. |
+| | **Countdown** | Single | Presets, a label, and a notification at the end. |
+| | **Alarm** | Single | Time, label, repeat daily. The alarm notification plays a sound and stays until dismissed. |
+| | **Time progress** | Bar, Ring | How much of the day, week, month or year has passed. |
+| Reminders | **Hydration** | Timer, Daily goal | Click to add a glass. Interval notifications include an "I drank" button. |
+| | **Reminders** | List, Next, Count | Toast notifications with a "Snooze 10 min" action. |
+| Notes | **Sticky note** | Single | A preview lives in the dock; clicking opens a large paper in six colors with adjustable text size. Saves automatically. |
+| Media | **Now playing** | Full, Compact, Mini | Windows media controls (SMTC): Spotify, browsers, VLC and more. Cover art, progress, previous, play and next. |
+| | **Audio device** | Compact, Slider | Switch between output devices, scroll to adjust volume, click to mute. |
+| System | **CPU and memory** | Numbers, Rings, Bars | Refresh interval from 1 to 10 seconds. |
+| | **Network** | Numbers only, With graph | Live download and upload speed. |
+| | **Status** | Rings, Percentage ring, Icons only | Battery, disk, memory and processor. |
+| | **Recycle bin** | Icon only, Detailed | Drag files onto it to delete them, click to open, right-click to empty. |
+| | **Device batteries** | Single device, Multiple devices | Battery levels of connected Bluetooth (classic and Low Energy) headsets, mice, keyboards and controllers, Xbox and PlayStation controllers, and [USB receivers](battery-devices.md): Logitech (Unifying, Lightspeed, Bolt), Razer, HyperX, SteelSeries Arctis 7 and LAMZU Atlantis Mini. Click it to see every device and choose which one the dock shows. A notification warns when a device drops to 15% (adjustable or off in its settings). |
+| | **GPU** | Numbers, Rings, Bars | Graphics card load and video memory from the Task Manager counters. |
+| | **Brightness** | Slider, Icon only | Scroll to change the brightness of laptop screens and DDC/CI monitors; shows when night light is on. |
+| | **Wi-Fi and Bluetooth** | Buttons, Icon only | Turn Wi-Fi and Bluetooth on or off in one click, like Quick Settings. |
+| | **Ping** | Number, Chart | Round-trip time to 1.1.1.1 (or a server you choose) every 5 seconds, green, orange or red by quality; click for the average, fastest and slowest reply, jitter and packet loss. Pauses while the dock is hidden. |
+| | **Power mode** | Icon only, Buttons | Best power efficiency, Balanced or Best performance in one click (the same setting as *Settings › System › Power*), and whether you run on battery with battery saver on. When your PC doesn't allow the change (another power plan), it shows the mode and opens the power settings. |
+| AI | **AI usage** | Numbers, Rings, Bars | Limits of Claude Code (5-hour and weekly, from its CLI), OpenAI Codex (5-hour and weekly, read from its session logs) or Gemini CLI (requests today against your daily limit). Checked every 5 to 60 minutes. |
+| Weather | **Weather** | Current, Condition, Hourly forecast | [Open-Meteo](https://open-meteo.com/), no API key needed. Uses a city or your Windows location. |
+| Productivity | **Calendar** | Next event, Time until | Your next meeting from any iCal (.ics) link (Google, Outlook...), a **Join** button for Teams, Meet and Zoom, today's agenda and a reminder before events. |
+| | **Clipboard history** | Latest item, Icon only | The last 25 copied texts and images; click to copy again, pin favorites. Memory only; password managers are skipped. |
+| | **Folder stack** | Stack, Detailed | Newest files of Downloads (or any folder); drag files out into other apps. |
+| | **Exchange rates** | Single pair, Several pairs | Daily ECB rates via [Frankfurter](https://frankfurter.dev/) and crypto prices (BTC, ETH, SOL and 16 more) via [CoinGecko](https://www.coingecko.com/), with the change since the previous day and a two-week trend. Mix both in one list, for example `TRY, EUR, BTC`. |
+| | **To do** | List, Count | Today's tasks: a simple list kept on this PC or today's and overdue tasks from [Todoist](https://todoist.com/) (personal API token, stored encrypted). Tick to complete, type to add. |
+| | **Screenshot** | Icon only, Buttons | Opens the Windows snipping overlay, or saves every screen to *Pictures › Screenshots* and copies it, with an optional delay. |
+| | **Stocks** | Single stock, Several stocks | Delayed prices from [Stooq](https://stooq.com/) (no API key) with the change since the previous close and a month's trend. US stocks by symbol (`AAPL, MSFT`), others with their market (`SAP.DE`), indexes with `^` (`^SPX`). Refreshed every 15 minutes while the dock is visible. |
+| | **Do not disturb** | Icon only, Status | Shows whether Do Not Disturb or Focus is on and how many notifications wait. Windows has no public way for apps to switch it, so a click opens the notification center, where the bell does. |
+
+To add a widget, open *Settings › Widget gallery* and press **Add** on its card or drag the card onto the dock (to a spot between items, into a folder, or onto the tray area to pin it to the right edge). Each widget has one card with its layouts to pick from, its width and how many are already on the dock; search by name in any language or filter by category. You can also right-click an empty area of the dock and choose **Add widget**, or press the **+** tile in edit mode. Right-clicking a widget on the dock gives it its own actions, layouts and settings.
+
+<p align="center">
+  <img src="images/widget-menu.jpg" alt="Right-click menu of the hydration widget with drink a glass, reset today, appearance and widget settings" width="62%">
+</p>

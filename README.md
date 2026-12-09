@@ -23,10 +23,10 @@ Start menu, running apps, tray and 30+ live widgets in one floating dock. No adm
 
 ## Why DockHub
 
-- **Replaces the taskbar, keeps Windows intact.** The Start button opens the real Start menu; the Windows key, search and notification center work as before.
+- **Replaces the taskbar, keeps Windows intact.** The Start button opens the real Start menu; the Windows key, search and notification center work as before, and the network, volume and battery icons open quick settings like Windows' own.
 - **32 widgets.** Clocks, calendar, to-do, clipboard history, media, CPU/GPU/network, device batteries, AI usage, weather and more. Add any widget as many times as you like. [Full list →](docs/widgets.md)
-- **Media notch.** A small pill at the top of the screen shows what is playing; point at it for the song, click for the cover, controls, app volume, shuffle and repeat. Level bars follow the music, colors come from the cover, and devices you plug in or connect show as short notices. Turn it on in *Settings › Appearance*.
-- **Volume and brightness indicator.** A pill in the notch's style grows out of the right edge of the screen when the volume, the brightness or the microphone changes; scroll or drag on it to adjust, and open the mixer for the volume of every app and the audio output.
+- **Media notch** *(1.1 beta)*. A small pill at the top of the screen shows what is playing; point at it for the song, click for the cover, controls, app volume, shuffle and repeat. Level bars follow the music, colors come from the cover, and devices you plug in or connect show as short notices. Turn it on in *Settings › Appearance*.
+- **Volume and brightness indicator** *(1.1 beta)*. A pill in the notch's style grows out of the right edge of the screen when the volume, the brightness or the microphone changes; scroll or drag on it to adjust, and open the mixer for the volume of every app and the audio output.
 - **Live app buttons.** Window thumbnails, Jump Lists, badges, progress, and folders by drag and drop.
 - **Any edge, any look.** Bottom, top or sides; floating or attached; glass, Acrylic or solid; light and dark.
 - **Build your own widgets** in HTML, CSS and JavaScript.
@@ -60,6 +60,8 @@ The installer is per-user, bundles the .NET 10 runtime and starts DockHub with W
 **macOS 15 Sequoia or newer**, Apple Silicon or Intel
 
 Download `DockHub-1.0.2.dmg`, drag **DockHub.app** to Applications and launch it. DockHub can hide the native Dock while it runs (*Settings › General*).
+
+**Try the 1.1 beta.** The media notch and the volume indicator are in the [1.1.0 beta 6](https://github.com/sametgurtuna/DockHub/releases/tag/v1.1.0-beta.6) preview for Windows. Install it over your current version; your settings are kept. The in-app updater does not offer betas, but moves a beta to the final 1.1 when it ships.
 
 > [!TIP]
 > **Taskbar missing?** Run `DockHub.exe --restore-taskbar` or use *Settings › General › Restore the Windows taskbar*. Don't run DockHub together with StartAllBack, ExplorerPatcher or RetroBar.
@@ -96,6 +98,8 @@ No account and no telemetry. DockHub only goes online for the widgets you add (w
 - [Configuration](docs/configuration.md): command line, data files, `config.json`, sync, permissions
 - [Development](docs/development.md): building, tests, project structure, native widgets
 - [Widget SDK](docs/widget-sdk.md): HTML/JavaScript widgets
+- [Battery devices](docs/battery-devices.md): headsets, mice and receivers the Device batteries widget can read
+- [Release notes](docs/release-notes): what changed in each version
 
 ## Contributing
 

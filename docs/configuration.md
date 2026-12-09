@@ -1,0 +1,96 @@
+# Configuration
+
+[← Back to the README](../README.md)
+
+## Command line
+
+| Command | Description |
+|---|---|
+| `DockHub.exe` | Starts the dock. If it is already running, brings the settings window to the front. |
+| `DockHub.exe --exit` | Closes the running instance cleanly (the taskbar comes back). |
+| `DockHub.exe --pin "<file>"` | Pins an app to the dock (used by the File Explorer command). Starts the dock if needed. |
+| `DockHub.exe --install-widget "<file>"` | Asks to install a `.dockwidget` package (used when you open one in File Explorer). Starts the dock if needed. |
+| `DockHub.exe --restore-taskbar` | **Emergency:** restores the Windows taskbar under any circumstances. |
+| `DockHub.exe --startup` | Used by the autostart entry. |
+| `DockHub.exe --restarted-after-crash` | Used by Windows when it restarts DockHub after a crash. |
+| `DockHub.exe --crash-test` | Only with `"debugLogging": true`: crashes on purpose 65 seconds after starting, to try out the restart and the crash notice. |
+
+The `DOCKHUB_HOME` environment variable changes the settings and data folder, which is useful for portable use or testing, for example `set DOCKHUB_HOME=D:\DockTest`.
+
+## Configuration and data
+
+| File | Contents |
+|---|---|
+| `%AppData%\DockHub\config.json` | All settings and dock items (order, layout, per-item settings) |
+| `%AppData%\DockHub\data\notes-<item>.json` | Text of each sticky note |
+| `%AppData%\DockHub\data\reminders.json` | Pending reminders |
+| `%AppData%\DockHub\data\hydration.json` | Daily water counter |
+| `%AppData%\DockHub\data\weather-cache.json` | Latest weather per location, for an instant first paint |
+| `%AppData%\DockHub\data\trash\` | Data of removed widgets (for example sticky notes), kept for 7 days |
+| `%AppData%\DockHub\session.json` | Taskbar restore information, whether the last session ended cleanly, recent crashes and the last crash report |
+| `%AppData%\DockHub\pin-requests.txt`, `widget-requests.txt` | Pending pin and widget install requests from File Explorer (temporary) |
+| `%AppData%\DockHub\log.txt` | Log file (rotates at 512 KB) |
+| `%AppData%\DockHub\backups\` | A copy of `config.json` from each of the last 7 days, plus the state saved before an import |
+| `%AppData%\DockHub\widgets\` | Installed web widgets, one folder each |
+| `%AppData%\DockHub\data\todo-<item>.json` | Tasks of a local To do widget |
+| `%AppData%\DockHub\battery-devices.json` | Optional: extra devices for the Device batteries widget ([format](battery-devices.md#adding-a-device)) |
+
+- Files are written to a temporary file first and then moved into place, so an interrupted write never corrupts them.
+- A corrupt `config.json` is backed up as `config.json.corrupt-<date>` and DockHub loads the newest daily backup (and tells you); only without one does it start with defaults.
+- *Settings › Backup and troubleshooting* exports everything (dock, widgets, notes, reminders) to a `.zip` and imports it again.
+- **Sync between PCs:** in *Settings › Backup and troubleshooting*, choose a folder that syncs itself between your PCs (OneDrive, Dropbox, a network share). DockHub writes `DockHub-sync.json` there two seconds after you change something and takes the file when another PC wrote a newer one; the last change wins, and taking another PC's settings is one step that *Undo* reverts. Shared: the look, dock items and widget settings, profiles, presets and shortcuts. Kept on each PC: the display the dock is on and display sizes, the tray, starting with Windows, how the taskbar is replaced, the language, and which display each widget is on. Saved tokens (such as Todoist's, stored encrypted) are never written to the folder. Notes, reminders and other widget data aren't synced. It is off by default, and nothing is written anywhere while it is off.
+- Removing items, deleting folders and applying a layout preset can be undone for a few seconds from the toast next to the dock, from the dock's right-click menu, or with Ctrl+Z in Settings.
+- Settings from the project's previous name (`%AppData%\CustomDock`, `CUSTOMDOCK_HOME`) are migrated automatically on first launch.
+- Version 1 `config.json` files are upgraded to version 2 automatically.
+
+<details>
+<summary>Example <code>config.json</code> (shortened)</summary>
+
+```json
+{
+  "version": 2,
+  "taskbarMode": "Replace",
+  "hideOnFullscreen": true,
+  "startWithWindows": true,
+  "showStartButton": true,
+  "showSearchButton": true,
+  "showRunningApps": true,
+  "showTray": true,
+  "pinnedTrayIcons": ["c:\\program files\\spotify\\spotify.exe"],
+  "edge": "Bottom",
+  "autoHide": false,
+  "theme": "Dark",
+  "backdrop": "Blur",
+  "tintOpacity": 0.35,
+  "size": "Small",
+  "layout": "Floating",
+  "widthMode": "Full",
+  "alignment": "Center",
+  "edgeMargin": 6,
+  "items": [
+    { "id": "e0e4424de2", "kind": "App", "path": "C:\\WINDOWS\\explorer.exe" },
+    { "id": "d09f6ec024", "kind": "Separator" },
+    { "id": "521927ad3f", "kind": "Widget", "widget": "clock", "variant": "analog",
+      "settings": { "use24Hour": true, "showSeconds": false, "dateFormat": "Short" } },
+    { "id": "2f50f40ec4", "kind": "Widget", "widget": "weather", "variant": "hourly",
+      "settings": { "locationMode": "City", "cityName": "Istanbul", "latitude": 41.0138, "longitude": 28.9497 } }
+  ]
+}
+```
+
+An app item's `path` can be an `.exe`, an `.lnk` shortcut, any file, or a Store or PWA app in the form `shell:AppsFolder\<AUMID>` (*Settings › Dock items › Add app* lists these).
+
+</details>
+
+## Permissions and privacy
+
+- **File Explorer command.** *Pin to DockHub* is registered under `HKCU\Software\Classes\exefile\shell` and `lnkfile\shell`. No admin rights are needed, turning the setting off removes the keys, and the path is updated if the app moves.
+- **Autostart.** `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\DockHub`, toggled from *Settings › General*.
+- **Location** (weather set to *Automatic*). Both location services and *Let desktop apps access your location* must be on in *Windows Settings › Privacy & security › Location*. Otherwise the widget asks for a city.
+- **Notifications.** No extra permission. The app registers its AUMID under HKCU on first use. With *Do not disturb* on, notifications collect in the notification center; if a toast cannot be shown, a tray balloon is used instead.
+- **Media (SMTC).** No permission or account. The player only needs to support Windows media controls.
+- **Media notch and device notices (1.1 beta).** The song, cover and audio levels come from Windows on your PC, and device notices from Windows' device lists; nothing is sent anywhere.
+- **Microphone indicator.** DockHub reads which apps use the microphone from the same Windows privacy records as the Windows microphone icon; it never opens the microphone itself.
+- **Notification count.** Read from the Windows notification database of your account (read-only), only while the option is on.
+- **Wi-Fi and Bluetooth widget.** Uses the Windows radio API; if Windows doesn't allow it, the buttons open the matching Settings page instead.
+- **Network.** DockHub itself only contacts `api.open-meteo.com` (weather), `geocoding-api.open-meteo.com` (city search), `api.frankfurter.dev` and, for crypto symbols, `api.coingecko.com` (only with the Exchange rates widget, or when you convert a currency in the quick launcher), `stooq.com` (only with the Stocks widget), the server the Ping widget pings (1.1.1.1 unless you choose another), the calendar links you enter (Calendar widget) and, once a day unless you turn it off, `api.github.com` to look for a newer release. The *AI usage* widget, if you add it, runs your locally installed Claude CLI (`claude -p /usage`) at the interval you choose, and that CLI talks to Anthropic with your own login; for Codex and Gemini CLI it only reads the logs those tools keep in your user folder (`~/.codex/sessions`, `~/.gemini/tmp`). The *To do* widget talks to `api.todoist.com` only when you set it to Todoist, installing a web widget from a link downloads it from that link, and while *Settings › Widget gallery* is open DockHub fetches the community widget list from `raw.githubusercontent.com` (at most once a day). Web widgets reach only the hosts they declare, or a server address you enter in their settings. There is no telemetry.

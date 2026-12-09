@@ -246,6 +246,7 @@ public partial class App : Application
     /// <summary>Ensures the user is never left without a taskbar: called on all exit paths.</summary>
     private static void SafeRestoreTaskbar()
     {
+        try { Native.VolumeOsd.Restore(); } catch { }
         if (!_taskbarTouched) return;
         try
         {
@@ -369,12 +370,14 @@ public partial class App : Application
     {
         if (_shell is null || _dock is null || _cleanedUp) return;
         bool wanted = AppServices.Config.VolumeIndicator;
+        // An earlier run that hid Windows' volume indicator and could not bring it back (a crash) is undone here.
+        if (!wanted || !AppServices.Config.HideWindowsVolumeOsd) Native.VolumeOsd.Restore(evenIfNotHiddenHere: true);
         if (wanted == (_sideIndicator is not null)) return;
         if (wanted)
         {
             try
             {
-                _sideIndicator = new Notch.SideIndicatorWindow();
+                _sideIndicator = new Notch.SideIndicatorWindow(_shell);
                 Log.Info("Volume indicator opened.");
             }
             catch (Exception ex)
@@ -594,6 +597,9 @@ public partial class App : Application
                 break;
             case nameof(AppConfig.VolumeIndicator):
                 SyncSideIndicator();
+                break;
+            case nameof(AppConfig.HideWindowsVolumeOsd):
+                if (!AppServices.Config.HideWindowsVolumeOsd) Native.VolumeOsd.Restore();
                 break;
             case nameof(AppConfig.TopBar):
                 // Replaced by a profile: follow the new switch and settings.

@@ -300,3 +300,132 @@ internal sealed class SpringGroup
         Settled?.Invoke();
     }
 }
+
+/// <summary>The colors of the notch and the side indicator.</summary>
+internal readonly record struct NotchColors(Color Background, Color Text, Color Dim, Color Accent)
+{
+    public Color Faint => Color.FromArgb(0x40, Text.R, Text.G, Text.B);
+    public Color Placeholder => Color.FromArgb(0x30, Text.R, Text.G, Text.B);
+}
+
+/// <summary>
+/// The colors for the notch style setting (cover tint, black, or the dock's theme, always the theme in high contrast),
+/// shared by the notch and the side indicator. The notch publishes the playing song's cover color here.
+/// </summary>
+internal static class NotchPalette
+{
+    public static Color? CoverColor { get; private set; }
+
+    /// <summary>The cover color changed (a new song, or the notch closed).</summary>
+    public static event Action? CoverChanged;
+
+    public static void SetCover(Color? color)
+    {
+        if (color == CoverColor) return;
+        CoverColor = color;
+        CoverChanged?.Invoke();
+    }
+
+    public static NotchColors Compute(FrameworkElement resources, Color? cover)
+    {
+        var style = AppServices.Config.MediaNotchStyle;
+        if (style == NotchStyle.Theme || ThemeManager.IsHighContrast)
+            return new NotchColors(
+                ResourceColor(resources, "DockSolidBrush", Color.FromRgb(0x20, 0x20, 0x24)),
+                ResourceColor(resources, "TextPrimaryBrush", Colors.White),
+                ResourceColor(resources, "TextSecondaryBrush", Color.FromRgb(0xA1, 0xA1, 0xA6)),
+                ResourceColor(resources, "AccentBrush", Color.FromRgb(0x60, 0xCD, 0xFF)));
+        if (style == NotchStyle.CoverColor && cover is { } tint)
+            return new NotchColors(CoverColors.Background(tint), Colors.White, Color.FromRgb(0xC4, 0xC8, 0xCE), CoverColors.Accent(tint));
+        return new NotchColors(Color.FromRgb(0x0E, 0x0F, 0x12), Colors.White, Color.FromRgb(0xA6, 0xAD, 0xB7), Color.FromRgb(0x63, 0xE6, 0x8A));
+    }
+
+    private static Color ResourceColor(FrameworkElement resources, string key, Color fallback)
+        => resources.TryFindResource(key) is SolidColorBrush brush ? brush.Color : fallback;
+
+    /// <summary>Sets a brush's color, with a short fade when asked (and motion is on).</summary>
+    public static void Recolor(SolidColorBrush brush, Color color, bool animate)
+    {
+        if (!animate || Motion.Level == MotionLevel.Off)
+        {
+            brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
+            brush.Color = color;
+            return;
+        }
+        brush.BeginAnimation(SolidColorBrush.ColorProperty,
+            new ColorAnimation(color, TimeSpan.FromMilliseconds(450)) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseInOut } },
+            HandoffBehavior.SnapshotAndReplace);
+    }
+}
+
+/// <summary>
+/// A one-line text that, when it does not fit and is on screen, slowly scrolls to its end, waits, and comes back.
+/// Otherwise (or with motion turned off) it ends in an ellipsis like any other text.
+/// </summary>
+internal sealed class MarqueeText : Border
+{
+    private const double Speed = 30; // DIP per second
+    private static readonly TimeSpan Pause = TimeSpan.FromSeconds(1.8);
+    private readonly TextBlock _text;
+    private readonly TranslateTransform _shift = new();
+    private bool _running;
+
+    public MarqueeText(TextBlock text)
+    {
+        _text = text;
+        _text.RenderTransform = _shift;
+        ClipToBounds = true;
+        Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { text } };
+        SizeChanged += (_, e) => { if (e.WidthChanged) Restart(); };
+    }
+
+    public string Text
+    {
+        get => _text.Text;
+        set
+        {
+            if (_text.Text == value) return;
+            _text.Text = value;
+            Restart();
+        }
+    }
+
+    public void SetRunning(bool running)
+    {
+        if (running == _running) return;
+        _running = running;
+        Restart();
+    }
+
+    private void Restart()
+    {
+        _shift.BeginAnimation(TranslateTransform.XProperty, null);
+        _shift.X = 0;
+        _text.MaxWidth = double.PositiveInfinity;
+        _text.TextTrimming = TextTrimming.None;
+        double available = ActualWidth;
+        if (available <= 0) return;
+        _text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        double overflow = _text.DesiredSize.Width - available;
+        if (overflow <= 1) return;
+        if (!_running || Motion.Level != MotionLevel.Full)
+        {
+            _text.MaxWidth = available;
+            _text.TextTrimming = TextTrimming.CharacterEllipsis;
+            return;
+        }
+        overflow += 6;
+        var scroll = TimeSpan.FromSeconds(overflow / Speed);
+        var back = TimeSpan.FromSeconds(Math.Max(0.35, overflow / (Speed * 3)));
+        var animation = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever };
+        animation.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        animation.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(Pause)));
+        animation.KeyFrames.Add(new LinearDoubleKeyFrame(-overflow, KeyTime.FromTimeSpan(Pause + scroll)));
+        animation.KeyFrames.Add(new LinearDoubleKeyFrame(-overflow, KeyTime.FromTimeSpan(Pause + scroll + Pause)));
+        animation.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(Pause + scroll + Pause + back),
+            new QuadraticEase { EasingMode = EasingMode.EaseInOut }));
+        // A slow scroll does not need the display's full frame rate, and every frame redraws the window.
+        Timeline.SetDesiredFrameRate(animation, 30);
+        _shift.BeginAnimation(TranslateTransform.XProperty, animation);
+    }
+}

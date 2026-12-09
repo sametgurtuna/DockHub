@@ -38,9 +38,12 @@ public sealed partial class MediaNotchWindow : Window
     private static readonly PillSize CollapsedSize = new(164, 30, 13);
     private static readonly PillSize CompactSize = new(300, 50, 20);
     private static readonly PillSize ExpandedSize = new(372, 218, 28);
-    // Room around the expanded pill for the springs to swing a little past its size.
+    // Room around the expanded pill for the springs to swing a little past its size. The pill is laid out at this
+    // size; the window itself is only this large while the expanded view is open (see UpdateWindowSize).
     private const double WindowWidth = 392;
     private const double WindowHeight = 230;
+    private const double SmallWindowWidth = 340;
+    private const double SmallWindowHeight = 64;
 
     /// <summary>The pill appears from, and goes back into, a thin line at the top edge.</summary>
     private static readonly PillSize HiddenSize = new(90, 0, 13);
@@ -84,8 +87,12 @@ public sealed partial class MediaNotchWindow : Window
     private bool _pausedTooLong;
     private bool _peeking;
     private bool _closing;
-    /// <summary>Shrinking away before the window hides.</summary>
+    /// <summary>The pill is out (the window itself stays on screen, fully transparent, while it is not).</summary>
+    private bool _shown;
+    /// <summary>Shrinking back into the edge.</summary>
     private bool _hiding;
+    /// <summary>The window is at its full size (the expanded view, or a pill larger than the small window).</summary>
+    private bool _largeWindow;
     /// <summary>The expanded view's slower reads (volume, players) wait until it has finished opening.</summary>
     private bool _expandPending;
     private Grid? _shownPanel;
@@ -134,15 +141,24 @@ public sealed partial class MediaNotchWindow : Window
             Child = content,
             Cursor = Cursors.Hand,
         };
-        // The size setting scales the whole layout, so the window and everything in it shrink or grow together.
-        Content = new Grid { Width = WindowWidth, Height = WindowHeight, LayoutTransform = _scale, Children = { _pill } };
+        // The size setting scales the whole layout, so the window and everything in it shrink or grow together. A
+        // smaller window shows the top center of it.
+        Content = new Grid
+        {
+            Width = WindowWidth,
+            Height = WindowHeight,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Top,
+            LayoutTransform = _scale,
+            Children = { _pill },
+        };
         ApplySize(HiddenSize, animate: false);
         ShowPanel(_collapsedPanel, animate: false);
 
         _pill.MouseEnter += (_, _) =>
         {
             _leaveTimer.Stop();
-            if (_activity is null && !_hiding && (_state == NotchState.Collapsed || _peeking)) _hoverTimer.Start();
+            if (_activity is null && _shown && !_hiding && (_state == NotchState.Collapsed || _peeking)) _hoverTimer.Start();
         };
         _pill.MouseLeave += (_, _) =>
         {
@@ -221,6 +237,7 @@ public sealed partial class MediaNotchWindow : Window
         StopMedia();
         StopActivities();
         StopDesktopWatch();
+        NotchPalette.SetCover(null);
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         _shell.Manager.FullScreenHelper.FullScreenApps.CollectionChanged -= OnFullScreenAppsChanged;
         AppServices.Config.PropertyChanged -= OnConfigChanged;
@@ -296,8 +313,20 @@ public sealed partial class MediaNotchWindow : Window
     {
         double scale = SizeScale;
         _scale.ScaleX = _scale.ScaleY = scale;
-        Width = WindowWidth * scale;
-        Height = WindowHeight * scale;
+        Place();
+    }
+
+    /// <summary>
+    /// The window is drawn whole on every frame that changes, so it is kept small unless the expanded view needs the
+    /// room: it grows before the pill opens and shrinks once the pill has settled small again.
+    /// </summary>
+    private void UpdateWindowSize(bool growOnly)
+    {
+        bool fitsSmall = Math.Max(_width.Value, _width.Target) <= SmallWindowWidth - 8
+                         && Math.Max(_height.Value, _height.Target) <= SmallWindowHeight - 6;
+        bool large = !fitsSmall;
+        if (large == _largeWindow || (growOnly && !large)) return;
+        _largeWindow = large;
         Place();
     }
 
@@ -307,8 +336,8 @@ public sealed partial class MediaNotchWindow : Window
         if (_closing || _hwnd == IntPtr.Zero) return;
         var monitor = MainMonitor();
         double dpi = monitor.DpiScale * SizeScale;
-        int width = (int)Math.Round(WindowWidth * dpi);
-        int height = (int)Math.Round(WindowHeight * dpi);
+        int width = (int)Math.Round((_largeWindow ? WindowWidth : SmallWindowWidth) * dpi);
+        int height = (int)Math.Round((_largeWindow ? WindowHeight : SmallWindowHeight) * dpi);
         int x = monitor.Bounds.Left + (monitor.Bounds.Width - width) / 2;
         int y = monitor.Bounds.Top;
         SetWindowPos(_hwnd, HWND_TOPMOST, x, y, width, height, SWP_NOACTIVATE | SWP_NOOWNERZORDER);
@@ -329,34 +358,49 @@ public sealed partial class MediaNotchWindow : Window
 
     private bool Animated => Motion.Level != MotionLevel.Off;
 
+    /// <summary>
+    /// Shows or hides the pill. The window itself stays on screen, fully transparent and click-through while the pill is
+    /// in (so nothing has to be created or shown at the moment the pill is needed); it is only hidden over a full screen
+    /// app, where a window on top can cost the app frames.
+    /// </summary>
     private void UpdateVisibility()
     {
         if (_closing) return;
-        bool wanted = !_fullscreen && (MediaWanted || _activity is not null);
-        if (wanted && (!IsVisible || _hiding))
+        if (_fullscreen)
         {
-            if (!IsVisible)
-            {
-                // Appear from a thin line at the top edge and grow into the current view.
-                _state = NotchState.Collapsed;
-                ApplySize(HiddenSize, animate: false);
-                ShowPanel(null, animate: false);
-                Show();
-                Place();
-            }
+            if (IsVisible) Hide();
+            if (_shown || _hiding) FinishHiding();
+            UpdateBars();
+            UpdateSecondTick();
+            return;
+        }
+        if (!IsVisible)
+        {
+            ApplySize(HiddenSize, animate: false);
+            ShowPanel(null, animate: false);
+            Show();
+            Place();
+        }
+
+        bool wanted = MediaWanted || _activity is not null;
+        if (wanted && (!_shown || _hiding))
+        {
+            // Grow out of a thin line at the top edge into the current view.
+            if (!_shown) _state = NotchState.Collapsed;
+            _shown = true;
             _hiding = false;
             ApplyView(animate: true);
         }
-        else if (!wanted && IsVisible && !_hiding)
+        else if (!wanted && _shown && !_hiding)
         {
             _peeking = false;
             _peekTimer.Stop();
             _hoverTimer.Stop();
             _leaveTimer.Stop();
             _state = NotchState.Collapsed;
-            if (Animated && !_fullscreen)
+            if (Animated)
             {
-                // Shrink back into the edge, then hide (see OnSpringsSettled).
+                // Shrink back into the edge (see OnSpringsSettled).
                 _hiding = true;
                 ShowPanel(null, animate: true);
                 ApplySize(HiddenSize, animate: true);
@@ -373,10 +417,11 @@ public sealed partial class MediaNotchWindow : Window
     private void FinishHiding()
     {
         _hiding = false;
-        Hide();
+        _shown = false;
         _state = NotchState.Collapsed;
         ApplySize(HiddenSize, animate: false);
         ShowPanel(null, animate: false);
+        UpdateWindowSize(growOnly: false);
     }
 
     private void OnSpringsSettled()
@@ -387,6 +432,7 @@ public sealed partial class MediaNotchWindow : Window
             UpdateBars();
             return;
         }
+        UpdateWindowSize(growOnly: false);
         if (_expandPending && _state == NotchState.Expanded && _activity is null)
         {
             _expandPending = false;
@@ -448,9 +494,11 @@ public sealed partial class MediaNotchWindow : Window
         _width.Target = size.W;
         _height.Target = size.H;
         _radius.Target = size.R;
+        UpdateWindowSize(growOnly: true);
         if (!animate || !Animated)
         {
             _springs.SnapAll();
+            UpdateWindowSize(growOnly: false);
             return;
         }
         double response = Motion.IsReduced ? 0.22 : grow ? 0.42 : 0.34;
@@ -476,6 +524,8 @@ public sealed partial class MediaNotchWindow : Window
     private void ShowPanel(Grid? target, bool animate)
     {
         _shownPanel = target;
+        // Panels are built after the first call (from the constructor), so the titles may not exist yet.
+        if (_compactTitle is not null) UpdateMarquees();
         foreach (var panel in new[] { _collapsedPanel, _compactPanel, _activityPanel, _expandedPanel })
         {
             bool shown = ReferenceEquals(panel, target);

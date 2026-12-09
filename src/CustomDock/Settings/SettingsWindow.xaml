@@ -796,9 +796,15 @@
                     </StackPanel>
                     <TextBlock Text="Volume and brightness indicator" Style="{StaticResource SectionHeader}" />
                     <ctl:SettingRow Glyph="&#xE995;" Header="Volume and brightness indicator"
-                                    Description="A tall pill slides out of the right edge of the screen when the volume or the brightness changes. While it shows, scroll or drag on it to adjust. The wheel on the media notch shows the app's volume here too.">
+                                    Description="A pill in the notch's style grows out of the right edge of the screen when the volume, the brightness or the microphone's mute changes. Point at the middle of that edge to open it yourself. Scroll or drag on it to adjust, and its button opens the volume of every app and the audio output.">
                         <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding VolumeIndicator}" />
                     </ctl:SettingRow>
+                    <StackPanel IsEnabled="{Binding VolumeIndicator}">
+                        <ctl:SettingRow Glyph="&#xE7B3;" Header="Hide the Windows volume indicator"
+                                        Description="Windows' own indicator stays away while DockHub's shows the change. It comes back when this is off or DockHub closes. Some newer Windows 11 versions do not allow hiding it.">
+                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding HideWindowsVolumeOsd}" />
+                        </ctl:SettingRow>
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- ============ Dock items ============ -->

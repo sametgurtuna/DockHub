@@ -95,7 +95,7 @@ public sealed partial class MediaNotchWindow
         _activityTimer.Stop();
         _activityTimer.Start();
         _hoverTimer.Stop();
-        if (!IsVisible || _hiding) UpdateVisibility();
+        if (!_shown || _hiding) UpdateVisibility();
         else if (!wasShown) ApplyView(animate: true);
     }
 
@@ -104,7 +104,7 @@ public sealed partial class MediaNotchWindow
         _activityTimer.Stop();
         if (_activity is null) return;
         _activity = null;
-        if (!IsVisible) return;
+        if (!_shown) return;
         // Back to what the media part showed; the pointer over the pill keeps it open.
         if (_state == NotchState.Collapsed && _pill.IsMouseOver) _state = NotchState.Compact;
         if (MediaWanted && !_fullscreen) ApplyView(animate);

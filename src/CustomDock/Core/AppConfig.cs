@@ -318,6 +318,12 @@ public sealed class AppConfig : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool VolumeIndicator { get => _volumeIndicator; set => Set(ref _volumeIndicator, value); }
 
+    private bool _hideWindowsVolumeOsd;
+
+    /// <summary>Windows' own volume indicator is hidden while DockHub's stands in for it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool HideWindowsVolumeOsd { get => _hideWindowsVolumeOsd; set => Set(ref _hideWindowsVolumeOsd, value); }
+
     private double _textScale;
 
     /// <summary>Text size of settings, panels and menus. 0 follows Windows' "Text size" setting.</summary>

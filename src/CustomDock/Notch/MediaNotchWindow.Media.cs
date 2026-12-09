@@ -23,10 +23,10 @@ public sealed partial class MediaNotchWindow
     private LevelBars _collapsedBars = null!;
     private LevelBars _compactBars = null!;
     private StackPanel _compactText = null!;
-    private TextBlock _compactTitle = null!;
+    private MarqueeText _compactTitle = null!;
     private TextBlock _compactSubtitle = null!;
     private StackPanel _expandedText = null!;
-    private TextBlock _expandedTitle = null!;
+    private MarqueeText _expandedTitle = null!;
     private TextBlock _expandedArtist = null!;
     private TextBlock _expandedAlbum = null!;
     private Button _playerButton = null!;
@@ -73,7 +73,7 @@ public sealed partial class MediaNotchWindow
     private Grid BuildCompactPanel()
     {
         _compactCover = Cover(32, 8);
-        _compactTitle = Text(12.5, _textBrush, FontWeights.SemiBold);
+        _compactTitle = new MarqueeText(Text(12.5, _textBrush, FontWeights.SemiBold));
         _compactSubtitle = Text(11, _dimBrush, FontWeights.Normal);
         _compactBars = new LevelBars(4, 14, _accentBrush);
         _compactText = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 10, 0) };
@@ -86,7 +86,7 @@ public sealed partial class MediaNotchWindow
     {
         // Header: cover, texts, and the player (a list when several play).
         _expandedCover = Cover(64, 12);
-        _expandedTitle = Text(14, _textBrush, FontWeights.SemiBold);
+        _expandedTitle = new MarqueeText(Text(14, _textBrush, FontWeights.SemiBold));
         _expandedArtist = Text(12, _dimBrush, FontWeights.Normal);
         _expandedAlbum = Text(11, _dimBrush, FontWeights.Normal);
         _expandedText = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 8, 0) };
@@ -118,7 +118,10 @@ public sealed partial class MediaNotchWindow
         _progressFill = new Border { Background = _textBrush, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
         _progressTrack = new Border { Height = 4, CornerRadius = new CornerRadius(2), Background = _faintBrush, Child = _progressFill, Margin = new Thickness(0, 12, 0, 4) };
         var progressHit = new Border { Background = Brushes.Transparent, Child = _progressTrack, Cursor = Cursors.Hand };
-        progressHit.MouseLeftButtonUp += OnProgressClick;
+        progressHit.MouseLeftButtonDown += OnProgressDown;
+        progressHit.MouseMove += OnProgressMove;
+        progressHit.MouseLeftButtonUp += OnProgressUp;
+        progressHit.LostMouseCapture += (_, _) => _seeking = false;
         AutomationProperties.SetName(progressHit, L.T("Position"));
         _elapsed = Text(10, _dimBrush, FontWeights.Normal);
         _remaining = Text(10, _dimBrush, FontWeights.Normal);
@@ -212,10 +215,10 @@ public sealed partial class MediaNotchWindow
         _trackKey = key;
         if (media.SourceAppId != _meterAppId) CloseMeter();
 
-        Render(media, animateCover: newTrack && IsVisible);
+        Render(media, animateCover: newTrack && _shown);
         UpdateVisibility();
 
-        if (newTrack && IsVisible && _activity is null && _state == NotchState.Collapsed && !_pill.IsMouseOver)
+        if (newTrack && _shown && !_hiding && _activity is null && _state == NotchState.Collapsed && !_pill.IsMouseOver)
         {
             _peeking = true;
             SetState(NotchState.Compact);
@@ -284,6 +287,14 @@ public sealed partial class MediaNotchWindow
             EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
         });
 
+    /// <summary>A long title scrolls only in the view on screen.</summary>
+    private void UpdateMarquees()
+    {
+        bool onScreen = _shown && !_hiding && !_closing;
+        _compactTitle.SetRunning(onScreen && ReferenceEquals(_shownPanel, _compactPanel));
+        _expandedTitle.SetRunning(onScreen && ReferenceEquals(_shownPanel, _expandedPanel));
+    }
+
     // ------------------------------------------------------------------ Covers and colors
 
     /// <summary>A new song's cover replaces the old one with a quick shrink and a springy grow.</summary>
@@ -335,62 +346,25 @@ public sealed partial class MediaNotchWindow
             ? _coverPlaceholderBrush
             : new ImageBrush(image) { Stretch = Stretch.UniformToFill };
 
-    /// <summary>Recolors the pill for the style setting: cover tint, black, or the dock's theme (always in high contrast).</summary>
+    /// <summary>Recolors the pill for the style setting (see <see cref="NotchPalette"/>) and shares the cover color.</summary>
     private void ApplyColors(bool animate)
     {
-        var style = AppServices.Config.MediaNotchStyle;
-        Color background, text, dim, accent;
-        if (style == NotchStyle.Theme || ThemeManager.IsHighContrast)
-        {
-            background = ResourceColor("DockSolidBrush", Color.FromRgb(0x20, 0x20, 0x24));
-            text = ResourceColor("TextPrimaryBrush", Colors.White);
-            dim = ResourceColor("TextSecondaryBrush", Color.FromRgb(0xA1, 0xA1, 0xA6));
-            accent = ResourceColor("AccentBrush", Color.FromRgb(0x60, 0xCD, 0xFF));
-        }
-        else
-        {
-            background = Color.FromRgb(0x0E, 0x0F, 0x12);
-            text = Colors.White;
-            dim = Color.FromRgb(0xA6, 0xAD, 0xB7);
-            accent = Color.FromRgb(0x63, 0xE6, 0x8A);
-            if (style == NotchStyle.CoverColor && _coverColor is { } cover)
-            {
-                background = CoverColors.Background(cover);
-                accent = CoverColors.Accent(cover);
-                dim = Color.FromArgb(0xFF, 0xC4, 0xC8, 0xCE);
-            }
-        }
-        var faint = Color.FromArgb(0x40, text.R, text.G, text.B);
-        var placeholder = Color.FromArgb(0x30, text.R, text.G, text.B);
-
-        Recolor(_pillBrush, background, animate);
-        Recolor(_accentBrush, accent, animate);
-        Recolor(_textBrush, text, false);
-        Recolor(_dimBrush, dim, false);
-        Recolor(_faintBrush, faint, false);
-        Recolor(_coverPlaceholderBrush, placeholder, false);
-    }
-
-    private Color ResourceColor(string key, Color fallback)
-        => TryFindResource(key) is SolidColorBrush brush ? brush.Color : fallback;
-
-    private static void Recolor(SolidColorBrush brush, Color color, bool animate)
-    {
-        if (!animate || Motion.Level == MotionLevel.Off)
-        {
-            brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
-            brush.Color = color;
-            return;
-        }
-        brush.BeginAnimation(SolidColorBrush.ColorProperty,
-            new ColorAnimation(color, TimeSpan.FromMilliseconds(450)) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseInOut } },
-            HandoffBehavior.SnapshotAndReplace);
+        var colors = NotchPalette.Compute(this, _coverColor);
+        NotchPalette.Recolor(_pillBrush, colors.Background, animate);
+        NotchPalette.Recolor(_accentBrush, colors.Accent, animate);
+        NotchPalette.Recolor(_textBrush, colors.Text, false);
+        NotchPalette.Recolor(_dimBrush, colors.Dim, false);
+        NotchPalette.Recolor(_faintBrush, colors.Faint, false);
+        NotchPalette.Recolor(_coverPlaceholderBrush, colors.Placeholder, false);
+        NotchPalette.SetCover(_coverColor);
     }
 
     // ------------------------------------------------------------------ Progress
 
     private void UpdateProgress()
     {
+        // The bar follows the pointer while it is dragged.
+        if (_seeking) return;
         var media = AppServices.Media.Current;
         bool known = media.Duration > TimeSpan.Zero;
         var position = media.EstimatedPosition;
@@ -410,7 +384,7 @@ public sealed partial class MediaNotchWindow
     private void OnSecondTick(object? sender, DateTime now) => UpdateProgress();
 
     /// <summary>The position only moves on screen while the expanded view shows it.</summary>
-    private void UpdateSecondTick() => SubscribeSecondTick(IsVisible && _activity is null && _state == NotchState.Expanded);
+    private void UpdateSecondTick() => SubscribeSecondTick(_shown && _activity is null && _state == NotchState.Expanded);
 
     private void SubscribeSecondTick(bool on)
     {
@@ -427,14 +401,46 @@ public sealed partial class MediaNotchWindow
         _playerButton.Visibility = AppServices.Media.GetPlayers().Count > 1 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void OnProgressClick(object sender, MouseButtonEventArgs e)
+    // Seeking: press on the bar and drag; the song jumps when the button is released.
+    private bool _seeking;
+    private double _seekFraction;
+
+    private void OnProgressDown(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
-        var media = AppServices.Media.Current;
+        if (AppServices.Media.Current.Duration <= TimeSpan.Zero || _progressTrack.ActualWidth <= 0) return;
+        _seeking = true;
+        ((UIElement)sender).CaptureMouse();
+        ShowSeek(e);
+    }
+
+    private void OnProgressMove(object sender, MouseEventArgs e)
+    {
+        if (_seeking) ShowSeek(e);
+    }
+
+    private void OnProgressUp(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        if (!_seeking) return;
+        ShowSeek(e);
+        var duration = AppServices.Media.Current.Duration;
+        _seeking = false;
+        ((UIElement)sender).ReleaseMouseCapture();
+        if (duration > TimeSpan.Zero) _ = AppServices.Media.SeekAsync(TimeSpan.FromSeconds(duration.TotalSeconds * _seekFraction));
+    }
+
+    /// <summary>Moves the bar and the times to the pointer while dragging.</summary>
+    private void ShowSeek(MouseEventArgs e)
+    {
+        var duration = AppServices.Media.Current.Duration;
         double width = _progressTrack.ActualWidth;
-        if (media.Duration <= TimeSpan.Zero || width <= 0) return;
-        double fraction = Math.Clamp(e.GetPosition(_progressTrack).X / width, 0, 1);
-        _ = AppServices.Media.SeekAsync(TimeSpan.FromSeconds(media.Duration.TotalSeconds * fraction));
+        if (duration <= TimeSpan.Zero || width <= 0) return;
+        _seekFraction = Math.Clamp(e.GetPosition(_progressTrack).X / width, 0, 1);
+        _progressFill.Width = width * _seekFraction;
+        var position = TimeSpan.FromSeconds(duration.TotalSeconds * _seekFraction);
+        _elapsed.Text = FormatTime(position);
+        _remaining.Text = "-" + FormatTime(duration - position);
     }
 
     // ------------------------------------------------------------------ Volume
@@ -514,24 +520,7 @@ public sealed partial class MediaNotchWindow
             ReadVolume();
             return;
         }
-        ShowWheelVolume(percent, app);
-    }
-
-    /// <summary>The wheel's new level: on the side indicator when it is on (where it can be adjusted further), else in the notch.</summary>
-    private void ShowWheelVolume(int percent, bool app)
-    {
-        string name = app ? AppServices.Media.Current.SourceApp : "";
-        if (SideIndicatorWindow.Current is { } side)
-        {
-            side.ShowLevel(new SideIndicatorWindow.Level(SideIndicatorWindow.VolumeGlyph(percent, false), percent / 100.0, $"{percent}%", name, 0.04,
-                value =>
-                {
-                    var (now, isApp) = SetVolume(_ => (float)value);
-                    ShowWheelVolume(now, isApp);
-                }));
-            return;
-        }
-        ShowVolumeNotice(percent, muted: false, name, force: true);
+        ShowVolumeNotice(percent, muted: false, app ? AppServices.Media.Current.SourceApp : "", force: true);
     }
 
     private void OnVolumeSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -603,7 +592,7 @@ public sealed partial class MediaNotchWindow
     private void UpdateBars()
     {
         var media = AppServices.Media.Current;
-        bool barsShown = IsVisible && !_closing && !_hiding && _activity is null && _state != NotchState.Expanded;
+        bool barsShown = _shown && !_closing && !_hiding && _activity is null && _state != NotchState.Expanded;
         bool playing = media.IsPlaying && barsShown && Motion.Level != MotionLevel.Off;
         bool live = playing && !AppServices.Config.MediaNotchSimpleBars && EnsureMeter();
 
@@ -646,6 +635,8 @@ public sealed partial class MediaNotchWindow
             _meterTimer.Stop();
             return;
         }
+        // Held while the pill moves, so the bars do not compete with it for frames.
+        if (_springs.IsRunning) return;
         float peak = _meter.Read();
         // Square root: closer to how loud it sounds than the linear peak.
         double level = Math.Sqrt(peak);

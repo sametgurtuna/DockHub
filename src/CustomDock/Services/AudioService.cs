@@ -165,6 +165,19 @@ public sealed class AudioService : IMMNotificationClient, IAudioEndpointVolumeCa
         float Volume, bool IsMuted, bool IsSystemSounds)
     {
         internal ISimpleAudioVolume? VolumeControl { get; init; }
+
+        /// <summary>The session has an open stream (it may still be silent).</summary>
+        public bool IsActive { get; init; }
+
+        /// <summary>The session's current peak level (0-1); the session object also carries its meter.</summary>
+        public float ReadPeak()
+        {
+            try
+            {
+                return VolumeControl is IAudioMeterInformation meter && meter.GetPeakValue(out float peak) == 0 ? Math.Clamp(peak, 0f, 1f) : 0f;
+            }
+            catch { return 0f; }
+        }
     }
 
     public List<AudioSessionInfo> GetAudioSessions()
@@ -234,6 +247,7 @@ public sealed class AudioService : IMMNotificationClient, IAudioEndpointVolumeCa
                     result.Add(new AudioSessionInfo(pid, displayName, processName, volume, muted, isSystem)
                     {
                         VolumeControl = vol,
+                        IsActive = state == AudioSessionState.Active,
                     });
                     keepVolumeControl = true;
                 }

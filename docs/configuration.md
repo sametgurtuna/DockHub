@@ -89,7 +89,7 @@ An app item's `path` can be an `.exe`, an `.lnk` shortcut, any file, or a Store 
 - **Location** (weather set to *Automatic*). Both location services and *Let desktop apps access your location* must be on in *Windows Settings › Privacy & security › Location*. Otherwise the widget asks for a city.
 - **Notifications.** No extra permission. The app registers its AUMID under HKCU on first use. With *Do not disturb* on, notifications collect in the notification center; if a toast cannot be shown, a tray balloon is used instead.
 - **Media (SMTC).** No permission or account. The player only needs to support Windows media controls.
-- **Media notch and device notices (1.1 beta).** The song, cover and audio levels come from Windows on your PC, and device notices from Windows' device lists; nothing is sent anywhere.
+- **Media notch and device notices.** The song, cover and audio levels come from Windows on your PC, and device notices from Windows' device lists; nothing is sent anywhere.
 - **Microphone indicator.** DockHub reads which apps use the microphone from the same Windows privacy records as the Windows microphone icon; it never opens the microphone itself.
 - **Notification count.** Read from the Windows notification database of your account (read-only), only while the option is on.
 - **Wi-Fi and Bluetooth widget.** Uses the Windows radio API; if Windows doesn't allow it, the buttons open the matching Settings page instead.

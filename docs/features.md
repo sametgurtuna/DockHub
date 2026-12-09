@@ -2,7 +2,7 @@
 
 [← Back to the README](../README.md)
 
-Everything the taskbar replacement and the dock can do on Windows. Features marked *1.1 beta* are in the [preview builds](https://github.com/sametgurtuna/DockHub/releases) and not yet in the stable version.
+Everything the taskbar replacement and the dock can do on Windows.
 
 ## Taskbar replacement
 
@@ -38,7 +38,7 @@ Everything the taskbar replacement and the dock can do on Windows. Features mark
 - **Clock.** Clicking it opens the notification center. Its context menu offers quick settings, date and time settings, and seconds and date options. A thin strip at the far end shows the desktop.
 - **Reserved screen space.** Like the Windows taskbar, the dock keeps its band of the screen to itself: maximized windows stop at the dock instead of sliding under it, at any display scaling and on every display that has a dock.
 
-## Media notch (1.1 beta)
+## Media notch
 
 A small pill at the top center of the main display (or the display you choose in *Notch display*) shows what is playing, from any player that reports to Windows' media controls (Spotify, browsers, Media Player, VLC and others). Turn it on in *Settings › Appearance › Media notch*; it is off by default.
 
@@ -51,7 +51,7 @@ A small pill at the top center of the main display (or the display you choose in
 - **Battery:** the laptop battery falling to 20% and 10%, battery saver turning on or off, and the expected battery time when the charger comes out.
 - It moves with springs at the display's refresh rate, turns around smoothly when you change your mind halfway, and hides when nothing plays, 30 seconds after pausing, and in full screen apps.
 
-## Volume and brightness indicator (1.1 beta)
+## Volume and brightness indicator
 
 A tall pill in the notch's style slides out of the right edge of the screen, vertically centered, when the volume, the brightness or the microphone's mute state changes. Turn it on in *Settings › Appearance › Volume and brightness indicator*.
 

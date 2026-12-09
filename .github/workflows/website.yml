@@ -1,0 +1,32 @@
+name: Website
+
+# The website's changelog page is built from these releases. Publishing, editing or deleting one asks the website to
+# build again, so the page follows within minutes instead of waiting for its daily build.
+#
+# Needs a secret WEBSITE_DISPATCH_TOKEN: a fine-grained personal access token with access to the dockhub-website
+# repository only and the "Contents: Read and write" permission. Without it this does nothing.
+
+on:
+  release:
+    types: [published, edited, deleted]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the website to rebuild
+        env:
+          TOKEN: ${{ secrets.WEBSITE_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::WEBSITE_DISPATCH_TOKEN is not set; the website picks up the release at its daily build."
+            exit 0
+          fi
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/sametgurtuna/dockhub-website/dispatches \
+            -d '{"event_type":"dockhub-release"}'

@@ -97,7 +97,7 @@ public sealed partial class MediaNotchWindow
         _playerName = Text(10.5, _dimBrush, FontWeights.SemiBold);
         var playerContent = new StackPanel { Orientation = Orientation.Horizontal };
         playerContent.Children.Add(_playerName);
-        var chevron = Icon("", 8, _dimBrush);
+        var chevron = IconText("", 8, _dimBrush);
         chevron.Margin = new Thickness(5, 1, 0, 0);
         playerContent.Children.Add(chevron);
         var playerFace = new Border { Padding = new Thickness(8, 4, 8, 4), CornerRadius = new CornerRadius(10), Background = _faintBrush, Child = playerContent };

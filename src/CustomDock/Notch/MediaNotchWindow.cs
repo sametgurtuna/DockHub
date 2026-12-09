@@ -450,7 +450,7 @@ public sealed partial class MediaNotchWindow : Window
         TextWrapping = TextWrapping.NoWrap,
     };
 
-    private TextBlock Icon(string glyph, double size, Brush brush)
+    private TextBlock IconText(string glyph, double size, Brush brush)
     {
         var text = new TextBlock
         {
@@ -481,7 +481,7 @@ public sealed partial class MediaNotchWindow : Window
     /// <summary>A borderless icon button; the button marks the mouse-up as handled, so the pill's click does not also run.</summary>
     private Button IconButton(string glyph, double size, string name, Action action, double width = 40)
     {
-        var text = Icon(glyph, size, _textBrush);
+        var text = IconText(glyph, size, _textBrush);
         var face = new Border { Width = width, Height = 32, CornerRadius = new CornerRadius(8), Background = Brushes.Transparent, Child = text };
         var button = new Button
         {

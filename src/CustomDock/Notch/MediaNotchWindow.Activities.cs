@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using CustomDock.Controls;
 using CustomDock.Core;
 using CustomDock.Services;
 using Microsoft.Win32;
@@ -46,7 +47,7 @@ public sealed partial class MediaNotchWindow
 
     private Grid BuildActivityPanel()
     {
-        _activityIcon = Icon("", 18, _textBrush);
+        _activityIcon = IconText("", 18, _textBrush);
         _activityIcon.Width = 32;
         _activityTitle = Text(12.5, _textBrush, FontWeights.SemiBold);
         _activityDetail = Text(11, _dimBrush, FontWeights.Normal);

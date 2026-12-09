@@ -48,7 +48,7 @@ public partial class DockWindow
     }
 
     /// <summary>Opens one of Windows' panels after placing it against this dock, like quick settings.</summary>
-    internal void OpenShellPanel(Action<ShellHost> open)
+    internal void OpenShellPanel(Action<Shell.ShellHost> open)
     {
         UpdateTrayHost();
         open(_shell);

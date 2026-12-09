@@ -245,6 +245,93 @@ public sealed class AudioService : IMMNotificationClient, IAudioEndpointVolumeCa
         return result;
     }
 
+    /// <summary>
+    /// Whether an audio session's process belongs to a media player, by its process name appearing in the player's
+    /// AppUserModelID ("Spotify" in "Spotify.exe" or "SpotifyAB.SpotifyMusic_...!Spotify", "chrome" in "Chrome").
+    /// </summary>
+    public static bool BelongsTo(string processName, string appId)
+        => processName.Length > 2 && appId.Length > 0 && appId.Contains(processName, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// A peak meter for the app behind a media player (its audio session), or for the whole output device when the app
+    /// has no session of its own. Null when neither can be opened. Dispose it when done.
+    /// </summary>
+    public AudioPeakMeter? OpenPeakMeter(string appId)
+    {
+        if (_defaultDevice is null) return null;
+        if (appId.Length > 0 && OpenSessionMeter(appId) is { } sessionMeter) return sessionMeter;
+        try
+        {
+            var iid = typeof(IAudioMeterInformation).GUID;
+            if (_defaultDevice.Activate(ref iid, 1 /* CLSCTX_INPROC_SERVER */, IntPtr.Zero, out var obj) == 0 && obj is IAudioMeterInformation meter)
+                return new AudioPeakMeter(meter);
+        }
+        catch (Exception ex)
+        {
+            Log.Debug($"Output peak meter could not be opened: {ex.Message}");
+        }
+        return null;
+    }
+
+    private AudioPeakMeter? OpenSessionMeter(string appId)
+    {
+        IAudioSessionManager2? mgr = null;
+        IAudioSessionEnumerator? enumerator = null;
+        try
+        {
+            var iid = typeof(IAudioSessionManager2).GUID;
+            if (_defaultDevice!.Activate(ref iid, 1, IntPtr.Zero, out var obj) != 0 || obj is not IAudioSessionManager2 manager) return null;
+            mgr = manager;
+            if (mgr.GetSessionEnumerator(out enumerator) != 0) return null;
+            enumerator.GetCount(out int count);
+            // A session that is playing now wins over one that is only open.
+            IAudioMeterInformation? inactive = null;
+            for (int i = 0; i < count; i++)
+            {
+                if (enumerator.GetSession(i, out var session) != 0) continue;
+                bool keep = false;
+                try
+                {
+                    session.GetState(out var state);
+                    session.GetProcessId(out uint pid);
+                    if (state == AudioSessionState.Expired || pid == 0 || session is not IAudioMeterInformation meter) continue;
+                    string name;
+                    try { name = System.Diagnostics.Process.GetProcessById((int)pid).ProcessName; }
+                    catch { continue; }
+                    if (!BelongsTo(name, appId)) continue;
+                    if (state == AudioSessionState.Active)
+                    {
+                        if (inactive is not null) Marshal.ReleaseComObject(inactive);
+                        keep = true;
+                        return new AudioPeakMeter(meter);
+                    }
+                    if (inactive is null)
+                    {
+                        inactive = meter;
+                        keep = true;
+                    }
+                }
+                catch { }
+                finally
+                {
+                    // The meter is the same wrapper as the session: release it only when it is not kept.
+                    if (!keep) { try { Marshal.ReleaseComObject(session); } catch { } }
+                }
+            }
+            return inactive is null ? null : new AudioPeakMeter(inactive);
+        }
+        catch (Exception ex)
+        {
+            Log.Debug($"Session peak meter could not be opened: {ex.Message}");
+            return null;
+        }
+        finally
+        {
+            if (enumerator is not null) { try { Marshal.ReleaseComObject(enumerator); } catch { } }
+            if (mgr is not null) { try { Marshal.ReleaseComObject(mgr); } catch { } }
+        }
+    }
+
     public void SetSessionVolume(AudioSessionInfo session, float volume)
     {
         if (session.VolumeControl is null) return;
@@ -478,5 +565,27 @@ public sealed class AudioService : IMMNotificationClient, IAudioEndpointVolumeCa
             }
         }
         catch { }
+    }
+}
+
+/// <summary>Reads the peak level (0-1) of an audio session or output device. Cheap: no audio is captured.</summary>
+public sealed class AudioPeakMeter : IDisposable
+{
+    private IAudioMeterInformation? _meter;
+
+    internal AudioPeakMeter(IAudioMeterInformation meter) => _meter = meter;
+
+    public float Read()
+    {
+        if (_meter is null) return 0;
+        try { return _meter.GetPeakValue(out float peak) == 0 ? Math.Clamp(peak, 0f, 1f) : 0; }
+        catch { return 0; }
+    }
+
+    public void Dispose()
+    {
+        if (_meter is null) return;
+        try { Marshal.ReleaseComObject(_meter); } catch { }
+        _meter = null;
     }
 }

@@ -331,6 +331,18 @@ public interface IAudioSessionControl2
     [PreserveSig] int SetDuckingPreference(bool optOut);
 }
 
+/// <summary>Peak level of an audio session or endpoint (what the volume mixer's meters show).</summary>
+[ComImport]
+[Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IAudioMeterInformation
+{
+    [PreserveSig] int GetPeakValue(out float pfPeak);
+    [PreserveSig] int GetMeteringChannelCount(out uint pnChannelCount);
+    [PreserveSig] int GetChannelsPeakValues(uint u32ChannelCount, [Out, MarshalAs(UnmanagedType.LPArray)] float[] afPeakValues);
+    [PreserveSig] int QueryHardwareSupport(out uint pdwHardwareSupportMask);
+}
+
 [ComImport]
 [Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8")]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

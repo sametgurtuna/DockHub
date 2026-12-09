@@ -756,6 +756,44 @@
                                     Description="A small black pill at the top center of the main display shows what is playing. Point at it to see the song, click it for the cover, progress and controls. The wheel changes the volume of the app that plays, a middle click plays or pauses. It hides in full screen apps.">
                         <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MediaNotch}" />
                     </ctl:SettingRow>
+                    <StackPanel IsEnabled="{Binding MediaNotch}">
+                        <ctl:SettingRow Glyph="&#xE740;" Header="Notch size">
+                            <Border Style="{StaticResource SegmentedHost}">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource SegmentedItem}" GroupName="NotchSize" Content="Small"
+                                                 IsChecked="{Binding MediaNotchSize, Converter={StaticResource EnumEq}, ConverterParameter=Small}" />
+                                    <RadioButton Style="{StaticResource SegmentedItem}" GroupName="NotchSize" Content="Medium"
+                                                 IsChecked="{Binding MediaNotchSize, Converter={StaticResource EnumEq}, ConverterParameter=Medium}" />
+                                    <RadioButton Style="{StaticResource SegmentedItem}" GroupName="NotchSize" Content="Large"
+                                                 IsChecked="{Binding MediaNotchSize, Converter={StaticResource EnumEq}, ConverterParameter=Large}" />
+                                </StackPanel>
+                            </Border>
+                        </ctl:SettingRow>
+                        <ctl:SettingRow Glyph="&#xE790;" Header="Notch colors" Description="From the cover tints the notch with the colors of the album cover.">
+                            <Border Style="{StaticResource SegmentedHost}">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource SegmentedItem}" GroupName="NotchStyle" Content="From the cover"
+                                                 IsChecked="{Binding MediaNotchStyle, Converter={StaticResource EnumEq}, ConverterParameter=CoverColor}" />
+                                    <RadioButton Style="{StaticResource SegmentedItem}" GroupName="NotchStyle" Content="Black"
+                                                 IsChecked="{Binding MediaNotchStyle, Converter={StaticResource EnumEq}, ConverterParameter=Black}" />
+                                    <RadioButton Style="{StaticResource SegmentedItem}" GroupName="NotchStyle" Content="Theme"
+                                                 IsChecked="{Binding MediaNotchStyle, Converter={StaticResource EnumEq}, ConverterParameter=Theme}" />
+                                </StackPanel>
+                            </Border>
+                        </ctl:SettingRow>
+                        <ctl:SettingRow Glyph="&#xE9D9;" Header="Simple level bars"
+                                        Description="The bars move on their own instead of following the sound of the playing app. Uses a little less power.">
+                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MediaNotchSimpleBars}" />
+                        </ctl:SettingRow>
+                        <ctl:SettingRow Glyph="&#xE7F4;" Header="Only on the desktop"
+                                        Description="The music shows only while no app window is in front, so the notch stays out of the way while you work.">
+                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MediaNotchDesktopOnly}" />
+                        </ctl:SettingRow>
+                        <ctl:SettingRow Glyph="&#xEA8F;" Header="Notices in the notch"
+                                        Description="Volume, brightness, audio device and charging changes show for a moment in the notch.">
+                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MediaNotchNoActivities, Converter={StaticResource Not}}" />
+                        </ctl:SettingRow>
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- ============ Dock items ============ -->

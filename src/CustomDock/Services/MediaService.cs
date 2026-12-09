@@ -8,6 +8,11 @@ using WinRtSession = Windows.Media.Control.GlobalSystemMediaTransportControlsSes
 
 namespace CustomDock.Services;
 
+public enum MediaRepeatMode { None, Track, List }
+
+/// <summary>A player Windows knows about (one media session), for choosing which one the controls follow.</summary>
+public sealed record MediaPlayerInfo(string Id, string Name, string Title, bool IsPlaying, bool IsCurrent);
+
 public sealed class MediaState
 {
     public static readonly MediaState Empty = new();
@@ -25,6 +30,10 @@ public sealed class MediaState
     public bool CanPlayPause { get; init; }
     public bool CanNext { get; init; }
     public bool CanPrevious { get; init; }
+    public bool IsShuffleActive { get; init; }
+    public bool CanShuffle { get; init; }
+    public MediaRepeatMode RepeatMode { get; init; }
+    public bool CanRepeat { get; init; }
     public TimeSpan Position { get; init; }
     public TimeSpan Duration { get; init; }
     public DateTimeOffset PositionUpdatedAt { get; init; }
@@ -53,6 +62,8 @@ public sealed class MediaService
     private int _refreshVersion;
     private string _thumbnailKey = "";
     private ImageSource? _thumbnail;
+    /// <summary>The player chosen by hand (its AppUserModelID); null follows the one Windows considers current.</summary>
+    private string? _chosenPlayer;
 
     public MediaState Current { get; private set; } = MediaState.Empty;
 
@@ -85,7 +96,13 @@ public sealed class MediaService
         WinRtSession? session = null;
         try
         {
-            session = _manager.GetCurrentSession();
+            if (_chosenPlayer is not null)
+            {
+                session = _manager.GetSessions().FirstOrDefault(s => string.Equals(s.SourceAppUserModelId, _chosenPlayer, StringComparison.OrdinalIgnoreCase));
+                // The chosen player closed: follow Windows' choice again.
+                if (session is null) _chosenPlayer = null;
+            }
+            session ??= _manager.GetCurrentSession();
             if (session is null)
             {
                 var sessions = _manager.GetSessions();
@@ -173,6 +190,15 @@ public sealed class MediaService
                 CanPlayPause = controls?.IsPlayPauseToggleEnabled ?? controls?.IsPlayEnabled ?? false,
                 CanNext = controls?.IsNextEnabled ?? false,
                 CanPrevious = controls?.IsPreviousEnabled ?? false,
+                IsShuffleActive = playback?.IsShuffleActive ?? false,
+                CanShuffle = controls?.IsShuffleEnabled ?? false,
+                RepeatMode = playback?.AutoRepeatMode switch
+                {
+                    global::Windows.Media.MediaPlaybackAutoRepeatMode.Track => MediaRepeatMode.Track,
+                    global::Windows.Media.MediaPlaybackAutoRepeatMode.List => MediaRepeatMode.List,
+                    _ => MediaRepeatMode.None,
+                },
+                CanRepeat = controls?.IsRepeatEnabled ?? false,
                 Position = timeline?.Position ?? TimeSpan.Zero,
                 Duration = duration < TimeSpan.Zero ? TimeSpan.Zero : duration,
                 PositionUpdatedAt = timeline?.LastUpdatedTime ?? default,
@@ -275,6 +301,55 @@ public sealed class MediaService
     public async Task PreviousAsync()
     {
         if (_session is not null) await Try(() => _session.TrySkipPreviousAsync().AsTask());
+    }
+
+    public async Task ToggleShuffleAsync()
+    {
+        if (_session is not null) await Try(() => _session.TryChangeShuffleActiveAsync(!Current.IsShuffleActive).AsTask());
+    }
+
+    /// <summary>Off, then the whole list, then the one track, then off again (like most players).</summary>
+    public async Task CycleRepeatAsync()
+    {
+        if (_session is null) return;
+        var next = Current.RepeatMode switch
+        {
+            MediaRepeatMode.None => global::Windows.Media.MediaPlaybackAutoRepeatMode.List,
+            MediaRepeatMode.List => global::Windows.Media.MediaPlaybackAutoRepeatMode.Track,
+            _ => global::Windows.Media.MediaPlaybackAutoRepeatMode.None,
+        };
+        await Try(() => _session.TryChangeAutoRepeatModeAsync(next).AsTask());
+    }
+
+    /// <summary>Every player that has a media session now, the one the controls follow marked.</summary>
+    public IReadOnlyList<MediaPlayerInfo> GetPlayers()
+    {
+        if (_manager is null) return Array.Empty<MediaPlayerInfo>();
+        var players = new List<MediaPlayerInfo>();
+        try
+        {
+            foreach (var session in _manager.GetSessions())
+            {
+                string id = session.SourceAppUserModelId ?? "";
+                if (id.Length == 0) continue;
+                bool playing = session.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                bool current = ReferenceEquals(session, _session) || string.Equals(id, _session?.SourceAppUserModelId, StringComparison.OrdinalIgnoreCase);
+                string title = current ? Current.Title : "";
+                players.Add(new MediaPlayerInfo(id, FriendlyAppName(id), title, playing, current));
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Debug($"Media sessions could not be read: {ex.Message}");
+        }
+        return players;
+    }
+
+    /// <summary>Makes the controls follow one player until it closes.</summary>
+    public void ChoosePlayer(string id)
+    {
+        _chosenPlayer = id;
+        SelectSession();
     }
 
     public async Task SeekAsync(TimeSpan position)

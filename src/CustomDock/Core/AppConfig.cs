@@ -36,6 +36,12 @@ public enum RunningIndicatorStyle { Line, Dots, Off }
 /// <summary>Widgets on the dock: each on its own card, or straight on the dock with a thin line between them.</summary>
 public enum WidgetStyle { Cards, Seamless }
 
+/// <summary>Size of the media notch. Medium is first so that the default is not written to the settings file.</summary>
+public enum NotchSize { Medium, Small, Large }
+
+/// <summary>Colors of the media notch: tinted from the album cover (default), always black, or the dock's theme.</summary>
+public enum NotchStyle { CoverColor, Black, Theme }
+
 /// <summary>An app's windows on one button (Always), or each window on a button of its own with its title (Never).</summary>
 public enum CombineButtons { Always, Never }
 
@@ -280,6 +286,31 @@ public sealed class AppConfig : ObservableObject
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool MediaNotch { get => _mediaNotch; set => Set(ref _mediaNotch, value); }
+
+    // The notch's own settings are not written while at their defaults either (see MediaNotch).
+    private NotchSize _mediaNotchSize;
+    private NotchStyle _mediaNotchStyle;
+    private bool _mediaNotchSimpleBars;
+    private bool _mediaNotchDesktopOnly;
+    private bool _mediaNotchNoActivities;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public NotchSize MediaNotchSize { get => _mediaNotchSize; set => Set(ref _mediaNotchSize, value); }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public NotchStyle MediaNotchStyle { get => _mediaNotchStyle; set => Set(ref _mediaNotchStyle, value); }
+
+    /// <summary>The level bars only show that something plays instead of following the real audio level.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool MediaNotchSimpleBars { get => _mediaNotchSimpleBars; set => Set(ref _mediaNotchSimpleBars, value); }
+
+    /// <summary>The media notch shows only while the desktop is in front (no app window active).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool MediaNotchDesktopOnly { get => _mediaNotchDesktopOnly; set => Set(ref _mediaNotchDesktopOnly, value); }
+
+    /// <summary>No volume, brightness, charging and audio device notices in the notch.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool MediaNotchNoActivities { get => _mediaNotchNoActivities; set => Set(ref _mediaNotchNoActivities, value); }
 
     private double _textScale;
 

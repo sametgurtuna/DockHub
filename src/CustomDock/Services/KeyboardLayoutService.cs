@@ -46,7 +46,7 @@ public sealed class KeyboardLayoutService
         ReloadLayouts();
         _current = ActiveLayout();
         if (_current == IntPtr.Zero && Layouts.Count > 0) _current = Layouts[0].Handle;
-        _foregroundProc ??= (_, _, _, _, _, _, _) => Poll();
+        _foregroundProc ??= SafeCallbacks.Guard((_, _, _, _, _, _, _) => Poll(), "Keyboard layout");
         _foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND_EVENT, EVENT_SYSTEM_FOREGROUND_EVENT, IntPtr.Zero, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT);
         _timer.Start();
     }

@@ -14,14 +14,41 @@ public class UpdateVersionTests
         => Assert.Equal(expected, UpdateService.IsPrereleaseLabel(informational));
 
     [Theory]
-    // release, release is prerelease, current, current is prerelease, offered
-    [InlineData("1.0.3", false, "1.0.2", false, true)]
-    [InlineData("1.0.2", false, "1.0.2", false, false)]
-    [InlineData("1.0.1", false, "1.0.2", false, false)]
-    // A beta moves to the final release of its number, but not to another build of the same number.
-    [InlineData("1.1.0", false, "1.1.0", true, true)]
-    [InlineData("1.1.0", true, "1.1.0", true, false)]
-    [InlineData("1.1.0", true, "1.0.2", false, true)]
-    public void Newer_releases_are_offered(string release, bool releasePre, string current, bool currentPre, bool expected)
-        => Assert.Equal(expected, UpdateService.IsNewer(Version.Parse(release), releasePre, Version.Parse(current), currentPre));
+    // release, current, beta channel, offered
+    [InlineData("1.0.3", "1.0.2", false, true)]
+    [InlineData("1.0.2", "1.0.2", false, false)]
+    [InlineData("1.0.1", "1.0.2", false, false)]
+    // A beta moves to the final release of its number, and on the beta channel to the next beta.
+    [InlineData("1.1.0", "1.1.0-beta.6", false, true)]
+    [InlineData("1.1.0-beta.7", "1.1.0-beta.6", true, true)]
+    [InlineData("1.1.0-beta.10", "1.1.0-beta.9", true, true)]
+    [InlineData("1.1.0-beta.7", "1.1.0-beta.6", false, false)]
+    [InlineData("1.1.0-beta.6", "1.1.0-beta.6", true, false)]
+    [InlineData("1.1.0-beta.1", "1.0.2", true, true)]
+    [InlineData("1.1.0-beta.1", "1.0.2", false, false)]
+    // Never a downgrade: a stable user who turns the channel off keeps their version.
+    [InlineData("1.0.2", "1.1.0-beta.6", true, false)]
+    [InlineData("1.1.0-beta.6", "1.1.0", true, false)]
+    public void Newer_releases_are_offered(string release, string current, bool beta, bool expected)
+        => Assert.Equal(expected, UpdateService.IsNewer(ReleaseVersion.TryParse(release)!, ReleaseVersion.TryParse(current)!, beta));
+
+    [Theory]
+    [InlineData("v1.1.0-beta.7", "1.1.0-beta.7")]
+    [InlineData("1.1.0-beta.7+abc123", "1.1.0-beta.7")]
+    [InlineData("v1.0.2", "1.0.2")]
+    [InlineData("1.0", "1.0.0")]
+    public void Tags_parse_with_their_label(string tag, string expected)
+        => Assert.Equal(expected, ReleaseVersion.TryParse(tag)!.ToString());
+
+    [Fact]
+    public void The_beta_channel_picks_the_highest_release_and_skips_drafts()
+    {
+        var releases = new[] { ("v1.0.2", false, false), ("v1.1.0-beta.10", true, false), ("v1.1.0-beta.9", true, false), ("v1.1.0-beta.11", true, true) };
+        string? Pick(bool beta) => UpdateService.PickNewest(releases.Select(r => new Box(r)), b => ReleaseVersion.TryParse(b.R.Item1),
+            b => b.R.Item3, b => b.R.Item2, beta)?.R.Item1;
+        Assert.Equal("v1.1.0-beta.10", Pick(true));
+        Assert.Equal("v1.0.2", Pick(false));
+    }
+
+    private sealed record Box((string, bool, bool) R);
 }

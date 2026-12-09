@@ -22,6 +22,9 @@ public sealed class NotificationService
     public const string ActionReportCrash = "report-crash";
     public const string ActionOpenLog = "open-log";
     public const string ActionOpenGallery = "open-gallery";
+    public const string ActionEnableNewFeatures = "enable-new-features";
+    public const string ActionOpenAppearance = "open-appearance";
+    public const string ActionSendFeedback = "send-feedback";
 
     private bool _initialized;
 
@@ -130,6 +133,15 @@ public sealed class NotificationService
             case ActionOpenGallery:
                 App.Instance.ShowSettings("gallery");
                 break;
+            case ActionEnableNewFeatures:
+                WhatsNew.EnableNotchFeatures();
+                break;
+            case ActionOpenAppearance:
+                App.Instance.ShowSettings("appearance");
+                break;
+            case ActionSendFeedback:
+                CustomDock.Settings.FeedbackWindow.Open(null, id);
+                break;
             case ActionOpenLog when File.Exists(AppPaths.LogFile):
                 StartShell(AppPaths.LogFile, null);
                 break;
@@ -147,6 +159,19 @@ public sealed class NotificationService
     {
         try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file, arguments ?? "") { UseShellExecute = true }); }
         catch (Exception ex) { Log.Error(ex, $"Failed to open {file}"); }
+    }
+
+    /// <summary>Takes a notification away once it was answered somewhere else (its button in the notch).</summary>
+    public static void Remove(string tag)
+    {
+        try
+        {
+            ToastNotificationManagerCompat.History.Remove(tag, "customdock");
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Failed to remove a notification");
+        }
     }
 
     public static void Cleanup()

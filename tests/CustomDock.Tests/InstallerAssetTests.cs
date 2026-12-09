@@ -32,7 +32,7 @@ public class InstallerAssetTests
     [Fact]
     public void The_download_keeps_the_setups_name()
     {
-        var release = new ReleaseInfo(new Version(1, 0, 0), "v1.0.0", "DockHub 1.0.0", "", "https://github.com/x",
+        var release = new ReleaseInfo(new ReleaseVersion(new Version(1, 0, 0), ""), "v1.0.0", "DockHub 1.0.0", "", "https://github.com/x",
             "https://github.com/sametgurtuna/DockHub/releases/download/v1.0.0/DockHub-Setup-1.0.0-arm64.exe", 1, null);
         Assert.Equal("DockHub-Setup-1.0.0-arm64.exe", release.InstallerFileName);
     }

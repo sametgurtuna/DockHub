@@ -69,6 +69,9 @@ public sealed class WinNumberHotkeys : IDisposable
     }
 
     private IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam)
+        => SafeCallbacks.Hook(() => HandleKey(code, wParam, lParam), () => CallNextHookEx(_hook, code, wParam, lParam), "Win+number");
+
+    private IntPtr HandleKey(int code, IntPtr wParam, IntPtr lParam)
     {
         if (code >= 0)
         {

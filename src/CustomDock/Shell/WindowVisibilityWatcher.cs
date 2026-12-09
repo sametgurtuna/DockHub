@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Windows.Data;
 using System.Windows.Threading;
 using CustomDock.Core;
+using CustomDock.Native;
 using ManagedShell;
 using ManagedShell.WindowsTasks;
 using static CustomDock.Native.NativeMethods;
@@ -35,7 +36,7 @@ public sealed class WindowVisibilityWatcher : IDisposable
     {
         _manager = manager;
         _dispatcher = Dispatcher.CurrentDispatcher;
-        _callback = OnWinEvent; // kept in a field so the delegate isn't collected while hooked
+        _callback = SafeCallbacks.Guard(OnWinEvent, "Window visibility"); // kept in a field so the delegate isn't collected while hooked
         _flushTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = Debounce };
         _flushTimer.Tick += (_, _) => Flush();
 

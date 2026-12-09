@@ -476,6 +476,7 @@ public partial class DockWindow : Window, IWidgetHost
             _reserver.CloseReserver();
             _reserver = null;
         }
+        _edgeWatch?.Stop();
         _trigger?.Close();
         _magnifier?.Dispose();
         if (s_docks.Count == 0)

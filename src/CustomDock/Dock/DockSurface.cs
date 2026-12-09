@@ -100,6 +100,77 @@ public sealed class ConfigDockSurface : DockSurface
 }
 
 /// <summary>
+/// The surface of a dock on another display: its own edge, auto-hide and shape from <see cref="AppConfig.DisplayDocks"/>
+/// when it has them, otherwise the main dock's. Changing one of those from this dock (its menu, edit mode) changes this
+/// display only; everything else is shared with the main dock.
+/// </summary>
+public sealed class DisplayDockSurface : DockSurface
+{
+    private static readonly string[] OwnProperties = { nameof(Edge), nameof(AutoHide), nameof(Layout) };
+
+    private readonly AppConfig _config;
+    private readonly string _device;
+    private DisplayDockSettings _own;
+
+    public DisplayDockSurface(AppConfig config, string device)
+    {
+        _config = config;
+        _device = device;
+        _own = config.DisplayDockOf(device) ?? new DisplayDockSettings();
+        _config.PropertyChanged += OnConfigChanged;
+    }
+
+    public override DockRole Role => DockRole.Secondary;
+
+    public override DockEdge Edge { get => _own.Edge ?? _config.Edge; set => _config.SetDisplayDock(_device, d => d with { Edge = value }); }
+
+    public override DockSize Size { get => _config.Size; set => _config.Size = value; }
+
+    public override DockLayout Layout { get => _own.Layout ?? _config.Layout; set => _config.SetDisplayDock(_device, d => d with { Layout = value }); }
+
+    public override DockWidthMode WidthMode { get => _config.WidthMode; set => _config.WidthMode = value; }
+
+    public override DockAlignment Alignment { get => _config.Alignment; set => _config.Alignment = value; }
+
+    public override bool AutoHide { get => _own.AutoHide ?? _config.AutoHide; set => _config.SetDisplayDock(_device, d => d with { AutoHide = value }); }
+
+    public override double EdgeMargin { get => _config.EdgeMargin; set => _config.EdgeMargin = value; }
+
+    public override bool SmartAutoHide { get => _config.SmartAutoHide; set => _config.SmartAutoHide = value; }
+
+    public override BackdropKind Backdrop { get => _config.Backdrop; set => _config.Backdrop = value; }
+
+    public override double TintOpacity { get => _config.TintOpacity; set => _config.TintOpacity = value; }
+
+    private void OnConfigChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(AppConfig.DisplayDocks))
+        {
+            var before = _own;
+            _own = _config.DisplayDockOf(_device) ?? new DisplayDockSettings();
+            if (before.Edge != _own.Edge) OnChanged(nameof(Edge));
+            if (before.AutoHide != _own.AutoHide) OnChanged(nameof(AutoHide));
+            if (before.Layout != _own.Layout) OnChanged(nameof(Layout));
+            return;
+        }
+        if (e.PropertyName is not { } name || !ConfigDockSurface.Properties.Contains(name)) return;
+        // A main dock setting this display has its own value for doesn't move it.
+        if (Array.IndexOf(OwnProperties, name) >= 0 && OwnValue(name)) return;
+        OnChanged(name);
+    }
+
+    private bool OwnValue(string name) => name switch
+    {
+        nameof(Edge) => _own.Edge is not null,
+        nameof(AutoHide) => _own.AutoHide is not null,
+        nameof(Layout) => _own.Layout is not null,
+        _ => false,
+    };
+
+    public override void Dispose() => _config.PropertyChanged -= OnConfigChanged;
+}
+
+/// <summary>
 /// The surface of the top bar: its own edge (never the dock's; see <see cref="TopBarSettings.EdgeFor"/>), size, shape,
 /// hiding and, if set, backdrop from <see cref="AppConfig.TopBar"/>; margin, smart hiding, tint and, by default, the
 /// backdrop from the dock. It always spans its edge with the widgets from the start.

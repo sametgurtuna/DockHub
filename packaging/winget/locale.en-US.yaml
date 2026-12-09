@@ -7,7 +7,8 @@ PublisherUrl: https://github.com/sametgurtuna
 PublisherSupportUrl: https://github.com/sametgurtuna/DockHub/issues
 PackageName: DockHub
 PackageUrl: https://github.com/sametgurtuna/DockHub
-License: Proprietary
+License: GPL-3.0-only
+LicenseUrl: https://github.com/sametgurtuna/DockHub/blob/master/LICENSE
 ShortDescription: A glassy, widget-rich dock that replaces the Windows taskbar.
 Description: |-
   DockHub puts Start, search, running apps, the system tray and live widgets in one floating dock.

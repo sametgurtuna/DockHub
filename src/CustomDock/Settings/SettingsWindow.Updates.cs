@@ -13,8 +13,8 @@ public partial class SettingsWindow
     {
         ShowUpdate(AppServices.Updates.Available);
         UpdateStatusRow.Description = AppServices.Updates.LastChecked is { } last
-            ? L.T("You have {0}. Last checked {1}.", UpdateService.CurrentVersion, last.ToString("g", System.Globalization.CultureInfo.CurrentCulture))
-            : L.T("You have {0}.", UpdateService.CurrentVersion);
+            ? L.T("You have {0}. Last checked {1}.", UpdateService.CurrentRelease, last.ToString("g", System.Globalization.CultureInfo.CurrentCulture))
+            : L.T("You have {0}.", UpdateService.CurrentRelease);
     }
 
     private void ShowUpdate(ReleaseInfo? release)
@@ -36,8 +36,8 @@ public partial class SettingsWindow
             var release = await AppServices.Updates.CheckAsync(userInitiated: true);
             ShowUpdate(release);
             UpdateStatusRow.Description = release is null
-                ? L.T("DockHub {0} is the latest version.", UpdateService.CurrentVersion)
-                : L.T("You have {0}.", UpdateService.CurrentVersion);
+                ? L.T("DockHub {0} is the latest version.", UpdateService.CurrentRelease)
+                : L.T("You have {0}.", UpdateService.CurrentRelease);
         }
         catch (Exception ex)
         {

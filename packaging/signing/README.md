@@ -18,7 +18,7 @@ Public Trust certificates, the kind that SmartScreen trusts, need an identity va
 - **Individual developers** in the United States and Canada only.
 
 The list changes, so check the [quickstart](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart) first.
-If you are not eligible, see [Other options](#other-options).
+If you are not eligible, see [SignPath Foundation](#signpath-foundation-free-for-open-source) and [Other options](#other-options).
 
 ## Set up Artifact Signing
 
@@ -62,10 +62,71 @@ validation has to be renewed too; Azure sends a reminder.
 The Inno Setup uninstaller (`unins000.exe`) is not signed. Signing it would need Inno Setup's `SignTool` directive with
 a signing command that runs during the build.
 
+## SignPath Foundation (free for open source)
+
+DockHub is licensed under GPL-3.0 (see [`LICENSE`](../../LICENSE)), an OSI-approved license, so it can apply to the
+[SignPath Foundation](https://signpath.org), which signs open-source projects for free. The certificate is issued to
+*SignPath Foundation*, not to the author, and SmartScreen trusts it like any other Public Trust certificate. The
+conditions change from time to time, so read the current terms on signpath.org before applying. In short:
+
+- The project is open source under an OSI-approved license, actively maintained and already released.
+- Everything signed is built from the public repository by a CI system SignPath trusts (GitHub Actions is one), never
+  on a personal computer.
+- The project publishes a **code signing policy**: a short page (a section of the README is enough) that says the
+  releases are signed by SignPath Foundation, who may approve a release (the maintainers and their roles), and a
+  privacy note (DockHub only contacts GitHub for updates and Open-Meteo for weather, and sends nothing else).
+- Every signing request for a release is approved by hand in SignPath by one of those people.
+
+### Steps
+
+1. **Apply** on signpath.org with the repository link. SignPath reviews the project and sets up an organization and a
+   project (for example `dockhub`) with a `release-signing` policy.
+2. **Artifact configuration.** In SignPath, describe what is signed inside the uploaded zip: `DockHub.exe` and
+   `DockHub.dll` for the publish stage, and the two `DockHub-Setup-*.exe` files for the installer stage. Two
+   configurations (for example `publish` and `installer`) keep the two stages apart.
+3. **Repository settings.** In GitHub, *Settings › Secrets and variables › Actions*:
+
+   | Kind | Name | Value |
+   |---|---|---|
+   | Secret | `SIGNPATH_API_TOKEN` | API token of a CI user in SignPath with submitter rights on the project |
+   | Variable | `SIGNPATH_ORGANIZATION_ID` | The SignPath organization ID |
+
+4. **Workflow.** In `release.yml`, replace each *Sign* step with an upload of the unsigned files and a signing request,
+   then copy the signed files back over the unsigned ones before the next stage. For the publish stage:
+
+   ```yaml
+   - name: Upload unsigned DockHub
+     id: unsigned
+     uses: actions/upload-artifact@v4
+     with:
+       name: unsigned-publish
+       path: |
+         artifacts/publish/**/DockHub.exe
+         artifacts/publish/**/DockHub.dll
+
+   - name: Sign DockHub
+     uses: signpath/github-action-submit-signing-request@v3
+     with:
+       api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+       organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+       project-slug: dockhub
+       signing-policy-slug: release-signing
+       artifact-configuration-slug: publish
+       github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+       wait-for-completion: true
+       wait-for-completion-timeout-in-seconds: 3600
+       output-artifact-directory: artifacts/signed-publish
+   ```
+
+   The step waits for the manual approval (here up to an hour), then downloads the signed files into
+   `output-artifact-directory`. Copy them over the originals, keeping the folder layout, and do the same for the
+   installers. Adjust the paths to the ones `installer/build.ps1` writes. The *Verify signatures* step works unchanged.
+
+5. **Test** with a pre-release tag first. The signing request shows in SignPath, waits for approval, and the run
+   continues once it is approved.
+
 ## Other options
 
-- **[SignPath Foundation](https://signpath.org)** signs open-source projects for free. It needs an OSI-approved license,
-  and DockHub has no license file yet.
 - **A certificate on a cloud HSM from a commercial certificate authority**, for example SSL.com eSigner, which has its
   own GitHub Action. Since 2023, code signing keys must be kept on hardware, so a plain `.pfx` file in a secret is no
   longer possible. Replace the two *Sign* steps in `release.yml` with that provider's action; the *Verify signatures*

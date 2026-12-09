@@ -160,6 +160,7 @@ public partial class DockWindow
     private void UpdateTrigger()
     {
         bool active = _surface.AutoHide && !IsFullscreenBlocked && !_shown && !_closing;
+        SetEdgeWatch(active);
         if (!active)
         {
             _trigger?.SetActive(false);
@@ -184,6 +185,7 @@ public partial class DockWindow
             _ => new RECT(dock.Left, b.Bottom - TriggerThickness, dock.Right, b.Bottom),
         };
 
+        _triggerRect = rect;
         _trigger.SetActive(true);
         _trigger.Place(rect);
     }

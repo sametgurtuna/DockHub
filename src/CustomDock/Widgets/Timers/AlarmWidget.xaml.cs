@@ -90,10 +90,13 @@ public partial class AlarmWidget : WidgetBase
             var due = now.Date + t;
             if (now >= due && now - due < TimeSpan.FromMinutes(2))
             {
-                AppServices.Notifications.ShowAlarm(
-                    string.IsNullOrWhiteSpace(_settings.Label) ? "Alarm" : _settings.Label,
-                    _settings.Time,
-                    "alarm-" + Item.Id);
+                string tag = "alarm-" + Item.Id;
+                string title = string.IsNullOrWhiteSpace(_settings.Label) ? "Alarm" : _settings.Label;
+                AppServices.Notifications.ShowAlarm(title, _settings.Time, tag);
+                LiveActivities.Raise(new LiveAlert("\uEA8F", L.T(title), _settings.Time, TimeSpan.FromSeconds(20), new[]
+                {
+                    new LiveAction("\uE711", L.T("Dismiss"), () => NotificationService.Remove(tag)),
+                }));
                 if (!_settings.RepeatDaily)
                     _settings.Enabled = false;
                 // Avoid re-triggering in the same minute

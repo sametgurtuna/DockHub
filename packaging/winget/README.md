@@ -33,4 +33,4 @@ It needs a repository secret named `WINGET_TOKEN`. Without it the workflow only 
 If a check fails, the bot comments on the pull request with the reason. Fix the cause (for a first submission, often
 these templates) and run the workflow again with the same tag.
 
-The manifests say `License: Proprietary` because the repository has no license file yet; change it when one is added.
+The manifests say `License: GPL-3.0-only`, matching the repository's `LICENSE` file.

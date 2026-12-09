@@ -1,0 +1,55 @@
+name: Feedback
+description: Tell us how DockHub, or a new feature in a beta, feels to use.
+title: "Feedback: "
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying DockHub. **Settings › About › Send feedback** fills in this form for you.
+
+  - type: input
+    id: feature
+    attributes:
+      label: Feature
+      description: What is this about? For example the media notch, the volume indicator or the mixer.
+    validations:
+      required: true
+
+  - type: input
+    id: rating
+    attributes:
+      label: How does it feel?
+      description: From 1 (frustrating) to 5 (great).
+      placeholder: 4 of 5
+
+  - type: textarea
+    id: good
+    attributes:
+      label: What works well?
+
+  - type: textarea
+    id: bad
+    attributes:
+      label: What gets in the way, or what is missing?
+
+  - type: input
+    id: version
+    attributes:
+      label: DockHub version
+      placeholder: 1.1.0-beta.7
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2 (build 26100.4061)
+
+  - type: textarea
+    id: setup
+    attributes:
+      label: Setup
+      description: Language, taskbar mode, number of displays and the widgets on your dock.
+      render: text

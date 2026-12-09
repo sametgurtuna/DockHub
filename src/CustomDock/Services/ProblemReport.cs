@@ -34,7 +34,7 @@ public static class ProblemReport
         var config = AppServices.Config;
         string language = L.Languages.FirstOrDefault(l => l.Code == L.Code).NativeName is { } name ? $"{name} ({L.Code})" : L.Code;
         return new IssueEnvironment(
-            AppInfo.Version,
+            UpdateService.CurrentRelease.ToString(),
             WindowsVersionName(),
             config.Language == UiLanguage.System ? $"{language}, following Windows" : language,
             config.TaskbarMode.ToString(),

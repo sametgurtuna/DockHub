@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using CustomDock.Core;
 using CustomDock.Dock;
+using CustomDock.Services;
 
 namespace CustomDock.Widgets;
 
@@ -48,6 +49,7 @@ public partial class CountdownWidget : WidgetBase
     {
         _settings.PropertyChanged -= OnSettingsChanged;
         AppServices.Clock.SecondTick -= OnTick;
+        LiveActivities.ClearTimer(Item.Id);
     }
 
     private void OnSettingsChanged(object? sender, PropertyChangedEventArgs e)
@@ -99,6 +101,8 @@ public partial class CountdownWidget : WidgetBase
             _remaining = TimeSpan.Zero;
             AppServices.Clock.SecondTick -= OnTick;
             Notify(L.T("Time's up ⏱"), L.T("{0} ({1}) completed.", _settings.Label, TimerFormat.Format(Total)), tag: "countdown-" + Item.Id);
+            LiveActivities.Raise(new LiveAlert("\uE823", L.T("Time's up"), L.T("{0} ({1}) completed.", _settings.Label, TimerFormat.Format(Total)),
+                TimeSpan.FromSeconds(8), Array.Empty<LiveAction>()));
         }
         Render();
     }
@@ -114,6 +118,9 @@ public partial class CountdownWidget : WidgetBase
         TimeText.SetResourceReference(TextBlock.ForegroundProperty, _finished ? "AccentOrangeBrush" : "TextPrimaryBrush");
         ToolTip = _finished ? L.T("Click to reset") : (_running ? L.T("Click to pause") : L.T("Click to start")) + "\n" + L.T("Right-click: select duration");
         RefreshCompact();
+        LiveActivities.Report(Item.Id, _running && !IsPreview
+            ? new LiveTimer(Item.Id, "\uE823", _settings.Label, _endsAt, null, Total)
+            : null);
     }
 
     protected override void UpdateCompact(CompactTile tile)

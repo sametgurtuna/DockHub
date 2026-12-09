@@ -51,7 +51,7 @@ public partial class SettingsWindow
     {
         BuildOverviewActions();
 
-        var version = UpdateService.CurrentVersion;
+        var version = UpdateService.CurrentRelease;
         if (AppServices.Updates.Available is { } release)
         {
             OverviewVersionRow.Description = L.T("DockHub {0} is available (you have {1}).", release.Version, version);

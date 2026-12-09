@@ -248,6 +248,37 @@ public sealed class AppConfig : ObservableObject
         OnPropertyChanged(nameof(DisplaySizes));
     }
 
+    /// <summary>
+    /// Per-display layout of docks on other displays (edge, auto-hide, shape), keyed by device name. A setting left out
+    /// follows the main dock. null when no display has one.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, DisplayDockSettings>? DisplayDocks { get; set; }
+
+    /// <summary>A display's own layout, or null when it follows the main dock in everything.</summary>
+    public DisplayDockSettings? DisplayDockOf(string device)
+    {
+        if (DisplayDocks is null) return null;
+        foreach (var (key, value) in DisplayDocks)
+            if (string.Equals(key, device, StringComparison.OrdinalIgnoreCase)) return value;
+        return null;
+    }
+
+    /// <summary>Changes a display's own layout; a display left with no setting of its own is removed.</summary>
+    public void SetDisplayDock(string device, Func<DisplayDockSettings, DisplayDockSettings> change)
+    {
+        var before = DisplayDockOf(device) ?? new DisplayDockSettings();
+        var after = change(before);
+        if (after == before) return;
+        var docks = new Dictionary<string, DisplayDockSettings>(StringComparer.OrdinalIgnoreCase);
+        if (DisplayDocks is not null)
+            foreach (var (key, value) in DisplayDocks)
+                if (!string.Equals(key, device, StringComparison.OrdinalIgnoreCase)) docks[key] = value;
+        if (!after.IsEmpty) docks[device] = after;
+        DisplayDocks = docks.Count == 0 ? null : docks;
+        OnPropertyChanged(nameof(DisplayDocks));
+    }
+
     public DockLayout Layout { get => _layout; set => Set(ref _layout, value); }
 
     public DockWidthMode WidthMode { get => _widthMode; set => Set(ref _widthMode, value); }
@@ -308,9 +339,21 @@ public sealed class AppConfig : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool MediaNotchDesktopOnly { get => _mediaNotchDesktopOnly; set => Set(ref _mediaNotchDesktopOnly, value); }
 
+    private string? _mediaNotchDisplay;
+
+    /// <summary>Display the media notch is on (device name); null for the main dock's display.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MediaNotchDisplay { get => _mediaNotchDisplay; set => Set(ref _mediaNotchDisplay, value); }
+
     /// <summary>No device, audio output and charging notices in the notch.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool MediaNotchNoActivities { get => _mediaNotchNoActivities; set => Set(ref _mediaNotchNoActivities, value); }
+
+    private bool _mediaNotchNoLive;
+
+    /// <summary>No running timers, alarms and reminders in the notch.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool MediaNotchNoLive { get => _mediaNotchNoLive; set => Set(ref _mediaNotchNoLive, value); }
 
     private bool _volumeIndicator;
 
@@ -566,4 +609,20 @@ public sealed class LegacyWidgetEntry
 {
     public string Id { get; set; } = "";
     public bool Enabled { get; set; }
+}
+
+/// <summary>What a dock on another display sets for itself; null follows the main dock.</summary>
+public sealed record DisplayDockSettings
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DockEdge? Edge { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? AutoHide { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DockLayout? Layout { get; init; }
+
+    [JsonIgnore]
+    public bool IsEmpty => Edge is null && AutoHide is null && Layout is null;
 }

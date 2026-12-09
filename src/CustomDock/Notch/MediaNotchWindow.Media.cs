@@ -67,6 +67,7 @@ public sealed partial class MediaNotchWindow
         var panel = new Grid { Margin = new Thickness(14, 0, 14, 0) };
         panel.Children.Add(_collapsedCover);
         panel.Children.Add(_collapsedBars);
+        panel.Children.Add(BuildCollapsedLive());
         return panel;
     }
 
@@ -218,7 +219,7 @@ public sealed partial class MediaNotchWindow
         Render(media, animateCover: newTrack && _shown);
         UpdateVisibility();
 
-        if (newTrack && _shown && !_hiding && _activity is null && _state == NotchState.Collapsed && !_pill.IsMouseOver)
+        if (newTrack && _shown && !_hiding && _activity is null && _state == NotchState.Collapsed && !_pill.IsMouseOver && MediaWanted)
         {
             _peeking = true;
             SetState(NotchState.Compact);
@@ -384,7 +385,11 @@ public sealed partial class MediaNotchWindow
     private void OnSecondTick(object? sender, DateTime now) => UpdateProgress();
 
     /// <summary>The position only moves on screen while the expanded view shows it.</summary>
-    private void UpdateSecondTick() => SubscribeSecondTick(_shown && _activity is null && _state == NotchState.Expanded);
+    private void UpdateSecondTick()
+    {
+        SubscribeSecondTick(_shown && _activity is null && _state == NotchState.Expanded && MediaWanted);
+        UpdateLiveTick();
+    }
 
     private void SubscribeSecondTick(bool on)
     {
@@ -592,7 +597,7 @@ public sealed partial class MediaNotchWindow
     private void UpdateBars()
     {
         var media = AppServices.Media.Current;
-        bool barsShown = _shown && !_closing && !_hiding && _activity is null && _state != NotchState.Expanded;
+        bool barsShown = _shown && !_closing && !_hiding && _activity is null && _state != NotchState.Expanded && MediaWanted;
         bool playing = media.IsPlaying && barsShown && Motion.Level != MotionLevel.Off;
         bool live = playing && !AppServices.Config.MediaNotchSimpleBars && EnsureMeter();
 

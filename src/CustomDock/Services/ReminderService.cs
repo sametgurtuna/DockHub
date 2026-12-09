@@ -109,12 +109,23 @@ public sealed class ReminderService : IDisposable
         {
             Items.Remove(reminder);
             _recentlyFired[reminder.Id] = reminder.Text;
+            string tag = "reminder-" + reminder.Id[..8];
+            string id = reminder.Id;
             AppServices.Notifications.Show(
                 "Reminder",
                 reminder.Text,
-                tag: "reminder-" + reminder.Id[..8],
+                tag: tag,
                 new ToastAction("Snooze 10m", NotificationService.ActionReminderSnooze, reminder.Id),
                 new ToastAction("Done", NotificationService.ActionReminderDone, reminder.Id));
+            LiveActivities.Raise(new LiveAlert("\uE823", L.T("Reminder"), reminder.Text, TimeSpan.FromSeconds(12), new[]
+            {
+                new LiveAction("\uE916", L.T("Snooze 10m"), () =>
+                {
+                    NotificationService.Remove(tag);
+                    Snooze(id, TimeSpan.FromMinutes(10));
+                }),
+                new LiveAction("\uE73E", L.T("Done"), () => NotificationService.Remove(tag)),
+            }));
         }
 
         if (due.Count > 0) Save();

@@ -79,3 +79,35 @@ public static class IssueReport
 
     private static string Clip(string text, int max) => text.Length <= max ? text : text[..(max - 1)] + "…";
 }
+
+/// <summary>
+/// What Settings › About › Send feedback sends: the feature it is about, a rating from 1 to 5 (0 when not given) and
+/// two free texts. Opened as a prefilled GitHub issue through <c>.github/ISSUE_TEMPLATE/feedback.yml</c>.
+/// </summary>
+public sealed record Feedback(string Feature, int Rating, string Good, string Bad);
+
+public static class FeedbackReport
+{
+    public const string Template = "feedback.yml";
+    private const int MaxTextLength = 1200;
+
+    public static string BuildUrl(Feedback feedback, IssueEnvironment environment)
+    {
+        string feature = Clip(feedback.Feature.Trim(), 80);
+        string rating = feedback.Rating is >= 1 and <= 5 ? $"{feedback.Rating} of 5" : "";
+        string title = feature.Length > 0 ? $"Feedback: {feature}" : "Feedback";
+        foreach (int max in new[] { MaxTextLength, 600, 250 })
+        {
+            string url = $"{IssueReport.NewIssueUrl}?template={Template}&title={Uri.EscapeDataString(title)}"
+                + $"&feature={Uri.EscapeDataString(feature)}&rating={Uri.EscapeDataString(rating)}"
+                + $"&good={Uri.EscapeDataString(Clip(feedback.Good.Trim(), max))}&bad={Uri.EscapeDataString(Clip(feedback.Bad.Trim(), max))}"
+                + $"&version={Uri.EscapeDataString(Clip(environment.Version, 40))}&windows={Uri.EscapeDataString(Clip(environment.Windows, 100))}"
+                + $"&setup={Uri.EscapeDataString(IssueReport.Setup(environment, 15))}";
+            if (url.Length <= IssueReport.MaxUrlLength) return url;
+        }
+        return $"{IssueReport.NewIssueUrl}?template={Template}&title={Uri.EscapeDataString(title)}&feature={Uri.EscapeDataString(feature)}"
+            + $"&rating={Uri.EscapeDataString(rating)}&version={Uri.EscapeDataString(Clip(environment.Version, 40))}";
+    }
+
+    private static string Clip(string text, int max) => text.Length <= max ? text : text[..(max - 1)] + "…";
+}

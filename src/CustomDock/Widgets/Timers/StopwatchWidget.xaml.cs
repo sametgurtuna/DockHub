@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using CustomDock.Core;
 using CustomDock.Dock;
+using CustomDock.Services;
 
 namespace CustomDock.Widgets;
 
@@ -11,6 +12,9 @@ public partial class StopwatchWidget : WidgetBase
 {
     private readonly Stopwatch _stopwatch = new();
 
+    /// <summary>When the running stretch would have started had it never paused; what the notch counts from.</summary>
+    private DateTime _liveStart;
+
     public StopwatchWidget()
     {
         InitializeComponent();
@@ -18,7 +22,11 @@ public partial class StopwatchWidget : WidgetBase
 
     protected override void OnAttached() => Render();
 
-    protected override void OnDetached() => AppServices.Clock.SecondTick -= OnTick;
+    protected override void OnDetached()
+    {
+        AppServices.Clock.SecondTick -= OnTick;
+        LiveActivities.ClearTimer(Item.Id);
+    }
 
     private void OnClick(object sender, MouseButtonEventArgs e) => Toggle();
 
@@ -31,6 +39,7 @@ public partial class StopwatchWidget : WidgetBase
         }
         else
         {
+            _liveStart = DateTime.Now - _stopwatch.Elapsed;
             _stopwatch.Start();
             AppServices.Clock.SecondTick += OnTick;
         }
@@ -54,6 +63,9 @@ public partial class StopwatchWidget : WidgetBase
         SetIdle(!_stopwatch.IsRunning && elapsed == TimeSpan.Zero);
         ToolTip = L.T(_stopwatch.IsRunning ? "Click to pause" : "Click to start · Right-click: reset");
         RefreshCompact();
+        LiveActivities.Report(Item.Id, _stopwatch.IsRunning && !IsPreview
+            ? new LiveTimer(Item.Id, "\uE916", L.T("Stopwatch"), null, _liveStart, TimeSpan.Zero)
+            : null);
     }
 
     protected override void UpdateCompact(CompactTile tile)

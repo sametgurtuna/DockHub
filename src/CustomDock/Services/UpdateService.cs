@@ -9,8 +9,51 @@ using CustomDock.Core;
 
 namespace CustomDock.Services;
 
+/// <summary>
+/// A DockHub version with its prerelease label, ordered like semantic versions: 1.1.0-beta.2 &lt; 1.1.0-beta.10 &lt;
+/// 1.1.0 &lt; 1.1.1. Build metadata after '+' is ignored.
+/// </summary>
+public sealed record ReleaseVersion(Version Number, string Label) : IComparable<ReleaseVersion>
+{
+    public bool IsPrerelease => Label.Length > 0;
+
+    public static ReleaseVersion? TryParse(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        string core = text.Trim().TrimStart('v', 'V').Split('+')[0];
+        int dash = core.IndexOf('-');
+        string number = dash < 0 ? core : core[..dash];
+        string label = dash < 0 ? "" : core[(dash + 1)..];
+        if (!System.Version.TryParse(number, out var version)) return null;
+        return new ReleaseVersion(new Version(version.Major, version.Minor, Math.Max(version.Build, 0)), label);
+    }
+
+    public int CompareTo(ReleaseVersion? other)
+    {
+        if (other is null) return 1;
+        int byNumber = Number.CompareTo(other.Number);
+        if (byNumber != 0) return byNumber;
+        if (IsPrerelease != other.IsPrerelease) return IsPrerelease ? -1 : 1;
+        string[] a = Label.Split('.'), b = other.Label.Split('.');
+        for (int i = 0; i < Math.Min(a.Length, b.Length); i++)
+        {
+            bool aNum = int.TryParse(a[i], out int an), bNum = int.TryParse(b[i], out int bn);
+            int c = aNum && bNum ? an.CompareTo(bn)
+                : aNum != bNum ? (aNum ? -1 : 1)
+                : string.CompareOrdinal(a[i], b[i]);
+            if (c != 0) return c;
+        }
+        return a.Length.CompareTo(b.Length);
+    }
+
+    public static bool operator >(ReleaseVersion a, ReleaseVersion b) => a.CompareTo(b) > 0;
+    public static bool operator <(ReleaseVersion a, ReleaseVersion b) => a.CompareTo(b) < 0;
+
+    public override string ToString() => IsPrerelease ? $"{Number.ToString(3)}-{Label}" : Number.ToString(3);
+}
+
 /// <summary>A published DockHub release.</summary>
-public sealed record ReleaseInfo(Version Version, string Tag, string Name, string Notes, string PageUrl, string? InstallerUrl, long InstallerSize, string? ChecksumsUrl, string? InstallerSha256 = null)
+public sealed record ReleaseInfo(ReleaseVersion Version, string Tag, string Name, string Notes, string PageUrl, string? InstallerUrl, long InstallerSize, string? ChecksumsUrl, string? InstallerSha256 = null)
 {
     /// <summary>The installer's file name ("DockHub-Setup-1.0.0-arm64.exe").</summary>
     public string InstallerFileName => InstallerUrl is { } url ? Path.GetFileName(new Uri(url).LocalPath) : $"DockHub-Setup-{Version}.exe";
@@ -47,6 +90,8 @@ public static class InstallerAsset
 public sealed class UpdateService
 {
     private const string LatestReleaseUrl = "https://api.github.com/repos/sametgurtuna/DockHub/releases/latest";
+    // The latest endpoint never returns a prerelease, so the beta channel reads the newest releases instead.
+    private const string RecentReleasesUrl = "https://api.github.com/repos/sametgurtuna/DockHub/releases?per_page=20";
     private static readonly TimeSpan FirstCheckDelay = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan CheckInterval = TimeSpan.FromDays(1);
 
@@ -71,20 +116,34 @@ public sealed class UpdateService
     /// This build carries a prerelease label (1.1.0-beta.1). Its assembly version is the bare number (1.1.0), so the
     /// label is read from the informational version.
     /// </summary>
-    public static bool IsPrereleaseBuild => IsPrereleaseLabel(
+    public static bool IsPrereleaseBuild => IsPrereleaseLabel(InformationalVersion);
+
+    /// <summary>This build's full version, with its prerelease label (1.1.0-beta.7).</summary>
+    public static ReleaseVersion CurrentRelease => ReleaseVersion.TryParse(InformationalVersion) is { } v && v.Number == CurrentVersion
+        ? v : new ReleaseVersion(CurrentVersion, "");
+
+    private static string? InformationalVersion =>
         (Attribute.GetCustomAttribute(typeof(UpdateService).Assembly, typeof(System.Reflection.AssemblyInformationalVersionAttribute))
-            as System.Reflection.AssemblyInformationalVersionAttribute)?.InformationalVersion);
+            as System.Reflection.AssemblyInformationalVersionAttribute)?.InformationalVersion;
 
     /// <summary>"1.1.0-beta.1" or "1.1.0-beta.1+abc123" is a prerelease; "1.1.0" or "1.1.0+abc123" is not.</summary>
     public static bool IsPrereleaseLabel(string? informationalVersion)
         => informationalVersion is not null && informationalVersion.Split('+')[0].Contains('-');
 
     /// <summary>
-    /// Whether a release should be offered. A prerelease build also moves to the final release of its own number
-    /// (1.1.0-beta.1 to 1.1.0), which compares equal by number alone.
+    /// Whether a release should be offered: only a newer one, never a downgrade. A beta moves to the next beta or to
+    /// the final release of its number (1.1.0-beta.6 to 1.1.0-beta.7 or 1.1.0). Prereleases are only offered on the
+    /// beta channel; turning it off waits for the next stable release.
     /// </summary>
-    public static bool IsNewer(Version release, bool releaseIsPrerelease, Version current, bool currentIsPrerelease)
-        => release > current || (release == current && currentIsPrerelease && !releaseIsPrerelease);
+    public static bool IsNewer(ReleaseVersion release, ReleaseVersion current, bool betaChannel)
+        => (betaChannel || !release.IsPrerelease) && release > current;
+
+    /// <summary>The release to offer among the newest ones: the highest that is not a draft (and not a prerelease off the beta channel).</summary>
+    internal static T? PickNewest<T>(IEnumerable<T> releases, Func<T, ReleaseVersion?> version, Func<T, bool> draft, Func<T, bool> prerelease, bool betaChannel) where T : class
+        => releases
+            .Where(r => !draft(r) && (betaChannel || !prerelease(r)) && version(r) is not null)
+            .OrderByDescending(r => version(r)!)
+            .FirstOrDefault();
 
     /// <summary>Newer release found by the last check (null when up to date or not checked yet).</summary>
     public ReleaseInfo? Available { get; private set; }
@@ -108,13 +167,17 @@ public sealed class UpdateService
     {
         try
         {
-            var release = await Http.GetFromJsonAsync<GitHubRelease>(LatestReleaseUrl).ConfigureAwait(true);
+            bool beta = AppServices.Config.IncludePrereleases;
+            GitHubRelease? release = beta
+                ? PickNewest(await Http.GetFromJsonAsync<List<GitHubRelease>>(RecentReleasesUrl).ConfigureAwait(true) ?? new(),
+                    r => ReleaseVersion.TryParse(r.TagName), r => r.Draft, r => r.Prerelease, betaChannel: true)
+                : await Http.GetFromJsonAsync<GitHubRelease>(LatestReleaseUrl).ConfigureAwait(true);
             _state.LastCheck = DateTime.Now;
             JsonStore.SaveData("update-state", _state);
-            if (release is null || release.Draft || (release.Prerelease && !AppServices.Config.IncludePrereleases)) return null;
+            if (release is null || release.Draft || (release.Prerelease && !beta)) return null;
 
             var info = ToInfo(release);
-            if (info is null || !IsNewer(info.Version, release.Prerelease, CurrentVersion, IsPrereleaseBuild))
+            if (info is null || !IsNewer(info.Version, CurrentRelease, beta))
             {
                 Available = null;
                 return null;
@@ -191,7 +254,7 @@ public sealed class UpdateService
 
     private static ReleaseInfo? ToInfo(GitHubRelease release)
     {
-        if (!Version.TryParse(release.TagName.TrimStart('v', 'V').Split('-')[0], out var version)) return null;
+        if (ReleaseVersion.TryParse(release.TagName) is not { } version) return null;
         // The Windows the PC runs, not this process: an x64 DockHub on an ARM64 PC moves to the ARM64 build.
         var installer = InstallerAsset.Pick(release.Assets, a => a.Name, System.Runtime.InteropServices.RuntimeInformation.OSArchitecture);
         var sums = release.Assets.FirstOrDefault(a => a.Name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase));

@@ -103,7 +103,7 @@ public sealed class TaskbarController : IDisposable
     private void StartShowHook()
     {
         if (_showHook != IntPtr.Zero) return;
-        _showProc ??= OnWindowShown;
+        _showProc ??= SafeCallbacks.Guard(OnWindowShown, "Taskbar watcher");
         _showHook = SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, IntPtr.Zero, _showProc, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
     }
 

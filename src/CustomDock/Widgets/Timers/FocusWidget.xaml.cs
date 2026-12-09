@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using CustomDock.Core;
 using CustomDock.Dock;
+using CustomDock.Services;
 
 namespace CustomDock.Widgets;
 
@@ -81,6 +82,7 @@ public partial class FocusWidget : WidgetBase
         _settings.PropertyChanged -= OnSettingsChanged;
         AppServices.Clock.SecondTick -= OnTick;
         EditorPopup.IsOpen = false;
+        LiveActivities.ClearTimer(Item.Id);
     }
 
     private void OnSettingsChanged(object? sender, PropertyChangedEventArgs e)
@@ -182,6 +184,8 @@ public partial class FocusWidget : WidgetBase
                     ? "Ready for a new focus session."
                     : wasLongBreak ? "Great job! Time for a long break." : $"Great job! Take a {_settings.BreakMinutes}-minute break.",
                 tag: "focus-" + Item.Id);
+            LiveActivities.Raise(new LiveAlert(FocusGlyph, L.T(finishedBreak ? "Break ended" : "Focus session ended"),
+                L.T(finishedBreak ? "Ready for a new focus session." : "Time for a break."), TimeSpan.FromSeconds(6), Array.Empty<LiveAction>()));
             _running = false;
             AppServices.Clock.SecondTick -= OnTick;
             AdvancePhase();
@@ -220,7 +224,12 @@ public partial class FocusWidget : WidgetBase
 
         ToolTip = L.T(_running ? "Click to pause" : "Click to start") + "\n" + L.T("Right-click: reset, skip, durations");
         RefreshCompact();
+        LiveActivities.Report(Item.Id, _running && !IsPreview
+            ? new LiveTimer(Item.Id, FocusGlyph, L.T(phase), _endsAt, null, PhaseLength)
+            : null);
     }
+
+    private const string FocusGlyph = "\uE916";
 
     private void BuildPresets()
     {

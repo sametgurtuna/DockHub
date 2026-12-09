@@ -178,6 +178,9 @@ public static class GlobalPopupDismissHook
 
 
     private static IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+        => SafeCallbacks.Hook(() => HandleHook(nCode, wParam, lParam), () => CallNextHookEx(s_hook, nCode, wParam, lParam), "Popup dismiss");
+
+    private static IntPtr HandleHook(int nCode, IntPtr wParam, IntPtr lParam)
     {
         if (nCode >= 0)
         {

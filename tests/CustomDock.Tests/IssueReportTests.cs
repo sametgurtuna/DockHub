@@ -101,4 +101,27 @@ public class IssueReportTests
         Assert.DoesNotContain(System.Environment.UserName, setup, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(@":\", setup);
     }
+
+    [Fact]
+    public void Feedback_fills_the_feedback_form()
+    {
+        string url = FeedbackReport.BuildUrl(new Feedback("Media notch", 4, "Smooth", "Too small"), Environment());
+        Assert.StartsWith(IssueReport.NewIssueUrl + "?template=feedback.yml&", url);
+        var query = Query(url);
+        Assert.Equal("Feedback: Media notch", query["title"]);
+        Assert.Equal("4 of 5", query["rating"]);
+        Assert.Equal("Smooth", query["good"]);
+        Assert.Equal("Too small", query["bad"]);
+        Assert.Equal("0.9.0", query["version"]);
+        Assert.DoesNotContain("crash", query.Keys);
+    }
+
+    [Fact]
+    public void Long_feedback_is_shortened_to_fit()
+    {
+        string text = string.Concat(Enumerable.Repeat("çok uzun bir metin ", 400));
+        string url = FeedbackReport.BuildUrl(new Feedback("Mixer", 0, text, text), Environment());
+        Assert.True(url.Length <= IssueReport.MaxUrlLength);
+        Assert.Equal("", Query(url)["rating"]);
+    }
 }

@@ -58,6 +58,12 @@ public sealed class PowerModeService
 
     public bool HasBattery { get; private set; }
 
+    /// <summary>Battery charge from 0 to 100; null without a battery or when Windows doesn't know.</summary>
+    public int? BatteryPercent { get; private set; }
+
+    /// <summary>Time left on battery; null while charging or when Windows hasn't estimated it yet.</summary>
+    public TimeSpan? BatteryTimeLeft { get; private set; }
+
     public event Action? Changed;
 
     public void EnsureStarted()
@@ -85,15 +91,21 @@ public sealed class PowerModeService
         }
 
         bool onBattery = false, saver = false, hasBattery = false;
+        int? percent = null;
+        TimeSpan? left = null;
         if (Native.GetSystemPowerStatus(out var status))
         {
             onBattery = status.ACLineStatus == 0;
             saver = (status.SystemStatusFlag & 1) != 0;
             hasBattery = status.BatteryFlag != 128 && status.BatteryFlag != 255;
+            if (hasBattery && status.BatteryLifePercent <= 100) percent = status.BatteryLifePercent;
+            if (onBattery && status.BatteryLifeTime > 0) left = TimeSpan.FromSeconds(status.BatteryLifeTime);
         }
 
-        if (mode == Mode && supported == Supported && onBattery == OnBattery && saver == BatterySaver && hasBattery == HasBattery) return;
+        if (mode == Mode && supported == Supported && onBattery == OnBattery && saver == BatterySaver && hasBattery == HasBattery
+            && percent == BatteryPercent && left == BatteryTimeLeft) return;
         (Mode, Supported, OnBattery, BatterySaver, HasBattery) = (mode, supported, onBattery, saver, hasBattery);
+        (BatteryPercent, BatteryTimeLeft) = (percent, left);
         Changed?.Invoke();
     }
 

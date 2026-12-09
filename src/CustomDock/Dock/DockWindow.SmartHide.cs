@@ -29,7 +29,7 @@ public partial class DockWindow
     {
         if (SmartHideActive && _smartHideHooks.Count == 0 && !_closing)
         {
-            _smartHideProc ??= OnSmartHideEvent;
+            _smartHideProc ??= SafeCallbacks.Guard(OnSmartHideEvent, "Smart hide");
             _smartHideDebounce ??= new DispatcherTimer(TimeSpan.FromMilliseconds(120), DispatcherPriority.Background, (_, _) =>
             {
                 _smartHideDebounce!.Stop();

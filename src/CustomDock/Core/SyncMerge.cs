@@ -15,7 +15,7 @@ public static class SyncMerge
     /// <summary>Settings that stay on each PC (top-level names).</summary>
     public static readonly IReadOnlySet<string> LocalOnly = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
-        "version", "taskbarMode", "startWithWindows", "explorerPinMenu", "monitorDevice", "displaySizes", "pinnedTrayIcons",
+        "version", "taskbarMode", "startWithWindows", "explorerPinMenu", "monitorDevice", "displaySizes", "displayDocks", "mediaNotchDisplay", "pinnedTrayIcons",
         "knownTrayIcons", "welcomeShown", "debugLogging", "isFirstRun", "removedWidgetSettings",
         // Changing the language asks for a restart; each PC keeps its own.
         "language",

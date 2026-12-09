@@ -48,6 +48,8 @@ internal sealed class DeviceNoticeSource
     private bool _batteryPrimed;
     private string? _defaultOutput;
     private Forms.PowerLineStatus? _powerLine;
+    private int? _batteryPercent;
+    private bool _batterySaver;
     private DateTime _lastNotice;
     private bool _running;
 
@@ -80,6 +82,12 @@ internal sealed class DeviceNoticeSource
         _powerLine = ReadPowerLine();
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
 
+        var power = AppServices.PowerMode;
+        power.EnsureStarted();
+        _batteryPercent = power.BatteryPercent;
+        _batterySaver = power.BatterySaver;
+        power.Changed += OnPowerChanged;
+
         _batteryPrimed = false;
         _charging.Clear();
         AppServices.DeviceBattery.Updated += OnBatteriesUpdated;
@@ -99,6 +107,7 @@ internal sealed class DeviceNoticeSource
         _batteryRefresh.Stop();
         AppServices.Audio.DevicesChanged -= OnAudioDevicesChanged;
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        AppServices.PowerMode.Changed -= OnPowerChanged;
         AppServices.DeviceBattery.Updated -= OnBatteriesUpdated;
         StopWatcher(ref _usbWatcher);
         StopWatcher(ref _classicWatcher);
@@ -282,11 +291,41 @@ internal sealed class DeviceNoticeSource
             bool first = _powerLine is null;
             _powerLine = line;
             if (first) return;
-            int percent = (int)Math.Round(Math.Clamp(Forms.SystemInformation.PowerStatus.BatteryLifePercent, 0f, 1f) * 100);
+            var status = Forms.SystemInformation.PowerStatus;
+            int percent = (int)Math.Round(Math.Clamp(status.BatteryLifePercent, 0f, 1f) * 100);
             bool charging = line == Forms.PowerLineStatus.Online;
             string glyph = charging ? (percent >= 95 ? "" : "") : (percent >= 95 ? "" : "");
-            Emit($"power:{charging}", new DeviceNotice(glyph, charging ? L.T("Charging") : L.T("On battery"), $"{percent}%", percent / 100.0));
+            // Windows estimates the time left a little after the charger comes out; it is shown when already known.
+            TimeSpan? left = !charging && status.BatteryLifeRemaining > 0 ? TimeSpan.FromSeconds(status.BatteryLifeRemaining) : null;
+            string detail = left is { } time ? $"{percent}% · {L.T("about {0} left", BatteryNotices.Duration(time))}" : $"{percent}%";
+            Emit($"power:{charging}", new DeviceNotice(glyph, charging ? L.T("Charging") : L.T("On battery"), detail, percent / 100.0));
         });
+    }
+
+    /// <summary>The laptop's battery running low (20% and 10%) and battery saver turning on or off.</summary>
+    private void OnPowerChanged()
+    {
+        if (!_running) return;
+        var power = AppServices.PowerMode;
+        int? before = _batteryPercent;
+        bool saverBefore = _batterySaver;
+        _batteryPercent = power.BatteryPercent;
+        _batterySaver = power.BatterySaver;
+        if (!power.HasBattery || power.BatteryPercent is not { } percent) return;
+
+        if (BatteryNotices.LowCrossed(before, percent, power.OnBattery) is { } threshold)
+        {
+            string detail = power.BatteryTimeLeft is { } left
+                ? $"{percent}% · {L.T("about {0} left", BatteryNotices.Duration(left))}"
+                : $"{percent}%";
+            Emit($"battery-low:{threshold}", new DeviceNotice(threshold <= 10 ? "\uE851" : "\uE852", L.T("Battery low"), detail, percent / 100.0));
+        }
+        if (power.BatterySaver != saverBefore)
+        {
+            string glyph = char.ConvertFromUtf32(0xEBB6 + Math.Clamp(percent / 10, 0, 10));
+            Emit($"saver:{power.BatterySaver}", new DeviceNotice(glyph,
+                L.T(power.BatterySaver ? "Battery saver on" : "Battery saver off"), $"{percent}%", percent / 100.0));
+        }
     }
 
     // ------------------------------------------------------------------ Watchers
@@ -327,4 +366,27 @@ internal sealed class DeviceNoticeSource
             Log.Debug($"Device watcher could not be stopped: {ex.Message}");
         }
     }
+}
+
+/// <summary>The rules of the laptop battery notices, apart so they can be tested.</summary>
+internal static class BatteryNotices
+{
+    /// <summary>The levels that get a notice on the way down.</summary>
+    public static readonly int[] LowLevels = { 20, 10 };
+
+    /// <summary>
+    /// The level the battery just fell to or below while on battery, the lowest when it passed several at once; null
+    /// when it passed none (charging, rising, or the first reading).
+    /// </summary>
+    public static int? LowCrossed(int? before, int now, bool onBattery)
+    {
+        if (!onBattery || before is not { } previous || now >= previous) return null;
+        int? crossed = null;
+        foreach (int level in LowLevels)
+            if (previous > level && now <= level) crossed = crossed is null ? level : Math.Min(crossed.Value, level);
+        return crossed;
+    }
+
+    public static string Duration(TimeSpan time)
+        => time.TotalHours >= 1 ? L.T("{0} h {1} min", (int)time.TotalHours, time.Minutes) : L.T("{0} min", Math.Max(1, time.Minutes));
 }

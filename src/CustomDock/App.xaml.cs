@@ -166,6 +166,7 @@ public partial class App : Application
 
         Log.Info($"DockHub started (v{typeof(App).Assembly.GetName().Version}, mode: {config.TaskbarMode}).");
         CrashRecovery.AfterStartup(Dispatcher);
+        WhatsNew.AfterStartup(Dispatcher, config.IsFirstRun);
 
         if (Log.DebugEnabled)
         {
@@ -439,11 +440,11 @@ public partial class App : Application
         foreach (var device in wanted.Where(d => !_secondaryDocks.ContainsKey(d)))
         {
             DockWindow? dock = null;
-            ConfigDockSurface? surface = null;
+            DockSurface? surface = null;
             try
             {
                 DockWindow.MarkDisplayFailed(device, false);
-                surface = new ConfigDockSurface(config, DockRole.Secondary);
+                surface = new DisplayDockSurface(config, device);
                 dock = new DockWindow(config, surface, _shell, device);
                 _secondaryDocks[device] = dock;
                 dock.Start();

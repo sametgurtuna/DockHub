@@ -225,6 +225,8 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private void OnFeedbackClick(object sender, RoutedEventArgs e) => FeedbackWindow.Open(this);
+
     private void OnReportProblemClick(object sender, RoutedEventArgs e)
     {
         ProblemReport.Open();
@@ -275,6 +277,19 @@ public partial class SettingsWindow : Window
 
         MonitorCombo.ItemsSource = options;
         MonitorCombo.SelectedItem = options.FirstOrDefault(o => o.Device == _config.MonitorDevice) ?? options[0];
+
+        var notchOptions = new List<MonitorOption> { new(L.T("Main dock's display"), null) };
+        notchOptions.AddRange(MonitorHelper.GetAll().Select(m => new MonitorOption(m.DisplayName, m.DeviceName)));
+        if (_config.MediaNotchDisplay is { } notch && notchOptions.All(o => !string.Equals(o.Device, notch, StringComparison.OrdinalIgnoreCase)))
+            notchOptions.Add(new MonitorOption(L.T("{0} (disconnected)", notch), notch));
+        NotchDisplayCombo.ItemsSource = notchOptions;
+        NotchDisplayCombo.SelectedItem = notchOptions.FirstOrDefault(o => string.Equals(o.Device, _config.MediaNotchDisplay, StringComparison.OrdinalIgnoreCase)) ?? notchOptions[0];
+    }
+
+    private void OnNotchDisplayChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (NotchDisplayCombo.SelectedItem is MonitorOption option && !string.Equals(option.Device, _config.MediaNotchDisplay, StringComparison.OrdinalIgnoreCase))
+            _config.MediaNotchDisplay = option.Device;
     }
 
     private void OnDisplayConfigChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -285,9 +300,12 @@ public partial class SettingsWindow : Window
             LoadLanguages(); // changed by undo or a restored backup
     }
 
-    private sealed record SizeOption(string Label, DockSize? Size);
+    private sealed record LayoutOption(string Label, object? Value);
 
-    /// <summary>Size picker for each display other than the main one ("Same as main" follows the general size).</summary>
+    /// <summary>
+    /// For each display other than the main one: its dock's size, edge, auto-hide and shape. "Same as main dock" follows
+    /// the main dock's setting.
+    /// </summary>
     private void LoadDisplaySizes()
     {
         DisplaySizesPanel.Children.Clear();
@@ -297,30 +315,40 @@ public partial class SettingsWindow : Window
         foreach (var monitor in MonitorHelper.GetAll()
                      .Where(m => !string.Equals(m.DeviceName, mainDevice, StringComparison.OrdinalIgnoreCase)))
         {
-            var options = new List<SizeOption>
-            {
-                new("Same as main dock", null),
-                new("Small", DockSize.Small),
-                new("Medium", DockSize.Medium),
-                new("Large", DockSize.Large),
-            };
-            var combo = new ComboBox { Width = 260, DisplayMemberPath = nameof(SizeOption.Label), ItemsSource = options };
-            var current = _config.DisplaySizeOf(monitor.DeviceName);
-            combo.SelectedItem = options.First(o => o.Size == current);
             string device = monitor.DeviceName;
-            combo.SelectionChanged += (_, _) =>
-            {
-                if (combo.SelectedItem is SizeOption option)
-                    _config.SetDisplaySize(device, option.Size);
-            };
+            var own = _config.DisplayDockOf(device) ?? new DisplayDockSettings();
 
-            DisplaySizesPanel.Children.Add(new Controls.SettingRow
+            void AddRow(string glyph, string header, string description, IEnumerable<(string Label, object? Value)> choices, object? current, Action<object?> apply)
             {
-                Glyph = "",
-                Header = L.T("Size on {0}", monitor.DisplayName),
-                Description = "Dock size on this display.",
-                Content = combo,
-            });
+                var options = new List<LayoutOption> { new(L.T("Same as main dock"), null) };
+                options.AddRange(choices.Select(c => new LayoutOption(L.T(c.Label), c.Value)));
+                var combo = new ComboBox { Width = 260, DisplayMemberPath = nameof(LayoutOption.Label), ItemsSource = options };
+                combo.SelectedItem = options.FirstOrDefault(o => Equals(o.Value, current)) ?? options[0];
+                combo.SelectionChanged += (_, _) =>
+                {
+                    if (combo.SelectedItem is LayoutOption option) apply(option.Value);
+                };
+                DisplaySizesPanel.Children.Add(new Controls.SettingRow
+                {
+                    Glyph = glyph,
+                    Header = L.T(header, monitor.DisplayName),
+                    Description = L.T(description),
+                    Content = combo,
+                });
+            }
+
+            AddRow("\uE740", "Size on {0}", "Dock size on this display.",
+                new (string, object?)[] { ("Small", DockSize.Small), ("Medium", DockSize.Medium), ("Large", DockSize.Large) },
+                _config.DisplaySizeOf(device), v => _config.SetDisplaySize(device, (DockSize?)v));
+            AddRow("\uE7F4", "Position on {0}", "Screen edge of the dock on this display.",
+                new (string, object?)[] { ("Bottom", DockEdge.Bottom), ("Top", DockEdge.Top), ("Left", DockEdge.Left), ("Right", DockEdge.Right) },
+                own.Edge, v => _config.SetDisplayDock(device, d => d with { Edge = (DockEdge?)v }));
+            AddRow("\uE89F", "Auto-hide on {0}", "Whether the dock on this display slides away until the pointer touches the edge.",
+                new (string, object?)[] { ("On", true), ("Off", false) },
+                own.AutoHide, v => _config.SetDisplayDock(device, d => d with { AutoHide = (bool?)v }));
+            AddRow("\uE8A9", "Shape on {0}", "Floating with rounded corners, or attached to the edge, on this display.",
+                new (string, object?)[] { ("Floating", DockLayout.Floating), ("Attached", DockLayout.Attached) },
+                own.Layout, v => _config.SetDisplayDock(device, d => d with { Layout = (DockLayout?)v }));
         }
     }
 

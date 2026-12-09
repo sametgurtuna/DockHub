@@ -5,6 +5,8 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using CustomDock.Controls;
 using CustomDock.Core;
+using CustomDock.Native;
+using CustomDock.Services;
 using static CustomDock.Native.NativeMethods;
 
 namespace CustomDock.Notch;
@@ -16,8 +18,15 @@ namespace CustomDock.Notch;
 /// </summary>
 public sealed partial class MediaNotchWindow
 {
-    /// <summary>A notice: an icon, a title and a detail, and an optional level (0-1) drawn as a bar.</summary>
-    private sealed record Activity(string Glyph, string Title, string Detail, double? Level);
+    /// <summary>
+    /// A notice: an icon, a title and a detail, and an optional level (0-1) drawn as a bar. An alert also has buttons
+    /// and stays longer than a plain notice.
+    /// </summary>
+    private sealed record Activity(string Glyph, string Title, string Detail, double? Level,
+        TimeSpan? Duration = null, IReadOnlyList<LiveAction>? Actions = null)
+    {
+        public bool HasActions => Actions is { Count: > 0 };
+    }
 
     private static readonly TimeSpan ActivityDuration = TimeSpan.FromSeconds(1.8);
 
@@ -27,6 +36,7 @@ public sealed partial class MediaNotchWindow
     private TextBlock _activityDetail = null!;
     private Border _activityTrack = null!;
     private Border _activityFill = null!;
+    private StackPanel _activityActions = null!;
     private readonly DispatcherTimer _activityTimer = new() { Interval = ActivityDuration };
 
     private DeviceNoticeSource? _devices;
@@ -57,8 +67,17 @@ public sealed partial class MediaNotchWindow
             Child = _activityFill,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        _activityTimer.Tick += (_, _) => EndActivity(animate: true);
-        return Columns(new Thickness(10, 0, 18, 0), _activityIcon, texts, _activityTrack);
+        _activityActions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+        var end = new Grid { VerticalAlignment = VerticalAlignment.Center };
+        end.Children.Add(_activityTrack);
+        end.Children.Add(_activityActions);
+        _activityTimer.Tick += (_, _) =>
+        {
+            // An alert waits while the pointer is on it, so its buttons do not go away under the hand.
+            if (_activity is { HasActions: true } && _pill.IsMouseOver) return;
+            EndActivity(animate: true);
+        };
+        return Columns(new Thickness(10, 0, 12, 0), _activityIcon, texts, end);
     }
 
     private void RenderActivity(Activity activity)
@@ -67,7 +86,8 @@ public sealed partial class MediaNotchWindow
         _activityTitle.Text = activity.Title;
         _activityDetail.Text = activity.Detail;
         _activityDetail.Visibility = string.IsNullOrEmpty(activity.Detail) ? Visibility.Collapsed : Visibility.Visible;
-        _activityTrack.Visibility = activity.Level is null ? Visibility.Collapsed : Visibility.Visible;
+        _activityTrack.Visibility = activity.Level is null || activity.HasActions ? Visibility.Collapsed : Visibility.Visible;
+        RenderActions(activity);
         if (activity.Level is double level)
         {
             double width = _activityTrack.Width * Math.Clamp(level, 0, 1);
@@ -81,6 +101,30 @@ public sealed partial class MediaNotchWindow
         }
     }
 
+    private void RenderActions(Activity activity)
+    {
+        _activityActions.Children.Clear();
+        _activityActions.Visibility = activity.HasActions ? Visibility.Visible : Visibility.Collapsed;
+        if (!activity.HasActions) return;
+        foreach (var action in activity.Actions!)
+        {
+            var button = IconButton(action.Glyph, 14, action.Name, () =>
+            {
+                EndActivity(animate: true);
+                try
+                {
+                    action.Run();
+                }
+                catch (Exception ex)
+                {
+                    Log.Error(ex, "Notch action failed");
+                }
+            }, width: 34);
+            button.ToolTip = action.Name;
+            _activityActions.Children.Add(button);
+        }
+    }
+
     /// <summary>
     /// Shows a notice for a moment. Notices are off with their setting unless <paramref name="force"/> (the user turned
     /// the wheel on the notch itself), and never over a full screen app.
@@ -89,10 +133,13 @@ public sealed partial class MediaNotchWindow
     {
         if (_closing || _fullscreen) return;
         if (!force && AppServices.Config.MediaNotchNoActivities) return;
+        // A plain notice does not push an alert with buttons away.
+        if (_activity is { HasActions: true } && !activity.HasActions) return;
         bool wasShown = _activity is not null;
         RenderActivity(activity);
         _activity = activity;
         _activityTimer.Stop();
+        _activityTimer.Interval = activity.Duration ?? ActivityDuration;
         _activityTimer.Start();
         _hoverTimer.Stop();
         if (!_shown || _hiding) UpdateVisibility();
@@ -107,7 +154,7 @@ public sealed partial class MediaNotchWindow
         if (!_shown) return;
         // Back to what the media part showed; the pointer over the pill keeps it open.
         if (_state == NotchState.Collapsed && _pill.IsMouseOver) _state = NotchState.Compact;
-        if (MediaWanted && !_fullscreen) ApplyView(animate);
+        if ((MediaWanted || ShownTimer is not null) && !_fullscreen) ApplyView(animate);
         else UpdateVisibility();
     }
 
@@ -166,7 +213,7 @@ public sealed partial class MediaNotchWindow
             return;
         }
         if (_foregroundHook != IntPtr.Zero) return;
-        _foregroundProc = OnForegroundChanged;
+        _foregroundProc = SafeCallbacks.Guard(OnForegroundChanged, "Notch foreground");
         _foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND_EVENT, EVENT_SYSTEM_FOREGROUND_EVENT, IntPtr.Zero, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT);
         _desktopInFront = IsDesktopWindow(GetForegroundWindow());
     }

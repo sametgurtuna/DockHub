@@ -10,6 +10,7 @@ using System.Windows.Threading;
 using CustomDock.Controls;
 using CustomDock.Core;
 using CustomDock.Native;
+using CustomDock.Services;
 using CustomDock.Shell;
 using Microsoft.Win32;
 using static CustomDock.Native.NativeMethods;
@@ -122,10 +123,12 @@ public sealed partial class MediaNotchWindow : Window
         _compactPanel = BuildCompactPanel();
         _expandedPanel = BuildExpandedPanel();
         _activityPanel = BuildActivityPanel();
+        _livePanel = BuildLivePanel();
 
         // Each view sits in a slot of its own size at the top center of the full-size pill.
         var content = new Grid();
         content.Children.Add(Slot(_collapsedPanel, CollapsedSize));
+        content.Children.Add(Slot(_livePanel, CollapsedSize));
         content.Children.Add(Slot(_compactPanel, CompactSize));
         content.Children.Add(Slot(_activityPanel, CompactSize));
         content.Children.Add(Slot(_expandedPanel, ExpandedSize));
@@ -218,6 +221,7 @@ public sealed partial class MediaNotchWindow : Window
         ApplyColors(animate: false);
         UpdateDesktopWatch();
         StartActivities();
+        StartLive();
         StartMedia();
     }
 
@@ -235,6 +239,7 @@ public sealed partial class MediaNotchWindow : Window
         _springs.Stop();
         _activityTimer.Stop();
         StopMedia();
+        StopLive();
         StopActivities();
         StopDesktopWatch();
         NotchPalette.SetCover(null);
@@ -250,7 +255,9 @@ public sealed partial class MediaNotchWindow : Window
         switch (e.PropertyName)
         {
             case nameof(AppConfig.MonitorDevice):
+            case nameof(AppConfig.MediaNotchDisplay):
                 Place();
+                UpdateFullscreen();
                 break;
             case nameof(AppConfig.MediaNotchSize):
                 ApplyScale();
@@ -268,6 +275,10 @@ public sealed partial class MediaNotchWindow : Window
                 break;
             case nameof(AppConfig.MediaNotchNoActivities):
                 StartActivities();
+                break;
+            case nameof(AppConfig.MediaNotchNoLive):
+                RenderLive();
+                UpdateVisibility();
                 break;
         }
     }
@@ -299,8 +310,18 @@ public sealed partial class MediaNotchWindow : Window
 
     // ------------------------------------------------------------------ Placement and size
 
-    /// <summary>The main dock's display.</summary>
-    private static MonitorInfo MainMonitor() => MonitorHelper.GetPreferred(AppServices.Config.MonitorDevice);
+    /// <summary>
+    /// The display chosen for the notch, or the main dock's display when none is chosen or the chosen one is not
+    /// connected right now.
+    /// </summary>
+    private static MonitorInfo MainMonitor()
+    {
+        var config = AppServices.Config;
+        if (config.MediaNotchDisplay is { } device
+            && MonitorHelper.GetAll().FirstOrDefault(m => string.Equals(m.DeviceName, device, StringComparison.OrdinalIgnoreCase)) is { } chosen)
+            return chosen;
+        return MonitorHelper.GetPreferred(config.MonitorDevice);
+    }
 
     private static double SizeScale => AppServices.Config.MediaNotchSize switch
     {
@@ -382,7 +403,18 @@ public sealed partial class MediaNotchWindow : Window
             Place();
         }
 
-        bool wanted = MediaWanted || _activity is not null;
+        bool wanted = MediaWanted || _activity is not null || ShownTimer is not null;
+        if (wanted && _shown && !_hiding && !MediaWanted && _activity is null && _state == NotchState.Expanded)
+        {
+            // The music stopped while its full view was open and a timer keeps the notch: back to the timer.
+            _state = _pill.IsMouseOver ? NotchState.Compact : NotchState.Collapsed;
+            ApplyView(animate: true);
+        }
+        else if (wanted && _shown && !_hiding && !ReferenceEquals(CurrentView().Panel, _shownPanel))
+        {
+            // The same notch, a different view: a timer started or ended next to the music, or the music came or went.
+            ApplyView(animate: true);
+        }
         if (wanted && (!_shown || _hiding))
         {
             // Grow out of a thin line at the top edge into the current view.
@@ -443,6 +475,7 @@ public sealed partial class MediaNotchWindow : Window
     private (Grid Panel, PillSize Size) CurrentView()
     {
         if (_activity is not null) return (_activityPanel, CompactSize);
+        if (LiveOnly) return _state == NotchState.Collapsed ? (_livePanel, CollapsedSize) : (_activityPanel, CompactSize);
         return _state switch
         {
             NotchState.Compact => (_compactPanel, CompactSize),
@@ -455,6 +488,7 @@ public sealed partial class MediaNotchWindow : Window
     {
         if (_hiding) return;
         var (panel, size) = CurrentView();
+        RenderLive();
         bool motion = animate && Animated;
         ApplySize(size, motion);
         ShowPanel(panel, motion);
@@ -526,7 +560,7 @@ public sealed partial class MediaNotchWindow : Window
         _shownPanel = target;
         // Panels are built after the first call (from the constructor), so the titles may not exist yet.
         if (_compactTitle is not null) UpdateMarquees();
-        foreach (var panel in new[] { _collapsedPanel, _compactPanel, _activityPanel, _expandedPanel })
+        foreach (var panel in new[] { _collapsedPanel, _livePanel, _compactPanel, _activityPanel, _expandedPanel })
         {
             bool shown = ReferenceEquals(panel, target);
             panel.IsHitTestVisible = shown;
@@ -569,6 +603,12 @@ public sealed partial class MediaNotchWindow : Window
         _peeking = false;
         _peekTimer.Stop();
         _hoverTimer.Stop();
+        // A timer alone has no full view: a click shows its details, as hovering does.
+        if (LiveOnly)
+        {
+            if (_state == NotchState.Collapsed) SetState(NotchState.Compact);
+            return;
+        }
         // A click opens the full view. Once open, a click that misses a control does nothing: the pill closes when the
         // pointer leaves it, so a near miss never snaps it shut under the hand.
         if (_state != NotchState.Expanded) SetState(NotchState.Expanded);

@@ -769,6 +769,9 @@
                                 </StackPanel>
                             </Border>
                         </ctl:SettingRow>
+                        <ctl:SettingRow Glyph="&#xE7F4;" Header="Notch display" Description="The display the notch sits on. When it is not connected, the notch moves to the main dock's display.">
+                            <ComboBox x:Name="NotchDisplayCombo" Width="260" DisplayMemberPath="Label" SelectionChanged="OnNotchDisplayChanged" />
+                        </ctl:SettingRow>
                         <ctl:SettingRow Glyph="&#xE790;" Header="Notch colors" Description="From the cover tints the notch with the colors of the album cover.">
                             <Border Style="{StaticResource SegmentedHost}">
                                 <StackPanel Orientation="Horizontal">
@@ -792,6 +795,10 @@
                         <ctl:SettingRow Glyph="&#xEA8F;" Header="Notices in the notch"
                                         Description="Plugging in or connecting a device (a mouse on its cable, a phone, headphones), a new audio output and charging show for a moment in the notch.">
                             <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MediaNotchNoActivities, Converter={StaticResource Not}}" />
+                        </ctl:SettingRow>
+                        <ctl:SettingRow Glyph="&#xE916;" Header="Timers and alarms in the notch"
+                                        Description="A running focus timer, countdown or stopwatch stays in the notch with its time, and alarms and reminders show there with their buttons.">
+                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MediaNotchNoLive, Converter={StaticResource Not}}" />
                         </ctl:SettingRow>
                     </StackPanel>
                     <TextBlock Text="Volume and brightness indicator" Style="{StaticResource SectionHeader}" />
@@ -1065,7 +1072,7 @@
                     <ctl:SettingRow Glyph="&#xE823;" Header="Check automatically" Description="Once a day, DockHub asks GitHub for the latest release. Nothing else is sent.">
                         <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding CheckForUpdates}" />
                     </ctl:SettingRow>
-                    <ctl:SettingRow Glyph="&#xE9D9;" Header="Include pre-releases" Description="Also offer beta versions.">
+                    <ctl:SettingRow Glyph="&#xE9D9;" Header="Get beta versions" Description="Also offer preview builds with new features before they are final. Turning it off waits for the next stable version; DockHub never goes back to an older one.">
                         <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IncludePrereleases}" />
                     </ctl:SettingRow>
 
@@ -1090,6 +1097,10 @@
                     <ctl:SettingRow x:Name="ReportProblemRow" Glyph="&#xE939;" Header="Report a problem"
                                     Description="Opens a bug report on GitHub with your DockHub and Windows versions, language and widgets filled in, and copies the diagnostics report.">
                         <Button Content="Report…" Click="OnReportProblemClick" />
+                    </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xED15;" Header="Send feedback"
+                                    Description="Tell us how DockHub, or a new feature in a beta, feels to use. Opens a short form, then a prefilled page on GitHub.">
+                        <Button Content="Feedback…" Click="OnFeedbackClick" />
                     </ctl:SettingRow>
                     <ctl:SettingRow x:Name="LastCrashRow" Glyph="&#xE7BA;" Header="Last crash" Visibility="Collapsed">
                         <Button x:Name="CopyCrashButton" Content="Copy details" Click="OnCopyCrashClick" />

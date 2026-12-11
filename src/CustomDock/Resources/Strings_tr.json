@@ -1524,5 +1524,11 @@
   "Rain heads-up": "Yağmur uyarısı",
   "A notice in the notch about half an hour before rain starts where your weather widget is.": "Hava durumu widget'ının konumunda yağmur başlamadan yaklaşık yarım saat önce çentikte bir uyarı.",
   "Rain soon": "Yağmur geliyor",
-  "In about {0} min": "Yaklaşık {0} dk sonra"
+  "In about {0} min": "Yaklaşık {0} dk sonra",
+
+  // ---------------------------------------------------------------- 1.2.0
+  "Liquid Glass": "Liquid Glass",
+  "Glass like iOS: a bright rim lit from above, a clear sheen and soft shade, a droplet of glass that slides under the item you point at, and the same rim on the notch, the volume indicator and the popups.": "iOS'taki gibi cam: üstten aydınlanan parlak bir kenar, berrak bir parlaklık ve yumuşak gölge, üzerine geldiğin öğenin altında kayan bir cam damlası; aynı kenar çentikte, ses göstergesinde ve açılır pencerelerde de.",
+  "Real refraction": "Gerçek kırılma",
+  "The dock bends what is behind it at its edges, like the edge of a lens, with the colors coming apart a little. It copies the screen under the dock about 30 times a second, so it uses more of the graphics card and pauses on battery. While it is on, the dock doesn't appear in screenshots.": "Dock arkasındakini kenarlarında bir merceğin kenarı gibi büker, renkler de biraz ayrışır. Dock'un altındaki ekranı saniyede yaklaşık 30 kez kopyaladığı için ekran kartını daha çok kullanır ve pildeyken durur. Açıkken dock ekran görüntülerinde görünmez."
 }

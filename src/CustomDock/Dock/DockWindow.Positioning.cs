@@ -68,7 +68,15 @@ public partial class DockWindow
         // A floating dock is a rounded pane: the rim goes all the way round, as on a piece of glass. A dock attached to
         // the screen edge has it only on the side facing the screen.
         bool floating = _surface.Layout == DockLayout.Floating;
-        EdgeHighlight.CornerRadius = Sheen.CornerRadius = new CornerRadius(floating ? 8 : 0);
+        EdgeHighlight.CornerRadius = Sheen.CornerRadius = Shade.CornerRadius = new CornerRadius(floating ? 8 : 0);
+        InnerRim.CornerRadius = new CornerRadius(floating ? 7 : 0);
+        InnerRim.BorderThickness = floating ? new Thickness(1) : _surface.Edge switch
+        {
+            DockEdge.Top => new Thickness(0, 0, 0, 1),
+            DockEdge.Left => new Thickness(0, 0, 1, 0),
+            DockEdge.Right => new Thickness(1, 0, 0, 0),
+            _ => new Thickness(0, 1, 0, 0),
+        };
         EdgeHighlight.BorderThickness = floating ? new Thickness(1) : _surface.Edge switch
         {
             DockEdge.Top => new Thickness(0, 0, 0, 1),
@@ -136,7 +144,8 @@ public partial class DockWindow
         WindowEffects.SetBorderColor(_hwnd, floating ? (TryFindResource("DockBorderColor") as Color?) : null);
         // A solid dock has no glass to catch the light.
         var glass = _surface.Backdrop == BackdropKind.Solid ? Visibility.Collapsed : Visibility.Visible;
-        EdgeHighlight.Visibility = Sheen.Visibility = glass;
+        EdgeHighlight.Visibility = Sheen.Visibility = Shade.Visibility = InnerRim.Visibility = glass;
+        UpdateLiquid();
     }
 
     private void OnThemeChanged()

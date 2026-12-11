@@ -529,7 +529,7 @@ public partial class App : Application
         var config = AppServices.Config;
         switch (e.PropertyName)
         {
-            case nameof(AppConfig.Theme):
+            case nameof(AppConfig.Theme) or nameof(AppConfig.LiquidGlass):
                 ThemeManager.Apply(config.Theme);
                 break;
             case nameof(AppConfig.AutoThemeByHours) or nameof(AppConfig.AutoThemeLightAt) or nameof(AppConfig.AutoThemeDarkAt):
@@ -566,6 +566,9 @@ public partial class App : Application
                 break;
             case nameof(AppConfig.TextScale):
                 TextScale.Update();
+                break;
+            case nameof(AppConfig.LiquidRefraction):
+                foreach (var dock in DockWindow.All.ToList()) dock.ApplySettings();
                 break;
             case nameof(AppConfig.AlignWidgetWidths):
                 Controls.WidgetCard.AlignWidths = config.AlignWidgetWidths;

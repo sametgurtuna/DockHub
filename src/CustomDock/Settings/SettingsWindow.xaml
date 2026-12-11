@@ -553,6 +553,15 @@
                             <ComboBox x:Name="AutoDarkCombo" Width="120" SelectionChanged="OnAutoThemeTimeChanged" />
                         </ctl:SettingRow>
                     </StackPanel>
+                    <ctl:SettingRow Glyph="&#xE91B;" Header="Liquid Glass"
+                                    Description="Glass like iOS: a bright rim lit from above, a clear sheen and soft shade, a droplet of glass that slides under the item you point at, and the same rim on the notch, the volume indicator and the popups.">
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding LiquidGlass}" />
+                    </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE7B3;" Header="Real refraction"
+                                    Description="The dock bends what is behind it at its edges, like the edge of a lens, with the colors coming apart a little. It copies the screen under the dock about 30 times a second, so it uses more of the graphics card and pauses on battery. While it is on, the dock doesn't appear in screenshots."
+                                    IsEnabled="{Binding LiquidGlass}">
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding LiquidRefraction}" />
+                    </ctl:SettingRow>
                     <ctl:SettingRow Glyph="&#xF570;" Header="Backdrop"
                                     Description="Blur: blurs content behind the dock. Acrylic: adds Windows translucent texture. Transparent: no blur, the desktop shows through. Solid: opaque. If Blur or Acrylic looks black on your PC (a graphics driver problem), pick Transparent.">
                         <Border Style="{StaticResource SegmentedHost}">

@@ -1524,5 +1524,11 @@
   "Rain heads-up": "Regenhinweis",
   "A notice in the notch about half an hour before rain starts where your weather widget is.": "Ein Hinweis in der Notch etwa eine halbe Stunde, bevor es am Ort deines Wetter-Widgets zu regnen beginnt.",
   "Rain soon": "Bald Regen",
-  "In about {0} min": "In etwa {0} Min."
+  "In about {0} min": "In etwa {0} Min.",
+
+  // ---------------------------------------------------------------- 1.2.0
+  "Liquid Glass": "Liquid Glass",
+  "Glass like iOS: a bright rim lit from above, a clear sheen and soft shade, a droplet of glass that slides under the item you point at, and the same rim on the notch, the volume indicator and the popups.": "Glas wie bei iOS: ein von oben beleuchteter heller Rand, klarer Glanz und weicher Schatten, ein Glastropfen, der unter das Element gleitet, auf das du zeigst, und derselbe Rand an der Notch, der Lautstärkeanzeige und den Pop-ups.",
+  "Real refraction": "Echte Lichtbrechung",
+  "The dock bends what is behind it at its edges, like the edge of a lens, with the colors coming apart a little. It copies the screen under the dock about 30 times a second, so it uses more of the graphics card and pauses on battery. While it is on, the dock doesn't appear in screenshots.": "Das Dock bricht an seinen Rändern, was dahinter liegt, wie der Rand einer Linse, die Farben laufen leicht auseinander. Es kopiert den Bildschirm unter dem Dock etwa 30-mal pro Sekunde, nutzt daher die Grafikkarte stärker und pausiert im Akkubetrieb. Solange es an ist, erscheint das Dock nicht auf Screenshots."
 }

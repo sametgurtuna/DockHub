@@ -21,6 +21,9 @@ public static class ThemeManager
 
     public static event Action? ThemeChanged;
 
+    /// <summary>The Liquid Glass material is on (never with a contrast theme).</summary>
+    public static bool IsLiquid { get; private set; }
+
     public static void Apply(ThemePreference preference)
     {
         _preference = preference;
@@ -54,6 +57,16 @@ public static class ThemeManager
         };
         if (!highContrast) ApplyAccent(dictionary, dark);
         IsHighContrast = highContrast;
+        IsLiquid = !highContrast && AppServices.Config.LiquidGlass;
+        if (IsLiquid)
+        {
+            // The material's keys replace the theme's (a merged dictionary would rank below the theme's own keys).
+            var liquid = new ResourceDictionary
+            {
+                Source = new Uri($"pack://application:,,,/DockHub;component/Themes/Liquid{(dark ? "Dark" : "Light")}.xaml"),
+            };
+            foreach (var key in liquid.Keys) dictionary[key] = liquid[key];
+        }
 
         if (existing is null)
             dictionaries.Insert(0, dictionary);

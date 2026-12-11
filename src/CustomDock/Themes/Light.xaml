@@ -6,6 +6,11 @@
     <SolidColorBrush x:Key="DockSolidBrush" Color="#FFF3F3F5" />
     <Color x:Key="DockBorderColor">#FFD2D2D8</Color>
     <SolidColorBrush x:Key="DockHoverBrush" Color="#14000000" />
+    <!-- Liquid Glass only (Themes/Liquid*.xaml fills these in) -->
+    <SolidColorBrush x:Key="DockShadeBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="DockInnerRimBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="LiquidRimBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="LiquidDropletBrush" Color="Transparent" />
     <LinearGradientBrush x:Key="DockRimBrush" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#E6FFFFFF" Offset="0" />
         <GradientStop Color="#66FFFFFF" Offset="0.5" />

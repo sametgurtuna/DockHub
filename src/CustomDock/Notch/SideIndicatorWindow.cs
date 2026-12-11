@@ -63,6 +63,7 @@ public sealed class SideIndicatorWindow : Window
     private readonly Border _pill;
     private readonly Border _strip;
     private readonly RectangleGeometry _clip = new();
+    private System.Windows.Shapes.Path _rim = null!;
     private readonly Grid _column;
     private readonly Grid _mixer;
     private readonly StackPanel _rows = new();
@@ -224,6 +225,9 @@ public sealed class SideIndicatorWindow : Window
         var content = new Grid();
         content.Children.Add(_mixer);
         content.Children.Add(_column);
+        _rim = LiquidRim.For(_clip);
+        _rim.Width = LargeWidth;
+        _rim.Height = LargeHeight;
         _pill = new Border
         {
             Width = LargeWidth,
@@ -249,7 +253,7 @@ public sealed class SideIndicatorWindow : Window
             Height = LargeHeight,
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
-            Children = { _strip, _pill },
+            Children = { _strip, _pill, _rim },
         };
 
         _springs = new SpringGroup(ApplySprings, _width, _height, _radius, _value);
@@ -945,7 +949,11 @@ public sealed class SideIndicatorWindow : Window
         }
     }
 
-    private void OnThemeChanged() => ApplyColors(animate: false);
+    private void OnThemeChanged()
+    {
+        ApplyColors(animate: false);
+        LiquidRim.Update(_rim);
+    }
 
     private void OnCoverChanged() => ApplyColors(animate: true);
 

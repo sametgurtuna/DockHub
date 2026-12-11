@@ -46,11 +46,20 @@
     </Window.Resources>
 
     <Grid x:Name="Root" Background="Transparent">
+        <!-- Real refraction (Liquid Glass): the screen behind the dock, bent at the edges; empty otherwise -->
+        <Image x:Name="RefractionLayer" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" />
         <!-- Tint layer over blurred background -->
         <Border x:Name="TintLayer" Background="{DynamicResource DockTintBrush}" />
         <!-- Glass: a faint sheen where light falls on the top half, and a thin bright rim along the edges -->
         <Border x:Name="Sheen" Background="{DynamicResource DockSheenBrush}" IsHitTestVisible="False" />
+        <Border x:Name="Shade" Background="{DynamicResource DockShadeBrush}" IsHitTestVisible="False" />
         <Border x:Name="EdgeHighlight" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DockRimBrush}" IsHitTestVisible="False" />
+        <Border x:Name="InnerRim" Margin="1" BorderThickness="1" BorderBrush="{DynamicResource DockInnerRimBrush}" IsHitTestVisible="False" />
+        <!-- Liquid Glass: a droplet of glass under the item the pointer is on -->
+        <Canvas x:Name="LiquidLayer" IsHitTestVisible="False">
+            <Border x:Name="Droplet" Opacity="0" Background="{DynamicResource LiquidDropletBrush}"
+                    BorderBrush="{DynamicResource LiquidRimBrush}" BorderThickness="1" />
+        </Canvas>
 
         <ctl:DockZonesPanel x:Name="Zones" Margin="5">
             <ctl:DockZonesPanel.LayoutTransform>

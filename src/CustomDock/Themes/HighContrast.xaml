@@ -69,5 +69,10 @@
     <SolidColorBrush x:Key="WindowBackgroundBrush" Color="{x:Static SystemColors.WindowColor}" />
     <x:Static x:Key="DockBorderColor" Member="SystemColors.WindowTextColor" />
     <SolidColorBrush x:Key="DockRimBrush" Color="Transparent" />
+    <!-- Liquid Glass only (Themes/Liquid*.xaml fills these in) -->
+    <SolidColorBrush x:Key="DockShadeBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="DockInnerRimBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="LiquidRimBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="LiquidDropletBrush" Color="Transparent" />
     <SolidColorBrush x:Key="DockSheenBrush" Color="Transparent" />
 </ResourceDictionary>

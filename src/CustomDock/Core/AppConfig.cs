@@ -221,6 +221,17 @@ public sealed class AppConfig : ObservableObject
 
     public ThemePreference Theme { get => _theme; set => Set(ref _theme, value); }
 
+    private bool _liquidGlass;
+    private bool _liquidRefraction;
+
+    /// <summary>Liquid Glass material: a bright lit rim, sheen and shade, a glass droplet under the pointer.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LiquidGlass { get => _liquidGlass; set => Set(ref _liquidGlass, value); }
+
+    /// <summary>Liquid Glass bends what is behind the dock at its edges (captures the screen under it).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LiquidRefraction { get => _liquidRefraction; set => Set(ref _liquidRefraction, value); }
+
     private bool _autoThemeByHours;
     private int? _autoThemeLightAt;
     private int? _autoThemeDarkAt;

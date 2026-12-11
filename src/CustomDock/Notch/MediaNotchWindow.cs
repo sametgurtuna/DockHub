@@ -56,6 +56,7 @@ public sealed partial class MediaNotchWindow : Window
     private readonly IntPtr _hwnd;
     private readonly Border _pill;
     private readonly RectangleGeometry _clip = new();
+    private System.Windows.Shapes.Path _rim = null!;
     private readonly ScaleTransform _scale = new(1, 1);
     private readonly Spring _width = new(HiddenSize.W);
     private readonly Spring _height = new(HiddenSize.H);
@@ -132,6 +133,11 @@ public sealed partial class MediaNotchWindow : Window
         content.Children.Add(Slot(_compactPanel, CompactSize));
         content.Children.Add(Slot(_activityPanel, CompactSize));
         content.Children.Add(Slot(_expandedPanel, ExpandedSize));
+        _rim = LiquidRim.For(_clip);
+        _rim.HorizontalAlignment = HorizontalAlignment.Center;
+        _rim.VerticalAlignment = VerticalAlignment.Top;
+        _rim.Width = WindowWidth;
+        _rim.Height = WindowHeight;
         _pill = new Border
         {
             Background = _pillBrush,
@@ -153,7 +159,7 @@ public sealed partial class MediaNotchWindow : Window
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Top,
             LayoutTransform = _scale,
-            Children = { _pill },
+            Children = { _pill, _rim },
         };
         ApplySize(HiddenSize, animate: false);
         ShowPanel(_collapsedPanel, animate: false);
@@ -286,7 +292,11 @@ public sealed partial class MediaNotchWindow : Window
         }
     }
 
-    private void OnThemeChanged() => ApplyColors(animate: false);
+    private void OnThemeChanged()
+    {
+        ApplyColors(animate: false);
+        LiquidRim.Update(_rim);
+    }
 
     private void OnDisplaySettingsChanged(object? sender, EventArgs e)
         => Dispatcher.BeginInvoke(() =>

@@ -436,6 +436,8 @@ public partial class DockWindow : Window, IWidgetHost
         // No undo toast while the dock goes away (DockHub exits, or its display was unplugged).
         if (_editing) DockEditMode.Exit(announce: false);
         _animationVersion++;
+        StopRefraction();
+        StopDropletFrames();
         s_docks.Remove(this);
         if (s_trayHostOwner == this) s_trayHostOwner = null;
         _hideTimer.Stop();

@@ -382,16 +382,14 @@ public sealed partial class GroupItemView
 
     private FrameworkElement CreateChildButton(DockItem child)
     {
-        var icon = new Image
+        var icon = new IconImage
         {
             Width = 32,
             Height = 32,
-            Stretch = Stretch.Uniform,
-            Source = GetChildIcon(child),
+            Icon = GetChildIcon(child),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        RenderOptions.SetBitmapScalingMode(icon, BitmapScalingMode.HighQuality);
 
         var iconContainer = new Grid
         {

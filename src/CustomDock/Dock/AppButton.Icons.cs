@@ -6,6 +6,11 @@ namespace CustomDock.Dock;
 
 public sealed partial class AppButton
 {
+    /// <summary>
+    /// The dock magnifies this button: the icon is drawn at the magnified size so it stays sharp while it grows.
+    /// </summary>
+    internal void SetIconBoost(double boost) => _icon.Boost = boost;
+
     // ------------------------------------------------------------------ Pinned icon (with retries)
 
     /// <summary>
@@ -20,7 +25,7 @@ public sealed partial class AppButton
     private void LoadPinnedIcon()
     {
         if (Item is null) return;
-        _icon.Source = AppIcons.For(Item, IconSizing.Pixels, out _iconIsFallback);
+        _icon.Icon = AppIcons.For(Item, IconSizing.Pixels, out _iconIsFallback);
         _iconRetryAttempt = 0;
         if (_iconIsFallback) ScheduleIconRetry();
     }
@@ -63,7 +68,7 @@ public sealed partial class AppButton
         AppIcons.Invalidate(Item);
         if (AppIcons.TryFor(Item, IconSizing.Pixels) is { } image)
         {
-            _icon.Source = image;
+            _icon.Icon = image;
             _iconIsFallback = false;
             Log.Debug($"Icon recovered: {Item.Path}");
             return;

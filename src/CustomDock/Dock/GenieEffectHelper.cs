@@ -192,25 +192,7 @@ public sealed class GeniePopupHost : Grid
         _content.UpdateLayout();
 
         var (anchorX, anchorY) = GetAnchorCoordinates(this, anchor, w, h, edge);
-
-        var rtb = CreateSnapshot(_content, w, h);
-        var brush = new ImageBrush(rtb) { Stretch = Stretch.Fill };
-        RenderOptions.SetBitmapScalingMode(brush, BitmapScalingMode.HighQuality);
-
-        var mat = new MaterialGroup();
-        mat.Children.Add(new DiffuseMaterial(brush));
-        mat.Children.Add(new EmissiveMaterial(brush));
-        _model.Material = mat;
-        _model.BackMaterial = mat;
-
-        _camera.Position = new Point3D(w / 2.0, h / 2.0, -1000);
-        _camera.Width = w;
-        _viewport.Width = w;
-        _viewport.Height = h;
-
-        _content.Opacity = 0.0;
-        _viewport.Visibility = Visibility.Visible;
-        _isAnimating = true;
+        PrepareSurface(w, h, 0, anchorX, anchorY, edge, opacity: 0);
 
         var sw = Stopwatch.StartNew();
         const double durationMs = 320.0;
@@ -255,25 +237,7 @@ public sealed class GeniePopupHost : Grid
         _content.UpdateLayout();
 
         var (anchorX, anchorY) = GetAnchorCoordinates(this, anchor, w, h, edge);
-
-        var rtb = CreateSnapshot(_content, w, h);
-        var brush = new ImageBrush(rtb) { Stretch = Stretch.Fill };
-        RenderOptions.SetBitmapScalingMode(brush, BitmapScalingMode.HighQuality);
-
-        var mat = new MaterialGroup();
-        mat.Children.Add(new DiffuseMaterial(brush));
-        mat.Children.Add(new EmissiveMaterial(brush));
-        _model.Material = mat;
-        _model.BackMaterial = mat;
-
-        _camera.Position = new Point3D(w / 2.0, h / 2.0, -1000);
-        _camera.Width = w;
-        _viewport.Width = w;
-        _viewport.Height = h;
-
-        _content.Opacity = 0.0;
-        _viewport.Visibility = Visibility.Visible;
-        _isAnimating = true;
+        PrepareSurface(w, h, 1, anchorX, anchorY, edge, opacity: 1);
 
         var sw = Stopwatch.StartNew();
         const double durationMs = 280.0;
@@ -299,6 +263,38 @@ public sealed class GeniePopupHost : Grid
 
         _activeRenderingHandler = OnRendering;
         CompositionTarget.Rendering += _activeRenderingHandler;
+    }
+
+    /// <summary>
+    /// Puts a snapshot of the content on the mesh, shaped for its first frame and still invisible, and hides the
+    /// content itself. The snapshot is lit by a white ambient light only: that shows it with its own colors. (An
+    /// emissive layer on top adds the colors a second time, which made the panel flash bright while it moved.)
+    /// </summary>
+    private void PrepareSurface(double w, double h, double t, double anchorX, double anchorY, DockEdge edge, double opacity)
+    {
+        var snapshot = CreateSnapshot(_content!, w, h);
+        var brush = new ImageBrush(snapshot) { Stretch = Stretch.Fill };
+        RenderOptions.SetBitmapScalingMode(brush, BitmapScalingMode.HighQuality);
+        brush.Freeze();
+
+        var material = new DiffuseMaterial(brush);
+        material.Freeze();
+        _model.Material = material;
+        _model.BackMaterial = material;
+
+        _camera.Position = new Point3D(w / 2.0, h / 2.0, -1000);
+        _camera.Width = w;
+        _viewport.Width = w;
+        _viewport.Height = h;
+
+        // The first frame is drawn before the first animation step: it must already be the starting shape (unseen
+        // when opening, the whole panel when closing), or it blinks.
+        UpdateMeshVertices(t, w, h, anchorX, anchorY, edge);
+        _viewport.Opacity = opacity;
+
+        _content!.Opacity = 0.0;
+        _viewport.Visibility = Visibility.Visible;
+        _isAnimating = true;
     }
 
     private void StopActiveAnimation()

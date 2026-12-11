@@ -411,8 +411,7 @@ public sealed class LauncherWindow : Window
         }
         else if (image is not null)
         {
-            icon = new Image { Source = image, Width = 28, Height = 28 };
-            RenderOptions.SetBitmapScalingMode(icon, BitmapScalingMode.HighQuality);
+            icon = new CustomDock.Controls.IconImage { Icon = image, Width = 28, Height = 28 };
         }
         else
         {

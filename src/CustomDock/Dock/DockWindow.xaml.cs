@@ -363,7 +363,12 @@ public partial class DockWindow : Window, IWidgetHost
         if (_hwnd == IntPtr.Zero || _closing) return;
 
         _monitor = ResolveMonitor();
-        ContentScale.ScaleX = ContentScale.ScaleY = Scale;
+        if (ContentScale.ScaleX != Scale)
+        {
+            ContentScale.ScaleX = ContentScale.ScaleY = Scale;
+            // Icons keep copies made for their size on screen: they make new ones once the layout has the new scale.
+            Dispatcher.BeginInvoke(Controls.IconImage.RaiseScaleChanged, System.Windows.Threading.DispatcherPriority.Loaded);
+        }
         // Display-mode text snaps glyphs to the pixel grid before the scale transform, which renders
         // scaled text blurry and distorted; Ideal mode lays text out in the scaled space instead.
         TextOptions.SetTextFormattingMode(Zones, Scale == 1 ? TextFormattingMode.Display : TextFormattingMode.Ideal);

@@ -88,6 +88,8 @@ public sealed class DockMagnifier : IDisposable
 
             var (scale, _) = Motion.GetItemTransform(element);
             Motion.Scale(scale, target, 90);
+            // Two sharp copies of the icon (at rest and fully magnified) instead of a new one for every step.
+            ((AppButton)element).SetIconBoost(target > 1.01 ? 1 + MaxBoost : 1);
             any = true;
         }
 
@@ -105,10 +107,30 @@ public sealed class DockMagnifier : IDisposable
             Motion.Scale(scale, 1, 200);
         }
         _lastTarget.Clear();
+        // Back to the icons' copies at rest once they have shrunk.
+        _restTimer ??= CreateRestTimer();
+        _restTimer.Stop();
+        _restTimer.Start();
+    }
+
+    private System.Windows.Threading.DispatcherTimer? _restTimer;
+
+    private System.Windows.Threading.DispatcherTimer CreateRestTimer()
+    {
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(220) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (_active) return;
+            foreach (var child in _host.Children)
+                if (child is AppButton button) button.SetIconBoost(1);
+        };
+        return timer;
     }
 
     public void Dispose()
     {
+        _restTimer?.Stop();
         _host.MouseMove -= _onMouseMove;
         _host.MouseLeave -= _onMouseLeave;
         DockDragHelper.DraggingChanged -= _onDragging;

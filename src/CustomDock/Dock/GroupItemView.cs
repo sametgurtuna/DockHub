@@ -44,7 +44,7 @@ public sealed partial class GroupItemView : Grid
     private readonly Grid _tileContent;
     private readonly TextBlock _emptyFolderGlyph;
     private readonly Grid _previewGrid;
-    private readonly Image[] _previewIcons = new Image[MaxPreviewIcons];
+    private readonly IconImage[] _previewIcons = new IconImage[MaxPreviewIcons];
     private readonly ScaleTransform _pressScale = new();
 
     private Popup? _fanPopup;
@@ -132,15 +132,13 @@ public sealed partial class GroupItemView : Grid
 
         for (int i = 0; i < MaxPreviewIcons; i++)
         {
-            _previewIcons[i] = new Image
+            _previewIcons[i] = new IconImage
             {
                 Width = MiniIconSize,
                 Height = MiniIconSize,
-                Stretch = Stretch.Uniform,
                 Margin = new Thickness(0.5),
                 Visibility = Visibility.Collapsed,
             };
-            RenderOptions.SetBitmapScalingMode(_previewIcons[i], BitmapScalingMode.HighQuality);
             Grid.SetRow(_previewIcons[i], i / 2);
             Grid.SetColumn(_previewIcons[i], i % 2);
             _previewGrid.Children.Add(_previewIcons[i]);
@@ -238,8 +236,8 @@ public sealed partial class GroupItemView : Grid
             {
                 if (i < children.Count)
                 {
-                    _previewIcons[i].Source = GetChildIcon(children[i]);
-                    _previewIcons[i].Visibility = _previewIcons[i].Source is not null ? Visibility.Visible : Visibility.Collapsed;
+                    _previewIcons[i].Icon = GetChildIcon(children[i]);
+                    _previewIcons[i].Visibility = _previewIcons[i].Icon is not null ? Visibility.Visible : Visibility.Collapsed;
                 }
                 else
                 {

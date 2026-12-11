@@ -237,9 +237,22 @@ public static class ShellIcons
             pixels = flipped;
         }
 
-        var bitmap = BitmapSource.Create(width, height, 96, 96, PixelFormats.Pbgra32, null, pixels, stride);
+        // The shell normally hands back premultiplied colors, but some icon handlers do not. A color brighter than its
+        // own alpha cannot be premultiplied: read such a bitmap as plain alpha, or its soft edges turn bright or dark.
+        var format = hasAlpha && !IsPremultiplied(pixels) ? PixelFormats.Bgra32 : PixelFormats.Pbgra32;
+        var bitmap = BitmapSource.Create(width, height, 96, 96, format, null, pixels, stride);
         bitmap.Freeze();
         return bitmap;
+    }
+
+    internal static bool IsPremultiplied(byte[] bgra)
+    {
+        for (int i = 0; i + 3 < bgra.Length; i += 4)
+        {
+            byte alpha = bgra[i + 3];
+            if (bgra[i] > alpha || bgra[i + 1] > alpha || bgra[i + 2] > alpha) return false;
+        }
+        return true;
     }
 
     private static ImageSource? GetFileInfoIcon(string path)

@@ -23,7 +23,7 @@ public sealed partial class AppButton : Grid
     private const double IconSize = 30;
 
     private readonly Border _hover;
-    private readonly Image _icon;
+    private readonly IconImage _icon;
     private readonly Image _overlay;
     private readonly Border _badgeBorder;
     private readonly TextBlock _badgeText;
@@ -56,18 +56,16 @@ public sealed partial class AppButton : Grid
         _hover = new Border { CornerRadius = new CornerRadius(8), Margin = new Thickness(1, 3, 1, 3), Opacity = 0 };
         _hover.SetResourceReference(Border.BackgroundProperty, "DockHoverBrush");
 
-        _icon = new Image
+        _icon = new IconImage
         {
             Width = IconSize,
             Height = IconSize,
-            Stretch = Stretch.Uniform,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 0, 2),
             RenderTransformOrigin = new Point(0.5, 0.5),
             RenderTransform = new TransformGroup { Children = { _pressScale, _launchOffset } },
         };
-        RenderOptions.SetBitmapScalingMode(_icon, BitmapScalingMode.HighQuality);
 
         _overlay = new Image
         {
@@ -319,10 +317,10 @@ public sealed partial class AppButton : Grid
         var overlay = window is not null ? window.OverlayIcon : group?.OverlayIcon;
         var progress = window is not null ? WindowProgress.Of(window) : WindowProgress.Of(group);
 
-        if (Item is null || _icon.Source is null)
-            _icon.Source = group?.Icon ?? _icon.Source;
+        if (Item is null || _icon.Icon is null)
+            _icon.Icon = group?.Icon ?? _icon.Icon;
         else if (_iconIsFallback && group?.Icon is { } groupIcon && !ReferenceEquals(groupIcon, ShellIcons.GetDefaultAppIcon()))
-            _icon.Source = groupIcon; // Pinned icon unavailable: use the running window's icon meanwhile.
+            _icon.Icon = groupIcon; // Pinned icon unavailable: use the running window's icon meanwhile.
 
         _overlay.Source = overlay;
         _overlay.Visibility = overlay is null ? Visibility.Collapsed : Visibility.Visible;

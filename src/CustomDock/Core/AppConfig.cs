@@ -389,6 +389,12 @@ public sealed class AppConfig : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool MediaNotchNoRain { get => _mediaNotchNoRain; set => Set(ref _mediaNotchNoRain, value); }
 
+    private bool _hideControlCenterButton;
+
+    /// <summary>No control center button on the top bar (or on the dock's tray when there is no top bar).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool HideControlCenterButton { get => _hideControlCenterButton; set => Set(ref _hideControlCenterButton, value); }
+
     private bool _volumeIndicator;
 
     /// <summary>A pill at the right edge of the main display shows volume and brightness changes.</summary>

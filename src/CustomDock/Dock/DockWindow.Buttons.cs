@@ -24,6 +24,8 @@ public partial class DockWindow
         _shell.ShowStartContextMenu();
     }
 
+    private void OnControlCenterClick(object sender, RoutedEventArgs e) => ControlCenterWindow.Toggle(ControlCenterButton);
+
     private void OnSearchClick(object sender, RoutedEventArgs e)
     {
         if (_config.SearchButtonAction == SearchButtonAction.Launcher)

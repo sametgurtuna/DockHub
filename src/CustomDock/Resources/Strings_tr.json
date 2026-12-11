@@ -1538,5 +1538,10 @@
   "Brings the widgets on the desktop over the windows; press it again to send them back.": "Masaüstündeki widget'ları pencerelerin üstüne getirir; tekrar basınca geri gönderir.",
   "Open the control center": "Kontrol merkezini aç",
   "Wi-Fi, Bluetooth, sound, brightness and the other quick settings.": "Wi-Fi, Bluetooth, ses, parlaklık ve diğer hızlı ayarlar.",
-  "Turn the stage manager on or off": "Sahne yöneticisini aç veya kapat"
+  "Turn the stage manager on or off": "Sahne yöneticisini aç veya kapat",
+
+  // ---------------------------------------------------------------- 1.2.0 control center
+  "Control center": "Kontrol merkezi",
+  "Control center button": "Kontrol merkezi düğmesi",
+  "Wi-Fi, Bluetooth, sound, brightness, the power mode and what is playing in one panel. The button sits on the top bar, or by the clock on the dock when the top bar is off. Win+Alt+C opens it too.": "Wi-Fi, Bluetooth, ses, parlaklık, güç modu ve çalan medya tek panelde. Düğme üst barda durur, üst bar kapalıysa dock'ta saatin yanında. Win+Alt+C ile de açılır."
 }

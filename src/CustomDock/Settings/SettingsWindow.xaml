@@ -393,6 +393,10 @@
                     <ctl:SettingRow Glyph="&#xE7C4;" Header="Task view">
                         <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowTaskViewButton}" />
                     </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE9E9;" Header="Control center button"
+                                    Description="Wi-Fi, Bluetooth, sound, brightness, the power mode and what is playing in one panel. The button sits on the top bar, or by the clock on the dock when the top bar is off. Win+Alt+C opens it too.">
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding HideControlCenterButton, Converter={StaticResource Not}}" />
+                    </ctl:SettingRow>
                     <ctl:SettingRow Glyph="&#xE7F4;" Header="Virtual desktop number"
                                     Description="Shows which desktop you are on when you have more than one. Scroll it to switch desktops, right-click to add or close one.">
                         <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowDesktopIndicator}" />

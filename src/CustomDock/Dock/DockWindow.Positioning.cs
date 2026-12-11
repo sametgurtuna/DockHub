@@ -102,6 +102,9 @@ public partial class DockWindow
         VolumeStatusIcon.Visibility = tray && _config.ShowVolumeIcon ? Visibility.Visible : Visibility.Collapsed;
         BatteryStatusIcon.Visibility = tray && _config.ShowBatteryIcon && BatteryStatusIconView.HasBattery ? Visibility.Visible : Visibility.Collapsed;
         ClockButton.Visibility = ClockShown ? Visibility.Visible : Visibility.Collapsed;
+        // On the top bar, like a Mac's menu bar; on the dock's tray only when there is no top bar to hold it.
+        ControlCenterButton.Visibility = !_config.HideControlCenterButton && (bar || (tray && !BarShown))
+            ? Visibility.Visible : Visibility.Collapsed;
         ShowDesktopButton.Visibility = !bar && _config.ShowDesktopButton ? Visibility.Visible : Visibility.Collapsed;
         UpdateTrayVisibility();
     }

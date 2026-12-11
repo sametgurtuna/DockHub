@@ -1538,5 +1538,10 @@
   "Brings the widgets on the desktop over the windows; press it again to send them back.": "Trae los widgets del escritorio por encima de las ventanas; púlsalo otra vez para devolverlos.",
   "Open the control center": "Abrir el centro de control",
   "Wi-Fi, Bluetooth, sound, brightness and the other quick settings.": "Wi-Fi, Bluetooth, sonido, brillo y los demás ajustes rápidos.",
-  "Turn the stage manager on or off": "Activar o desactivar el organizador visual"
+  "Turn the stage manager on or off": "Activar o desactivar el organizador visual",
+
+  // ---------------------------------------------------------------- 1.2.0 control center
+  "Control center": "Centro de control",
+  "Control center button": "Botón del centro de control",
+  "Wi-Fi, Bluetooth, sound, brightness, the power mode and what is playing in one panel. The button sits on the top bar, or by the clock on the dock when the top bar is off. Win+Alt+C opens it too.": "Wi-Fi, Bluetooth, sonido, brillo, el modo de energía y lo que se reproduce en un solo panel. El botón está en la barra superior, o junto al reloj en el dock si la barra está desactivada. Win+Alt+C también lo abre."
 }

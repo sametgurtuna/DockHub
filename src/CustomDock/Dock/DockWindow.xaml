@@ -123,6 +123,8 @@
                 <dock:VolumeStatusIconView x:Name="VolumeStatusIcon" VerticalAlignment="Center" />
                 <dock:BatteryStatusIconView x:Name="BatteryStatusIcon" VerticalAlignment="Center" />
 
+                <Button x:Name="ControlCenterButton" Style="{StaticResource DockButton}" ToolTip="Control center" Content="&#xE9E9;"
+                        FontSize="15" Click="OnControlCenterClick" />
                 <Button x:Name="ClockButton" Style="{StaticResource DockButton}" Width="Auto" Padding="9,0" Margin="2,0"
                         FontFamily="{StaticResource UiFont}" Click="OnClockClick">
                     <StackPanel Orientation="Horizontal">

@@ -1538,5 +1538,10 @@
   "Brings the widgets on the desktop over the windows; press it again to send them back.": "Holt die Widgets auf dem Desktop vor die Fenster; noch einmal drücken schickt sie zurück.",
   "Open the control center": "Kontrollzentrum öffnen",
   "Wi-Fi, Bluetooth, sound, brightness and the other quick settings.": "WLAN, Bluetooth, Ton, Helligkeit und die anderen Schnelleinstellungen.",
-  "Turn the stage manager on or off": "Stage Manager ein- oder ausschalten"
+  "Turn the stage manager on or off": "Stage Manager ein- oder ausschalten",
+
+  // ---------------------------------------------------------------- 1.2.0 control center
+  "Control center": "Kontrollzentrum",
+  "Control center button": "Schaltfläche für das Kontrollzentrum",
+  "Wi-Fi, Bluetooth, sound, brightness, the power mode and what is playing in one panel. The button sits on the top bar, or by the clock on the dock when the top bar is off. Win+Alt+C opens it too.": "WLAN, Bluetooth, Ton, Helligkeit, Energiemodus und die laufende Wiedergabe in einem Bereich. Die Schaltfläche sitzt in der oberen Leiste oder, wenn diese aus ist, neben der Uhr im Dock. Win+Alt+C öffnet ihn ebenfalls."
 }

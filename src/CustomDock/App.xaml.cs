@@ -503,6 +503,7 @@ public partial class App : Application
         RegisterHotkeyHandler(HotkeyActions.OpenLauncher, Dock.LauncherWindow.Toggle);
         RegisterHotkeyHandler(HotkeyActions.EditDock, DockWindow.ToggleEditMainDock);
         RegisterHotkeyHandler(HotkeyActions.DesktopWidgets, DesktopWidgets.ToggleRaised);
+        RegisterHotkeyHandler(HotkeyActions.ControlCenter, Dock.ControlCenterWindow.Toggle);
         _hotkeys = new HotkeyService(config, _hotkeyHandlers);
 
         _winNumbers = new WinNumberHotkeys(DockWindow.InvokeAppShortcut, DockWindow.ShowShortcutNumbers);

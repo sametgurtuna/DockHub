@@ -153,6 +153,7 @@ public partial class App : Application
         CreateDock();
         ApplyTaskbarMode();
         StartKeyboardShortcuts();
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, DesktopWidgets.Start);
         // Before the profile rules: a profile a rule switches to at startup is applied in full (theme and all).
         config.PropertyChanged += OnConfigChanged;
         StartProfileRules();
@@ -501,6 +502,7 @@ public partial class App : Application
         RegisterHotkeyHandler(HotkeyActions.ToggleMicrophone, AppServices.Microphone.ToggleMute);
         RegisterHotkeyHandler(HotkeyActions.OpenLauncher, Dock.LauncherWindow.Toggle);
         RegisterHotkeyHandler(HotkeyActions.EditDock, DockWindow.ToggleEditMainDock);
+        RegisterHotkeyHandler(HotkeyActions.DesktopWidgets, DesktopWidgets.ToggleRaised);
         _hotkeys = new HotkeyService(config, _hotkeyHandlers);
 
         _winNumbers = new WinNumberHotkeys(DockWindow.InvokeAppShortcut, DockWindow.ShowShortcutNumbers);
@@ -795,6 +797,7 @@ public partial class App : Application
             _sideIndicator = null;
             _topBar?.CloseDock();
             _topBar = null;
+            DesktopWidgets.Stop();
             _dock?.CloseDock();
             AppServices.ConfigService.SaveNow();
             // A change not shared yet (sync writes two seconds after a change) is shared before DockHub goes.

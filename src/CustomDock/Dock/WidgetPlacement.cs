@@ -26,6 +26,9 @@ public static class WidgetPlacement
     public static bool ShowsOn(Core.DockItemKind kind, string? itemSurface, string? itemDisplay, DockRole role, string? dockDevice,
         IEnumerable<string> secondaryDocks, bool barOn)
     {
+        // Desktop widgets live on the desktop, never on a dock.
+        if (kind == Core.DockItemKind.Widget && string.Equals(itemSurface, Core.DockItem.DesktopSurface, StringComparison.OrdinalIgnoreCase))
+            return false;
         bool onBar = barOn && kind == Core.DockItemKind.Widget
             && string.Equals(itemSurface, Core.DockItem.BarSurface, StringComparison.OrdinalIgnoreCase);
         if (role == DockRole.Bar) return onBar;

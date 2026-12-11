@@ -116,3 +116,31 @@ public class IconDiskCacheTests
         Assert.EndsWith(".png", key);
     }
 }
+
+public class DesktopLayoutTests
+{
+    [Fact]
+    public void Positions_snap_to_the_grid_and_stay_inside()
+    {
+        Assert.Equal((32.0, 48.0), DesktopLayout.Clamp(37, 41, 100, 100, 1000, 800));
+        Assert.Equal((900.0, 700.0), DesktopLayout.Clamp(990, 790, 100, 100, 1000, 800));
+        Assert.Equal((0.0, 0.0), DesktopLayout.Clamp(-50, -50, 100, 100, 1000, 800));
+    }
+
+    [Fact]
+    public void New_widgets_line_up_from_the_top_right()
+    {
+        var first = DesktopLayout.FirstFree(200, 100, 1600, 900, Array.Empty<(double, double, double, double)>());
+        Assert.Equal((1376.0, 24.0), first);
+        var second = DesktopLayout.FirstFree(200, 100, 1600, 900, new[] { (first.X, first.Y, 200.0, 100.0) });
+        Assert.Equal(first.X, second.X);
+        Assert.True(second.Y >= first.Y + 100 + DesktopLayout.Grid / 2);
+    }
+
+    [Fact]
+    public void Desktop_widgets_show_on_no_dock()
+    {
+        Assert.False(WidgetPlacement.ShowsOn(DockItemKind.Widget, DockItem.DesktopSurface, null, DockRole.Main, null, Array.Empty<string>(), true));
+        Assert.False(WidgetPlacement.ShowsOn(DockItemKind.Widget, DockItem.DesktopSurface, null, DockRole.Bar, null, Array.Empty<string>(), true));
+    }
+}

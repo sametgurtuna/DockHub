@@ -577,6 +577,20 @@ public sealed class DockItem : ObservableObject
     /// <summary>The <see cref="Surface"/> of a widget on the top bar.</summary>
     public const string BarSurface = "bar";
 
+    /// <summary>The <see cref="Surface"/> of a widget on the desktop (under the windows; <see cref="Display"/> is its display).</summary>
+    public const string DesktopSurface = "desktop";
+
+    private double? _desktopX;
+    private double? _desktopY;
+
+    /// <summary>Desktop widgets: left edge, DIP from the left of the display's work area. Null: not placed yet.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? DesktopX { get => _desktopX; set => Set(ref _desktopX, value); }
+
+    /// <summary>Desktop widgets: top edge, DIP from the top of the display's work area. Null: not placed yet.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? DesktopY { get => _desktopY; set => Set(ref _desktopY, value); }
+
     private string? _surface;
 
     /// <summary>

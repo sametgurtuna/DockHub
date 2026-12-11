@@ -1530,5 +1530,13 @@
   "Liquid Glass": "Liquid Glass",
   "Glass like iOS: a bright rim lit from above, a clear sheen and soft shade, a droplet of glass that slides under the item you point at, and the same rim on the notch, the volume indicator and the popups.": "Cristal como en iOS: un borde brillante iluminado desde arriba, un brillo claro y una sombra suave, una gota de cristal que se desliza bajo el elemento al que apuntas, y el mismo borde en el notch, el indicador de volumen y las ventanas emergentes.",
   "Real refraction": "Refracción real",
-  "The dock bends what is behind it at its edges, like the edge of a lens, with the colors coming apart a little. It copies the screen under the dock about 30 times a second, so it uses more of the graphics card and pauses on battery. While it is on, the dock doesn't appear in screenshots.": "El dock curva lo que tiene detrás en sus bordes, como el borde de una lente, y los colores se separan un poco. Copia la pantalla bajo el dock unas 30 veces por segundo, así que usa más la tarjeta gráfica y se pausa con batería. Mientras está activo, el dock no aparece en las capturas de pantalla."
+  "The dock bends what is behind it at its edges, like the edge of a lens, with the colors coming apart a little. It copies the screen under the dock about 30 times a second, so it uses more of the graphics card and pauses on battery. While it is on, the dock doesn't appear in screenshots.": "El dock curva lo que tiene detrás en sus bordes, como el borde de una lente, y los colores se separan un poco. Copia la pantalla bajo el dock unas 30 veces por segundo, así que usa más la tarjeta gráfica y se pausa con batería. Mientras está activo, el dock no aparece en las capturas de pantalla.",
+
+  // ---------------------------------------------------------------- 1.2.0
+  "Desktop": "Escritorio",
+  "Show desktop widgets": "Mostrar los widgets del escritorio",
+  "Brings the widgets on the desktop over the windows; press it again to send them back.": "Trae los widgets del escritorio por encima de las ventanas; púlsalo otra vez para devolverlos.",
+  "Open the control center": "Abrir el centro de control",
+  "Wi-Fi, Bluetooth, sound, brightness and the other quick settings.": "Wi-Fi, Bluetooth, sonido, brillo y los demás ajustes rápidos.",
+  "Turn the stage manager on or off": "Activar o desactivar el organizador visual"
 }

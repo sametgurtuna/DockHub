@@ -82,6 +82,9 @@ public static class HotkeyActions
     public const string ToggleMicrophone = "toggle-microphone";
     public const string OpenLauncher = "open-launcher";
     public const string EditDock = "edit-dock";
+    public const string DesktopWidgets = "desktop-widgets";
+    public const string ControlCenter = "control-center";
+    public const string StageManager = "stage-manager";
 
     public static IReadOnlyList<HotkeyAction> All { get; } = new[]
     {
@@ -97,6 +100,9 @@ public static class HotkeyActions
         new HotkeyAction(VolumeDown, "Volume down", "", null),
         new HotkeyAction(NextProfile, "Switch to the next profile", "", null),
         new HotkeyAction(ClipboardHistory, "Clipboard history", "Opens the first Clipboard widget on the dock.", null),
+        new HotkeyAction(DesktopWidgets, "Show desktop widgets", "Brings the widgets on the desktop over the windows; press it again to send them back.", "Win+Alt+W"),
+        new HotkeyAction(ControlCenter, "Open the control center", "Wi-Fi, Bluetooth, sound, brightness and the other quick settings.", "Win+Alt+C"),
+        new HotkeyAction(StageManager, "Turn the stage manager on or off", "", null),
         new HotkeyAction(EditDock, "Edit the dock", "Move, remove and resize dock items in place; press it again to finish.", null),
     };
 

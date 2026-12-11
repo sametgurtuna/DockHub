@@ -13,6 +13,7 @@
 | `DockHub.exe --restore-taskbar` | **Emergency:** restores the Windows taskbar under any circumstances. |
 | `DockHub.exe --startup` | Used by the autostart entry. |
 | `DockHub.exe --restarted-after-crash` | Used by Windows when it restarts DockHub after a crash. |
+| `DockHub.exe --measure-startup "<file>"` | Measures the startup (to the first dock frame), the processor use in the ten seconds after it and the memory, writes them to the file as JSON and quits. CI runs it on a fresh profile; use it with `DOCKHUB_HOME` so your own settings stay out of it. |
 | `DockHub.exe --crash-test` | Only with `"debugLogging": true`: crashes on purpose 65 seconds after starting, to try out the restart and the crash notice. |
 
 The `DOCKHUB_HOME` environment variable changes the settings and data folder, which is useful for portable use or testing, for example `set DOCKHUB_HOME=D:\DockTest`.
@@ -92,6 +93,10 @@ An app item's `path` can be an `.exe`, an `.lnk` shortcut, any file, or a Store 
 - **Media notch and device notices.** The song, cover and audio levels come from Windows on your PC, and device notices from Windows' device lists; nothing is sent anywhere.
 - **Microphone indicator.** DockHub reads which apps use the microphone from the same Windows privacy records as the Windows microphone icon; it never opens the microphone itself.
 - **Icon cache.** The icons of pinned apps are saved in `%LocalAppData%\DockHub\cache\icons` (in `cache` under a custom `DOCKHUB_HOME`), so the dock shows them right away after sign-in. It holds only pictures, can be deleted at any time and is not part of backups.
+- **Real refraction (Liquid Glass).** With *Settings › Appearance › Liquid Glass › Real refraction* on, the dock reads the part of the screen right behind it about 30 times a second, bends it at the edges like a glass lens and draws it as the dock's background. The pictures stay in memory on your PC and are never saved or sent anywhere. The dock asks Windows to leave it out of screen captures, so it never reads itself; where Windows refuses that, refraction stays off. It pauses on battery power and is off by default.
+- **Stage manager.** Only minimizes and restores windows of the apps on your taskbar (on the display and virtual desktop you are using), and shows live previews of them through the same Windows thumbnails as the taskbar. Turning it off, or quitting DockHub, restores every window it minimized. Off by default.
+- **Control center.** Uses the same Windows APIs as the widgets (radios, audio, brightness, power mode, media controls). Windows lets no app switch *Do not disturb*, so its tile shows the state and opens the notification center.
+- **Performance figures.** DockHub reads its own processor time and memory every 30 seconds and keeps the last 20 minutes in memory; a summary goes to `log.txt` every half hour. They are shown under *Settings › About* and never leave your PC.
 - **Automatic theme and rain heads-up.** Both use the forecast the weather widget already gets (sunrise, sunset and the 15-minute rain forecast); they make no requests of their own.
 - **Notification count.** Read from the Windows notification database of your account (read-only), only while the option is on.
 - **Wi-Fi and Bluetooth widget.** Uses the Windows radio API; if Windows doesn't allow it, the buttons open the matching Settings page instead.

@@ -389,6 +389,10 @@ public static class WidgetRegistry
         list.Add(descriptor);
     }
 
+    /// <summary>Takes a widget type away again (an uninstalled web widget).</summary>
+    public static void Unregister(string id)
+        => ((List<WidgetDescriptor>)All).RemoveAll(d => string.Equals(d.Id, id, StringComparison.OrdinalIgnoreCase));
+
     public static WidgetDescriptor? Find(string? id)
         => All.FirstOrDefault(d => string.Equals(d.Id, id, StringComparison.OrdinalIgnoreCase));
 }

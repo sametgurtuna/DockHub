@@ -1558,5 +1558,13 @@
   "Processor: {0}% on average lately.": "Procesador: {0} % de media últimamente.",
   "While you were away: {0}%.": "Mientras no estabas: {0} %.",
   "Memory: {0} MB.": "Memoria: {0} MB.",
-  "Measured while DockHub runs; check back in a minute.": "Se mide mientras DockHub funciona; vuelve a mirar en un minuto."
+  "Measured while DockHub runs; check back in a minute.": "Se mide mientras DockHub funciona; vuelve a mirar en un minuto.",
+
+  // ---------------------------------------------------------------- 1.2.1 uninstall web widgets
+  "Uninstall": "Desinstalar",
+  "Uninstall {0}…": "Desinstalar {0}…",
+  "Uninstall {0}?": "¿Desinstalar {0}?",
+  "It is taken off the dock, the top bar and the desktop ({0} in use) and deleted from this PC. Its settings and saved data go with it.": "Se quita del dock, la barra superior y el escritorio ({0} en uso) y se borra de este PC. Sus ajustes y datos guardados se van con él.",
+  "It is deleted from this PC, with its settings and saved data.": "Se borra de este PC, con sus ajustes y datos guardados.",
+  "Right-click to uninstall": "Clic derecho para desinstalar"
 }

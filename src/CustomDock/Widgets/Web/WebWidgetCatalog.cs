@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using CustomDock.Core;
+using CustomDock.Dock;
 
 namespace CustomDock.Widgets.Web;
 
@@ -91,6 +92,12 @@ public static class WebWidgetCatalog
         if (!Directory.Exists(WidgetsDir)) return;
         foreach (var folder in Directory.EnumerateDirectories(WidgetsDir))
         {
+            // Uninstalled while its page still had files open: finish the job now.
+            if (File.Exists(Path.Combine(folder, UninstalledMarker)))
+            {
+                TryDelete(folder);
+                continue;
+            }
             if (Read(folder, out var error) is { } manifest)
             {
                 Installed.Add(manifest);
@@ -206,6 +213,65 @@ public static class WebWidgetCatalog
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             return L.T("The package can't be opened: {0}", ex.Message);
+        }
+    }
+
+    private const string UninstalledMarker = ".uninstalled";
+
+    /// <summary>The installed widget behind a widget type id (the dock item's <c>Widget</c>), if it is a web widget.</summary>
+    public static WebWidgetManifest? ForWidgetId(string? widgetId)
+        => Installed.FirstOrDefault(m => string.Equals(m.WidgetId, widgetId, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Dock, top bar and desktop items that show <paramref name="widgetId"/>, folders included.</summary>
+    public static List<string> ItemsUsing(string widgetId)
+    {
+        var ids = new List<string>();
+        foreach (var item in AppServices.Config.Items)
+        {
+            if (item.Kind == DockItemKind.Widget && string.Equals(item.Widget, widgetId, StringComparison.OrdinalIgnoreCase)) ids.Add(item.Id);
+            foreach (var child in item.Children ?? new List<DockItem>())
+                if (child.Kind == DockItemKind.Widget && string.Equals(child.Widget, widgetId, StringComparison.OrdinalIgnoreCase)) ids.Add(child.Id);
+        }
+        return ids;
+    }
+
+    /// <summary>Asks first, then removes the widget from everywhere and deletes it. True when it was uninstalled.</summary>
+    public static bool ConfirmAndUninstall(WebWidgetManifest manifest, System.Windows.Window? owner)
+    {
+        int inUse = ItemsUsing(manifest.WidgetId).Count;
+        string message = inUse > 0
+            ? L.T("It is taken off the dock, the top bar and the desktop ({0} in use) and deleted from this PC. Its settings and saved data go with it.", inUse)
+            : L.T("It is deleted from this PC, with its settings and saved data.");
+        string? answer = ConfirmDialog.Show(L.T("Uninstall {0}?", manifest.Name), message, "\uE74D", owner,
+            new DialogButton("cancel", L.T("Cancel"), IsCancel: true),
+            new DialogButton("uninstall", L.T("Uninstall"), DialogButtonKind.Danger));
+        if (answer != "uninstall") return false;
+        Uninstall(manifest);
+        return true;
+    }
+
+    /// <summary>Removes every item that shows the widget, forgets the widget type and deletes its folder.</summary>
+    public static void Uninstall(WebWidgetManifest manifest)
+    {
+        foreach (var id in ItemsUsing(manifest.WidgetId)) AppServices.ConfigService.RemoveItem(id);
+        Installed.RemoveAll(m => m.Id == manifest.Id);
+        WidgetRegistry.Unregister(manifest.WidgetId);
+        string folder = Path.Combine(WidgetsDir, manifest.Id);
+        Log.Info($"Web widget {manifest.Id} uninstalled");
+        if (!Directory.Exists(folder)) return;
+        // The page closes a moment after its card goes; until then WebView2 may hold its files. The marker makes the
+        // next start finish the deletion if this one can't.
+        try { File.WriteAllText(Path.Combine(folder, UninstalledMarker), ""); }
+        catch (Exception ex) { Log.Warn($"Could not mark {folder} as uninstalled: {ex.Message}"); }
+        _ = Task.Delay(TimeSpan.FromSeconds(2)).ContinueWith(_ => TryDelete(folder), TaskScheduler.Default);
+    }
+
+    private static void TryDelete(string folder)
+    {
+        try { Directory.Delete(folder, recursive: true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Debug($"Widget folder {folder} not deleted yet: {ex.Message}");
         }
     }
 

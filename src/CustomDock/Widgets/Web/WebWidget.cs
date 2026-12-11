@@ -197,6 +197,14 @@ public sealed class WebWidget : WidgetBase
             core.DownloadStarting += (_, e) => e.Cancel = true;
             core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
             core.WebMessageReceived += OnMessage;
+            // A right-click lands in the page, not in DockHub: show the card's own menu (remove, settings, uninstall)
+            // instead of the browser's. Developer mode keeps the browser menu with Shift held.
+            core.ContextMenuRequested += (_, e) =>
+            {
+                if (dev && System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift)) return;
+                e.Handled = true;
+                Dispatcher.BeginInvoke(OpenCardMenu);
+            };
             core.NavigationCompleted += (_, _) => { PostTheme(); OnVariantChanged(); };
             await core.AddScriptToExecuteOnDocumentCreatedAsync(BridgeScript);
             if (!ReferenceEquals(_web, web)) return;
@@ -438,6 +446,22 @@ public sealed class WebWidget : WidgetBase
         if (AppServices.Config.DebugLogging)
             items.Add(DockMenu.Item(L.T("Developer tools"), "", () => _web?.CoreWebView2?.OpenDevToolsWindow()));
         items.Add(DockMenu.Item(L.T("Reload"), "", () => _web?.CoreWebView2?.Reload()));
+        if (!IsPreview && WebWidgetCatalog.ForWidgetId(Descriptor.Id) is { } manifest)
+            items.Add(DockMenu.Item(L.T("Uninstall {0}…", manifest.Name), "\uE74D",
+                () => WebWidgetCatalog.ConfirmAndUninstall(manifest, Window.GetWindow(this))));
+    }
+
+    /// <summary>Opens the menu of the card this widget sits on, at the pointer.</summary>
+    private void OpenCardMenu()
+    {
+        for (DependencyObject? d = this; d is not null; d = VisualTreeHelper.GetParent(d))
+        {
+            if (d is WidgetItemView view)
+            {
+                view.OpenContextMenu(atPointer: true);
+                return;
+            }
+        }
     }
 
     /// <summary>window.dockhub, installed before the widget's own scripts run.</summary>

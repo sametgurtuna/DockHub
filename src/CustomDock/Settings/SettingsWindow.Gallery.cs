@@ -110,6 +110,19 @@ public partial class SettingsWindow
     private void AddGalleryCard(GallerySection section, GalleryCard card)
     {
         card.NavigationRequested += NavigateGallery;
+        // An installed web widget (its own card, or its card in the community list) can be uninstalled from here.
+        var manifest = card.Entry.IsCommunity
+            ? WebWidgetCatalog.Installed.FirstOrDefault(m => m.Id == card.Entry.Id)
+            : WebWidgetCatalog.ForWidgetId(card.Entry.Id);
+        if (manifest is not null)
+        {
+            card.ContextMenu = new ContextMenu();
+            card.ContextMenu.Items.Add(DockMenu.Item(L.T("Uninstall {0}…", manifest.Name), "\uE74D", () =>
+            {
+                if (WebWidgetCatalog.ConfirmAndUninstall(manifest, this)) RebuildGallery();
+            }));
+            card.ToolTip ??= L.T("Right-click to uninstall");
+        }
         _galleryCards.Add(card);
         section.Cards.Children.Add(card);
     }

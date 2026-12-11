@@ -1558,5 +1558,13 @@
   "Processor: {0}% on average lately.": "İşlemci: son zamanlarda ortalama %{0}.",
   "While you were away: {0}%.": "Sen yokken: %{0}.",
   "Memory: {0} MB.": "Bellek: {0} MB.",
-  "Measured while DockHub runs; check back in a minute.": "DockHub çalışırken ölçülür; bir dakika sonra tekrar bak."
+  "Measured while DockHub runs; check back in a minute.": "DockHub çalışırken ölçülür; bir dakika sonra tekrar bak.",
+
+  // ---------------------------------------------------------------- 1.2.1 uninstall web widgets
+  "Uninstall": "Kaldır",
+  "Uninstall {0}…": "{0} widget'ını kaldır…",
+  "Uninstall {0}?": "{0} kaldırılsın mı?",
+  "It is taken off the dock, the top bar and the desktop ({0} in use) and deleted from this PC. Its settings and saved data go with it.": "Dock'tan, üst bardan ve masaüstünden kaldırılır ({0} kullanımda) ve bu bilgisayardan silinir. Ayarları ve kayıtlı verileri de gider.",
+  "It is deleted from this PC, with its settings and saved data.": "Ayarları ve kayıtlı verileriyle birlikte bu bilgisayardan silinir.",
+  "Right-click to uninstall": "Kaldırmak için sağ tıkla"
 }

@@ -290,12 +290,12 @@ public sealed class WidgetItemView : WidgetCard
         OpenFlyout();
     }
 
-    /// <summary>Opens the right-click menu from the keyboard.</summary>
-    public void OpenContextMenu()
+    /// <summary>Opens the right-click menu from the keyboard, or at the pointer for a right-click WPF never saw (a web widget's page).</summary>
+    public void OpenContextMenu(bool atPointer = false)
     {
         BuildContextMenu();
         ContextMenu.PlacementTarget = this;
-        ContextMenu.Placement = PlacementMode.Top;
+        ContextMenu.Placement = atPointer ? PlacementMode.MousePoint : PlacementMode.Top;
         ContextMenu.IsOpen = true;
     }
 

@@ -51,7 +51,7 @@ Start menu, running apps, tray and 30+ live widgets in one floating dock. No adm
 
 **Windows 10 (1809+) or 11**, x64 or ARM64
 
-Download `DockHub-Setup-1.2.0-x64.exe` (or `-arm64.exe`) from the [latest release](https://github.com/sametgurtuna/DockHub/releases/latest), or:
+Download `DockHub-Setup-1.2.1-x64.exe` (or `-arm64.exe`) from the [latest release](https://github.com/sametgurtuna/DockHub/releases/latest), or:
 
 ```powershell
 winget install SametGurtuna.DockHub
@@ -61,7 +61,7 @@ The installer is per-user, bundles the .NET 10 runtime and starts DockHub with W
 
 **macOS 15 Sequoia or newer**, Apple Silicon or Intel
 
-Download `DockHub-1.2.0.dmg`, drag **DockHub.app** to Applications and launch it. DockHub can hide the native Dock while it runs (*Settings › General*).
+Download `DockHub-1.2.1.dmg`, drag **DockHub.app** to Applications and launch it. DockHub can hide the native Dock while it runs (*Settings › General*).
 
 DockHub updates itself from *Settings › About*. Turn on *Get beta versions* there to try the next version's previews before they are final.
 

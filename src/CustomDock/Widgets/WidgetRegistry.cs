@@ -297,6 +297,14 @@ public static class WidgetRegistry
         },
         new()
         {
+            Id = "control-center", Name = "Control center", Category = WidgetCategories.System,
+            Description = "A button for the control center: Wi-Fi, Bluetooth, sound, brightness, dark mode and the other quick settings in one panel.",
+            IconPath = ControlCenterWidget.Icon, AccentKey = "AccentBlueBrush",
+            Variants = new[] { new WidgetVariant("icon", "Icon only", WidgetWidth.Compact) },
+            Factory = () => new ControlCenterWidget(),
+        },
+        new()
+        {
             Id = "screenshot", Name = "Screenshot", Category = WidgetCategories.Productivity,
             Description = "One click opens the Windows snipping overlay; the other button saves every screen to Pictures\\Screenshots and copies it.",
             IconPath = ScreenshotWidget.Icon, AccentKey = "AccentPinkBrush",

@@ -24,7 +24,7 @@ Start menu, running apps, tray and 30+ live widgets in one floating dock. No adm
 ## Why DockHub
 
 - **Replaces the taskbar, keeps Windows intact.** The Start button opens the real Start menu; the Windows key, search and notification center work as before, and the network, volume and battery icons open quick settings like Windows' own.
-- **32 widgets.** Clocks, calendar, to-do, clipboard history, media, CPU/GPU/network, device batteries, AI usage, weather and more. Add any widget as many times as you like. [Full list →](docs/widgets.md)
+- **33 widgets.** Clocks, calendar, to-do, clipboard history, media, CPU/GPU/network, device batteries, AI usage, weather and more. Add any widget as many times as you like. [Full list →](docs/widgets.md)
 - **Media notch** *(new in 1.1)*. A small pill at the top of the screen shows what is playing; point at it for the song, click for the cover, controls, app volume, shuffle and repeat. Level bars follow the music, colors come from the cover, running timers, alarms and reminders live there, and devices you plug in, the charger and a low battery show as short notices. Turn it on in *Settings › Appearance*.
 - **Volume and brightness indicator** *(new in 1.1)*. A pill in the notch's style grows out of the right edge of the screen when the volume, the brightness or the microphone changes; scroll or drag on it to adjust, and open the mixer for the volume of every app and the audio output.
 - **Liquid Glass** *(new in 1.2)*. A clear, lit glass material for the dock, the top bar, the notch and popups, with a droplet that follows the pointer; optionally real refraction that bends the desktop behind the dock at its edges. *Settings › Appearance*.
@@ -95,7 +95,7 @@ No account and no telemetry. DockHub only goes online for the widgets you add (w
 ## Documentation
 
 - [Features](docs/features.md): everything the taskbar replacement and the dock can do
-- [Widgets](docs/widgets.md): all 32 widgets and their layouts
+- [Widgets](docs/widgets.md): all 33 widgets and their layouts
 - [How it works](docs/how-it-works.md): hiding and restoring the taskbar, crash recovery, performance, known limitations
 - [Configuration](docs/configuration.md): command line, data files, `config.json`, sync, permissions
 - [Development](docs/development.md): building, tests, project structure, native widgets

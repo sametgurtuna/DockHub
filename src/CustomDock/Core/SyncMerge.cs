@@ -19,6 +19,8 @@ public static class SyncMerge
         "knownTrayIcons", "welcomeShown", "debugLogging", "isFirstRun", "removedWidgetSettings",
         // Changing the language asks for a restart; each PC keeps its own.
         "language",
+        // Where the control center sits depends on this PC's displays.
+        "controlCenterPinned", "controlCenterLeft", "controlCenterTop",
         "syncFolder", "syncDeviceId", "syncAppliedAt",
         // Settings from before 0.3, read once and never written back.
         "widgets", "widgetSettings", "reserveSpace",

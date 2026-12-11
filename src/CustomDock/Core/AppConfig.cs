@@ -395,6 +395,21 @@ public sealed class AppConfig : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool StageManager { get => _stageManager; set => Set(ref _stageManager, value); }
 
+    private bool _controlCenterPinned;
+    private double? _controlCenterLeft;
+    private double? _controlCenterTop;
+
+    /// <summary>The control center stays on the desktop where it was put (and comes back after a restart).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ControlCenterPinned { get => _controlCenterPinned; set => Set(ref _controlCenterPinned, value); }
+
+    /// <summary>Where the pinned control center is, in DIPs; null until it was moved.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? ControlCenterLeft { get => _controlCenterLeft; set => Set(ref _controlCenterLeft, value); }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? ControlCenterTop { get => _controlCenterTop; set => Set(ref _controlCenterTop, value); }
+
     private bool _hideControlCenterButton;
 
     /// <summary>No control center button on the top bar (or on the dock's tray when there is no top bar).</summary>

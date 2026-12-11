@@ -1566,5 +1566,14 @@
   "Uninstall {0}?": "¿Desinstalar {0}?",
   "It is taken off the dock, the top bar and the desktop ({0} in use) and deleted from this PC. Its settings and saved data go with it.": "Se quita del dock, la barra superior y el escritorio ({0} en uso) y se borra de este PC. Sus ajustes y datos guardados se van con él.",
   "It is deleted from this PC, with its settings and saved data.": "Se borra de este PC, con sus ajustes y datos guardados.",
-  "Right-click to uninstall": "Clic derecho para desinstalar"
+  "Right-click to uninstall": "Clic derecho para desinstalar",
+
+  // ---------------------------------------------------------------- 1.2.1 control center
+  "Dark mode": "Modo oscuro",
+  "App volume": "Volumen de apps",
+  "No app is playing sound.": "Ninguna app está reproduciendo sonido.",
+  "Drag to put it anywhere on the desktop": "Arrastra para dejarlo en cualquier parte del escritorio",
+  "Keep it on the desktop": "Mantener en el escritorio",
+  "Stop keeping it on the desktop": "Dejar de mantener en el escritorio",
+  "A button for the control center: Wi-Fi, Bluetooth, sound, brightness, dark mode and the other quick settings in one panel.": "Un botón para el centro de control: Wi-Fi, Bluetooth, sonido, brillo, modo oscuro y los demás ajustes rápidos en un solo panel."
 }

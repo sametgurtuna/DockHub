@@ -1566,5 +1566,14 @@
   "Uninstall {0}?": "{0} kaldırılsın mı?",
   "It is taken off the dock, the top bar and the desktop ({0} in use) and deleted from this PC. Its settings and saved data go with it.": "Dock'tan, üst bardan ve masaüstünden kaldırılır ({0} kullanımda) ve bu bilgisayardan silinir. Ayarları ve kayıtlı verileri de gider.",
   "It is deleted from this PC, with its settings and saved data.": "Ayarları ve kayıtlı verileriyle birlikte bu bilgisayardan silinir.",
-  "Right-click to uninstall": "Kaldırmak için sağ tıkla"
+  "Right-click to uninstall": "Kaldırmak için sağ tıkla",
+
+  // ---------------------------------------------------------------- 1.2.1 control center
+  "Dark mode": "Koyu mod",
+  "App volume": "Uygulama sesleri",
+  "No app is playing sound.": "Ses çalan uygulama yok.",
+  "Drag to put it anywhere on the desktop": "Masaüstünde istediğin yere koymak için sürükle",
+  "Keep it on the desktop": "Masaüstünde tut",
+  "Stop keeping it on the desktop": "Masaüstünde tutmayı bırak",
+  "A button for the control center: Wi-Fi, Bluetooth, sound, brightness, dark mode and the other quick settings in one panel.": "Kontrol merkezi düğmesi: Wi-Fi, Bluetooth, ses, parlaklık, koyu mod ve diğer hızlı ayarlar tek panelde."
 }

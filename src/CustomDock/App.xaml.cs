@@ -159,6 +159,7 @@ public partial class App : Application
         StartKeyboardShortcuts();
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, DesktopWidgets.Start);
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, Dock.StageManager.Sync);
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, Dock.ControlCenterWindow.RestorePinned);
         // Before the profile rules: a profile a rule switches to at startup is applied in full (theme and all).
         config.PropertyChanged += OnConfigChanged;
         StartProfileRules();
@@ -580,6 +581,10 @@ public partial class App : Application
                 break;
             case nameof(AppConfig.StageManager):
                 Dock.StageManager.Sync();
+                break;
+            case nameof(AppConfig.ControlCenterPinned):
+            case nameof(AppConfig.ControlCenterLeft):
+            case nameof(AppConfig.ControlCenterTop):
                 break;
             case nameof(AppConfig.LiquidRefraction):
                 foreach (var dock in DockWindow.All.ToList()) dock.ApplySettings();

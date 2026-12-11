@@ -56,8 +56,13 @@ public static class LiquidPopupMotion
             return;
         }
 
-        // Opened again while closing: turn round from where it is.
-        bool reopened = s_runs.Remove(popup, out var previous);
+        // Opened again while closing: turn round from where it is (unless its panel was replaced meanwhile).
+        if (s_runs.Remove(popup, out var previous) && !ReferenceEquals(previous.Content, content))
+        {
+            Restore(previous);
+            previous = null;
+        }
+        bool reopened = previous is not null;
         var run = new Run
         {
             Popup = popup,
@@ -194,12 +199,17 @@ public static class LiquidPopupMotion
     private static void Finish(Run run)
     {
         s_runs.Remove(run.Popup);
-        var content = run.Content;
         if (run.Closing) run.Popup.IsOpen = false;
+        Restore(run);
+        run.Done?.Invoke();
+    }
+
+    private static void Restore(Run run)
+    {
+        var content = run.Content;
         content.RenderTransform = run.OriginalTransform ?? Transform.Identity;
         content.RenderTransformOrigin = run.OriginalOrigin;
         content.Opacity = 1;
-        run.Done?.Invoke();
     }
 
     /// <summary>

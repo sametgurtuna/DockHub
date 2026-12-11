@@ -21,8 +21,26 @@ public partial class DockWindow
         RebuildItems();
     }
 
-    /// <summary>Widgets pinned to the fixed right edge render in <see cref="EndItemsPanel"/> instead of the scrollable center list.</summary>
-    private static bool IsPinnedEnd(DockItem item) => item.Kind == DockItemKind.Widget && item.PinnedEnd;
+    /// <summary>
+    /// Widgets pinned to the fixed right edge render in <see cref="EndItemsPanel"/> instead of the scrollable center list,
+    /// as long as the whole dock fits on the screen. The edge doesn't scroll, so once the dock is longer than the screen
+    /// they join the scrolling list (in their place) rather than spill over the other items and off the dock.
+    /// </summary>
+    private bool IsPinnedEnd(DockItem item) => !_endInCenter && item.Kind == DockItemKind.Widget && item.PinnedEnd;
+
+    private bool _endInCenter;
+
+    /// <summary>Follows whether the dock overflows the screen (see <see cref="IsPinnedEnd"/>).</summary>
+    private void UpdateEndOverflow(double desiredPx, int maxPx, double dpi)
+    {
+        bool anyPinned = _config.Items.Any(i => i.Kind == DockItemKind.Widget && i.PinnedEnd && _itemViews.ContainsKey(i.Id));
+        // A little slack before moving back, so a dock right at the limit doesn't flip on every layout pass.
+        bool wanted = anyPinned && (_endInCenter ? desiredPx > maxPx - 12 * dpi : desiredPx > maxPx);
+        if (wanted == _endInCenter) return;
+        _endInCenter = wanted;
+        Log.Debug($"Dock is {(wanted ? "longer than" : "back within")} the screen: right-edge widgets {(wanted ? "scroll with the items" : "return to the edge")}.");
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, RebuildItems);
+    }
 
     /// <summary>Displays whose own dock failed to open; their widgets stay on the main dock.</summary>
     private static readonly HashSet<string> s_failedDisplays = new(StringComparer.OrdinalIgnoreCase);

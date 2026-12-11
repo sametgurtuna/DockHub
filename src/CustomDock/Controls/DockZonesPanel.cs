@@ -52,7 +52,8 @@ public sealed class DockZonesPanel : Panel
 
         Arrange(start, 0, startLen, thickness);
         Arrange(center, startLen, centerLen, thickness);
-        Arrange(end, total - endLen, endLen, thickness);
+        // Never over the start: an end that doesn't fit is cut at the dock's edge instead.
+        Arrange(end, Math.Max(startLen, total - endLen), endLen, thickness);
         return final;
     }
 

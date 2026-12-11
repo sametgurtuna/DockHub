@@ -316,9 +316,11 @@ public partial class DockWindow
 
         bool vertical = IsVertical;
         int maxLength = (vertical ? area.Height : area.Width) - 2 * marginPx;
+        double desiredLength = DesiredLengthPx(dpi);
         int length = _surface.WidthMode == DockWidthMode.Full
             ? maxLength
-            : (int)Math.Min(maxLength, DesiredLengthPx(dpi));
+            : (int)Math.Min(maxLength, desiredLength);
+        UpdateEndOverflow(desiredLength, maxLength, dpi);
 
         _shownRect = _surface.Edge switch
         {

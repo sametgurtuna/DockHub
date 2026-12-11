@@ -41,7 +41,12 @@ public sealed class WebWidget : WidgetBase
     private WebWidgetManifest _manifest;
     private bool _attached;
     private readonly Border _frame = new() { Background = Brushes.Transparent };
-    private WebView2? _web;
+    /// <summary>
+    /// The page, drawn into WPF (visual hosting) rather than as a window of its own: it is clipped when the dock
+    /// scrolls, stays under menus and edit badges, and lets the dock see the wheel. A window-hosted WebView2 would draw
+    /// over everything around it, and widgets scrolled out of view would still show on top of the dock's other items.
+    /// </summary>
+    private WebView2CompositionControl? _web;
     private WebWidgetSettings _settings = new();
     private List<(string Id, string Label)> _menu = new();
     private DateTime _lastUrlOpen;
@@ -165,12 +170,12 @@ public sealed class WebWidget : WidgetBase
     {
         // A reload (developer mode) or detach can replace the web view while this start is still awaiting; each start
         // only works on its own view and gives up once that view is no longer the current one.
-        WebView2? web = null;
+        WebView2CompositionControl? web = null;
         try
         {
             var environment = s_environment ??= await EnvironmentAsync();
             if (!_attached || _web is not null) return; // detached meanwhile, or another start got there first
-            web = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.Transparent };
+            web = new WebView2CompositionControl { DefaultBackgroundColor = System.Drawing.Color.Transparent };
             // Started while the dock is edited (just added, or reloaded): the hosted window would cover the edit
             // badges, so it stays hidden until editing ends.
             if (IsEditing) web.Visibility = Visibility.Hidden;
@@ -458,7 +463,8 @@ public sealed class WebWidget : WidgetBase
         {
             if (d is WidgetItemView view)
             {
-                view.OpenContextMenu(atPointer: true);
+                // WPF may have opened it already from the same click (the page is part of the card now).
+                if (view.ContextMenu?.IsOpen != true) view.OpenContextMenu(atPointer: true);
                 return;
             }
         }

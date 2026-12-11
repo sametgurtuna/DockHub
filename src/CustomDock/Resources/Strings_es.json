@@ -1543,5 +1543,12 @@
   // ---------------------------------------------------------------- 1.2.0 control center
   "Control center": "Centro de control",
   "Control center button": "Botón del centro de control",
-  "Wi-Fi, Bluetooth, sound, brightness, the power mode and what is playing in one panel. The button sits on the top bar, or by the clock on the dock when the top bar is off. Win+Alt+C opens it too.": "Wi-Fi, Bluetooth, sonido, brillo, el modo de energía y lo que se reproduce en un solo panel. El botón está en la barra superior, o junto al reloj en el dock si la barra está desactivada. Win+Alt+C también lo abre."
+  "Wi-Fi, Bluetooth, sound, brightness, the power mode and what is playing in one panel. The button sits on the top bar, or by the clock on the dock when the top bar is off. Win+Alt+C opens it too.": "Wi-Fi, Bluetooth, sonido, brillo, el modo de energía y lo que se reproduce en un solo panel. El botón está en la barra superior, o junto al reloj en el dock si la barra está desactivada. Win+Alt+C también lo abre.",
+
+  // ---------------------------------------------------------------- 1.2.0 stage manager
+  "Stage manager": "Organizador visual",
+  "Keeps the app you are using on the screen and minimizes the others into a strip on the left edge, with live previews. Click one to bring it back. Windows on other displays and full-screen games are left alone, and turning it off brings every window back.": "Mantiene en pantalla la app que estás usando y minimiza las demás en una franja en el borde izquierdo, con vistas previas en vivo. Haz clic en una para recuperarla. Las ventanas de otras pantallas y los juegos a pantalla completa no se tocan, y al desactivarlo vuelven todas las ventanas.",
+
+  // ---------------------------------------------------------------- 1.2.0 stage manager shortcut
+  "The app in front stays on the screen, the others wait in a strip on the left edge.": "La app en primer plano se queda en pantalla y las demás esperan en una franja en el borde izquierdo."
 }

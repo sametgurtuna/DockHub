@@ -422,6 +422,10 @@
                                     Description="Lists open windows of every virtual desktop. Clicking one switches to its desktop.">
                         <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding RunningAppsAllDesktops}" />
                     </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE737;" Header="Stage manager"
+                                    Description="Keeps the app you are using on the screen and minimizes the others into a strip on the left edge, with live previews. Click one to bring it back. Windows on other displays and full-screen games are left alone, and turning it off brings every window back.">
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding StageManager}" />
+                    </ctl:SettingRow>
                     <ctl:SettingRow Glyph="&#xE7B3;" Header="Peek at windows"
                                     Description="Resting the pointer on a window preview shows that window and fades the others. Scroll over a preview to switch between an app's windows.">
                         <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding PreviewPeek}" />

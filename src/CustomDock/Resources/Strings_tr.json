@@ -1543,5 +1543,12 @@
   // ---------------------------------------------------------------- 1.2.0 control center
   "Control center": "Kontrol merkezi",
   "Control center button": "Kontrol merkezi düğmesi",
-  "Wi-Fi, Bluetooth, sound, brightness, the power mode and what is playing in one panel. The button sits on the top bar, or by the clock on the dock when the top bar is off. Win+Alt+C opens it too.": "Wi-Fi, Bluetooth, ses, parlaklık, güç modu ve çalan medya tek panelde. Düğme üst barda durur, üst bar kapalıysa dock'ta saatin yanında. Win+Alt+C ile de açılır."
+  "Wi-Fi, Bluetooth, sound, brightness, the power mode and what is playing in one panel. The button sits on the top bar, or by the clock on the dock when the top bar is off. Win+Alt+C opens it too.": "Wi-Fi, Bluetooth, ses, parlaklık, güç modu ve çalan medya tek panelde. Düğme üst barda durur, üst bar kapalıysa dock'ta saatin yanında. Win+Alt+C ile de açılır.",
+
+  // ---------------------------------------------------------------- 1.2.0 stage manager
+  "Stage manager": "Sahne yöneticisi",
+  "Keeps the app you are using on the screen and minimizes the others into a strip on the left edge, with live previews. Click one to bring it back. Windows on other displays and full-screen games are left alone, and turning it off brings every window back.": "Kullandığın uygulamayı ekranda tutar, diğerlerini canlı önizlemeli olarak sol kenardaki bir şeride küçültür. Geri getirmek için birine tıkla. Diğer ekranlardaki pencerelere ve tam ekran oyunlara dokunulmaz; kapatınca bütün pencereler geri gelir.",
+
+  // ---------------------------------------------------------------- 1.2.0 stage manager shortcut
+  "The app in front stays on the screen, the others wait in a strip on the left edge.": "Öndeki uygulama ekranda kalır, diğerleri sol kenardaki şeritte bekler."
 }

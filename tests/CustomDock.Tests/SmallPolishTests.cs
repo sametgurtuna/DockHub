@@ -144,3 +144,35 @@ public class DesktopLayoutTests
         Assert.False(WidgetPlacement.ShowsOn(DockItemKind.Widget, DockItem.DesktopSurface, null, DockRole.Bar, null, Array.Empty<string>(), true));
     }
 }
+
+public class StageOrderTests
+{
+    [Fact]
+    public void The_app_sent_away_last_comes_first_once()
+    {
+        var strip = new List<string>();
+        StageOrder.Park(strip, "a");
+        StageOrder.Park(strip, "b");
+        StageOrder.Park(strip, "a");
+        Assert.Equal(new[] { "a", "b" }, strip);
+    }
+
+    [Fact]
+    public void An_app_back_on_stage_leaves_the_strip()
+    {
+        var strip = new List<string> { "a", "b", "c" };
+        Assert.True(StageOrder.Take(strip, "b"));
+        Assert.False(StageOrder.Take(strip, "x"));
+        Assert.Equal(new[] { "a", "c" }, strip);
+    }
+
+    [Fact]
+    public void Closed_apps_drop_out_and_the_strip_has_limited_room()
+    {
+        var strip = new List<string> { "a", "b", "c", "d" };
+        StageOrder.Prune(strip, key => key != "b");
+        Assert.Equal(new[] { "a", "c", "d" }, strip);
+        Assert.Equal(new[] { "a", "c" }, StageOrder.Shown(strip, 2));
+        Assert.Empty(StageOrder.Shown(strip, 0));
+    }
+}

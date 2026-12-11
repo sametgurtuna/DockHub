@@ -389,6 +389,12 @@ public sealed class AppConfig : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool MediaNotchNoRain { get => _mediaNotchNoRain; set => Set(ref _mediaNotchNoRain, value); }
 
+    private bool _stageManager;
+
+    /// <summary>Stage manager: the app in front stays, the others wait in a strip on the left edge.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool StageManager { get => _stageManager; set => Set(ref _stageManager, value); }
+
     private bool _hideControlCenterButton;
 
     /// <summary>No control center button on the top bar (or on the dock's tray when there is no top bar).</summary>

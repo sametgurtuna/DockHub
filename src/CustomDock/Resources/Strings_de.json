@@ -1543,5 +1543,12 @@
   // ---------------------------------------------------------------- 1.2.0 control center
   "Control center": "Kontrollzentrum",
   "Control center button": "Schaltfläche für das Kontrollzentrum",
-  "Wi-Fi, Bluetooth, sound, brightness, the power mode and what is playing in one panel. The button sits on the top bar, or by the clock on the dock when the top bar is off. Win+Alt+C opens it too.": "WLAN, Bluetooth, Ton, Helligkeit, Energiemodus und die laufende Wiedergabe in einem Bereich. Die Schaltfläche sitzt in der oberen Leiste oder, wenn diese aus ist, neben der Uhr im Dock. Win+Alt+C öffnet ihn ebenfalls."
+  "Wi-Fi, Bluetooth, sound, brightness, the power mode and what is playing in one panel. The button sits on the top bar, or by the clock on the dock when the top bar is off. Win+Alt+C opens it too.": "WLAN, Bluetooth, Ton, Helligkeit, Energiemodus und die laufende Wiedergabe in einem Bereich. Die Schaltfläche sitzt in der oberen Leiste oder, wenn diese aus ist, neben der Uhr im Dock. Win+Alt+C öffnet ihn ebenfalls.",
+
+  // ---------------------------------------------------------------- 1.2.0 stage manager
+  "Stage manager": "Stage Manager",
+  "Keeps the app you are using on the screen and minimizes the others into a strip on the left edge, with live previews. Click one to bring it back. Windows on other displays and full-screen games are left alone, and turning it off brings every window back.": "Behält die App, die du gerade nutzt, auf dem Bildschirm und minimiert die anderen in eine Leiste am linken Rand, mit Live-Vorschau. Klicke eine an, um sie zurückzuholen. Fenster auf anderen Bildschirmen und Spiele im Vollbild bleiben unberührt, und beim Ausschalten kommen alle Fenster zurück.",
+
+  // ---------------------------------------------------------------- 1.2.0 stage manager shortcut
+  "The app in front stays on the screen, the others wait in a strip on the left edge.": "Die App im Vordergrund bleibt auf dem Bildschirm, die anderen warten in einer Leiste am linken Rand."
 }

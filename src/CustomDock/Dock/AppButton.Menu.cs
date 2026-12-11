@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using CustomDock.Controls;
 using CustomDock.Core;
 using CustomDock.Native;
 using CustomDock.Services;
@@ -75,7 +76,7 @@ public sealed partial class AppButton
                 });
                 if (r.Icon is not null)
                 {
-                    item.Icon = new Image { Source = r.Icon, Width = 16, Height = 16, Margin = new Thickness(0, 0, 8, 0) };
+                    item.Icon = new IconImage { Icon = r.Icon, Width = 16, Height = 16, Margin = new Thickness(0, 0, 8, 0) };
                 }
                 menu.Items.Add(item);
             }

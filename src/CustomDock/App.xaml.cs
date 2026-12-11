@@ -27,6 +27,7 @@ public partial class App : Application
     private TrayIconManager? _tray;
     private SettingsWindow? _settings;
     private AppPickerWindow? _appPicker;
+    private IdleMemory? _idleMemory;
     private bool _cleanedUp;
     private static bool _taskbarTouched;
     private System.Collections.Specialized.NotifyCollectionChangedEventHandler? _trayIconsChangedHandler;
@@ -94,6 +95,8 @@ public partial class App : Application
 
         _running = true;
         RegisterCrashHandlers();
+        _idleMemory = new IdleMemory(Dispatcher);
+        _idleMemory.Start();
 
         // If the previous session crashed while taskbar was hidden, restore it before ManagedShell starts.
         TaskbarController.RecoverFromPreviousSession();
@@ -529,6 +532,9 @@ public partial class App : Application
             case nameof(AppConfig.Theme):
                 ThemeManager.Apply(config.Theme);
                 break;
+            case nameof(AppConfig.AutoThemeByHours) or nameof(AppConfig.AutoThemeLightAt) or nameof(AppConfig.AutoThemeDarkAt):
+                ThemeManager.RecheckAuto();
+                break;
             case nameof(AppConfig.TaskbarMode):
                 if (_revertingTaskbarMode) break;
                 if (!ConfirmTaskbarModeRestart(config.TaskbarMode))
@@ -772,6 +778,7 @@ public partial class App : Application
 
         SafeRestoreTaskbar();
         CrashRecovery.End();
+        _idleMemory?.Stop();
         try
         {
             _settings?.Close();

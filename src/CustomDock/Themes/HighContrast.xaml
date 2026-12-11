@@ -68,4 +68,6 @@
     <SolidColorBrush x:Key="WarningBackgroundBrush" Color="{x:Static SystemColors.WindowColor}" />
     <SolidColorBrush x:Key="WindowBackgroundBrush" Color="{x:Static SystemColors.WindowColor}" />
     <x:Static x:Key="DockBorderColor" Member="SystemColors.WindowTextColor" />
+    <SolidColorBrush x:Key="DockRimBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="DockSheenBrush" Color="Transparent" />
 </ResourceDictionary>

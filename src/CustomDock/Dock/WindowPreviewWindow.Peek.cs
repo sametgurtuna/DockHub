@@ -46,7 +46,7 @@ public sealed partial class WindowPreviewWindow
         EndPeek();
         var windows = _previewItems.Select(p => p.Window).ToList();
         int index = windows.FindIndex(w => w.State == ApplicationWindow.WindowState.Active);
-        int next = delta < 0 ? (index + 1) % windows.Count : (index <= 0 ? windows.Count - 1 : index - 1);
+        int next = WindowCycle.Next(index, windows.Count, delta);
         var window = windows[next];
         if (window.IsMinimized) window.Restore();
         window.BringToFront();

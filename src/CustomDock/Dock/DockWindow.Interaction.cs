@@ -226,8 +226,14 @@ public partial class DockWindow
         if (GlobalPopupDismissHook.HasActivePopupsOrMenus) return;
 
         // Over an app whose preview is open, the wheel steps through that app's windows.
-        if (WindowPreviewWindow.Instance.IsVisible && FindAncestor<AppButton>(e.OriginalSource as DependencyObject) is not null
-            && WindowPreviewWindow.Instance.CycleWindows(e.Delta))
+        var app = FindAncestor<AppButton>(e.OriginalSource as DependencyObject);
+        if (WindowPreviewWindow.Instance.IsVisible && app is not null && WindowPreviewWindow.Instance.CycleWindows(e.Delta))
+        {
+            e.Handled = true;
+            return;
+        }
+        // Without the preview it does too, unless the wheel is needed to scroll the dock.
+        if (app is not null && ScrollableLength <= 0 && app.CycleWindows(e.Delta))
         {
             e.Handled = true;
             return;

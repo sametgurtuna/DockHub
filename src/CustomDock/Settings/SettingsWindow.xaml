@@ -167,6 +167,8 @@
                                              IsChecked="{Binding Theme, Converter={StaticResource EnumEq}, ConverterParameter=Light}" />
                                 <RadioButton Style="{StaticResource SegmentedItem}" GroupName="OverviewTheme" Content="System"
                                              IsChecked="{Binding Theme, Converter={StaticResource EnumEq}, ConverterParameter=System}" />
+                                <RadioButton Style="{StaticResource SegmentedItem}" GroupName="OverviewTheme" Content="Auto"
+                                             IsChecked="{Binding Theme, Converter={StaticResource EnumEq}, ConverterParameter=Auto}" />
                             </StackPanel>
                         </Border>
                     </ctl:SettingRow>
@@ -524,9 +526,33 @@
                                              IsChecked="{Binding Theme, Converter={StaticResource EnumEq}, ConverterParameter=Light}" />
                                 <RadioButton Style="{StaticResource SegmentedItem}" GroupName="Theme" Content="System"
                                              IsChecked="{Binding Theme, Converter={StaticResource EnumEq}, ConverterParameter=System}" />
+                                <RadioButton Style="{StaticResource SegmentedItem}" GroupName="Theme" Content="Auto"
+                                             IsChecked="{Binding Theme, Converter={StaticResource EnumEq}, ConverterParameter=Auto}" />
                             </StackPanel>
                         </Border>
                     </ctl:SettingRow>
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Theme}" Value="Auto">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <ctl:SettingRow Glyph="&#xE706;" Header="Follow sunrise and sunset"
+                                        Description="Dark from sunset to sunrise where your weather widget is. Without a weather widget, or with this off, the times below are used.">
+                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AutoThemeByHours, Converter={StaticResource Not}}" />
+                        </ctl:SettingRow>
+                        <ctl:SettingRow Glyph="&#xE823;" Header="Light from">
+                            <ComboBox x:Name="AutoLightCombo" Width="120" SelectionChanged="OnAutoThemeTimeChanged" />
+                        </ctl:SettingRow>
+                        <ctl:SettingRow Glyph="&#xE708;" Header="Dark from">
+                            <ComboBox x:Name="AutoDarkCombo" Width="120" SelectionChanged="OnAutoThemeTimeChanged" />
+                        </ctl:SettingRow>
+                    </StackPanel>
                     <ctl:SettingRow Glyph="&#xF570;" Header="Backdrop"
                                     Description="Blur: blurs content behind the dock. Acrylic: adds Windows translucent texture. Transparent: no blur, the desktop shows through. Solid: opaque. If Blur or Acrylic looks black on your PC (a graphics driver problem), pick Transparent.">
                         <Border Style="{StaticResource SegmentedHost}">
@@ -793,8 +819,13 @@
                             <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MediaNotchDesktopOnly}" />
                         </ctl:SettingRow>
                         <ctl:SettingRow Glyph="&#xEA8F;" Header="Notices in the notch"
-                                        Description="Plugging in or connecting a device (a mouse on its cable, a phone, headphones), a new audio output and charging show for a moment in the notch.">
+                                        Description="Plugging in or connecting a device (a mouse on its cable, a phone, headphones), a new audio output, charging and a wireless device's battery running low show for a moment in the notch.">
                             <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MediaNotchNoActivities, Converter={StaticResource Not}}" />
+                        </ctl:SettingRow>
+                        <ctl:SettingRow Glyph="&#xE753;" Header="Rain heads-up"
+                                        Description="A notice in the notch about half an hour before rain starts where your weather widget is."
+                                        IsEnabled="{Binding MediaNotchNoActivities, Converter={StaticResource Not}}">
+                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MediaNotchNoRain, Converter={StaticResource Not}}" />
                         </ctl:SettingRow>
                         <ctl:SettingRow Glyph="&#xE916;" Header="Timers and alarms in the notch"
                                         Description="A running focus timer, countdown or stopwatch stays in the notch with its time, and alarms and reminders show there with their buttons.">

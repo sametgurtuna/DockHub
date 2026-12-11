@@ -38,6 +38,7 @@ internal sealed class DeviceNoticeSource
     private readonly Dictionary<Guid, (string Name, string Glyph)> _containerNames = new();
     private readonly Dictionary<string, (string Name, bool Connected, Guid? Container)> _bluetooth = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, bool> _charging = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> _devicePercent = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _audioOutputs = new(StringComparer.OrdinalIgnoreCase);
     private readonly DispatcherTimer _batteryRefresh;
 
@@ -90,6 +91,7 @@ internal sealed class DeviceNoticeSource
 
         _batteryPrimed = false;
         _charging.Clear();
+        _devicePercent.Clear();
         AppServices.DeviceBattery.Updated += OnBatteriesUpdated;
 
         _usbWatcher = StartWatcher(
@@ -235,6 +237,13 @@ internal sealed class DeviceNoticeSource
             if (_batteryPrimed && device.IsCharging && (!known || !wasCharging))
                 Emit($"charging:{device.Id}", new DeviceNotice(device.BatteryPercent >= 95 ? "" : "",
                     L.T("Charging"), $"{device.Name} · {device.FormattedPercent}", device.BatteryPercent / 100.0));
+
+            // Headphones, a mouse or a keyboard running low: once at each level on the way down.
+            int? before = _devicePercent.TryGetValue(device.Id, out int last) ? last : null;
+            _devicePercent[device.Id] = device.BatteryPercent;
+            if (BatteryNotices.LowCrossed(before, device.BatteryPercent, !device.IsCharging, BatteryNotices.DeviceLowLevels) is not null)
+                Emit($"low:{device.Id}", new DeviceNotice(GlyphFor(device.Name), L.T("Battery low"),
+                    $"{device.Name} · {device.FormattedPercent}", device.BatteryPercent / 100.0));
         }
         _batteryPrimed = true;
     }
@@ -378,11 +387,16 @@ internal static class BatteryNotices
     /// The level the battery just fell to or below while on battery, the lowest when it passed several at once; null
     /// when it passed none (charging, rising, or the first reading).
     /// </summary>
-    public static int? LowCrossed(int? before, int now, bool onBattery)
+    /// <summary>The levels a wireless device (headphones, mouse, keyboard) gets a notice at on the way down.</summary>
+    public static readonly int[] DeviceLowLevels = { 15, 5 };
+
+    public static int? LowCrossed(int? before, int now, bool onBattery) => LowCrossed(before, now, onBattery, LowLevels);
+
+    public static int? LowCrossed(int? before, int now, bool onBattery, IReadOnlyList<int> levels)
     {
         if (!onBattery || before is not { } previous || now >= previous) return null;
         int? crossed = null;
-        foreach (int level in LowLevels)
+        foreach (int level in levels)
             if (previous > level && now <= level) crossed = crossed is null ? level : Math.Min(crossed.Value, level);
         return crossed;
     }

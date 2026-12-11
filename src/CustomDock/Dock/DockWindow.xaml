@@ -48,15 +48,9 @@
     <Grid x:Name="Root" Background="Transparent">
         <!-- Tint layer over blurred background -->
         <Border x:Name="TintLayer" Background="{DynamicResource DockTintBrush}" />
-        <Border x:Name="EdgeHighlight" BorderThickness="0,1,0,0" Opacity="0.6">
-            <Border.BorderBrush>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                    <GradientStop Color="#00FFFFFF" Offset="0" />
-                    <GradientStop Color="#1FFFFFFF" Offset="0.5" />
-                    <GradientStop Color="#00FFFFFF" Offset="1" />
-                </LinearGradientBrush>
-            </Border.BorderBrush>
-        </Border>
+        <!-- Glass: a faint sheen where light falls on the top half, and a thin bright rim along the edges -->
+        <Border x:Name="Sheen" Background="{DynamicResource DockSheenBrush}" IsHitTestVisible="False" />
+        <Border x:Name="EdgeHighlight" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DockRimBrush}" IsHitTestVisible="False" />
 
         <ctl:DockZonesPanel x:Name="Zones" Margin="5">
             <ctl:DockZonesPanel.LayoutTransform>

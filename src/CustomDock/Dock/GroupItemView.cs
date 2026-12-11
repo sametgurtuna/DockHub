@@ -74,7 +74,6 @@ public sealed partial class GroupItemView : Grid
         Focusable = false;
         AllowDrop = true;
         Cursor = Cursors.Hand;
-        ToolTipService.SetInitialShowDelay(this, 350);
 
         // Hover highlight overlay
         _hover = new Border
@@ -208,7 +207,7 @@ public sealed partial class GroupItemView : Grid
     {
         var children = _item.Children ?? new List<DockItem>();
         string name = string.IsNullOrWhiteSpace(_item.GroupName) ? "Folder" : _item.GroupName!;
-        ToolTip = $"{name} · {children.Count} item{(children.Count == 1 ? "" : "s")}";
+        DockLabel.Set(this, $"{name} · {children.Count} item{(children.Count == 1 ? "" : "s")}");
 
         // Accent color lookup
         var accentBrush = Application.Current.TryFindResource(_item.GroupAccent ?? "AccentBlueBrush") as Brush
@@ -256,7 +255,7 @@ public sealed partial class GroupItemView : Grid
             if (child.Kind == DockItemKind.App && child.Path is not null)
             {
                 // Never leave a gap in the folder: missing icons show the generic app icon until they load.
-                var icon = AppIcons.For(child, 48, out bool isFallback);
+                var icon = AppIcons.For(child, IconSizing.Pixels, out bool isFallback);
                 if (isFallback) AppIcons.Invalidate(child);
                 return icon;
             }

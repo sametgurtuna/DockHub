@@ -1201,7 +1201,7 @@
   "Only on the desktop": "Yalnızca masaüstünde",
   "The music shows only while no app window is in front, so the notch stays out of the way while you work.": "Müzik yalnızca önde bir uygulama penceresi yokken görünür, böylece çentik çalışırken araya girmez.",
   "Notices in the notch": "Çentikte bildirimler",
-  "Plugging in or connecting a device (a mouse on its cable, a phone, headphones), a new audio output and charging show for a moment in the notch.": "Bir cihaz takıldığında veya bağlandığında (kablosuna takılan fare, telefon, kulaklık), yeni bir ses çıkışında ve şarjda çentikte kısa bir bildirim görünür.",
+  "Plugging in or connecting a device (a mouse on its cable, a phone, headphones), a new audio output, charging and a wireless device's battery running low show for a moment in the notch.": "Bir cihazı takmak veya bağlamak (kablosundaki fare, telefon, kulaklık), yeni bir ses çıkışı, şarj ve kablosuz bir cihazın pilinin azalması çentikte bir an görünür.",
   "Volume and brightness indicator": "Ses ve parlaklık göstergesi",
   "A pill in the notch's style grows out of the right edge of the screen when the volume, the brightness or the microphone's mute changes. Point at the middle of that edge to open it yourself. Scroll or drag on it to adjust, and its button opens the volume of every app and the audio output.": "Ses, parlaklık veya mikrofonun sessiz durumu değiştiğinde ekranın sağ kenarından çentik tarzında bir hap büyüyerek çıkar. Kendin açmak için o kenarın ortasına gel. Üzerinde tekerleği çevirerek veya sürükleyerek ayarla; düğmesi her uygulamanın sesini ve ses çıkışını açar.",
   "Hide the Windows volume indicator": "Windows ses göstergesini gizle",
@@ -1514,5 +1514,15 @@
   "{0} left · ends at {1}": "{0} kaldı · bitiş {1}",
   "{0} · started at {1}": "{0} · başlangıç {1}",
   "Timers and alarms in the notch": "Notch'ta zamanlayıcılar ve alarmlar",
-  "A running focus timer, countdown or stopwatch stays in the notch with its time, and alarms and reminders show there with their buttons.": "Çalışan bir odak zamanlayıcısı, geri sayım ya da kronometre süresiyle notch'ta kalır; alarmlar ve hatırlatıcılar da düğmeleriyle orada görünür."
+  "A running focus timer, countdown or stopwatch stays in the notch with its time, and alarms and reminders show there with their buttons.": "Çalışan bir odak zamanlayıcısı, geri sayım ya da kronometre süresiyle notch'ta kalır; alarmlar ve hatırlatıcılar da düğmeleriyle orada görünür.",
+
+  // ---------------------------------------------------------------- 1.1.1
+  "Follow sunrise and sunset": "Gün doğumu ve batımına göre",
+  "Dark from sunset to sunrise where your weather widget is. Without a weather widget, or with this off, the times below are used.": "Hava durumu widget'ının konumunda gün batımından gün doğumuna kadar koyu. Hava durumu widget'ı yoksa ya da bu kapalıysa aşağıdaki saatler kullanılır.",
+  "Light from": "Açık tema başlangıcı",
+  "Dark from": "Koyu tema başlangıcı",
+  "Rain heads-up": "Yağmur uyarısı",
+  "A notice in the notch about half an hour before rain starts where your weather widget is.": "Hava durumu widget'ının konumunda yağmur başlamadan yaklaşık yarım saat önce çentikte bir uyarı.",
+  "Rain soon": "Yağmur geliyor",
+  "In about {0} min": "Yaklaşık {0} dk sonra"
 }

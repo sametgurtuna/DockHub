@@ -33,6 +33,41 @@ public partial class SettingsWindow
         ApplyTextScale();
     }
 
+    // ------------------------------------------------------------------ Automatic theme times
+
+    private bool _loadingAutoTheme;
+
+    private void LoadAutoThemeTimes()
+    {
+        _loadingAutoTheme = true;
+        Fill(AutoLightCombo, _config.AutoThemeLightAt ?? AutoTheme.DefaultLightAt);
+        Fill(AutoDarkCombo, _config.AutoThemeDarkAt ?? AutoTheme.DefaultDarkAt);
+        _loadingAutoTheme = false;
+
+        static void Fill(ComboBox combo, int selected)
+        {
+            combo.Items.Clear();
+            // Every half hour; a time set by hand in the settings file keeps its own entry.
+            var minutes = Enumerable.Range(0, 48).Select(i => i * 30).ToList();
+            if (!minutes.Contains(selected)) minutes.Add(selected);
+            minutes.Sort();
+            foreach (int minute in minutes)
+                combo.Items.Add(new ComboBoxItem
+                {
+                    Content = DateTime.Today.AddMinutes(minute).ToString("t", System.Globalization.CultureInfo.CurrentCulture),
+                    Tag = minute,
+                });
+            combo.SelectedIndex = minutes.IndexOf(selected);
+        }
+    }
+
+    private void OnAutoThemeTimeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingAutoTheme || sender is not ComboBox { SelectedItem: ComboBoxItem { Tag: int minute } } combo) return;
+        if (combo == AutoLightCombo) _config.AutoThemeLightAt = minute == AutoTheme.DefaultLightAt ? null : minute;
+        else _config.AutoThemeDarkAt = minute == AutoTheme.DefaultDarkAt ? null : minute;
+    }
+
     private void ApplyTextScale()
     {
         TextScale.Apply(RootGrid);

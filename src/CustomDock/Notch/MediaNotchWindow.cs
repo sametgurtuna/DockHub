@@ -276,6 +276,9 @@ public sealed partial class MediaNotchWindow : Window
             case nameof(AppConfig.MediaNotchNoActivities):
                 StartActivities();
                 break;
+            case nameof(AppConfig.MediaNotchNoRain):
+                UpdateRain();
+                break;
             case nameof(AppConfig.MediaNotchNoLive):
                 RenderLive();
                 UpdateVisibility();

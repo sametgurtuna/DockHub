@@ -104,7 +104,7 @@ public sealed class FileSource : IAsyncLauncherSource
                 Title = hit.Name,
                 Subtitle = hit.Modified is { } date ? $"{folder} · {date.ToString("g", CultureInfo.CurrentCulture)}" : folder,
                 Glyph = hit.IsFolder ? "\uE8B7" : "\uE8A5",
-                Icon = () => ShellIcons.GetIcon(path, 32),
+                Icon = () => ShellIcons.GetIcon(path, 64),
                 Score = Math.Max(score, 25) - 20,
                 Run = reveal =>
                 {

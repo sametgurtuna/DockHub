@@ -25,6 +25,27 @@ public sealed class WeatherHub
 
     public static WeatherHub Instance { get; } = new();
 
+    /// <summary>Raised on the UI thread when a location's weather was fetched.</summary>
+    public event Action? DataUpdated;
+
+    private WeatherCacheFile? _cacheFile;
+
+    /// <summary>
+    /// The newest weather of any location the widgets show (also before a widget has loaded, from the disk cache), for
+    /// things that only need the area's sun and rain: the automatic theme and the rain notice. Null with no widget.
+    /// </summary>
+    public WeatherData? Latest
+    {
+        get
+        {
+            var live = _entries.Values.Where(e => e.Subscribers > 0 && e.Data is not null).Select(e => e.Data!)
+                .OrderByDescending(d => d.FetchedAt).FirstOrDefault();
+            if (live is not null) return live;
+            _cacheFile ??= JsonStore.LoadData<WeatherCacheFile>("weather-cache");
+            return _cacheFile.Entries.Values.OrderByDescending(d => d.FetchedAt).FirstOrDefault();
+        }
+    }
+
     public sealed class Entry
     {
         internal Entry(WeatherLocation location)
@@ -108,6 +129,7 @@ public sealed class WeatherHub
             entry.Data = data;
             entry.Error = null;
             Save();
+            DataUpdated?.Invoke();
             Schedule(entry, RefreshInterval);
         }
         catch (Exception ex)
@@ -135,6 +157,7 @@ public sealed class WeatherHub
             if (entry.Data is not null) file.Entries[key] = entry.Data;
         }
         JsonStore.SaveData("weather-cache", file);
+        _cacheFile = file;
     }
 
     private sealed class WeatherCacheFile

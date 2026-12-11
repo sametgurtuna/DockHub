@@ -918,6 +918,26 @@
         </Setter>
     </Style>
 
+    <!-- Name label over a dock icon (see DockLabel): one line, rounded, with a soft shadow. The 10 px margin is
+         room for the shadow; DockLabel places the label with it in mind. -->
+    <Style x:Key="DockLabel" TargetType="ToolTip" BasedOn="{StaticResource {x:Type ToolTip}}">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToolTip">
+                    <Border Margin="10" Background="{DynamicResource PopupBrush}" BorderBrush="{DynamicResource PopupBorderBrush}"
+                            BorderThickness="1" CornerRadius="8" Padding="10,4,10,5">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="12" ShadowDepth="2" Direction="270" Opacity="0.28" />
+                        </Border.Effect>
+                        <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" MaxWidth="280" TextTrimming="CharacterEllipsis"
+                                   TextOptions.TextFormattingMode="Display" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- ================= ListBox ================= -->
     <Style x:Key="NavItem" TargetType="ListBoxItem">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />

@@ -752,7 +752,7 @@ public sealed class SideIndicatorWindow : Window
             {
                 string description = FileVersionInfo.GetVersionInfo(path).FileDescription ?? "";
                 if (!string.IsNullOrWhiteSpace(description)) name = description.Trim();
-                icon = ShellIcons.GetIcon(path, 48);
+                icon = ShellIcons.GetIcon(path, 96);
             }
         }
         catch (Exception ex)
@@ -785,7 +785,7 @@ public sealed class SideIndicatorWindow : Window
             var (name, icon) = owner.AppName(session);
 
             FrameworkElement badge = icon is not null
-                ? new Image { Source = icon, Width = 22, Height = 22 }
+                ? new CustomDock.Controls.IconImage { Icon = icon, Width = 22, Height = 22 }
                 : new Border
                 {
                     Width = 22,

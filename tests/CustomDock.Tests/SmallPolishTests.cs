@@ -1,0 +1,118 @@
+using CustomDock.Core;
+using CustomDock.Dock;
+using CustomDock.Notch;
+using CustomDock.Services;
+using CustomDock.Shell;
+
+namespace CustomDock.Tests;
+
+public class AutoThemeTests
+{
+    private static readonly DateTime Day = new(2026, 12, 11, 0, 0, 0, DateTimeKind.Utc);
+
+    private static readonly SunDay[] Sun =
+    {
+        new(Day.AddHours(5), Day.AddHours(14.5)),
+        new(Day.AddDays(1).AddHours(5), Day.AddDays(1).AddHours(14.5)),
+    };
+
+    [Theory]
+    [InlineData(4.9, true)]
+    [InlineData(5.1, false)]
+    [InlineData(14.4, false)]
+    [InlineData(14.6, true)]
+    [InlineData(23, true)]
+    [InlineData(29.5, false)]
+    public void Dark_from_sunset_to_sunrise(double hoursAfterMidnightUtc, bool dark)
+        => Assert.Equal(dark, AutoTheme.IsDark(Day.AddHours(hoursAfterMidnightUtc), TimeSpan.Zero, Sun, 0, 0));
+
+    [Fact]
+    public void Sun_times_that_no_longer_cover_now_give_way_to_the_set_times()
+    {
+        // Three days later: the forecast says nothing, the set times (7:00 to 19:00, local +3) decide.
+        var now = Day.AddDays(3).AddHours(12); // 15:00 local
+        Assert.False(AutoTheme.IsDark(now, TimeSpan.FromHours(3), Sun, 7 * 60, 19 * 60));
+        Assert.True(AutoTheme.IsDark(now.AddHours(5), TimeSpan.FromHours(3), Sun, 7 * 60, 19 * 60));
+    }
+
+    [Theory]
+    [InlineData(6, true)]
+    [InlineData(7, false)]
+    [InlineData(18.9, false)]
+    [InlineData(19, true)]
+    public void Set_times_in_local_time(double localHour, bool dark)
+        => Assert.Equal(dark, AutoTheme.IsDark(Day.AddHours(localHour - 2), TimeSpan.FromHours(2), null, 7 * 60, 19 * 60));
+
+    [Theory]
+    [InlineData(23, false)]
+    [InlineData(2, true)]
+    [InlineData(10, false)]
+    public void Set_times_can_wrap_past_midnight(double localHour, bool dark)
+        => Assert.Equal(dark, AutoTheme.IsDark(Day.AddHours(localHour), TimeSpan.Zero, null, 3 * 60, 1 * 60));
+}
+
+public class RainForecastTests
+{
+    private static readonly DateTime Now = new(2026, 12, 11, 12, 5, 0, DateTimeKind.Utc);
+
+    private static List<RainSlot> Slots(params double[] mm)
+        => mm.Select((amount, i) => new RainSlot(new DateTime(2026, 12, 11, 12, 15, 0, DateTimeKind.Utc).AddMinutes(15 * i), amount)).ToList();
+
+    [Fact]
+    public void Rain_within_half_an_hour_gives_its_start()
+        => Assert.Equal(new DateTime(2026, 12, 11, 12, 30, 0, DateTimeKind.Utc), RainForecast.Upcoming(Now, Slots(0, 0, 1.2)));
+
+    [Fact]
+    public void Rain_further_out_says_nothing_yet()
+        => Assert.Null(RainForecast.Upcoming(Now, Slots(0, 0, 0, 0, 2)));
+
+    [Fact]
+    public void Already_raining_says_nothing()
+        => Assert.Null(RainForecast.Upcoming(Now, Slots(0.6, 0.8, 1)));
+
+    [Fact]
+    public void A_few_drops_are_not_rain()
+        => Assert.Null(RainForecast.Upcoming(Now, Slots(0, 0.1, 0.1)));
+
+    [Fact]
+    public void An_old_forecast_says_nothing()
+        => Assert.Null(RainForecast.Upcoming(Now.AddHours(5), Slots(0, 0, 1)));
+}
+
+public class WindowCycleTests
+{
+    [Theory]
+    [InlineData(0, 3, -120, 1)]
+    [InlineData(2, 3, -120, 0)]
+    [InlineData(0, 3, 120, 2)]
+    [InlineData(-1, 3, -120, 0)]
+    [InlineData(-1, 3, 120, 2)]
+    [InlineData(0, 1, -120, 0)]
+    public void The_wheel_steps_through_windows(int active, int count, int delta, int expected)
+        => Assert.Equal(expected, WindowCycle.Next(active, count, delta));
+}
+
+public class DeviceBatteryNoticeTests
+{
+    [Theory]
+    [InlineData(16, 15, true, 15)]
+    [InlineData(6, 5, true, 5)]
+    [InlineData(20, 4, true, 5)]
+    [InlineData(15, 14, true, null)]
+    [InlineData(16, 15, false, null)]
+    public void Wireless_devices_get_a_notice_at_15_and_5(int before, int now, bool onBattery, int? expected)
+        => Assert.Equal(expected, BatteryNotices.LowCrossed(before, now, onBattery, BatteryNotices.DeviceLowLevels));
+}
+
+public class IconDiskCacheTests
+{
+    [Fact]
+    public void Keys_ignore_path_case_but_not_arguments_or_size()
+    {
+        string key = IconDiskCache.KeyFor(@"C:\Apps\Tool.exe", null, 96);
+        Assert.Equal(key, IconDiskCache.KeyFor(@"c:\apps\tool.EXE", null, 96));
+        Assert.NotEqual(key, IconDiskCache.KeyFor(@"C:\Apps\Tool.exe", "--profile 2", 96));
+        Assert.NotEqual(key, IconDiskCache.KeyFor(@"C:\Apps\Tool.exe", null, 128));
+        Assert.EndsWith(".png", key);
+    }
+}

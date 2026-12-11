@@ -51,7 +51,6 @@ public sealed partial class AppButton : Grid
         Background = Brushes.Transparent;
         Focusable = false;
         AllowDrop = true;
-        ToolTipService.SetInitialShowDelay(this, 450);
 
         _hover = new Border { CornerRadius = new CornerRadius(8), Margin = new Thickness(1, 3, 1, 3), Opacity = 0 };
         _hover.SetResourceReference(Border.BackgroundProperty, "DockHoverBrush");
@@ -371,8 +370,8 @@ public sealed partial class AppButton : Grid
 
         UpdateBadge(running ? (window is not null ? new[] { window.Title ?? "" } : group!.Windows.Select(w => w.Title)) : null, overlay);
 
-        // Live thumbnail preview already shows open windows; clean tooltip
-        ToolTip = running ? null : Title;
+        // Live thumbnail preview already shows open windows; otherwise the name label.
+        DockLabel.Set(this, running ? null : Title);
         System.Windows.Automation.AutomationProperties.SetName(this, Title);
         System.Windows.Automation.AutomationProperties.SetHelpText(this, !running ? L.T("Not running")
             : flashing ? L.T("Needs attention")
@@ -522,6 +521,29 @@ public sealed partial class AppButton : Grid
         _icon.Opacity = 1;
     }
 
+    // ------------------------------------------------------------------ Wheel
+
+    private int _wheel;
+
+    /// <summary>
+    /// The wheel over the app brings its windows forward one after another (down: the next, up: the previous). A
+    /// touchpad sends small steps; they add up to one notch first. False when the app has no window.
+    /// </summary>
+    internal bool CycleWindows(int delta)
+    {
+        var windows = _window is { } own ? new List<ApplicationWindow> { own } : _group?.Windows.ToList();
+        if (windows is not { Count: > 0 } || DockWindow.IsEditingAt(this)) return false;
+        _wheel += delta;
+        if (Math.Abs(_wheel) < Mouse.MouseWheelDeltaForOneLine) return true;
+        int notch = _wheel;
+        _wheel = 0;
+        int active = windows.FindIndex(w => w.State == ApplicationWindow.WindowState.Active && !w.IsMinimized);
+        var window = windows[WindowCycle.Next(active, windows.Count, notch)];
+        if (window.IsMinimized) window.Restore();
+        window.BringToFront();
+        return true;
+    }
+
     private void OnMiddleDown(object sender, MouseButtonEventArgs e)
     {
         if (e.ChangedButton != MouseButton.Middle || DockWindow.IsEditingAt(this)) return;
@@ -554,6 +576,20 @@ public sealed partial class AppButton : Grid
         _iconRetryTimer?.Stop();
         if (_group is not null) _group.PropertyChanged -= OnGroupChanged;
         if (_window is not null) _window.PropertyChanged -= OnWindowChanged;
+    }
+}
+
+/// <summary>Which window the wheel brings forward next.</summary>
+internal static class WindowCycle
+{
+    /// <param name="active">Index of the window in front (-1: none of them).</param>
+    /// <param name="count">How many windows there are.</param>
+    /// <param name="delta">The wheel: negative (down) moves on, positive (up) goes back.</param>
+    public static int Next(int active, int count, int delta)
+    {
+        if (count <= 1) return 0;
+        if (active < 0) return delta < 0 ? 0 : count - 1;
+        return delta < 0 ? (active + 1) % count : (active - 1 + count) % count;
     }
 }
 

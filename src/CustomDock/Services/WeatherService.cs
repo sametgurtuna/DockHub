@@ -24,6 +24,12 @@ public sealed class WeatherData
     public DateTime FetchedAt { get; set; }
     public List<HourlyForecast> Hours { get; set; } = new();
 
+    /// <summary>Sunrise and sunset for today and tomorrow at the location (UTC).</summary>
+    public List<SunDay> Sun { get; set; } = new();
+
+    /// <summary>Rain in 15-minute slots from now to two hours ahead (UTC).</summary>
+    public List<RainSlot> Rain { get; set; } = new();
+
     [JsonIgnore]
     public WeatherKind Kind => WeatherService.KindFromCode(WeatherCode);
 
@@ -66,7 +72,8 @@ public sealed class WeatherService
         var url = "https://api.open-meteo.com/v1/forecast" +
                   $"?latitude={latitude.ToString("0.####", inv)}&longitude={longitude.ToString("0.####", inv)}" +
                   "&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m" +
-                  "&daily=temperature_2m_max,temperature_2m_min&forecast_days=2&timezone=auto" +
+                  "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=2&timezone=auto" +
+                  "&minutely_15=precipitation&forecast_minutely_15=9&past_minutely_15=1" +
                   "&hourly=temperature_2m,weather_code,is_day&forecast_hours=7" +
                   (fahrenheit ? "&temperature_unit=fahrenheit" : "");
 
@@ -94,9 +101,30 @@ public sealed class WeatherService
             }
         }
 
+        // Times come in the location's own time zone; the offset turns them into UTC.
+        var offset = TimeSpan.FromSeconds(doc.RootElement.TryGetProperty("utc_offset_seconds", out var off) && off.ValueKind == JsonValueKind.Number
+            ? off.GetInt32() : 0);
+        DateTime? Utc(JsonElement value)
+            => value.ValueKind == JsonValueKind.String && DateTime.TryParse(value.GetString(), inv, DateTimeStyles.None, out var t)
+                ? DateTime.SpecifyKind(t - offset, DateTimeKind.Utc) : null;
+
+        var sun = new List<SunDay>();
+        if (daily.TryGetProperty("sunrise", out var rises) && daily.TryGetProperty("sunset", out var sets))
+            for (int i = 0; i < Math.Min(rises.GetArrayLength(), sets.GetArrayLength()); i++)
+                if (Utc(rises[i]) is { } rise && Utc(sets[i]) is { } set) sun.Add(new SunDay(rise, set));
+
+        var rain = new List<RainSlot>();
+        if (doc.RootElement.TryGetProperty("minutely_15", out var minutely) &&
+            minutely.TryGetProperty("time", out var slotTimes) && minutely.TryGetProperty("precipitation", out var amounts))
+            for (int i = 0; i < Math.Min(slotTimes.GetArrayLength(), amounts.GetArrayLength()); i++)
+                if (Utc(slotTimes[i]) is { } time)
+                    rain.Add(new RainSlot(time, amounts[i].ValueKind == JsonValueKind.Number ? amounts[i].GetDouble() : 0));
+
         return new WeatherData
         {
             Hours = hours,
+            Sun = sun,
+            Rain = rain,
             Temperature = current.GetProperty("temperature_2m").GetDouble(),
             ApparentTemperature = current.GetProperty("apparent_temperature").GetDouble(),
             WeatherCode = current.GetProperty("weather_code").GetInt32(),

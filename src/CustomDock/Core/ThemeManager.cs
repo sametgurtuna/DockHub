@@ -34,8 +34,10 @@ public static class ThemeManager
         {
             ThemePreference.Light => false,
             ThemePreference.System => !SystemUsesLightTheme(),
+            ThemePreference.Auto => AutoIsDark(),
             _ => true,
         };
+        WatchAuto(preference == ThemePreference.Auto);
 
         var dictionaries = Application.Current.Resources.MergedDictionaries;
         var existing = dictionaries.FirstOrDefault(d =>
@@ -60,6 +62,45 @@ public static class ThemeManager
 
         IsDark = dark;
         ThemeChanged?.Invoke();
+    }
+
+    // ------------------------------------------------------------------ Automatic theme
+
+    private static bool _watchingAuto;
+
+    private static bool AutoIsDark()
+    {
+        var config = AppServices.Config;
+        var sun = config.AutoThemeByHours ? null : Services.WeatherHub.Instance.Latest?.Sun;
+        var now = DateTime.UtcNow;
+        return AutoTheme.IsDark(now, TimeZoneInfo.Local.GetUtcOffset(now), sun,
+            config.AutoThemeLightAt ?? AutoTheme.DefaultLightAt, config.AutoThemeDarkAt ?? AutoTheme.DefaultDarkAt);
+    }
+
+    /// <summary>The automatic theme looks again every minute and when new weather (sunrise, sunset) comes in.</summary>
+    private static void WatchAuto(bool on)
+    {
+        if (on == _watchingAuto) return;
+        _watchingAuto = on;
+        if (on)
+        {
+            AppServices.Clock.MinuteTick += OnAutoTick;
+            Services.WeatherHub.Instance.DataUpdated += RecheckAuto;
+        }
+        else
+        {
+            AppServices.Clock.MinuteTick -= OnAutoTick;
+            Services.WeatherHub.Instance.DataUpdated -= RecheckAuto;
+        }
+    }
+
+    private static void OnAutoTick(object? sender, DateTime now) => RecheckAuto();
+
+    /// <summary>Applies the theme again if the automatic one should change now (or its times were changed).</summary>
+    public static void RecheckAuto()
+    {
+        if (_preference != ThemePreference.Auto) return;
+        if (AutoIsDark() != IsDark) Apply(_preference);
     }
 
     /// <summary>Applies the Windows accent color (lighter tint in dark theme, darker tint in light theme).</summary>

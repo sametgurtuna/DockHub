@@ -139,7 +139,7 @@ public static class JumpListService
                         {
                             string title = Path.GetFileName(target);
                             if (string.IsNullOrWhiteSpace(title)) title = target;
-                            var icon = ShellIcons.GetIcon(target, 32);
+                            var icon = ShellIcons.GetIcon(target, 48);
                             items.Add(new RecentItem(title, target, icon));
                         }
                     }
@@ -222,7 +222,7 @@ public static class JumpListService
                 {
                     string title = Path.GetFileName(path);
                     if (string.IsNullOrEmpty(title)) title = path;
-                    var icon = ShellIcons.GetIcon(path, 32);
+                    var icon = ShellIcons.GetIcon(path, 48);
                     items.Add(new RecentItem(title, path, icon));
                 }
             }
@@ -265,7 +265,7 @@ public static class JumpListService
                             {
                                 string title = Path.GetFileName(localPath);
                                 if (string.IsNullOrEmpty(title)) title = localPath;
-                                var icon = ShellIcons.GetIcon(localPath, 32);
+                                var icon = ShellIcons.GetIcon(localPath, 48);
                                 items.Add(new RecentItem(title, localPath, icon));
                             }
                         }

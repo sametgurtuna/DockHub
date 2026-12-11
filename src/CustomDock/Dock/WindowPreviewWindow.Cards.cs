@@ -55,11 +55,11 @@ public sealed partial class WindowPreviewWindow
             headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
 
-            var iconImg = new Image
+            var iconImg = new CustomDock.Controls.IconImage
             {
                 Width = 16,
                 Height = 16,
-                Source = w.Icon ?? ShellIcons.GetWindowIcon(w.Handle),
+                Icon = w.Icon ?? ShellIcons.GetWindowIcon(w.Handle),
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Left,
             };

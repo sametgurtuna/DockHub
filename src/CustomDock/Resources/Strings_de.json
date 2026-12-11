@@ -1201,7 +1201,7 @@
   "Only on the desktop": "Nur auf dem Desktop",
   "The music shows only while no app window is in front, so the notch stays out of the way while you work.": "Die Musik erscheint nur, wenn kein App-Fenster vorne ist, damit die Notch beim Arbeiten nicht stört.",
   "Notices in the notch": "Hinweise in der Notch",
-  "Plugging in or connecting a device (a mouse on its cable, a phone, headphones), a new audio output and charging show for a moment in the notch.": "Wenn ein Gerät angesteckt oder verbunden wird (eine Maus an ihrem Kabel, ein Handy, Kopfhörer), bei einem neuen Audioausgang und beim Laden erscheint kurz ein Hinweis in der Notch.",
+  "Plugging in or connecting a device (a mouse on its cable, a phone, headphones), a new audio output, charging and a wireless device's battery running low show for a moment in the notch.": "Das Anschließen oder Verbinden eines Geräts (eine Maus am Kabel, ein Telefon, Kopfhörer), ein neuer Audioausgang, das Laden und ein fast leerer Akku eines kabellosen Geräts erscheinen kurz in der Notch.",
   "Volume and brightness indicator": "Lautstärke- und Helligkeitsanzeige",
   "A pill in the notch's style grows out of the right edge of the screen when the volume, the brightness or the microphone's mute changes. Point at the middle of that edge to open it yourself. Scroll or drag on it to adjust, and its button opens the volume of every app and the audio output.": "Wenn sich Lautstärke, Helligkeit oder die Stummschaltung des Mikrofons ändern, wächst eine Pille im Stil der Notch aus dem rechten Bildschirmrand. Zeige auf die Mitte dieses Rands, um sie selbst zu öffnen. Mit dem Mausrad oder durch Ziehen einstellen; ihre Taste öffnet die Lautstärke jeder App und den Audioausgang.",
   "Hide the Windows volume indicator": "Lautstärkeanzeige von Windows ausblenden",
@@ -1514,5 +1514,15 @@
   "{0} left · ends at {1}": "Noch {0} · endet um {1}",
   "{0} · started at {1}": "{0} · gestartet um {1}",
   "Timers and alarms in the notch": "Timer und Wecker in der Notch",
-  "A running focus timer, countdown or stopwatch stays in the notch with its time, and alarms and reminders show there with their buttons.": "Ein laufender Fokus-Timer, Countdown oder eine Stoppuhr bleibt mit seiner Zeit in der Notch, und Wecker und Erinnerungen erscheinen dort mit ihren Schaltflächen."
+  "A running focus timer, countdown or stopwatch stays in the notch with its time, and alarms and reminders show there with their buttons.": "Ein laufender Fokus-Timer, Countdown oder eine Stoppuhr bleibt mit seiner Zeit in der Notch, und Wecker und Erinnerungen erscheinen dort mit ihren Schaltflächen.",
+
+  // ---------------------------------------------------------------- 1.1.1
+  "Follow sunrise and sunset": "Sonnenaufgang und -untergang folgen",
+  "Dark from sunset to sunrise where your weather widget is. Without a weather widget, or with this off, the times below are used.": "Dunkel von Sonnenuntergang bis Sonnenaufgang am Ort deines Wetter-Widgets. Ohne Wetter-Widget oder wenn dies aus ist, gelten die Zeiten unten.",
+  "Light from": "Hell ab",
+  "Dark from": "Dunkel ab",
+  "Rain heads-up": "Regenhinweis",
+  "A notice in the notch about half an hour before rain starts where your weather widget is.": "Ein Hinweis in der Notch etwa eine halbe Stunde, bevor es am Ort deines Wetter-Widgets zu regnen beginnt.",
+  "Rain soon": "Bald Regen",
+  "In about {0} min": "In etwa {0} Min."
 }

@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using CustomDock.Controls;
 using CustomDock.Core;
 using CustomDock.Dock;
 using CustomDock.Native;
@@ -141,19 +142,19 @@ public partial class StackWidget : WidgetBase
         var icons = new[] { Icon1, Icon2, Icon3 };
         for (int i = 0; i < icons.Length; i++)
         {
-            icons[i].Source = i < newest.Count ? ShellIcons.GetIcon(newest[i].FullName, 48) : null;
+            icons[i].Icon = i < newest.Count ? ShellIcons.GetIcon(newest[i].FullName, 96) : null;
             icons[i].Visibility = i < newest.Count ? Visibility.Visible : Visibility.Collapsed;
         }
         if (newest.Count == 0)
         {
-            Icon1.Source = ShellIcons.GetIcon(Folder, 48);
+            Icon1.Icon = ShellIcons.GetIcon(Folder, 96);
             Icon1.Visibility = Visibility.Visible;
         }
 
         string folderName = Path.GetFileName(Folder.TrimEnd('\\')) is { Length: > 0 } name ? name : Folder;
         FolderTitle.Text = folderName;
         FilesFlyout.Title = folderName;
-        DetailsIcon.Source = newest.Count > 0 ? ShellIcons.GetIcon(newest[0].FullName, 48) : ShellIcons.GetIcon(Folder, 48);
+        DetailsIcon.Icon = newest.Count > 0 ? ShellIcons.GetIcon(newest[0].FullName, 96) : ShellIcons.GetIcon(Folder, 96);
         NewestText.Text = newest.Count > 0 ? newest[0].Name : L.T("Empty");
         ToolTip = newest.Count > 0 ? L.T("{0} · newest: {1}", folderName, newest[0].Name) : folderName;
         SetIdle(_files.Count == 0);
@@ -173,7 +174,7 @@ public partial class StackWidget : WidgetBase
         {
             var f = file;
             var tile = new StackPanel { Width = 84, Margin = new Thickness(2) };
-            tile.Children.Add(new Image { Source = ShellIcons.GetIcon(f.FullName, 48), Width = 40, Height = 40, Margin = new Thickness(0, 6, 0, 4) });
+            tile.Children.Add(new IconImage { Icon = ShellIcons.GetIcon(f.FullName, 96), Width = 40, Height = 40, Margin = new Thickness(0, 6, 0, 4) });
             tile.Children.Add(new TextBlock
             {
                 Text = f.Name,
@@ -251,7 +252,7 @@ public partial class StackWidget : WidgetBase
     protected override void UpdateCompact(CompactTile tile)
     {
         var newest = Newest.FirstOrDefault();
-        tile.SetVisual(new Image { Source = newest is null ? ShellIcons.GetIcon(Folder, 48) : ShellIcons.GetIcon(newest.FullName, 48), Width = 24, Height = 24 });
+        tile.SetVisual(new IconImage { Icon = newest is null ? ShellIcons.GetIcon(Folder, 96) : ShellIcons.GetIcon(newest.FullName, 96), Width = 24, Height = 24 });
         tile.Text = _files.Count > 0 ? _files.Count.ToString() : null;
     }
 

@@ -446,7 +446,7 @@ public sealed class LauncherWindow : Window
             {
                 Title = title,
                 Subtitle = L.T("On your dock"),
-                Icon = () => AppIcons.For(app, 32, out _),
+                Icon = () => AppIcons.For(app, 64, out _),
                 Weight = 12,
                 Run = admin =>
                 {

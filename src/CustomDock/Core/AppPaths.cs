@@ -19,6 +19,14 @@ public static class AppPaths
 
     public static readonly string LogFile = Path.Combine(Root, "log.txt");
 
+    /// <summary>
+    /// Things DockHub can make again (icons): %LocalAppData%\DockHub\cache, so they don't roam with the profile, or a
+    /// cache folder in a custom home. Not part of backups.
+    /// </summary>
+    public static readonly string CacheDir = CustomRoot() is not null
+        ? Path.Combine(Root, "cache")
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DockHub", "cache");
+
     private static string? CustomRoot() =>
         Environment.GetEnvironmentVariable("DOCKHUB_HOME") is { Length: > 0 } home ? home
         : Environment.GetEnvironmentVariable("CUSTOMDOCK_HOME") is { Length: > 0 } legacy ? legacy

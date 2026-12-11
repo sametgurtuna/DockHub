@@ -22,12 +22,44 @@ public sealed partial class AppButton
     private int _iconRetryAttempt;
     private bool _iconIsFallback;
 
+    /// <summary>Items whose icon came from Windows in this session: the shell's memory cache is quicker than the disk now.</summary>
+    private static readonly HashSet<string> s_iconsLoaded = new(StringComparer.OrdinalIgnoreCase);
+
     private void LoadPinnedIcon()
     {
         if (Item is null) return;
-        _icon.Icon = AppIcons.For(Item, IconSizing.Pixels, out _iconIsFallback);
+        string key = $"{Item.Path}|{Item.Arguments}|{IconSizing.Pixels}";
+        // Right after sign-in Windows is slow to hand out icons: show the copy saved last time and ask it when idle.
+        if (!s_iconsLoaded.Contains(key) && IconDiskCache.Load(Item, IconSizing.Pixels) is { } saved)
+        {
+            _icon.Icon = saved;
+            _iconIsFallback = false;
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+            {
+                if (Item is null || !IsLoaded && Parent is null) return;
+                LoadIconFromShell(key);
+            });
+            return;
+        }
+        LoadIconFromShell(key);
+    }
+
+    private void LoadIconFromShell(string key)
+    {
+        if (Item is null) return;
+        var icon = AppIcons.For(Item, IconSizing.Pixels, out bool fallback);
         _iconRetryAttempt = 0;
-        if (_iconIsFallback) ScheduleIconRetry();
+        if (fallback)
+        {
+            // Keep a saved icon rather than the generic one; the retries put the real one in when Windows has it.
+            if (_icon.Icon is null || _iconIsFallback) _icon.Icon = icon;
+            _iconIsFallback = true;
+            ScheduleIconRetry();
+            return;
+        }
+        _icon.Icon = icon;
+        _iconIsFallback = false;
+        if (s_iconsLoaded.Add(key)) IconDiskCache.Save(Item, IconSizing.Pixels, icon);
     }
 
     /// <summary>Retries a missing pinned icon now (after resume, display or Explorer changes).</summary>
@@ -70,6 +102,7 @@ public sealed partial class AppButton
         {
             _icon.Icon = image;
             _iconIsFallback = false;
+            if (s_iconsLoaded.Add($"{Item.Path}|{Item.Arguments}|{IconSizing.Pixels}")) IconDiskCache.Save(Item, IconSizing.Pixels, image);
             Log.Debug($"Icon recovered: {Item.Path}");
             return;
         }

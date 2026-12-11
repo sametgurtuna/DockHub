@@ -66,6 +66,7 @@ public partial class SettingsWindow : Window
         LoadProfiles();
         LoadUpdates();
         LoadTextScale();
+        LoadAutoThemeTimes();
         LoadTopBar();
         LoadLanguages();
         LoadCrashInfo();

@@ -13,7 +13,8 @@ public enum TaskbarMode
     ShowBoth,
 }
 
-public enum ThemePreference { Dark, Light, System }
+/// <summary>Auto: dark from sunset to sunrise where the weather widget is, or between set times.</summary>
+public enum ThemePreference { Dark, Light, System, Auto }
 
 public enum BackdropKind
 {
@@ -220,6 +221,22 @@ public sealed class AppConfig : ObservableObject
 
     public ThemePreference Theme { get => _theme; set => Set(ref _theme, value); }
 
+    private bool _autoThemeByHours;
+    private int? _autoThemeLightAt;
+    private int? _autoThemeDarkAt;
+
+    /// <summary>The automatic theme switches at set times even when the weather widget knows sunrise and sunset.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AutoThemeByHours { get => _autoThemeByHours; set => Set(ref _autoThemeByHours, value); }
+
+    /// <summary>Minutes after midnight the automatic theme turns light (set times); null for 7:00.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? AutoThemeLightAt { get => _autoThemeLightAt; set => Set(ref _autoThemeLightAt, value); }
+
+    /// <summary>Minutes after midnight the automatic theme turns dark (set times); null for 19:00.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? AutoThemeDarkAt { get => _autoThemeDarkAt; set => Set(ref _autoThemeDarkAt, value); }
+
     public BackdropKind Backdrop { get => _backdrop; set => Set(ref _backdrop, value); }
 
     public double TintOpacity { get => _tintOpacity; set => Set(ref _tintOpacity, Math.Clamp(value, 0, 1)); }
@@ -354,6 +371,12 @@ public sealed class AppConfig : ObservableObject
     /// <summary>No running timers, alarms and reminders in the notch.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool MediaNotchNoLive { get => _mediaNotchNoLive; set => Set(ref _mediaNotchNoLive, value); }
+
+    private bool _mediaNotchNoRain;
+
+    /// <summary>No heads-up in the notch when rain is about to start.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool MediaNotchNoRain { get => _mediaNotchNoRain; set => Set(ref _mediaNotchNoRain, value); }
 
     private bool _volumeIndicator;
 

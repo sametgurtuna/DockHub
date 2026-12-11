@@ -6,6 +6,15 @@
     <SolidColorBrush x:Key="DockSolidBrush" Color="#FF202024" />
     <Color x:Key="DockBorderColor">#FF404046</Color>
     <SolidColorBrush x:Key="DockHoverBrush" Color="#1CFFFFFF" />
+    <LinearGradientBrush x:Key="DockRimBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#3DFFFFFF" Offset="0" />
+        <GradientStop Color="#14FFFFFF" Offset="0.5" />
+        <GradientStop Color="#0AFFFFFF" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="DockSheenBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#12FFFFFF" Offset="0" />
+        <GradientStop Color="#00FFFFFF" Offset="0.55" />
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="DockPressedBrush" Color="#10FFFFFF" />
     <SolidColorBrush x:Key="IndicatorBrush" Color="#B8FFFFFF" />
     <SolidColorBrush x:Key="SeparatorBrush" Color="#2EFFFFFF" />

@@ -40,6 +40,7 @@ public sealed partial class MediaNotchWindow
     private readonly DispatcherTimer _activityTimer = new() { Interval = ActivityDuration };
 
     private DeviceNoticeSource? _devices;
+    private RainNoticeSource? _rain;
 
     // Desktop rule: a foreground hook, only while the setting is on. The delegate is kept so it is not collected.
     private WinEventProc? _foregroundProc;
@@ -168,6 +169,7 @@ public sealed partial class MediaNotchWindow
             StopActivities();
             return;
         }
+        UpdateRain();
         if (_devices is not null) return;
         _devices = new DeviceNoticeSource(Dispatcher);
         _devices.Notice += OnDeviceNotice;
@@ -181,8 +183,33 @@ public sealed partial class MediaNotchWindow
         }
     }
 
+    /// <summary>The rain heads-up runs with the other notices, unless it has a setting of its own turned off.</summary>
+    private void UpdateRain()
+    {
+        bool wanted = !AppServices.Config.MediaNotchNoActivities && !AppServices.Config.MediaNotchNoRain;
+        if (wanted && _rain is null)
+        {
+            _rain = new RainNoticeSource();
+            _rain.Notice += OnDeviceNotice;
+            _rain.Start();
+        }
+        else if (!wanted)
+        {
+            StopRain();
+        }
+    }
+
+    private void StopRain()
+    {
+        if (_rain is null) return;
+        _rain.Notice -= OnDeviceNotice;
+        _rain.Stop();
+        _rain = null;
+    }
+
     private void StopActivities()
     {
+        StopRain();
         if (_devices is null) return;
         _devices.Notice -= OnDeviceNotice;
         _devices.Stop();

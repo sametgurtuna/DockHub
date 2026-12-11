@@ -55,10 +55,17 @@
         <Border x:Name="Shade" Background="{DynamicResource DockShadeBrush}" IsHitTestVisible="False" />
         <Border x:Name="EdgeHighlight" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DockRimBrush}" IsHitTestVisible="False" />
         <Border x:Name="InnerRim" Margin="1" BorderThickness="1" BorderBrush="{DynamicResource DockInnerRimBrush}" IsHitTestVisible="False" />
-        <!-- Liquid Glass: a droplet of glass under the item the pointer is on -->
+        <!-- Liquid Glass, drawn in DockWindow.Liquid.cs: a sweep of light as the pointer comes in, a droplet of glass
+             (with its trailing drop) under the item the pointer is on and the light on it, ripples where it presses
+             (added there), and a glint on the rim near the pointer -->
         <Canvas x:Name="LiquidLayer" IsHitTestVisible="False">
-            <Border x:Name="Droplet" Opacity="0" Background="{DynamicResource LiquidDropletBrush}"
-                    BorderBrush="{DynamicResource LiquidRimBrush}" BorderThickness="1" />
+            <Rectangle x:Name="LiquidSweep" Opacity="0" />
+            <Path x:Name="DropletPath" Opacity="0" Fill="{DynamicResource LiquidDropletBrush}"
+                  Stroke="{DynamicResource LiquidRimBrush}" StrokeThickness="1" />
+            <Path x:Name="DropletShine" Opacity="0" />
+            <Ellipse x:Name="GlintGlow" Opacity="0" />
+            <Rectangle x:Name="GlintEcho" Opacity="0" />
+            <Rectangle x:Name="Glint" Opacity="0" />
         </Canvas>
 
         <ctl:DockZonesPanel x:Name="Zones" Margin="5">

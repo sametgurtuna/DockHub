@@ -176,3 +176,36 @@ public class StageOrderTests
         Assert.Empty(StageOrder.Shown(strip, 0));
     }
 }
+
+public class PerfMathTests
+{
+    private static readonly DateTime T0 = new(2026, 12, 11, 10, 0, 0, DateTimeKind.Utc);
+
+    private static PerfSample At(int seconds, int cpuMs, bool idle = false)
+        => new(T0.AddSeconds(seconds), TimeSpan.FromMilliseconds(cpuMs), 100L << 20, 80L << 20, idle);
+
+    [Fact]
+    public void Cpu_share_counts_every_core()
+    {
+        // 1 s of processor time in 10 s on 4 cores: 2.5% of the machine.
+        Assert.Equal(2.5, PerfMath.CpuPercent(At(0, 0), At(10, 1000), 4), 3);
+        Assert.Equal(0, PerfMath.CpuPercent(At(10, 0), At(10, 500), 4));
+    }
+
+    [Fact]
+    public void Idle_average_only_uses_stretches_where_the_user_was_away()
+    {
+        var samples = new[] { At(0, 0, idle: false), At(30, 3000, idle: true), At(60, 3300, idle: true), At(90, 3600, idle: true) };
+        Assert.Equal(1.0, PerfMath.AverageCpu(samples, 4)!.Value, 3);
+        Assert.Equal(0.25, PerfMath.AverageCpu(samples, 4, idleOnly: true)!.Value, 3);
+        Assert.Null(PerfMath.AverageCpu(new[] { At(0, 0) }, 4));
+    }
+
+    [Fact]
+    public void Budget_and_megabytes()
+    {
+        Assert.True(PerfMath.OverBudget(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(4)));
+        Assert.False(PerfMath.OverBudget(TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(4)));
+        Assert.Equal(1.5, PerfMath.Megabytes(3L << 19));
+    }
+}

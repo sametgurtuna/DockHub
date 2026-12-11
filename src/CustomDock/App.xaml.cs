@@ -37,6 +37,9 @@ public partial class App : Application
 
     private readonly Stopwatch _startupClock = Stopwatch.StartNew();
 
+    /// <summary>"--measure-startup file": measure the startup and ten seconds after it, write them there and quit (CI).</summary>
+    private string? _measureFile;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         StartupPacing.MarkStart();
@@ -51,6 +54,7 @@ public partial class App : Application
             new FrameworkPropertyMetadata { DefaultValue = Math.Clamp(Native.NativeMethods.GetRefreshRate(), 60, 240) });
 
         base.OnStartup(e);
+        _measureFile = ArgumentValue(e.Args, "--measure-startup");
         AppPaths.EnsureCreated();
 
         // Emergency recovery: "DockHub.exe --restore-taskbar"
@@ -166,7 +170,7 @@ public partial class App : Application
         ProcessWidgetPackages();
         SystemEvents.SessionEnding += (_, _) => Cleanup();
 
-        if (config.IsFirstRun && !config.WelcomeShown)
+        if (config.IsFirstRun && !config.WelcomeShown && _measureFile is null)
             ShowWelcome();
 
         Log.Info($"DockHub started (v{typeof(App).Assembly.GetName().Version}, mode: {config.TaskbarMode}).");
@@ -411,6 +415,8 @@ public partial class App : Application
         AppInfo.StartupTime = sinceProcessStart;
         Log.Info($"First dock frame {sinceProcessStart.TotalMilliseconds:0} ms after process start ({_startupClock.ElapsedMilliseconds} ms in DockHub's own startup); " +
                  $"services created: {string.Join(", ", AppServices.CreatedServices())}.");
+        PerfMonitor.Start();
+        if (_measureFile is { } file) StartupMeasurement.Run(Dispatcher, file, sinceProcessStart, _startupClock.Elapsed, ExitApplication);
     }
 
     private void OnDisplaySettingsChanged(object? sender, EventArgs e)
@@ -790,6 +796,7 @@ public partial class App : Application
         SafeRestoreTaskbar();
         CrashRecovery.End();
         _idleMemory?.Stop();
+        PerfMonitor.Stop();
         try
         {
             _settings?.Close();

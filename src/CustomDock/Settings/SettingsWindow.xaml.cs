@@ -55,6 +55,7 @@ public partial class SettingsWindow : Window
         var version = typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
         VersionText.Text = L.T("Version {0}", version);
         AboutVersion.Text = L.T("Version {0}", version) + $" · .NET {Environment.Version.ToString(2)} · WPF";
+        ShowPerformance();
         ConfigFolderRow.Description = AppPaths.Root;
 
         LoadMonitors();
@@ -205,6 +206,23 @@ public partial class SettingsWindow : Window
     private void OnExitClick(object sender, RoutedEventArgs e) => App.Instance.ExitApplication();
 
     private void OnCopyDiagnosticsClick(object sender, RoutedEventArgs e) => CopyDiagnostics();
+
+    private void OnMeasurePerformanceClick(object sender, RoutedEventArgs e) => ShowPerformance();
+
+    /// <summary>The startup time and the last minutes' processor and memory use, under About.</summary>
+    private void ShowPerformance()
+    {
+        var parts = new List<string>();
+        if (AppInfo.StartupTime is { } startup)
+            parts.Add(L.T("Started in {0} s.", startup.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture)));
+        if (PerfMonitor.AverageCpu() is { } cpu)
+            parts.Add(L.T("Processor: {0}% on average lately.", cpu.ToString("0.0#", System.Globalization.CultureInfo.CurrentCulture)));
+        if (PerfMonitor.AverageCpu(idleOnly: true) is { } idle)
+            parts.Add(L.T("While you were away: {0}%.", idle.ToString("0.0#", System.Globalization.CultureInfo.CurrentCulture)));
+        if (PerfMonitor.Read() is { } now)
+            parts.Add(L.T("Memory: {0} MB.", Math.Round(PerfMath.Megabytes(now.WorkingSet)).ToString(System.Globalization.CultureInfo.CurrentCulture)));
+        PerformanceRow.Description = parts.Count > 0 ? string.Join(" ", parts) : L.T("Measured while DockHub runs; check back in a minute.");
+    }
 
     /// <summary>Puts the diagnostics report on the clipboard (and in log.txt); false when it couldn't.</summary>
     private bool CopyDiagnostics()

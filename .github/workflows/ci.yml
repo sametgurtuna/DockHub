@@ -24,6 +24,25 @@ jobs:
       - name: Test
         run: dotnet test CustomDock.sln -c Release --no-build --logger trx --collect:"XPlat Code Coverage"
 
+      # Repeatable startup measurement: a fresh profile, the first dock frame, ten seconds after it, then a clean exit.
+      # It warns when the startup is over budget and never fails the build (hosted runners are noisy).
+      - name: Measure startup
+        continue-on-error: true
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          $env:DOCKHUB_HOME = Join-Path $env:RUNNER_TEMP 'dockhub-home'
+          $result = Join-Path $env:RUNNER_TEMP 'startup.json'
+          $exe = Get-ChildItem src/CustomDock/bin/Release -Recurse -Filter DockHub.exe | Select-Object -First 1
+          $process = Start-Process $exe.FullName -ArgumentList '--measure-startup', $result -PassThru
+          if (-not $process.WaitForExit(120000)) { $process.Kill(); Write-Output '::warning::DockHub did not finish the startup measurement'; exit 0 }
+          if (-not (Test-Path $result)) { Write-Output '::warning::DockHub wrote no startup measurement'; exit 0 }
+          $m = Get-Content $result | ConvertFrom-Json
+          Get-Content $result
+          "| Startup | DockHub's own part | CPU after startup | Memory |`n|---|---|---|---|`n| $($m.startupMs) ms | $($m.ownStartupMs) ms | $($m.cpuPercentAfterStartup)% | $($m.workingSetMb) MB |" >> $env:GITHUB_STEP_SUMMARY
+          if ($m.startupMs -gt 4000) { Write-Output "::warning::Startup took $($m.startupMs) ms (budget 4000 ms)" }
+          if ($m.workingSetMb -gt 400) { Write-Output "::warning::Working set $($m.workingSetMb) MB after startup (budget 400 MB)" }
+
       # The ARM64 build (released next to x64) must compile too; ReadyToRun is left to the release.
       - name: Publish for ARM64
         run: dotnet publish src/CustomDock/CustomDock.csproj -c Release -r win-arm64 --self-contained true -p:PublishReadyToRun=false -o artifacts/ci-arm64 -warnaserror

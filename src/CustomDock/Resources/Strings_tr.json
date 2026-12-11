@@ -1550,5 +1550,13 @@
   "Keeps the app you are using on the screen and minimizes the others into a strip on the left edge, with live previews. Click one to bring it back. Windows on other displays and full-screen games are left alone, and turning it off brings every window back.": "Kullandığın uygulamayı ekranda tutar, diğerlerini canlı önizlemeli olarak sol kenardaki bir şeride küçültür. Geri getirmek için birine tıkla. Diğer ekranlardaki pencerelere ve tam ekran oyunlara dokunulmaz; kapatınca bütün pencereler geri gelir.",
 
   // ---------------------------------------------------------------- 1.2.0 stage manager shortcut
-  "The app in front stays on the screen, the others wait in a strip on the left edge.": "Öndeki uygulama ekranda kalır, diğerleri sol kenardaki şeritte bekler."
+  "The app in front stays on the screen, the others wait in a strip on the left edge.": "Öndeki uygulama ekranda kalır, diğerleri sol kenardaki şeritte bekler.",
+
+  // ---------------------------------------------------------------- 1.2.0 performance
+  "Measure again": "Yeniden ölç",
+  "Started in {0} s.": "{0} sn'de açıldı.",
+  "Processor: {0}% on average lately.": "İşlemci: son zamanlarda ortalama %{0}.",
+  "While you were away: {0}%.": "Sen yokken: %{0}.",
+  "Memory: {0} MB.": "Bellek: {0} MB.",
+  "Measured while DockHub runs; check back in a minute.": "DockHub çalışırken ölçülür; bir dakika sonra tekrar bak."
 }

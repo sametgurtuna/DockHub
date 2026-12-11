@@ -1550,5 +1550,13 @@
   "Keeps the app you are using on the screen and minimizes the others into a strip on the left edge, with live previews. Click one to bring it back. Windows on other displays and full-screen games are left alone, and turning it off brings every window back.": "Mantiene en pantalla la app que estás usando y minimiza las demás en una franja en el borde izquierdo, con vistas previas en vivo. Haz clic en una para recuperarla. Las ventanas de otras pantallas y los juegos a pantalla completa no se tocan, y al desactivarlo vuelven todas las ventanas.",
 
   // ---------------------------------------------------------------- 1.2.0 stage manager shortcut
-  "The app in front stays on the screen, the others wait in a strip on the left edge.": "La app en primer plano se queda en pantalla y las demás esperan en una franja en el borde izquierdo."
+  "The app in front stays on the screen, the others wait in a strip on the left edge.": "La app en primer plano se queda en pantalla y las demás esperan en una franja en el borde izquierdo.",
+
+  // ---------------------------------------------------------------- 1.2.0 performance
+  "Measure again": "Medir de nuevo",
+  "Started in {0} s.": "Se inició en {0} s.",
+  "Processor: {0}% on average lately.": "Procesador: {0} % de media últimamente.",
+  "While you were away: {0}%.": "Mientras no estabas: {0} %.",
+  "Memory: {0} MB.": "Memoria: {0} MB.",
+  "Measured while DockHub runs; check back in a minute.": "Se mide mientras DockHub funciona; vuelve a mirar en un minuto."
 }

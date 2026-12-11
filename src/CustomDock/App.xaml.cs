@@ -583,6 +583,7 @@ public partial class App : Application
                 Dock.StageManager.Sync();
                 break;
             case nameof(AppConfig.ControlCenterPinned):
+            case nameof(AppConfig.ControlCenterShown):
             case nameof(AppConfig.ControlCenterLeft):
             case nameof(AppConfig.ControlCenterTop):
                 break;

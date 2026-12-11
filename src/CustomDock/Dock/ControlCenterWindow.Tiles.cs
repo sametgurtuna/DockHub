@@ -123,7 +123,7 @@ public sealed partial class ControlCenterWindow
     /// </summary>
     private static (FrameworkElement Header, FrameworkElement Body) Collapsible(FrameworkElement headerContent, Action<StackPanel> fill)
     {
-        var chevron = WidgetUi.Glyph("\\uE70D", 10, "TextSecondaryBrush");
+        var chevron = WidgetUi.Glyph("\uE70D", 10, "TextSecondaryBrush");
         var turn = new RotateTransform(0);
         chevron.RenderTransform = turn;
         chevron.RenderTransformOrigin = new Point(0.5, 0.5);
@@ -196,10 +196,10 @@ public sealed partial class ControlCenterWindow
         {
             Children =
             {
-                ToggleRow("\\uE701", "Wi-Fi", () => radios.WiFi, () => radios.WiFi == true ? WifiName() ?? L.T("On") : null,
+                ToggleRow("\uE701", "Wi-Fi", () => radios.WiFi, () => radios.WiFi == true ? WifiName() ?? L.T("On") : null,
                     () => ToggleRadio(RadioKind.WiFi)),
-                ToggleRow("\\uE702", "Bluetooth", () => radios.Bluetooth, null, () => ToggleRadio(RadioKind.Bluetooth)),
-                ToggleRow("\\uE709", L.T("Airplane mode"), () => false, () => L.T("Settings"),
+                ToggleRow("\uE702", "Bluetooth", () => radios.Bluetooth, null, () => ToggleRadio(RadioKind.Bluetooth)),
+                ToggleRow("\uE709", L.T("Airplane mode"), () => false, () => L.T("Settings"),
                     () => CloseThen(() => NetworkStatusIconView.OpenSettings("ms-settings:network-airplanemode"))),
             },
         };
@@ -209,11 +209,11 @@ public sealed partial class ControlCenterWindow
         {
             Children =
             {
-                ToggleRow("\\uE708", L.T("Do not disturb"), () => center.DoNotDisturb, null,
+                ToggleRow("\uE708", L.T("Do not disturb"), () => center.DoNotDisturb, null,
                     () => CloseThen(() => AppServices.Shell.ShowNotificationCenter())),
-                ToggleRow("\\uE737", L.T("Stage manager"), () => AppServices.Config.StageManager, null,
+                ToggleRow("\uE737", L.T("Stage manager"), () => AppServices.Config.StageManager, null,
                     () => AppServices.Config.StageManager = !AppServices.Config.StageManager),
-                ToggleRow("\\uE793", L.T("Dark mode"), () => ThemeManager.IsDark, null, ToggleDarkMode),
+                ToggleRow("\uE793", L.T("Dark mode"), () => ThemeManager.IsDark, null, ToggleDarkMode),
             },
         };
 
@@ -273,7 +273,7 @@ public sealed partial class ControlCenterWindow
         {
             if (!updating) _ = brightness.SetAsync((int)Math.Round(e.NewValue));
         };
-        var sun = WidgetUi.Glyph("\\uE706", 16, "AccentYellowBrush");
+        var sun = WidgetUi.Glyph("\uE706", 16, "AccentYellowBrush");
         sun.Margin = new Thickness(2, 0, 10, 0);
         var value = WidgetUi.Text("CaptionText");
         value.MinWidth = 34;
@@ -290,7 +290,7 @@ public sealed partial class ControlCenterWindow
         _renders.Add(() =>
         {
             tile.Visibility = brightness.Level is null ? Visibility.Collapsed : Visibility.Visible;
-            sun.Text = brightness.NightLight ? "\\uE708" : "\\uE706";
+            sun.Text = brightness.NightLight ? "\uE708" : "\uE706";
             sun.ToolTip = brightness.NightLight ? L.T("Night light is on") : null;
             if (brightness.Level is not { } level) return;
             value.Text = $"{level.ToString(CultureInfo.CurrentCulture)}%";
@@ -319,7 +319,7 @@ public sealed partial class ControlCenterWindow
         });
 
         // Title row: "Sound" and the microphone switch.
-        var (micDisc, micGlyph) = WidgetUi.IconDisc("\\uE720", "TextPrimaryBrush", 26);
+        var (micDisc, micGlyph) = WidgetUi.IconDisc("\uE720", "TextPrimaryBrush", 26);
         Clickable(micDisc, () =>
         {
             mic.ToggleMute();
@@ -338,7 +338,7 @@ public sealed partial class ControlCenterWindow
         {
             if (!updating) audio.Volume = (float)(e.NewValue / 100.0);
         };
-        var speaker = WidgetUi.Glyph("\\uE767", 16);
+        var speaker = WidgetUi.Glyph("\uE767", 16);
         speaker.Margin = new Thickness(2, 0, 10, 0);
         speaker.ToolTip = L.T("Click to turn on or off");
         Clickable(speaker, () =>
@@ -364,7 +364,7 @@ public sealed partial class ControlCenterWindow
         {
             foreach (var output in audio.Devices)
             {
-                var check = WidgetUi.Glyph(output.IsDefault ? "\\uE73E" : "", 11, "AccentBrush");
+                var check = WidgetUi.Glyph(output.IsDefault ? "\uE73E" : "", 11, "AccentBrush");
                 check.Width = 18;
                 var name = WidgetUi.Text("CaptionText", output.Name);
                 name.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -399,12 +399,12 @@ public sealed partial class ControlCenterWindow
         {
             bool muted = audio.IsMuted;
             int percent = (int)Math.Round(audio.Volume * 100);
-            speaker.Text = muted || percent == 0 ? "\\uE74F" : percent < 34 ? "\\uE993" : percent < 67 ? "\\uE994" : "\\uE995";
+            speaker.Text = muted || percent == 0 ? "\uE74F" : percent < 34 ? "\uE993" : percent < 67 ? "\uE994" : "\uE995";
             value.Text = muted ? L.T("Muted") : $"{percent.ToString(CultureInfo.CurrentCulture)}%";
             device.Text = $"{L.T("Output device")}: {audio.DefaultDevice?.Name ?? L.T("Not available")}";
             bool micOn = mic.DefaultDevice is not null && !mic.IsMuted;
             Light(micDisc, micGlyph, mic.DefaultDevice is null ? null : micOn);
-            micGlyph.Text = micOn || mic.DefaultDevice is null ? "\\uE720" : "\\uF781";
+            micGlyph.Text = micOn || mic.DefaultDevice is null ? "\uE720" : "\uF781";
             micDisc.ToolTip = $"{L.T("Microphone")}: {(mic.DefaultDevice is null ? L.T("Not available") : mic.IsMuted ? L.T("Muted") : L.T("On"))}";
             if (slider.IsMouseCaptureWithin) return;
             updating = true;
@@ -418,14 +418,14 @@ public sealed partial class ControlCenterWindow
     private static FrameworkElement SessionRow(AudioService audio, AudioService.AudioSessionInfo session)
     {
         string name = string.IsNullOrWhiteSpace(session.DisplayName) ? session.ProcessName : session.DisplayName;
-        var icon = WidgetUi.Glyph(session.IsMuted ? "\\uE74F" : "\\uE767", 12, session.IsActive ? "TextPrimaryBrush" : "TextTertiaryBrush");
+        var icon = WidgetUi.Glyph(session.IsMuted ? "\uE74F" : "\uE767", 12, session.IsActive ? "TextPrimaryBrush" : "TextTertiaryBrush");
         icon.Width = 20;
         bool muted = session.IsMuted;
         Clickable(icon, () =>
         {
             muted = !muted;
             audio.SetSessionMute(session, muted);
-            icon.Text = muted ? "\\uE74F" : "\\uE767";
+            icon.Text = muted ? "\uE74F" : "\uE767";
         });
         var label = WidgetUi.Text("CaptionText", name);
         label.Width = 96;
@@ -508,9 +508,9 @@ public sealed partial class ControlCenterWindow
         title.TextTrimming = TextTrimming.CharacterEllipsis;
         var artist = WidgetUi.Text("CaptionText");
         artist.TextTrimming = TextTrimming.CharacterEllipsis;
-        var previous = WidgetUi.IconButton("\\uE892", L.T("Previous"), 28, 12);
-        var play = WidgetUi.IconButton("\\uE768", L.T("Play"), 32, 14);
-        var next = WidgetUi.IconButton("\\uE893", L.T("Next"), 28, 12);
+        var previous = WidgetUi.IconButton("\uE892", L.T("Previous"), 28, 12);
+        var play = WidgetUi.IconButton("\uE768", L.T("Play"), 32, 14);
+        var next = WidgetUi.IconButton("\uE893", L.T("Next"), 28, 12);
         previous.Click += (_, _) => _ = media.PreviousAsync();
         play.Click += (_, _) => _ = media.PlayPauseAsync();
         next.Click += (_, _) => _ = media.NextAsync();
@@ -534,8 +534,8 @@ public sealed partial class ControlCenterWindow
             artist.Text = string.IsNullOrWhiteSpace(state.Artist) ? state.SourceApp : state.Artist;
             art.Child = state.Thumbnail is { } thumbnail
                 ? new Image { Source = thumbnail, Stretch = Stretch.UniformToFill }
-                : WidgetUi.Glyph("\\uE8D6", 16, "TextSecondaryBrush");
-            play.Content = state.IsPlaying ? "\\uE769" : "\\uE768";
+                : WidgetUi.Glyph("\uE8D6", 16, "TextSecondaryBrush");
+            play.Content = state.IsPlaying ? "\uE769" : "\uE768";
             play.ToolTip = state.IsPlaying ? L.T("Pause") : L.T("Play");
             previous.IsEnabled = state.CanPrevious;
             next.IsEnabled = state.CanNext;
@@ -557,10 +557,10 @@ public sealed partial class ControlCenterWindow
             Clickable(disc, () => CloseThen(action));
             row.Add(disc);
         }
-        Add("\\uF7ED", L.T("Screenshot"), () => LauncherWindow.Open("ms-screenclip:"));
-        Add("\\uE72E", L.T("Lock the computer"), () => LockWorkStation());
-        Add("\\uE8A9", L.T("Show desktop widgets"), DesktopWidgets.ToggleRaised);
-        Add("\\uE713", L.T("Settings"), () => App.Instance.ShowSettings());
+        Add("\uF7ED", L.T("Screenshot"), () => LauncherWindow.Open("ms-screenclip:"));
+        Add("\uE72E", L.T("Lock the computer"), () => LockWorkStation());
+        Add("\uE8A9", L.T("Show desktop widgets"), DesktopWidgets.ToggleRaised);
+        Add("\uE713", L.T("Settings"), () => App.Instance.ShowSettings());
         return row.Panel;
     }
 

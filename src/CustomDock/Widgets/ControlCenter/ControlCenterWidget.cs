@@ -18,7 +18,7 @@ public sealed class ControlCenterWidget : WidgetBase
     {
         Background = System.Windows.Media.Brushes.Transparent;
         Cursor = Cursors.Hand;
-        var (disc, _) = WidgetUi.IconDisc("\\uE9E9", "TextPrimaryBrush");
+        var (disc, _) = WidgetUi.IconDisc("\uE9E9", "TextPrimaryBrush");
         Content = new Border { Name = "Layout_icon", Child = disc, Background = System.Windows.Media.Brushes.Transparent };
         ToolTip = L.T("Control center");
         MouseLeftButtonUp += (_, e) =>
@@ -36,5 +36,5 @@ public sealed class ControlCenterWidget : WidgetBase
     }
 
     public override void AddContextMenuItems(ItemCollection items)
-        => items.Add(DockMenu.Item(L.T("Control center"), "\\uE9E9", () => ControlCenterWindow.Toggle(this)));
+        => items.Add(DockMenu.Item(L.T("Control center"), "\uE9E9", () => ControlCenterWindow.Toggle(this)));
 }

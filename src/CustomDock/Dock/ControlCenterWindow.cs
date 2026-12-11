@@ -17,8 +17,8 @@ namespace CustomDock.Dock;
 /// shortcut (Win+Alt+C by default) or from the quick launcher.
 ///
 /// As a popup it closes when it loses focus or on Esc. Pinned (its pin button, or simply dragging it by its header)
-/// it stays on the desktop where it was put, behind the windows you click, and comes back after a restart; the button
-/// and the shortcut then bring it forward or put it away. Every tile reads the same services the widgets use, so the
+/// it stays on the desktop where it was put, behind the windows you click, and comes back after a restart unless it
+/// was put away; the button and the shortcut then bring it forward or put it away. Every tile reads the same services the widgets use, so the
 /// panel keeps no state of its own besides where it is.
 /// </summary>
 public sealed partial class ControlCenterWindow : Window
@@ -63,17 +63,20 @@ public sealed partial class ControlCenterWindow : Window
         Open(anchor, activate: true);
     }
 
-    /// <summary>At startup: a panel pinned to the desktop comes back where it was.</summary>
+    /// <summary>At startup: a panel left pinned on the desktop comes back where it was.</summary>
     public static void RestorePinned()
     {
-        if (!AppServices.Config.ControlCenterPinned || s_instance is not null) return;
+        var config = AppServices.Config;
+        if (!config.ControlCenterPinned || !config.ControlCenterShown || s_instance is not null) return;
         Open(null, activate: false);
     }
 
     private static void Open(FrameworkElement? anchor, bool activate)
     {
-        s_instance = new ControlCenterWindow(anchor, AppServices.Config.ControlCenterPinned) { ShowActivated = activate };
+        bool pinned = AppServices.Config.ControlCenterPinned;
+        s_instance = new ControlCenterWindow(anchor, pinned) { ShowActivated = activate };
         s_instance.Show();
+        if (pinned) AppServices.Config.ControlCenterShown = true;
         if (activate) s_instance.Activate();
     }
 
@@ -190,9 +193,9 @@ public sealed partial class ControlCenterWindow : Window
         title.VerticalAlignment = VerticalAlignment.Center;
         title.Margin = new Thickness(4, 0, 0, 0);
 
-        _pinButton = WidgetUi.IconButton("\\uE718", "", 26, 12);
+        _pinButton = WidgetUi.IconButton("\uE718", "", 26, 12);
         _pinButton.Click += (_, _) => SetPinned(!_pinned);
-        _closeButton = WidgetUi.IconButton("\\uE711", L.T("Close"), 26, 11);
+        _closeButton = WidgetUi.IconButton("\uE711", L.T("Close"), 26, 11);
         _closeButton.Click += (_, _) => CloseCenter();
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { _pinButton, _closeButton } };
@@ -232,6 +235,7 @@ public sealed partial class ControlCenterWindow : Window
     {
         _pinned = pinned;
         AppServices.Config.ControlCenterPinned = pinned;
+        AppServices.Config.ControlCenterShown = pinned;
         Topmost = !pinned;
         UpdatePinButtons();
         if (pinned) SavePosition();
@@ -240,7 +244,7 @@ public sealed partial class ControlCenterWindow : Window
 
     private void UpdatePinButtons()
     {
-        _pinButton.Content = _pinned ? "\\uE77A" : "\\uE718";
+        _pinButton.Content = _pinned ? "\uE77A" : "\uE718";
         _pinButton.ToolTip = _pinned ? L.T("Stop keeping it on the desktop") : L.T("Keep it on the desktop");
         _closeButton.Visibility = _pinned ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -352,6 +356,8 @@ public sealed partial class ControlCenterWindow : Window
         if (_closing) return;
         _closing = true;
         s_closedAt = DateTime.UtcNow;
+        // Put away on purpose: it stays pinned (it opens where it was) but does not come back by itself.
+        AppServices.Config.ControlCenterShown = false;
         if (Motion.IsReduced)
         {
             Close();

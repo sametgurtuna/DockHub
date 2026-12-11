@@ -396,12 +396,17 @@ public sealed class AppConfig : ObservableObject
     public bool StageManager { get => _stageManager; set => Set(ref _stageManager, value); }
 
     private bool _controlCenterPinned;
+    private bool _controlCenterShown;
     private double? _controlCenterLeft;
     private double? _controlCenterTop;
 
     /// <summary>The control center stays on the desktop where it was put (and comes back after a restart).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool ControlCenterPinned { get => _controlCenterPinned; set => Set(ref _controlCenterPinned, value); }
+
+    /// <summary>The pinned control center was on the desktop when DockHub last quit: it comes back at start.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ControlCenterShown { get => _controlCenterShown; set => Set(ref _controlCenterShown, value); }
 
     /// <summary>Where the pinned control center is, in DIPs; null until it was moved.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

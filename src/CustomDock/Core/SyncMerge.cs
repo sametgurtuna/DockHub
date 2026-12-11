@@ -20,7 +20,7 @@ public static class SyncMerge
         // Changing the language asks for a restart; each PC keeps its own.
         "language",
         // Where the control center sits depends on this PC's displays.
-        "controlCenterPinned", "controlCenterLeft", "controlCenterTop",
+        "controlCenterPinned", "controlCenterShown", "controlCenterLeft", "controlCenterTop",
         "syncFolder", "syncDeviceId", "syncAppliedAt",
         // Settings from before 0.3, read once and never written back.
         "widgets", "widgetSettings", "reserveSpace",

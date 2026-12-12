@@ -29,6 +29,13 @@ public static class CurrencyService
 {
     private static readonly HttpClient Http = CreateClient();
     private static readonly TimeSpan CacheFor = TimeSpan.FromHours(1);
+
+    /// <summary>Frankfurter, then a Frankfurter-compatible mirror of the same ECB rates, tried only when the first fails.</summary>
+    private static readonly string[] FiatHosts =
+    {
+        "https://api.frankfurter.dev/v1",
+        "https://allratestoday.com/api/compat/frankfurter",
+    };
     private static readonly Dictionary<string, (DateTime FetchedAt, List<CurrencyQuote> Quotes)> Cache = new();
 
     public static readonly string[] Supported =
@@ -93,9 +100,24 @@ public static class CurrencyService
 
         var end = DateTime.Today;
         var start = end.AddDays(-14);
-        string url = $"https://api.frankfurter.dev/v1/{start:yyyy-MM-dd}..{end:yyyy-MM-dd}?from={baseCurrency}&to={string.Join(",", wanted)}";
-        var response = await Http.GetFromJsonAsync<RangeResponse>(url).ConfigureAwait(true)
-                       ?? throw new InvalidOperationException("Empty response");
+        string query = $"/{start:yyyy-MM-dd}..{end:yyyy-MM-dd}?from={baseCurrency}&to={string.Join(",", wanted)}";
+        RangeResponse? response = null;
+        Exception? error = null;
+        foreach (var host in FiatHosts)
+        {
+            try
+            {
+                response = await Http.GetFromJsonAsync<RangeResponse>(host + query).ConfigureAwait(true)
+                           ?? throw new InvalidOperationException("Empty response");
+                break;
+            }
+            catch (Exception ex)
+            {
+                error = ex;
+                Log.Warn($"Exchange rates from {host} failed: {ex.Message}");
+            }
+        }
+        if (response is null) throw error!;
 
         var quotes = BuildQuotes(baseCurrency, wanted, response.Rates);
         Cache[key] = (DateTime.Now, quotes);

@@ -247,6 +247,22 @@ public static class WidgetRegistry
         },
         new()
         {
+            Id = "meetings", Name = "Meetings", Category = WidgetCategories.Productivity,
+            Description = "A countdown ring to your next meeting and the time left in the one you're in, today's timeline, and a notch countdown with Join five minutes before.",
+            IconPath = MeetingsWidget.Icon, AccentKey = "AccentBlueBrush",
+            Variants = new[] { new WidgetVariant("ring", "Ring", WidgetWidth.Compact), new WidgetVariant("timeline", "Timeline", WidgetWidth.Wide) },
+            Factory = () => new MeetingsWidget(), SettingsType = typeof(MeetingSettings),
+        },
+        new()
+        {
+            Id = "habits", Name = "Habits", Category = WidgetCategories.Productivity,
+            Description = "Up to five daily habits as rings that fill over the week, with streaks and a year grid. Kept only on this PC.",
+            IconPath = HabitsWidget.Icon, AccentKey = "AccentGreenBrush",
+            Variants = new[] { new WidgetVariant("rings", "Rings", WidgetWidth.Compact), new WidgetVariant("list", "List", WidgetWidth.Standard) },
+            Factory = () => new HabitsWidget(),
+        },
+        new()
+        {
             Id = "clipboard", Name = "Clipboard history", Category = WidgetCategories.Productivity,
             Description = "The last 25 things you copied, text and images. Click to copy again, pin the ones you need. Kept only in memory; password managers are never recorded.",
             IconPath = ClipboardWidget.Icon, AccentKey = "AccentCyanBrush",

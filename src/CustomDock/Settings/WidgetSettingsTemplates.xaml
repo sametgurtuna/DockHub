@@ -231,6 +231,22 @@
         </StackPanel>
     </DataTemplate>
 
+    <!-- Meetings -->
+    <DataTemplate DataType="{x:Type w:MeetingSettings}">
+        <StackPanel>
+            <ctl:SettingRow Header="Use the Calendar widget's links" Description="Read the calendars of the Calendar widgets on your dock too.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding UseCalendarFeeds}" />
+            </ctl:SettingRow>
+            <ctl:SettingRow Header="More calendar links" Description="One iCal (.ics) link per line, for calendars only this widget shows.">
+                <TextBox Width="320" Height="72" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto"
+                         Text="{Binding Feeds, UpdateSourceTrigger=LostFocus}" />
+            </ctl:SettingRow>
+            <ctl:SettingRow Header="Countdown in the notch" Description="Five minutes before a meeting, with a Join button when it has a link.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Notch}" />
+            </ctl:SettingRow>
+        </StackPanel>
+    </DataTemplate>
+
     <!-- Disk space -->
     <DataTemplate DataType="{x:Type w:DiskSettings}">
         <StackPanel>

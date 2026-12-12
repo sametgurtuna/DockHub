@@ -171,11 +171,9 @@ public partial class NotesWidget : WidgetBase
         RefreshCompact();
     }
 
-    private void UpdatePreview()
-    {
-        SetIdle(string.IsNullOrWhiteSpace(NoteBox.Text));
-        UpdatePreviewCore();
-    }
+    // An empty note is not "idle": collapsed to a bare tile it showed neither text nor anything to click, so it always
+    // stays a piece of paper that says "Click to write a note".
+    private void UpdatePreview() => UpdatePreviewCore();
 
     private void UpdatePreviewCore()
     {

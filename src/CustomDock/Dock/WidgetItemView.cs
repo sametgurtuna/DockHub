@@ -45,6 +45,7 @@ public sealed class WidgetItemView : WidgetCard
             .FromProperty(VisibilityProperty, typeof(UIElement))
             .AddValueChanged(widget, OnWidgetVisibilityChanged);
         Visibility = widget.Visibility;
+        ApplyCardHeight();
         ApplyAppearance();
         if (widget.AllowDrop)
         {
@@ -125,14 +126,29 @@ public sealed class WidgetItemView : WidgetCard
             HorizontalAlignment = HorizontalAlignment.Stretch;
             Width = double.NaN;
             Height = 46;
+            ClearValue(MinHeightProperty);
         }
         else
         {
             if (_flyoutCard is not null) _flyoutCard.Content = null;
             Content = Widget;
-            ClearValue(HeightProperty);
+            ApplyCardHeight();
         }
         ApplyAppearance();
+    }
+
+    /// <summary>
+    /// On the desktop a card grows with its widget (a sticky note is a square of paper there): the dock's fixed card
+    /// height would leave most of it outside the card, unpainted and click-through. On the dock, the style's height.
+    /// </summary>
+    private void ApplyCardHeight()
+    {
+        if (_host is DesktopWidgetsWindow)
+        {
+            Height = double.NaN;
+            MinHeight = 46;
+        }
+        else ClearValue(HeightProperty);
     }
 
     private void OnWidgetVisibilityChanged(object? sender, EventArgs e) => UpdateVisibility();

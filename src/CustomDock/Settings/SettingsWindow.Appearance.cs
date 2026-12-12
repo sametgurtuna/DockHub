@@ -83,45 +83,6 @@ public partial class SettingsWindow
         _config.TextScale = value;
     }
 
-    // ------------------------------------------------------------------ Theme files
-
-    private void OnExportThemeClick(object sender, RoutedEventArgs e)
-    {
-        var dialog = new SaveFileDialog
-        {
-            Title = L.T("Export theme"),
-            FileName = L.T("My dock") + ThemeFile.Extension,
-            Filter = $"{L.T("DockHub theme")} (*{ThemeFile.Extension})|*{ThemeFile.Extension}",
-            DefaultExt = ThemeFile.Extension,
-            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-        };
-        if (dialog.ShowDialog(this) != true) return;
-        try
-        {
-            ThemeFile.Export(_config, dialog.FileName);
-            ConfirmDialog.Show(L.T("Theme exported"), L.T("Saved to {0}", dialog.FileName), "", this,
-                new DialogButton("ok", L.T("OK"), DialogButtonKind.Primary));
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "Theme export failed");
-            ConfirmDialog.Show(L.T("Export failed"), ex.Message, "", this, new DialogButton("ok", L.T("OK"), DialogButtonKind.Primary));
-        }
-    }
-
-    private void OnImportThemeClick(object sender, RoutedEventArgs e)
-    {
-        var dialog = new OpenFileDialog
-        {
-            Title = L.T("Import theme"),
-            Filter = $"{L.T("DockHub theme")} (*{ThemeFile.Extension})|*{ThemeFile.Extension}",
-            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-        };
-        if (dialog.ShowDialog(this) != true) return;
-        if (ThemeFile.Import(AppServices.ConfigService, dialog.FileName) is { } error)
-            ConfirmDialog.Show(L.T("Can't use this theme"), error, "", this, new DialogButton("ok", L.T("OK"), DialogButtonKind.Primary));
-    }
-
     // ------------------------------------------------------------------ Saved layouts
 
     private void OnSavePresetClick(object sender, RoutedEventArgs e)

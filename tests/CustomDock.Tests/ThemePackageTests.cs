@@ -95,4 +95,20 @@ public class ThemePackageTests
         foreach (var file in Directory.GetFiles(folder, "*" + ThemePackage.Extension))
             Assert.Contains(index, e => e.File == Path.GetFileName(file));
     }
+
+    [Fact]
+    public void Parse_ReadsThemeFilesFrom13()
+    {
+        var theme = ThemePackage.Parse("""
+            { "format": "dockhub-theme", "version": 1, "name": "Gece Mavisi",
+              "appearance": { "Theme": "Light", "Backdrop": "Acrylic", "AlignWidgetWidths": false, "Edge": "Top" } }
+            """, out var error);
+        Assert.Null(error);
+        Assert.Equal("gece-mavisi", theme!.Id);
+        Assert.Equal("Gece Mavisi", theme.Name);
+        Assert.False(theme.IsDark);
+        Assert.Equal(new[] { "alignWidgetWidths", "backdrop", "theme" }, theme.Settings.Keys.OrderBy(k => k));
+        Assert.Null(theme.Colors.Tint);
+    }
 }
+

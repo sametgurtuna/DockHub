@@ -15,6 +15,8 @@ Everything the taskbar replacement and the dock can do on Windows.
   - **Units:** `10 km to mi`, `20 c in f`, `5 GB in MB`, also in Turkish, German and Spanish (`10 km kaç mil`, `10 km in Meilen`, `10 km a millas`). Length, weight, temperature, volume, speed and data sizes; Enter copies the result.
   - **Currencies:** `100 usd to try`, `50 € in $`, `0.5 btc to eur`, at the same rates as the Exchange rates widget (ECB, CoinGecko for coins).
   - **Emoji:** type `:` and a name, `:heart` or `:kalp`, in your language or English; Enter copies the emoji.
+  - **Tasks and notes:** `todo` (or `task`, `görev`, `aufgabe`, `tarea`) and a task adds it to your To do widget, or Todoist when it is connected, with a date and time in plain words: `todo call mom tomorrow 18:00`, `görev fatura öde cuma`, `todo report in 2 hours`. A task with a time also gets a reminder. `not` or `note` and a line adds it to your sticky note. A missing widget is added with the first entry.
+  - **Scenes:** type a scene's name (or `scene`, `sahne`) to open it, or *Save this desktop as a scene*.
 - **Virtual desktops.** A number next to Task View shows which desktop you are on; scroll it to switch desktops, right-click to add or close one. *Apps from all desktops* lists windows of every desktop on the dock, and clicking one switches to its desktop.
 - **Running apps**
   - Pinned apps are matched with their open windows, and windows of the same app are grouped into one button.
@@ -50,6 +52,7 @@ A small pill at the top center of the main display (or the display you choose in
 - **Device notices:** plugging in or connecting a device shows for a moment: a phone, a USB stick, Bluetooth headphones, a mouse on its charging cable, a new audio output or the laptop charger, with the battery level of gear DockHub can read. They can be turned off.
 - **Timers, alarms and reminders:** a running focus timer, countdown or stopwatch stays in the notch with its time; point at it for the time left, when it ends and a progress bar. Alarms show with *Dismiss* and reminders with *Snooze 10 minutes* and *Done*. *Timers and alarms in the notch* turns this off.
 - **Activities from apps**: scripts (`DockHub.exe activity start --title "Build" --progress 40`), apps through a local HTTP API on this PC, and web widgets with the permission can show their own progress, countdown or alert in the notch. See [notch-api.md](notch-api.md). *Activities from apps and scripts* turns this off.
+- **Lyrics:** the open notch shows the playing song's lyrics in time with the music, the line being sung in the middle; songs without timed lyrics show the plain words, which scroll with the wheel. They come from [LRCLIB](https://lrclib.net) only when the notch opens and are kept on this PC for 30 days. *Lyrics* turns them off.
 - **Battery:** the laptop battery falling to 20% and 10%, battery saver turning on or off, and the expected battery time when the charger comes out.
 - It moves with springs at the display's refresh rate, turns around smoothly when you change your mind halfway, and hides when nothing plays, 30 seconds after pausing, and in full screen apps.
 
@@ -61,6 +64,15 @@ A tall pill in the notch's style slides out of the right edge of the screen, ver
 - **Volume mixer:** the button on the indicator opens a panel to the left with every app that has sound: its icon, name, slider, mute button and live level, the ones playing right now first. A chip at the top switches the audio output.
 - **Hide the Windows volume indicator** keeps Windows' own one away while DockHub's indicator is on (some newer Windows 11 versions do not allow it). It comes back when you turn the option off or DockHub closes.
 - Brightness changes are only reported by laptop screens.
+
+## Windows and scenes
+
+*Settings › Windows and scenes.*
+
+- **Shortcuts for the front window:** Ctrl+Alt+Left or Right puts it on a half of the screen, and pressing again makes it a third, then two thirds. Ctrl+Alt+Up maximizes, Ctrl+Alt+Down centers it (press again to put it back), Ctrl+Alt+U, I, J and K are the corners, Ctrl+Alt+Enter maximizes or restores, and Ctrl+Alt+Shift+Left or Right moves it to the previous or next display, keeping its place and size. Every shortcut can be changed.
+- **Drag zones:** hold Shift while dragging a window to see the zones of its display and drop it into one. Each display has its own layout: halves, thirds, quarters or wide (two thirds in the middle); wide screens start with the wide one. *Zones while dragging* turns them off.
+- Windows are placed to the pixel, the invisible border of Windows 10 and 11 windows included, also on displays with different scaling.
+- **Scenes:** *Save this desktop as a scene* keeps the open apps and where their windows are. Opening a scene starts the apps that are missing, puts every window on its display and in its place and brings them forward in order; the other windows stay, are minimized or are closed, as each scene says. Each app of a scene can go to its saved place, maximized, a half, a third, two thirds, a corner or the center. Open scenes from the quick launcher or a shortcut of their own.
 
 ## The dock
 
@@ -89,7 +101,8 @@ A tall pill in the notch's style slides out of the right edge of the screen, ver
 - **Text size:** *Settings › Appearance › Text size* scales the text of settings, widget panels and menus (System follows Windows' text size).
 - **Widget style:** *Cards* puts every widget on a card of its own; *Seamless* sets widgets right on the dock with a thin line between two of them (sticky notes and the water tracker keep a fainter color). *Settings › Appearance › Widget style*; theme files, saved presets and profiles keep it.
 - **Even widget widths:** widget cards round their width up to a common grid and are at least a tile, a standard card or a wide card wide, depending on the layout, so the dock keeps an even rhythm. The widget sits centered in its card; nothing is cut off (on by default, *Settings › Appearance*).
-- **Theme files:** *Settings › Appearance › Theme file* exports your dock's look (colors, glass, size, shape) to a `.dockhub-theme` file that anyone can import. *Save current layout as a preset* keeps your look and widgets as a preset you can apply again later. Presets and themes never move the dock: the screen edge stays where you put it.
+- **Theme store:** *Settings › Appearance › Theme store* lists looks made by the community (`themes/index.json` in this repository) with a preview of each. A theme sets colors, glass, size and shape, and can carry its own dock tint and accent color; it never touches items, widgets or the screen edge. *Undo theme* puts the previous look back and *Reset colors* returns to the Windows accent color. *Share my theme* saves your look as a `.dockhub-theme` file with a preview picture and copies its store entry for a pull request ([how to share](../themes/README.md)); *Load a theme file* puts one on. *Save current layout as a preset* keeps your look and widgets as a preset you can apply again later. Presets and themes never move the dock.
+- **Windows in the dock's style:** Settings and every other DockHub window use the dock's material (blur, Acrylic, Liquid Glass or solid) and follow its theme live, with their own title bar.
 - **Menus:** context menus and widget panels always open outside the dock, next to the pointer or the item.
 - **Settings window:** a grouped menu (Dock, Widgets, System, About) that opens on an *Overview*: a live preview of your dock, the settings you change most (theme, backdrop, size, edge, widget style), shortcuts to add a widget, edit the dock, undo or switch profile, and the state of updates, backups and profiles. *Ctrl+F* searches every setting and widget.
 - **Updates that install themselves:** when DockHub starts (and once a day) it asks GitHub for a new version. A card in the middle of the screen offers *Update*, *Later* or *Skip this version*, and a small *Update* pill waits at the right end of the dock. DockHub downloads the update in the background, checks its SHA-256, installs it with no setup window and starts again by itself; the notes of the new version open once afterwards (*Settings › About › What's new in this version*).

@@ -19,7 +19,7 @@ public sealed class ThemePackage
     public static readonly string[] Properties =
     {
         "Theme", "LiquidGlass", "LiquidRefraction", "Backdrop", "TintOpacity", "Layout", "WidthMode", "Alignment",
-        "Size", "EdgeMargin", "HoverEffect", "RunningIndicator", "WidgetStyle", "MediaNotchStyle",
+        "Size", "EdgeMargin", "HoverEffect", "RunningIndicator", "AlignWidgetWidths", "WidgetStyle", "MediaNotchStyle",
     };
 
     [JsonPropertyName("format")] public int Format { get; set; } = CurrentFormat;
@@ -53,7 +53,7 @@ public sealed class ThemePackage
         ThemePackage? theme;
         try
         {
-            theme = JsonSerializer.Deserialize<ThemePackage>(json, Json);
+            theme = FromOldFile(json) ?? JsonSerializer.Deserialize<ThemePackage>(json, Json);
         }
         catch (JsonException)
         {
@@ -83,6 +83,24 @@ public sealed class ThemePackage
     }
 
     public string ToJson() => JsonSerializer.Serialize(this, Json);
+
+    /// <summary>
+    /// A theme file from DockHub 1.3 and earlier ("format": "dockhub-theme", the settings under "appearance"), read
+    /// as a theme of today; null for any other text.
+    /// </summary>
+    private static ThemePackage? FromOldFile(string json)
+    {
+        if (JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })
+                is not JsonObject root || root["format"] is not JsonValue format || !format.TryGetValue<string>(out var text) || text != "dockhub-theme")
+            return null;
+        string name = root["name"] is JsonValue n && n.TryGetValue<string>(out var value) && value.Trim().Length > 0 ? value.Trim() : "Theme";
+        if (name.Length > 40) name = name[..40];
+        var theme = new ThemePackage { Id = MakeId(name), Name = name };
+        if (root["appearance"] is JsonObject appearance)
+            foreach (var (key, setting) in appearance)
+                theme.Settings[key] = setting?.DeepClone();
+        return theme;
+    }
 
     /// <summary>The dark or light side of the theme ("Theme" setting), dark when it doesn't say.</summary>
     [JsonIgnore]

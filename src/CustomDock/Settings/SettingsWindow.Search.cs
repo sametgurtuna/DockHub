@@ -34,7 +34,8 @@ public partial class SettingsWindow
         ["Virtual desktop number"] = "virtual desktops sanal masaüstü",
         ["Apps from all desktops"] = "virtual desktops sanal masaüstü",
         ["Text size"] = "font scale accessibility yazı boyutu",
-        ["Theme file"] = "share export import tema paylaş",
+        ["Share my theme"] = "share export import theme file tema dosyası paylaş",
+        ["Theme colors"] = "accent tint color vurgu renk tema mağazası store",
         ["Search button opens"] = "launcher spotlight başlatıcı",
         ["Notifications next to the clock"] = "do not disturb focus rahatsız etme bildirim",
     };

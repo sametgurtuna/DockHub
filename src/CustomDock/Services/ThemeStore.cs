@@ -106,24 +106,11 @@ public static class ThemeStore
         }
     }
 
-    /// <summary>Puts a theme on; the look before it can be put back with <see cref="Undo"/> (and Ctrl+Z in Settings).</summary>
+    /// <summary>Puts a theme on; the look before it can be put back with <see cref="Undo"/>.</summary>
     public static void Apply(ThemePackage theme)
     {
-        var config = AppServices.Config;
-        s_undo = Snapshot(config);
-        using (AppServices.ConfigService.History.Batch(config, L.T("Theme {0}", theme.Name)))
-        {
-            foreach (var (key, value) in theme.Settings)
-            {
-                var property = Property(key);
-                if (property?.CanWrite != true || value is null) continue;
-                try { property.SetValue(config, value.Deserialize(property.PropertyType, JsonStore.Options)); }
-                catch (Exception ex) { Log.Warn($"Theme {theme.Id}: {key} skipped ({ex.Message})"); }
-            }
-            config.ThemeTint = theme.Colors.Tint;
-            config.ThemeAccent = theme.Colors.Accent;
-            config.ThemeName = theme.Name;
-        }
+        s_undo = Snapshot(AppServices.Config);
+        ThemeFile.Apply(AppServices.ConfigService, theme);
         Changed?.Invoke();
     }
 
@@ -131,9 +118,7 @@ public static class ThemeStore
     {
         if (s_undo is not { } snapshot) return;
         s_undo = null;
-        var config = AppServices.Config;
-        using (AppServices.ConfigService.History.Batch(config, L.T("Undo theme")))
-            Restore(config, snapshot);
+        Restore(AppServices.Config, snapshot);
         Changed?.Invoke();
     }
 
@@ -141,37 +126,18 @@ public static class ThemeStore
     public static void ResetColors()
     {
         var config = AppServices.Config;
-        using (AppServices.ConfigService.History.Batch(config, L.T("Reset theme colors")))
-        {
-            config.ThemeTint = null;
-            config.ThemeAccent = null;
-            config.ThemeName = null;
-        }
+        config.ThemeTint = null;
+        config.ThemeAccent = null;
+        config.ThemeName = null;
         Changed?.Invoke();
     }
 
-    /// <summary>The current look as a theme to share.</summary>
+    /// <summary>The current look as a theme to share, with the colors the dock has now.</summary>
     public static ThemePackage FromCurrent(string name, string author, string description)
     {
-        var config = AppServices.Config;
-        var theme = new ThemePackage
-        {
-            Id = ThemePackage.MakeId(name),
-            Name = name.Trim(),
-            Author = author.Trim(),
-            Description = description.Trim(),
-            Colors = new ThemeColors
-            {
-                Tint = config.ThemeTint ?? CurrentColor("DockTintBrush"),
-                Accent = config.ThemeAccent ?? CurrentColor("AccentBrush"),
-            },
-        };
-        foreach (var name2 in ThemePackage.Properties)
-        {
-            var property = Property(name2)!;
-            theme.Settings[ThemePackage.FileName(name2)] =
-                JsonSerializer.SerializeToNode(property.GetValue(config), property.PropertyType, JsonStore.Options);
-        }
+        var theme = ThemeFile.Capture(AppServices.Config, name, author, description);
+        theme.Colors.Tint ??= CurrentColor("DockTintBrush");
+        theme.Colors.Accent ??= CurrentColor("AccentBrush");
         return theme;
     }
 

@@ -118,13 +118,20 @@ public class LayoutPresetsTests : IDisposable
         _service.Config.Edge = DockEdge.Bottom;
         ThemeFile.Export(_service.Config, path);
 
-        // Files from 0.9.0 and earlier still carry an edge; it must be ignored.
+        // A file that carries an edge (as files from 0.9.0 and earlier did) must not move the dock.
         var root = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
-        root["appearance"]!["Edge"] = "Bottom";
+        root["settings"]!["edge"] = "Bottom";
         File.WriteAllText(path, root.ToJsonString());
 
         _service.Config.Edge = DockEdge.Right;
         Assert.Null(ThemeFile.Import(_service, path));
         Assert.Equal(DockEdge.Right, _service.Config.Edge);
+
+        // The same in a file from 1.3 and earlier.
+        File.WriteAllText(path, """{ "format": "dockhub-theme", "version": 1, "name": "old", "appearance": { "Edge": "Bottom", "WidgetStyle": "Seamless" } }""");
+        _service.Config.WidgetStyle = WidgetStyle.Cards;
+        Assert.Null(ThemeFile.Import(_service, path));
+        Assert.Equal(DockEdge.Right, _service.Config.Edge);
+        Assert.Equal(WidgetStyle.Seamless, _service.Config.WidgetStyle);
     }
 }

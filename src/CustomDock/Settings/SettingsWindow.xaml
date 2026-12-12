@@ -768,13 +768,6 @@
                                     Description="Text in settings, widget panels and menus. System follows the Windows text size setting.">
                         <ComboBox x:Name="TextScaleCombo" Width="160" SelectionChanged="OnTextScaleChanged" />
                     </ctl:SettingRow>
-                    <ctl:SettingRow Glyph="&#xE790;" Header="Theme file"
-                                    Description="Share your dock's look: colors, glass, size and shape in a .dockhub-theme file.">
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="Export…" Click="OnExportThemeClick" Margin="0,0,8,0" />
-                            <Button Content="Import…" Click="OnImportThemeClick" />
-                        </StackPanel>
-                    </ctl:SettingRow>
 
                     <TextBlock Text="Size and shape" Style="{StaticResource SectionHeader}" />
                     <ctl:SettingRow Glyph="&#xE740;" Header="Size"

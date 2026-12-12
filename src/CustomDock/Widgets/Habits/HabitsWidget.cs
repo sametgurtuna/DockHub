@@ -103,7 +103,7 @@ public sealed class HabitsWidget : WidgetBase
     {
         var random = new Random(4);
         HabitData data = new();
-        foreach (var name in new[] { L.T("Drink water"), L.T("Read"), L.T("Walk") })
+        foreach (var name in new[] { L.T("Drink water"), L.T("Read 10 pages"), L.T("Walk") })
         {
             var habit = new Habit { Name = name };
             for (int i = 1; i < 120; i++)

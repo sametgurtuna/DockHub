@@ -64,9 +64,16 @@ public partial class SettingsWindow
         _gallerySections.Clear();
         GalleryPanel.Children.Clear();
 
+        // The New shelf first: this release's widgets are there instead of in their category.
+        var fresh = WidgetRegistry.All.Where(d => d.IsNew).ToList();
+        if (fresh.Count > 0)
+        {
+            var shelf = AddGallerySection(GalleryFilter.New, L.T("New in {0}", WidgetRegistry.NewIn), L.T("The widgets that came with this version."));
+            foreach (var descriptor in fresh) AddGalleryCard(shelf, new GalleryCard(descriptor, _previewHost, AddFromGallery));
+        }
         foreach (var category in WidgetCategories.Ordered)
         {
-            var descriptors = WidgetRegistry.All.Where(d => d.Category == category).ToList();
+            var descriptors = WidgetRegistry.All.Where(d => d.Category == category && !d.IsNew).ToList();
             if (descriptors.Count == 0) continue;
             var section = AddGallerySection(category, L.T(category), null);
             foreach (var descriptor in descriptors) AddGalleryCard(section, new GalleryCard(descriptor, _previewHost, AddFromGallery));

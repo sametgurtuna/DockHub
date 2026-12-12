@@ -2,7 +2,7 @@
 
 [← Back to the README](../README.md)
 
-DockHub has 32 built-in widgets, and you can [write your own](widget-sdk.md) in HTML and JavaScript.
+DockHub has 40 built-in widgets, and you can [write your own](widget-sdk.md) in HTML and JavaScript.
 
 Every widget can be added more than once, and each copy has its own settings. Change a widget's layout from its right-click **Layout** menu or in *Settings › Dock items*.
 
@@ -30,9 +30,16 @@ Every widget can be added more than once, and each copy has its own settings. Ch
 | | **Wi-Fi and Bluetooth** | Buttons, Icon only | Turn Wi-Fi and Bluetooth on or off in one click, like Quick Settings. |
 | | **Ping** | Number, Chart | Round-trip time to 1.1.1.1 (or a server you choose) every 5 seconds, green, orange or red by quality; click for the average, fastest and slowest reply, jitter and packet loss. Pauses while the dock is hidden. |
 | | **Power mode** | Icon only, Buttons | Best power efficiency, Balanced or Best performance in one click (the same setting as *Settings › System › Power*), and whether you run on battery with battery saver on. When your PC doesn't allow the change (another power plan), it shows the mode and opens the power settings. |
+| | **Disk space** (new in 1.4.2) | Ring, Bar, All drives | How full your drives are, the fullest one (or one you choose) on the dock. Orange at 75%, red at 90%; no notification. Click for every drive, Disk Cleanup and Storage settings. |
+| | **Temperatures** (new in 1.4.2) | Number, Chart | CPU thermal zones and NVIDIA graphics cards (with fan speed) without administrator rights, and a ten-minute chart of the hottest one. Some PCs share no temperatures this way; the widget says so. Celsius or Fahrenheit. |
+| | **Uptime** (new in 1.4.2) | Text, Detailed | How long the PC has been on and since you signed in, whether Windows waits for a restart, and how many updates are pending. Buttons for Windows Update and a restart (asked first). |
+| | **Wi-Fi and IP** (new in 1.4.2) | Signal, Detailed | Network name, Wi-Fi signal, local IPv4 and IPv6, gateway, DNS, adapter and VPN. Your public address is asked from [ipify](https://www.ipify.org/) only when you open the panel. Click a row to copy it. |
+| | **Internet speed** (new in 1.4.2) | Number, Detailed | Download, upload, ping and jitter measured with [speed.cloudflare.com](https://speed.cloudflare.com/) when you press **Start test** (about 15 seconds, at most around 100 MB), and the last results. |
 | AI | **AI usage** | Numbers, Rings, Bars | Limits of Claude Code (5-hour and weekly, from its CLI), OpenAI Codex (5-hour and weekly, read from its session logs) or Gemini CLI (requests today against your daily limit). Checked every 5 to 60 minutes. |
 | Weather | **Weather** | Current, Condition, Hourly forecast | [Open-Meteo](https://open-meteo.com/), no API key needed. Uses a city or your Windows location. |
 | Productivity | **Calendar** | Next event, Time until | Your next meeting from any iCal (.ics) link (Google, Outlook...), a **Join** button for Teams, Meet and Zoom, today's agenda and a reminder before events. |
+| | **Meetings** (new in 1.4.2) | Ring, Timeline | The next meeting as a ring that fills in the hour before it, then the time left once it runs; today's timeline; **Join** buttons. Five minutes before, a countdown with **Join** appears in the notch. Reads the Calendar widgets' links and its own. |
+| | **Habits** (new in 1.4.2) | Rings, List | Up to five daily habits as concentric rings that fill over the last seven days. Tick today, see streaks, the best streak and a year grid. Kept only on this PC. |
 | | **Clipboard history** | Latest item, Icon only | The last 25 copied texts and images; click to copy again, pin favorites. Memory only; password managers are skipped. |
 | | **Folder stack** | Stack, Detailed | Newest files of Downloads (or any folder); drag files out into other apps. |
 | | **Exchange rates** | Single pair, Several pairs | Daily ECB rates via [Frankfurter](https://frankfurter.dev/) and crypto prices (BTC, ETH, SOL and 16 more) via [CoinGecko](https://www.coingecko.com/), with the change since the previous day and a two-week trend. Mix both in one list, for example `TRY, EUR, BTC`. |
@@ -42,7 +49,7 @@ Every widget can be added more than once, and each copy has its own settings. Ch
 | | **Stocks** | Single stock, Several stocks | Delayed prices from [Stooq](https://stooq.com/) (no API key) with the change since the previous close and a month's trend. US stocks by symbol (`AAPL, MSFT`), others with their market (`SAP.DE`), indexes with `^` (`^SPX`). Refreshed every 15 minutes while the dock is visible. |
 | | **Do not disturb** | Icon only, Status | Shows whether Do Not Disturb or Focus is on and how many notifications wait. Windows has no public way for apps to switch it, so a click opens the notification center, where the bell does. |
 
-To add a widget, open *Settings › Widget gallery* and press **Add** on its card or drag the card onto the dock (to a spot between items, into a folder, or onto the tray area to pin it to the right edge). Each widget has one card with its layouts to pick from, its width and how many are already on the dock; search by name in any language or filter by category. You can also right-click an empty area of the dock and choose **Add widget**, or press the **+** tile in edit mode. Right-clicking a widget on the dock gives it its own actions, layouts and settings.
+To add a widget, open *Settings › Widget gallery* and press **Add** on its card or drag the card onto the dock (to a spot between items, into a folder, or onto the tray area to pin it to the right edge). Each widget has one card with its layouts to pick from, its width and how many are already on the dock; search by name in any language or filter by category. The newest widgets have a **New** badge and their own shelf at the top. You can also right-click an empty area of the dock and choose **Add widget**, or press the **+** tile in edit mode. Right-clicking a widget on the dock gives it its own actions, layouts and settings.
 
 <p align="center">
   <img src="images/widget-menu.jpg" alt="Right-click menu of the hydration widget with drink a glass, reset today, appearance and widget settings" width="62%">

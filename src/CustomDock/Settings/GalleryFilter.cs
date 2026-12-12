@@ -12,7 +12,8 @@ namespace CustomDock.Settings;
 /// <param name="Description">Description in the interface language.</param>
 /// <param name="Category">Category key (<see cref="WidgetCategories"/>, or <see cref="GalleryFilter.Community"/>).</param>
 /// <param name="Keywords">More text that finds the card: the English name and description, the category, layout names.</param>
-public sealed record GalleryEntry(string Id, string Name, string Description, string Category, IReadOnlyList<string> Keywords)
+/// <param name="IsNew">Came with this release: the New badge and shelf.</param>
+public sealed record GalleryEntry(string Id, string Name, string Description, string Category, IReadOnlyList<string> Keywords, bool IsNew = false)
 {
     public bool IsCommunity => Category == GalleryFilter.Community;
 
@@ -25,7 +26,12 @@ public sealed record GalleryEntry(string Id, string Name, string Description, st
             keywords.Add(variant.EnglishName);
             keywords.Add(variant.Name);
         }
-        return new GalleryEntry(descriptor.Id, descriptor.Name, descriptor.Description, descriptor.Category, keywords);
+        if (descriptor.IsNew)
+        {
+            keywords.Add(GalleryFilter.New);
+            keywords.Add(L.T(GalleryFilter.New));
+        }
+        return new GalleryEntry(descriptor.Id, descriptor.Name, descriptor.Description, descriptor.Category, keywords, descriptor.IsNew);
     }
 }
 
@@ -34,6 +40,9 @@ public static class GalleryFilter
 {
     /// <summary>Category of the widgets from the community list.</summary>
     public const string Community = "Community";
+
+    /// <summary>The "category" of the New shelf: the widgets of this release, whatever their category.</summary>
+    public const string New = "New";
 
     /// <summary>
     /// The entries in <paramref name="category"/> (null or empty: all) that contain every word of
@@ -46,7 +55,7 @@ public static class GalleryFilter
         string folded = Fold(query?.Trim() ?? "");
         var words = folded.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var matches = entries
-            .Where(e => string.IsNullOrEmpty(category) || e.Category == category)
+            .Where(e => string.IsNullOrEmpty(category) || (category == New ? e.IsNew : e.Category == category))
             .Select(e => (Entry: e, Name: Fold(e.Name), Text: Fold(e.Description + " " + string.Join(" ", e.Keywords))))
             .Where(e => words.All(w => e.Name.Contains(w, StringComparison.Ordinal) || e.Text.Contains(w, StringComparison.Ordinal)))
             .ToList();

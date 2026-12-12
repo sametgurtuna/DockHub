@@ -184,4 +184,27 @@ public class GalleryRegistryTests
             Assert.Contains(GalleryFilter.Apply(entries, null, descriptor.Category), e => e.Id == descriptor.Id);
         }
     }
+
+    [Fact]
+    public void The_new_shelf_holds_only_this_releases_widgets()
+    {
+        var fresh = new GalleryEntry("disk", "Disk space", "How full your drives are", WidgetCategories.System, new[] { "New" }, IsNew: true);
+        var weather = new GalleryEntry("weather", "Weather", "Current weather", WidgetCategories.Weather, new[] { "Weather" });
+        var recycle = new GalleryEntry("recycle-bin", "Recycle bin", "Empty the bin", WidgetCategories.System, new[] { "Recycle bin" });
+        var entries = new[] { weather, recycle, fresh };
+        Assert.Equal(new[] { "disk" }, GalleryFilter.Apply(entries, null, GalleryFilter.New).Select(e => e.Id));
+        // Its own category still finds it.
+        Assert.Contains(GalleryFilter.Apply(entries, null, WidgetCategories.System), e => e.Id == "disk");
+        Assert.Equal(new[] { "disk" }, GalleryFilter.Apply(entries, "new", null).Select(e => e.Id));
+    }
+
+    [Fact]
+    public void This_releases_widgets_are_marked_new()
+    {
+        var fresh = WidgetRegistry.All.Where(d => d.IsNew).Select(d => d.Id).ToList();
+        foreach (var id in new[] { "disk", "temperatures", "uptime", "network-info", "speed-test", "meetings", "habits" })
+            Assert.Contains(id, fresh);
+        Assert.True(GalleryEntry.From(WidgetRegistry.Find("disk")!).IsNew);
+        Assert.False(GalleryEntry.From(WidgetRegistry.Find("clock")!).IsNew);
+    }
 }

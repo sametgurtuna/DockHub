@@ -47,6 +47,11 @@ public sealed class WidgetDescriptor
     /// <summary>Per-item settings class (null if none).</summary>
     public Type? SettingsType { get; init; }
 
+    /// <summary>The release that brought the widget ("1.4.2"); the gallery marks those of <see cref="WidgetRegistry.NewIn"/> as new.</summary>
+    public string? Since { get; init; }
+
+    public bool IsNew => Since is not null && Since == WidgetRegistry.NewIn;
+
     /// <summary>Custom settings view. If null, the DataTemplate in Settings/WidgetSettingsTemplates.xaml is used.</summary>
     public Func<object, FrameworkElement>? SettingsViewFactory { get; init; }
 
@@ -98,6 +103,9 @@ public static class WidgetCategories
 /// </summary>
 public static class WidgetRegistry
 {
+    /// <summary>The widgets with this <see cref="WidgetDescriptor.Since"/> get the gallery's New badge and shelf.</summary>
+    public const string NewIn = "1.4.2";
+
     private const string ClockIcon = "M12,3 A9,9 0 1 1 11.99,3 Z M12,7 V12 L15,14";
 
     public static IReadOnlyList<WidgetDescriptor> All { get; } = new List<WidgetDescriptor>
@@ -251,7 +259,7 @@ public static class WidgetRegistry
             Description = "A countdown ring to your next meeting and the time left in the one you're in, today's timeline, and a notch countdown with Join five minutes before.",
             IconPath = MeetingsWidget.Icon, AccentKey = "AccentBlueBrush",
             Variants = new[] { new WidgetVariant("ring", "Ring", WidgetWidth.Compact), new WidgetVariant("timeline", "Timeline", WidgetWidth.Wide) },
-            Factory = () => new MeetingsWidget(), SettingsType = typeof(MeetingSettings),
+            Since = "1.4.2", Factory = () => new MeetingsWidget(), SettingsType = typeof(MeetingSettings),
         },
         new()
         {
@@ -259,7 +267,7 @@ public static class WidgetRegistry
             Description = "Up to five daily habits as rings that fill over the week, with streaks and a year grid. Kept only on this PC.",
             IconPath = HabitsWidget.Icon, AccentKey = "AccentGreenBrush",
             Variants = new[] { new WidgetVariant("rings", "Rings", WidgetWidth.Compact), new WidgetVariant("list", "List", WidgetWidth.Standard) },
-            Factory = () => new HabitsWidget(),
+            Since = "1.4.2", Factory = () => new HabitsWidget(),
         },
         new()
         {
@@ -409,7 +417,7 @@ public static class WidgetRegistry
             Description = "How full your drives are. The ring turns orange at 75% and red at 90%; the panel lists every drive with Disk Cleanup and Storage settings.",
             IconPath = DiskWidget.Icon, AccentKey = "AccentGreenBrush",
             Variants = new[] { new WidgetVariant("ring", "Ring", WidgetWidth.Compact), new WidgetVariant("bar", "Bar", WidgetWidth.Standard), new WidgetVariant("all", "All drives", WidgetWidth.Wide) },
-            Factory = () => new DiskWidget(), SettingsType = typeof(DiskSettings),
+            Since = "1.4.2", Factory = () => new DiskWidget(), SettingsType = typeof(DiskSettings),
         },
         new()
         {
@@ -417,7 +425,7 @@ public static class WidgetRegistry
             Description = "CPU (thermal zones) and NVIDIA GPU temperatures with fan speed and a ten-minute chart. No administrator rights needed.",
             IconPath = TemperatureWidget.Icon, AccentKey = "AccentOrangeBrush",
             Variants = new[] { new WidgetVariant("number", "Number", WidgetWidth.Compact), new WidgetVariant("chart", "Chart", WidgetWidth.Standard) },
-            Factory = () => new TemperatureWidget(), SettingsType = typeof(TemperatureSettings),
+            Since = "1.4.2", Factory = () => new TemperatureWidget(), SettingsType = typeof(TemperatureSettings),
         },
         new()
         {
@@ -425,7 +433,7 @@ public static class WidgetRegistry
             Description = "How long the PC has been on and since you signed in, whether a restart is waiting, and pending Windows updates.",
             IconPath = UptimeWidget.Icon, AccentKey = "AccentBlueBrush",
             Variants = new[] { new WidgetVariant("text", "Text", WidgetWidth.Compact), new WidgetVariant("details", "Detailed", WidgetWidth.Standard) },
-            Factory = () => new UptimeWidget(),
+            Since = "1.4.2", Factory = () => new UptimeWidget(),
         },
         new()
         {
@@ -433,7 +441,7 @@ public static class WidgetRegistry
             Description = "The network you're on, Wi-Fi signal, local address, gateway, DNS and VPN. Your public address is looked up only when you open the panel.",
             IconPath = NetworkInfoWidget.Icon, AccentKey = "AccentCyanBrush",
             Variants = new[] { new WidgetVariant("signal", "Signal", WidgetWidth.Standard), new WidgetVariant("details", "Detailed", WidgetWidth.Standard) },
-            Factory = () => new NetworkInfoWidget(),
+            Since = "1.4.2", Factory = () => new NetworkInfoWidget(),
         },
         new()
         {
@@ -441,7 +449,7 @@ public static class WidgetRegistry
             Description = "Test download, upload, ping and jitter with speed.cloudflare.com, and keep your last results.",
             IconPath = SpeedTestWidget.Icon, AccentKey = "AccentGreenBrush",
             Variants = new[] { new WidgetVariant("number", "Number", WidgetWidth.Compact), new WidgetVariant("details", "Detailed", WidgetWidth.Standard) },
-            Factory = () => new SpeedTestWidget(),
+            Since = "1.4.2", Factory = () => new SpeedTestWidget(),
         },
     };
 

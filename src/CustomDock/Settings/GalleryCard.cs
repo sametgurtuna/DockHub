@@ -86,6 +86,14 @@ internal sealed class GalleryCard : Border
             NewWidgetDrag.Encode(descriptor.Id, _variant)));
 
         var badges = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+        if (descriptor.IsNew)
+        {
+            var fresh = Badge(L.T("New"));
+            fresh.FontWeight = FontWeights.SemiBold;
+            fresh.SetResourceReference(TextBlock.ForegroundProperty, "OnAccentBrush");
+            fresh.SetResourceReference(TextBlock.BackgroundProperty, "AccentBrush");
+            badges.Children.Add(fresh);
+        }
         _widthBadge = Badge("");
         _countBadge = Badge("");
         badges.Children.Add(_widthBadge);

@@ -64,6 +64,8 @@ public static class AppServices
     private static readonly OnFirstUse<GpuMonitorService> s_gpu = new(() => new GpuMonitorService());
     private static readonly OnFirstUse<BrightnessService> s_brightness = new(() => new BrightnessService());
     private static readonly OnFirstUse<RadioService> s_radios = new(() => new RadioService());
+    private static readonly OnFirstUse<WifiNetworksService> s_wifi = new(() => new WifiNetworksService());
+    private static readonly OnFirstUse<BluetoothDevicesService> s_bluetooth = new(() => new BluetoothDevicesService());
     private static readonly OnFirstUse<PingService> s_ping = new(() => new PingService());
     private static readonly OnFirstUse<PowerModeService> s_powerMode = new(() => new PowerModeService());
     private static readonly OnFirstUse<SyncService> s_sync = new(() => new SyncService());
@@ -115,6 +117,8 @@ public static class AppServices
     public static BrightnessService Brightness => s_brightness.Value;
 
     public static RadioService Radios => s_radios.Value;
+    public static WifiNetworksService WifiNetworks => s_wifi.Value;
+    public static BluetoothDevicesService BluetoothDevices => s_bluetooth.Value;
 
     public static PingService Ping => s_ping.Value;
 

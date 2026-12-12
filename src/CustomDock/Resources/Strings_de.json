@@ -1575,5 +1575,26 @@
   "Drag to put it anywhere on the desktop": "Ziehen, um es irgendwo auf den Desktop zu legen",
   "Keep it on the desktop": "Auf dem Desktop behalten",
   "Stop keeping it on the desktop": "Nicht mehr auf dem Desktop behalten",
-  "A button for the control center: Wi-Fi, Bluetooth, sound, brightness, dark mode and the other quick settings in one panel.": "Eine Schaltfläche für das Kontrollzentrum: WLAN, Bluetooth, Ton, Helligkeit, Dunkelmodus und die anderen Schnelleinstellungen in einem Bereich."
+  "A button for the control center: Wi-Fi, Bluetooth, sound, brightness, dark mode and the other quick settings in one panel.": "Eine Schaltfläche für das Kontrollzentrum: WLAN, Bluetooth, Ton, Helligkeit, Dunkelmodus und die anderen Schnelleinstellungen in einem Bereich.",
+
+  // ---------------------------------------------------------------- 1.2.2 control center
+  "Wi-Fi networks": "WLAN-Netzwerke",
+  "Bluetooth devices": "Bluetooth-Geräte",
+  "Looking for networks…": "Netzwerke werden gesucht…",
+  "No networks found.": "Keine Netzwerke gefunden.",
+  "Windows didn't let DockHub see the networks.": "Windows hat DockHub die Netzwerke nicht anzeigen lassen.",
+  "More Wi-Fi settings": "Weitere WLAN-Einstellungen",
+  "Connecting…": "Verbindung wird hergestellt…",
+  "Wrong password, try again.": "Falsches Kennwort, bitte erneut versuchen.",
+  "Connect": "Verbinden",
+  "Couldn't connect.": "Verbindung nicht möglich.",
+  "Looking for devices…": "Geräte werden gesucht…",
+  "No paired devices.": "Keine gekoppelten Geräte.",
+  "Not connected": "Nicht verbunden",
+  "More Bluetooth settings": "Weitere Bluetooth-Einstellungen",
+  "Connections and modes": "Verbindungen und Modi",
+  "Wi-Fi networks and Bluetooth devices": "WLAN-Netzwerke und Bluetooth-Geräte",
+  "Show": "Anzeigen",
+  "Reset to default": "Auf Standard zurücksetzen",
+  "Edit tiles": "Kacheln bearbeiten"
 }

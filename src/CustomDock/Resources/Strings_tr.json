@@ -1575,5 +1575,26 @@
   "Drag to put it anywhere on the desktop": "Masaüstünde istediğin yere koymak için sürükle",
   "Keep it on the desktop": "Masaüstünde tut",
   "Stop keeping it on the desktop": "Masaüstünde tutmayı bırak",
-  "A button for the control center: Wi-Fi, Bluetooth, sound, brightness, dark mode and the other quick settings in one panel.": "Kontrol merkezi düğmesi: Wi-Fi, Bluetooth, ses, parlaklık, koyu mod ve diğer hızlı ayarlar tek panelde."
+  "A button for the control center: Wi-Fi, Bluetooth, sound, brightness, dark mode and the other quick settings in one panel.": "Kontrol merkezi düğmesi: Wi-Fi, Bluetooth, ses, parlaklık, koyu mod ve diğer hızlı ayarlar tek panelde.",
+
+  // ---------------------------------------------------------------- 1.2.2 control center
+  "Wi-Fi networks": "Wi-Fi ağları",
+  "Bluetooth devices": "Bluetooth cihazları",
+  "Looking for networks…": "Ağlar aranıyor…",
+  "No networks found.": "Ağ bulunamadı.",
+  "Windows didn't let DockHub see the networks.": "Windows, DockHub'ın ağları görmesine izin vermedi.",
+  "More Wi-Fi settings": "Diğer Wi-Fi ayarları",
+  "Connecting…": "Bağlanıyor…",
+  "Wrong password, try again.": "Şifre yanlış, tekrar dene.",
+  "Connect": "Bağlan",
+  "Couldn't connect.": "Bağlanılamadı.",
+  "Looking for devices…": "Cihazlar aranıyor…",
+  "No paired devices.": "Eşleştirilmiş cihaz yok.",
+  "Not connected": "Bağlı değil",
+  "More Bluetooth settings": "Diğer Bluetooth ayarları",
+  "Connections and modes": "Bağlantılar ve modlar",
+  "Wi-Fi networks and Bluetooth devices": "Wi-Fi ağları ve Bluetooth cihazları",
+  "Show": "Göster",
+  "Reset to default": "Varsayılana dön",
+  "Edit tiles": "Kutucukları düzenle"
 }

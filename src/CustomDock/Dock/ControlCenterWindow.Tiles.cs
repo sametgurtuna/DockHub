@@ -259,6 +259,167 @@ public sealed partial class ControlCenterWindow
         else ThemeManager.Apply(ThemePreference.System);
     }
 
+    /// <summary>
+    /// The Wi-Fi networks in range (join one, with its password if Windows doesn't know it) and the paired Bluetooth
+    /// devices, each in a section that loads when it opens.
+    /// </summary>
+    private UIElement NetworksTile()
+    {
+        var wifiTitle = WidgetUi.Text("TitleText", L.T("Wi-Fi networks"), 12.5);
+        var (wifiHeader, wifiBody) = Collapsible(wifiTitle, list => _ = FillNetworks(list));
+        var btTitle = WidgetUi.Text("TitleText", L.T("Bluetooth devices"), 12.5);
+        var (btHeader, btBody) = Collapsible(btTitle, list => _ = FillBluetooth(list));
+        wifiHeader.Margin = new Thickness(0);
+        return Tile(new StackPanel { Children = { wifiHeader, wifiBody, btHeader, btBody } });
+    }
+
+    private static TextBlock Note(string text)
+    {
+        var note = WidgetUi.Text("CaptionText", text);
+        note.TextWrapping = TextWrapping.Wrap;
+        note.Margin = new Thickness(2, 3, 0, 3);
+        return note;
+    }
+
+    private async Task FillNetworks(StackPanel list)
+    {
+        list.Children.Add(Note(L.T("Looking for networks…")));
+        var wifi = AppServices.WifiNetworks;
+        var networks = await wifi.ScanAsync();
+        list.Children.Clear();
+        if (networks.Count == 0)
+        {
+            list.Children.Add(Note(wifi.Available ? L.T("No networks found.") : L.T("Windows didn't let DockHub see the networks.")));
+        }
+        foreach (var network in networks.Take(10))
+            list.Children.Add(NetworkRow(list, network));
+        list.Children.Add(WidgetUi.HoverRow(Note(L.T("More Wi-Fi settings")), () =>
+            CloseThen(() => NetworkStatusIconView.OpenSettings("ms-settings:network-wifi"))));
+    }
+
+    private FrameworkElement NetworkRow(StackPanel list, WifiNetworksService.Network network)
+    {
+        string bars = network.Bars switch { <= 1 => "\uE872", 2 => "\uE873", 3 => "\uE874", _ => "\uE701" };
+        var signal = WidgetUi.Glyph(bars, 13, network.Connected ? "AccentBrush" : "TextPrimaryBrush");
+        signal.Width = 22;
+        var name = WidgetUi.Text("CaptionText", network.Ssid);
+        name.TextTrimming = TextTrimming.CharacterEllipsis;
+        if (network.Connected) name.FontWeight = FontWeights.SemiBold;
+        var state = WidgetUi.Text("CaptionText", network.Connected ? L.T("Connected") : network.Secured ? "\uE72E" : "");
+        if (!network.Connected && network.Secured) state.SetResourceReference(TextBlock.FontFamilyProperty, "IconFont");
+        state.Margin = new Thickness(8, 0, 2, 0);
+        var line = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+        DockPanel.SetDock(signal, System.Windows.Controls.Dock.Left);
+        DockPanel.SetDock(state, System.Windows.Controls.Dock.Right);
+        line.Children.Add(signal);
+        line.Children.Add(state);
+        line.Children.Add(name);
+        var holder = new StackPanel();
+        holder.Children.Add(WidgetUi.HoverRow(line, () => _ = Join(holder, network, null)));
+        return holder;
+    }
+
+    /// <summary>Joins (or for the connected one, leaves) a network; asks for the password under its row when needed.</summary>
+    private async Task Join(StackPanel holder, WifiNetworksService.Network network, string? password)
+    {
+        var wifi = AppServices.WifiNetworks;
+        while (holder.Children.Count > 1) holder.Children.RemoveAt(1);
+        if (network.Connected)
+        {
+            await wifi.DisconnectAsync();
+            RenderAll();
+            return;
+        }
+        var status = Note(L.T("Connecting…"));
+        holder.Children.Add(status);
+        var result = await wifi.JoinAsync(network, password);
+        holder.Children.Remove(status);
+        switch (result)
+        {
+            case WifiNetworksService.JoinResult.Joined:
+                holder.Children.Add(Note(L.T("Connected")));
+                RenderAll();
+                break;
+            case WifiNetworksService.JoinResult.NeedsPassword:
+            case WifiNetworksService.JoinResult.WrongPassword:
+                if (result == WifiNetworksService.JoinResult.WrongPassword) holder.Children.Add(Note(L.T("Wrong password, try again.")));
+                var box = new PasswordBox { Height = 28, Margin = new Thickness(22, 2, 6, 4), VerticalContentAlignment = VerticalAlignment.Center };
+                var join = WidgetUi.IconButton("\uE72A", L.T("Connect"), 28, 12);
+                var row = new DockPanel();
+                DockPanel.SetDock(join, System.Windows.Controls.Dock.Right);
+                row.Children.Add(join);
+                row.Children.Add(box);
+                void Submit()
+                {
+                    if (box.Password.Length > 0) _ = Join(holder, network, box.Password);
+                }
+                join.Click += (_, _) => Submit();
+                box.KeyDown += (_, e) =>
+                {
+                    if (e.Key != Key.Enter) return;
+                    e.Handled = true;
+                    Submit();
+                };
+                holder.Children.Add(row);
+                Activate();
+                box.Focus();
+                break;
+            default:
+                holder.Children.Add(Note(L.T("Couldn't connect.")));
+                break;
+        }
+    }
+
+    private async Task FillBluetooth(StackPanel list)
+    {
+        list.Children.Add(Note(L.T("Looking for devices…")));
+        var devices = await AppServices.BluetoothDevices.PairedAsync();
+        list.Children.Clear();
+        if (devices.Count == 0) list.Children.Add(Note(L.T("No paired devices.")));
+        foreach (var device in devices.Take(10))
+        {
+            var icon = WidgetUi.Glyph(GlyphFor(device.Name), 13, device.Connected ? "AccentBrush" : "TextSecondaryBrush");
+            icon.Width = 22;
+            var name = WidgetUi.Text("CaptionText", device.Name);
+            name.TextTrimming = TextTrimming.CharacterEllipsis;
+            var state = WidgetUi.Text("CaptionText", device.Connected ? L.T("Connected") : L.T("Not connected"));
+            state.Margin = new Thickness(8, 0, 2, 0);
+            var line = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+            DockPanel.SetDock(icon, System.Windows.Controls.Dock.Left);
+            DockPanel.SetDock(state, System.Windows.Controls.Dock.Right);
+            line.Children.Add(icon);
+            line.Children.Add(state);
+            line.Children.Add(name);
+            // A connected headset becomes the sound output; anything else opens Bluetooth settings (Windows lets apps
+            // connect a device only from there).
+            var output = AppServices.Audio.Devices.FirstOrDefault(o => o.Name.Contains(device.Name, StringComparison.CurrentCultureIgnoreCase));
+            list.Children.Add(WidgetUi.HoverRow(line, () =>
+            {
+                if (device.Connected && output is not null)
+                {
+                    AppServices.Audio.SetDefaultDevice(output.Id);
+                    RenderAll();
+                    return;
+                }
+                CloseThen(() => NetworkStatusIconView.OpenSettings("ms-settings:bluetooth"));
+            }));
+        }
+        list.Children.Add(WidgetUi.HoverRow(Note(L.T("More Bluetooth settings")), () =>
+            CloseThen(() => NetworkStatusIconView.OpenSettings("ms-settings:bluetooth"))));
+    }
+
+    private static string GlyphFor(string name)
+    {
+        string n = name.ToLowerInvariant();
+        if (n.Contains("bud") || n.Contains("head") || n.Contains("pod") || n.Contains("ear") || n.Contains("wh-") || n.Contains("wf-")) return "\uE7F6";
+        if (n.Contains("keyboard") || n.Contains("klavye")) return "\uE765";
+        if (n.Contains("mouse") || n.Contains("mx ")) return "\uE962";
+        if (n.Contains("controller") || n.Contains("xbox") || n.Contains("dualsense")) return "\uE7FC";
+        if (n.Contains("speaker") || n.Contains("jbl") || n.Contains("boom")) return "\uE7F5";
+        if (n.Contains("phone") || n.Contains("iphone") || n.Contains("galaxy")) return "\uE8EA";
+        return "\uE702";
+    }
+
     /// <summary>Screen brightness; left out on screens whose brightness can't be set.</summary>
     private UIElement? DisplayTile()
     {

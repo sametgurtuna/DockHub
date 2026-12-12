@@ -584,6 +584,7 @@ public partial class App : Application
                 break;
             case nameof(AppConfig.ControlCenterPinned):
             case nameof(AppConfig.ControlCenterShown):
+            case nameof(AppConfig.ControlCenterTiles):
             case nameof(AppConfig.ControlCenterLeft):
             case nameof(AppConfig.ControlCenterTop):
                 break;

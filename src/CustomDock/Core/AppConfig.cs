@@ -415,6 +415,12 @@ public sealed class AppConfig : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? ControlCenterTop { get => _controlCenterTop; set => Set(ref _controlCenterTop, value); }
 
+    private List<string>? _controlCenterTiles;
+
+    /// <summary>The control center's tiles in order, hidden ones with "!" in front; null for the default (see ControlCenterLayout).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? ControlCenterTiles { get => _controlCenterTiles; set => Set(ref _controlCenterTiles, value); }
+
     private bool _hideControlCenterButton;
 
     /// <summary>No control center button on the top bar (or on the dock's tray when there is no top bar).</summary>

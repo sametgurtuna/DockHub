@@ -1575,5 +1575,26 @@
   "Drag to put it anywhere on the desktop": "Arrastra para dejarlo en cualquier parte del escritorio",
   "Keep it on the desktop": "Mantener en el escritorio",
   "Stop keeping it on the desktop": "Dejar de mantener en el escritorio",
-  "A button for the control center: Wi-Fi, Bluetooth, sound, brightness, dark mode and the other quick settings in one panel.": "Un botón para el centro de control: Wi-Fi, Bluetooth, sonido, brillo, modo oscuro y los demás ajustes rápidos en un solo panel."
+  "A button for the control center: Wi-Fi, Bluetooth, sound, brightness, dark mode and the other quick settings in one panel.": "Un botón para el centro de control: Wi-Fi, Bluetooth, sonido, brillo, modo oscuro y los demás ajustes rápidos en un solo panel.",
+
+  // ---------------------------------------------------------------- 1.2.2 control center
+  "Wi-Fi networks": "Redes Wi-Fi",
+  "Bluetooth devices": "Dispositivos Bluetooth",
+  "Looking for networks…": "Buscando redes…",
+  "No networks found.": "No se encontraron redes.",
+  "Windows didn't let DockHub see the networks.": "Windows no permitió que DockHub viera las redes.",
+  "More Wi-Fi settings": "Más opciones de Wi-Fi",
+  "Connecting…": "Conectando…",
+  "Wrong password, try again.": "Contraseña incorrecta, inténtalo de nuevo.",
+  "Connect": "Conectar",
+  "Couldn't connect.": "No se pudo conectar.",
+  "Looking for devices…": "Buscando dispositivos…",
+  "No paired devices.": "No hay dispositivos vinculados.",
+  "Not connected": "No conectado",
+  "More Bluetooth settings": "Más opciones de Bluetooth",
+  "Connections and modes": "Conexiones y modos",
+  "Wi-Fi networks and Bluetooth devices": "Redes Wi-Fi y dispositivos Bluetooth",
+  "Show": "Mostrar",
+  "Reset to default": "Restablecer predeterminado",
+  "Edit tiles": "Editar mosaicos"
 }

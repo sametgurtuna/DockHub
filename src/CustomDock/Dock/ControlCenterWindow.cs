@@ -32,6 +32,9 @@ public sealed partial class ControlCenterWindow : Window
     private readonly List<Action> _renders = new();
     private readonly List<Action> _unsubscribe = new();
     private Button _pinButton = null!;
+    private Button _editButton = null!;
+    private readonly StackPanel _body = new();
+    private bool _editingTiles;
     private Button _closeButton = null!;
     private bool _pinned;
     private bool _closing;
@@ -95,12 +98,8 @@ public sealed partial class ControlCenterWindow : Window
 
         var layout = new StackPanel { Width = PanelWidth };
         layout.Children.Add(Header());
-        layout.Children.Add(TopRow());
-        AddIfAny(layout, DisplayTile());
-        layout.Children.Add(SoundTile());
-        AddIfAny(layout, PowerTile());
-        AddIfAny(layout, MediaTile());
-        layout.Children.Add(ShortcutRow());
+        layout.Children.Add(_body);
+        BuildTiles();
 
         _frame = new Border
         {
@@ -171,6 +170,109 @@ public sealed partial class ControlCenterWindow : Window
         if (tile is not null) layout.Children.Add(tile);
     }
 
+    /// <summary>The tiles the user chose, in their order (Edit in the header changes both).</summary>
+    private void BuildTiles()
+    {
+        // Tiles subscribe to services as they are built: undo those first when building again.
+        foreach (var undo in _unsubscribe) undo();
+        _unsubscribe.Clear();
+        _renders.Clear();
+        _body.Children.Clear();
+        foreach (var entry in ControlCenterLayout.Resolve(AppServices.Config.ControlCenterTiles))
+        {
+            if (!entry.Visible) continue;
+            try
+            {
+                AddIfAny(_body, entry.Id switch
+                {
+                    ControlCenterLayout.Connectivity => TopRow(),
+                    ControlCenterLayout.Networks => NetworksTile(),
+                    ControlCenterLayout.Display => DisplayTile(),
+                    ControlCenterLayout.Sound => SoundTile(),
+                    ControlCenterLayout.Power => PowerTile(),
+                    ControlCenterLayout.Media => MediaTile(),
+                    ControlCenterLayout.Shortcuts => ShortcutRow(),
+                    _ => null,
+                });
+            }
+            catch (Exception ex)
+            {
+                // One tile failing (a service Windows refuses) leaves the rest of the panel working.
+                Log.Error(ex, $"Control center tile failed: {entry.Id}");
+            }
+        }
+        if (IsLoaded) RenderAll();
+    }
+
+    private static string TileName(string id) => id switch
+    {
+        ControlCenterLayout.Connectivity => L.T("Connections and modes"),
+        ControlCenterLayout.Networks => L.T("Wi-Fi networks and Bluetooth devices"),
+        ControlCenterLayout.Display => L.T("Brightness"),
+        ControlCenterLayout.Sound => L.T("Sound"),
+        ControlCenterLayout.Power => L.T("Power mode"),
+        ControlCenterLayout.Media => L.T("Now playing"),
+        _ => L.T("Shortcuts"),
+    };
+
+    /// <summary>The edit page: each tile with buttons to move it up or down and a switch to show or hide it.</summary>
+    private void ShowTileEditor()
+    {
+        _editingTiles = true;
+        _editButton.Content = "\uE73E";
+        _editButton.ToolTip = L.T("Done");
+        _body.Children.Clear();
+        var entries = ControlCenterLayout.Resolve(AppServices.Config.ControlCenterTiles);
+        var list = new StackPanel();
+        void Save(IReadOnlyList<ControlCenterLayout.Entry> changed)
+        {
+            AppServices.Config.ControlCenterTiles = ControlCenterLayout.IsDefault(changed) ? null : ControlCenterLayout.Save(changed);
+            ShowTileEditor();
+        }
+        for (int i = 0; i < entries.Count; i++)
+        {
+            int index = i;
+            var entry = entries[i];
+            var name = WidgetUi.Text("TitleText", TileName(entry.Id), 12.5);
+            name.TextTrimming = TextTrimming.CharacterEllipsis;
+            name.VerticalAlignment = VerticalAlignment.Center;
+            name.Opacity = entry.Visible ? 1 : 0.5;
+            var up = WidgetUi.IconButton("\uE70E", L.T("Move up"), 26, 11);
+            up.IsEnabled = index > 0;
+            up.Click += (_, _) => Save(ControlCenterLayout.Move(entries, index, -1));
+            var down = WidgetUi.IconButton("\uE70D", L.T("Move down"), 26, 11);
+            down.IsEnabled = index < entries.Count - 1;
+            down.Click += (_, _) => Save(ControlCenterLayout.Move(entries, index, 1));
+            var show = new CheckBox { IsChecked = entry.Visible, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0), ToolTip = L.T("Show") };
+            show.Click += (_, _) => Save(ControlCenterLayout.Toggle(entries, entry.Id));
+            var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { up, down } };
+            DockPanel.SetDock(show, System.Windows.Controls.Dock.Left);
+            DockPanel.SetDock(buttons, System.Windows.Controls.Dock.Right);
+            row.Children.Add(show);
+            row.Children.Add(buttons);
+            row.Children.Add(name);
+            list.Children.Add(row);
+        }
+        var reset = WidgetUi.HoverRow(WidgetUi.Text("CaptionText", L.T("Reset to default")), () => Save(ControlCenterLayout.Resolve(null)));
+        reset.Margin = new Thickness(0, 6, 0, 0);
+        list.Children.Add(reset);
+        _body.Children.Add(Tile(list));
+    }
+
+    private void ToggleTileEditor()
+    {
+        if (!_editingTiles)
+        {
+            ShowTileEditor();
+            return;
+        }
+        _editingTiles = false;
+        _editButton.Content = "\uE70F";
+        _editButton.ToolTip = L.T("Edit tiles");
+        BuildTiles();
+    }
+
     private void RenderAll()
     {
         foreach (var render in _renders) render();
@@ -198,7 +300,9 @@ public sealed partial class ControlCenterWindow : Window
         _closeButton = WidgetUi.IconButton("\uE711", L.T("Close"), 26, 11);
         _closeButton.Click += (_, _) => CloseCenter();
 
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { _pinButton, _closeButton } };
+        _editButton = WidgetUi.IconButton("\uE70F", L.T("Edit tiles"), 26, 12);
+        _editButton.Click += (_, _) => ToggleTileEditor();
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { _editButton, _pinButton, _closeButton } };
         var header = new DockPanel { Height = 34, Margin = new Thickness(0, 0, 0, 4), Background = Brushes.Transparent, Cursor = Cursors.SizeAll };
         header.ToolTip = L.T("Drag to put it anywhere on the desktop");
         DockPanel.SetDock(buttons, System.Windows.Controls.Dock.Right);

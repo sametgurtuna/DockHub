@@ -524,6 +524,24 @@ public sealed class AppConfig : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool NotchLyricsOff { get => _notchLyricsOff; set => Set(ref _notchLyricsOff, value); }
 
+    private string? _themeTint;
+
+    /// <summary>The dock's glass color from a store theme (#RRGGBB); null keeps the theme's own.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ThemeTint { get => _themeTint; set => Set(ref _themeTint, value); }
+
+    private string? _themeAccent;
+
+    /// <summary>The accent color from a store theme (#RRGGBB); null follows the Windows accent color.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ThemeAccent { get => _themeAccent; set => Set(ref _themeAccent, value); }
+
+    private string? _themeName;
+
+    /// <summary>The name of the store theme in use, shown in Settings; cleared when its colors are reset.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ThemeName { get => _themeName; set => Set(ref _themeName, value); }
+
     /// <summary>Count screen time on this PC (local only).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool ScreenTime { get => _screenTime; set => Set(ref _screenTime, value); }

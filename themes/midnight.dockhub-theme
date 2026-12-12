@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "midnight",
+  "name": "Midnight",
+  "author": "DockHub",
+  "description": "Deep navy glass with a cool blue accent.",
+  "settings": {
+    "theme": "Dark",
+    "liquidGlass": false,
+    "backdrop": "Blur",
+    "tintOpacity": 0.7
+  },
+  "colors": {
+    "tint": "#0E1630",
+    "accent": "#6CA8FF"
+  }
+}

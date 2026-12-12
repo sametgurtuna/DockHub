@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "forest",
+  "name": "Forest",
+  "author": "DockHub",
+  "description": "Dark green acrylic with a leaf accent.",
+  "settings": {
+    "theme": "Dark",
+    "liquidGlass": false,
+    "backdrop": "Acrylic",
+    "tintOpacity": 0.8
+  },
+  "colors": {
+    "tint": "#14241A",
+    "accent": "#7BC67E"
+  }
+}

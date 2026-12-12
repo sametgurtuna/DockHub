@@ -71,6 +71,7 @@ public partial class SettingsWindow : GlassWindow
         LoadZoneLayouts();
         LoadScenes();
         LoadPresets();
+        LoadThemeStore();
         LoadProfiles();
         LoadAutomations();
         LoadPlugins();

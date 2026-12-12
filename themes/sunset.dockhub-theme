@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "sunset",
+  "name": "Sunset",
+  "author": "DockHub",
+  "description": "Warm wine glass with an orange glow.",
+  "settings": {
+    "theme": "Dark",
+    "liquidGlass": false,
+    "backdrop": "Blur",
+    "tintOpacity": 0.7
+  },
+  "colors": {
+    "tint": "#3A1A1F",
+    "accent": "#FF8A5B"
+  }
+}

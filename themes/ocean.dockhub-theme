@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "ocean",
+  "name": "Ocean",
+  "author": "DockHub",
+  "description": "Light Liquid Glass with a sky blue tint.",
+  "settings": {
+    "theme": "Light",
+    "liquidGlass": true,
+    "backdrop": "Blur",
+    "tintOpacity": 0.5
+  },
+  "colors": {
+    "tint": "#E3F2FD",
+    "accent": "#0A84FF"
+  }
+}

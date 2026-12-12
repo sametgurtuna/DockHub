@@ -631,6 +631,25 @@
                         </StackPanel>
                     </ctl:SettingRow>
 
+                    <TextBlock Text="Theme store" Style="{StaticResource SectionHeader}" />
+                    <TextBlock x:Name="ThemeStoreStatus" Text="Looks made by the community: colors, glass and layout. Your apps and widgets stay as they are."
+                               TextWrapping="Wrap" FontSize="12" Margin="0,0,0,8" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <UniformGrid x:Name="ThemeStorePanel" Columns="4" Margin="0,0,0,6" />
+                    <ctl:SettingRow x:Name="ThemeCurrentRow" Glyph="&#xE790;" Header="Theme colors"
+                                    Description="The tint and accent color of the theme you put on. Reset goes back to the Windows accent color.">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="ThemeUndoButton" Content="Undo theme" Margin="0,0,8,0" Click="OnThemeUndoClick" />
+                            <Button x:Name="ThemeResetButton" Content="Reset colors" Click="OnThemeResetClick" />
+                        </StackPanel>
+                    </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE72D;" Header="Share my theme"
+                                    Description="Saves your look as a .dockhub-theme file with a preview picture, ready to add to the store with a pull request.">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Load a theme file" Margin="0,0,8,0" Click="OnThemeLoadClick" />
+                            <Button Content="Share my theme" Click="OnThemeShareClick" />
+                        </StackPanel>
+                    </ctl:SettingRow>
+
                     <TextBlock Text="Style" Style="{StaticResource SectionHeader}" />
                     <ctl:SettingRow Glyph="&#xE790;" Header="Theme">
                         <Border Style="{StaticResource SegmentedHost}">

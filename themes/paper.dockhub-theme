@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "paper",
+  "name": "Paper",
+  "author": "DockHub",
+  "description": "A solid, paper colored dock with a bronze accent.",
+  "settings": {
+    "theme": "Light",
+    "liquidGlass": false,
+    "backdrop": "Solid",
+    "tintOpacity": 1.0,
+    "layout": "Attached"
+  },
+  "colors": {
+    "tint": "#F4F1EA",
+    "accent": "#8A6D3B"
+  }
+}

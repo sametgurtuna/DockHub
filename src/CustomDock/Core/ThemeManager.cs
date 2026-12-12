@@ -68,6 +68,8 @@ public static class ThemeManager
             foreach (var key in liquid.Keys) dictionary[key] = liquid[key];
         }
 
+        if (!highContrast) ApplyThemeColors(dictionary);
+
         if (existing is null)
             dictionaries.Insert(0, dictionary);
         else
@@ -136,6 +138,29 @@ public static class ThemeManager
             dictionary["ActiveIndicatorBrush"] = dictionary["AccentBrush"];
         }
     }
+
+    /// <summary>A store theme's own tint and accent replace the theme's and the Windows accent color.</summary>
+    private static void ApplyThemeColors(ResourceDictionary dictionary)
+    {
+        var config = AppServices.Config;
+        if (ThemeColors.Parse(config.ThemeTint) is { } t)
+        {
+            var tint = Color.FromArgb(255, t.R, t.G, t.B);
+            dictionary["DockTintBrush"] = Frozen(tint);
+            dictionary["DockSolidBrush"] = Frozen(Mix(tint, IsLightColor(tint) ? Colors.White : Colors.Black, 0.06));
+        }
+        if (ThemeColors.Parse(config.ThemeAccent) is { } a)
+        {
+            var accent = Color.FromArgb(255, a.R, a.G, a.B);
+            dictionary["AccentBrush"] = Frozen(accent);
+            dictionary["SelectionBrush"] = Frozen(Color.FromArgb(0x33, a.R, a.G, a.B));
+            dictionary["ActiveIndicatorBrush"] = Frozen(accent);
+            dictionary["OnAccentBrush"] = Frozen(IsLightColor(accent) ? Colors.Black : Colors.White);
+        }
+    }
+
+    private static Color Mix(Color a, Color b, double amount) => Color.FromArgb(255,
+        (byte)(a.R + (b.R - a.R) * amount), (byte)(a.G + (b.G - a.G) * amount), (byte)(a.B + (b.B - a.B) * amount));
 
     private static SolidColorBrush Frozen(Color color)
     {

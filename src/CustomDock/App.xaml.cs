@@ -565,7 +565,7 @@ public partial class App : Application
         var config = AppServices.Config;
         switch (e.PropertyName)
         {
-            case nameof(AppConfig.Theme) or nameof(AppConfig.LiquidGlass):
+            case nameof(AppConfig.Theme) or nameof(AppConfig.LiquidGlass) or nameof(AppConfig.ThemeTint) or nameof(AppConfig.ThemeAccent):
                 ThemeManager.Apply(config.Theme);
                 break;
             case nameof(AppConfig.AutoThemeByHours) or nameof(AppConfig.AutoThemeLightAt) or nameof(AppConfig.AutoThemeDarkAt):
@@ -636,6 +636,7 @@ public partial class App : Application
                 UpdateActivityApi();
                 break;
             case nameof(AppConfig.NotchLyricsOff):
+            case nameof(AppConfig.ThemeName):
                 break;
             case nameof(AppConfig.NotchNoAppActivities):
                 if (AppServices.Config.NotchNoAppActivities) ActivityHub.Clear();

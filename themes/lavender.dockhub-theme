@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "lavender",
+  "name": "Lavender",
+  "author": "DockHub",
+  "description": "Pale violet acrylic with a purple accent.",
+  "settings": {
+    "theme": "Light",
+    "liquidGlass": false,
+    "backdrop": "Acrylic",
+    "tintOpacity": 0.75
+  },
+  "colors": {
+    "tint": "#EDE7F6",
+    "accent": "#8E6CEF"
+  }
+}

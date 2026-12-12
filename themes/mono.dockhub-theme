@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "mono",
+  "name": "Mono",
+  "author": "DockHub",
+  "description": "Pure black and white, no glass.",
+  "settings": {
+    "theme": "Dark",
+    "liquidGlass": false,
+    "backdrop": "Solid",
+    "tintOpacity": 1.0,
+    "runningIndicator": "Dots"
+  },
+  "colors": {
+    "tint": "#000000",
+    "accent": "#FFFFFF"
+  }
+}

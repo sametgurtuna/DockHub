@@ -1,0 +1,74 @@
+{
+  "themes": [
+    {
+      "id": "midnight",
+      "name": "Midnight",
+      "author": "DockHub",
+      "description": "Deep navy glass with a cool blue accent.",
+      "file": "midnight.dockhub-theme"
+    },
+    {
+      "id": "graphite",
+      "name": "Graphite",
+      "author": "DockHub",
+      "description": "Quiet gray acrylic, widgets straight on the dock.",
+      "file": "graphite.dockhub-theme"
+    },
+    {
+      "id": "aurora",
+      "name": "Aurora",
+      "author": "DockHub",
+      "description": "Liquid Glass with a teal tint and a mint accent.",
+      "file": "aurora.dockhub-theme"
+    },
+    {
+      "id": "sunset",
+      "name": "Sunset",
+      "author": "DockHub",
+      "description": "Warm wine glass with an orange glow.",
+      "file": "sunset.dockhub-theme"
+    },
+    {
+      "id": "sakura",
+      "name": "Sakura",
+      "author": "DockHub",
+      "description": "Soft pink glass with a cherry accent.",
+      "file": "sakura.dockhub-theme"
+    },
+    {
+      "id": "paper",
+      "name": "Paper",
+      "author": "DockHub",
+      "description": "A solid, paper colored dock with a bronze accent.",
+      "file": "paper.dockhub-theme"
+    },
+    {
+      "id": "ocean",
+      "name": "Ocean",
+      "author": "DockHub",
+      "description": "Light Liquid Glass with a sky blue tint.",
+      "file": "ocean.dockhub-theme"
+    },
+    {
+      "id": "forest",
+      "name": "Forest",
+      "author": "DockHub",
+      "description": "Dark green acrylic with a leaf accent.",
+      "file": "forest.dockhub-theme"
+    },
+    {
+      "id": "lavender",
+      "name": "Lavender",
+      "author": "DockHub",
+      "description": "Pale violet acrylic with a purple accent.",
+      "file": "lavender.dockhub-theme"
+    },
+    {
+      "id": "mono",
+      "name": "Mono",
+      "author": "DockHub",
+      "description": "Pure black and white, no glass.",
+      "file": "mono.dockhub-theme"
+    }
+  ]
+}

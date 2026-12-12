@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "sakura",
+  "name": "Sakura",
+  "author": "DockHub",
+  "description": "Soft pink glass with a cherry accent.",
+  "settings": {
+    "theme": "Light",
+    "liquidGlass": false,
+    "backdrop": "Blur",
+    "tintOpacity": 0.7
+  },
+  "colors": {
+    "tint": "#FCE4EC",
+    "accent": "#E0567F"
+  }
+}

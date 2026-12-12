@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "aurora",
+  "name": "Aurora",
+  "author": "DockHub",
+  "description": "Liquid Glass with a teal tint and a mint accent.",
+  "settings": {
+    "theme": "Dark",
+    "liquidGlass": true,
+    "backdrop": "Blur",
+    "tintOpacity": 0.55
+  },
+  "colors": {
+    "tint": "#0B2A2A",
+    "accent": "#3DDC97"
+  }
+}

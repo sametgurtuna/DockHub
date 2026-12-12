@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "graphite",
+  "name": "Graphite",
+  "author": "DockHub",
+  "description": "Quiet gray acrylic, widgets straight on the dock.",
+  "settings": {
+    "theme": "Dark",
+    "liquidGlass": false,
+    "backdrop": "Acrylic",
+    "tintOpacity": 0.8,
+    "widgetStyle": "Seamless"
+  },
+  "colors": {
+    "tint": "#1C1C1E",
+    "accent": "#A1A1A6"
+  }
+}

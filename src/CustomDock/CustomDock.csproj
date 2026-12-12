@@ -15,7 +15,7 @@
     <AssemblyName>DockHub</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\DockHub.ico</ApplicationIcon>
-    <Version>1.3.0-beta.3</Version>
+    <Version>1.3.0</Version>
     <Product>DockHub</Product>
     <Company>DockHub</Company>
     <Copyright>© 2026</Copyright>
@@ -39,6 +39,11 @@
     <EmbeddedResource Include="Resources\battery-devices.json" />
     <!-- Emoji names from Unicode CLDR (Unicode License v3), for the launcher's ":" search. -->
     <EmbeddedResource Include="Resources\Emoji.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Launcher plugins shipped with DockHub (the repository's plugins folder, also the store's source). -->
+    <Content Include="..\..\plugins\*\**" Exclude="..\..\plugins\index.json" LinkBase="Plugins" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

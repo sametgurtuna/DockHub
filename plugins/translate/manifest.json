@@ -1,0 +1,17 @@
+{
+  "id": "dockhub.translate",
+  "name": "Translate",
+  "version": "1.0.0",
+  "author": "DockHub",
+  "description": "Translate a word or a sentence as you type, with the free MyMemory service.",
+  "icon": "F2B7",
+  "entry": "index.js",
+  "commands": [
+    { "id": "translate", "title": "Translate", "subtitle": "Type tl and the text, or de: to pick the language", "keywords": "translate translation language dictionary", "alias": "tl", "placeholder": "Text to translate, such as “de: good morning”" }
+  ],
+  "settings": [
+    { "key": "to", "type": "choice", "label": "Translate into", "description": "“Auto” uses DockHub's language, and English for text already in it.", "default": "auto", "options": ["auto", "en", "tr", "de", "es", "fr", "it", "pt", "nl", "pl", "ru", "uk", "ar", "ja", "ko", "zh"] },
+    { "key": "email", "type": "text", "label": "Email for MyMemory (optional)", "description": "MyMemory allows more translations a day when it knows an email address." }
+  ],
+  "permissions": { "network": ["api.mymemory.translated.net"], "clipboard": true }
+}

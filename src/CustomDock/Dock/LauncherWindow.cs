@@ -34,6 +34,12 @@ public sealed class LauncherResult
 
     public required Action<bool> Run { get; init; }
 
+    /// <summary>Runs without closing the launcher (opening a plugin, or a plugin action that answers with a view).</summary>
+    public bool StaysOpen { get; init; }
+
+    /// <summary>Short text at the row's right edge (plugin results).</summary>
+    public string? Accessory { get; init; }
+
     /// <summary>Small boost so apps come before settings and files for the same match.</summary>
     public int Weight { get; init; }
 
@@ -46,7 +52,7 @@ public sealed class LauncherResult
 /// Opens with a global shortcut (Win+Alt+Space by default) or the dock's search button. Enter runs the selection,
 /// Ctrl+Enter runs an app as administrator or shows a file in its folder, Esc closes.
 /// </summary>
-public sealed class LauncherWindow : Window
+public sealed partial class LauncherWindow : Window
 {
     private const int MaxResults = 8;
     private static LauncherWindow? s_instance;
@@ -121,6 +127,9 @@ public sealed class LauncherWindow : Window
         var header = new DockPanel { Height = 58, LastChildFill = true };
         DockPanel.SetDock(glyph, System.Windows.Controls.Dock.Left);
         header.Children.Add(glyph);
+        _pluginChip = BuildPluginChip();
+        DockPanel.SetDock(_pluginChip, System.Windows.Controls.Dock.Left);
+        header.Children.Add(_pluginChip);
         header.Children.Add(queryHost);
 
         _list = new ListBox { Margin = new Thickness(8, 0, 8, 8), MaxHeight = 460, Focusable = false };
@@ -137,7 +146,8 @@ public sealed class LauncherWindow : Window
         var separator = new Border { Height = 1, Margin = new Thickness(0, 0, 0, 6) };
         separator.SetResourceReference(Border.BackgroundProperty, "SeparatorBrush");
 
-        var layout = new StackPanel { Children = { header, separator, _list } };
+        _form = new StackPanel { Margin = new Thickness(20, 4, 20, 14), Visibility = Visibility.Collapsed };
+        var layout = new StackPanel { Children = { header, separator, _form, _list } };
         var frame = new Border
         {
             CornerRadius = new CornerRadius(14),
@@ -188,6 +198,7 @@ public sealed class LauncherWindow : Window
         _closing = true;
         _asyncTimer?.Stop();
         _asyncSearch?.Cancel();
+        _pluginTimer?.Stop();
         Close();
     }
 
@@ -195,6 +206,7 @@ public sealed class LauncherWindow : Window
 
     private void OnQueryKeyDown(object sender, KeyEventArgs e)
     {
+        if (OnPluginKeyDown(e)) return;
         switch (e.Key)
         {
             case Key.Escape:
@@ -237,6 +249,12 @@ public sealed class LauncherWindow : Window
         int index = _list.SelectedIndex;
         if (index < 0 || index >= _results.Count) return;
         var result = _results[index];
+        if (result.StaysOpen)
+        {
+            try { result.Run(admin); }
+            catch (Exception ex) { Log.Error(ex, $"Launcher action failed: {result.Title}"); }
+            return;
+        }
         CloseLauncher();
         s_launchCounts[result.Title] = s_launchCounts.GetValueOrDefault(result.Title) + 1;
         try
@@ -260,6 +278,7 @@ public sealed class LauncherWindow : Window
         new LauncherSource(DockHubPages),
         new LauncherSource(WindowsSettings),
         new LauncherSource(Commands),
+        new LauncherSource(PluginCommands),
         new LauncherSource(RecentFiles),
     };
 
@@ -280,6 +299,12 @@ public sealed class LauncherWindow : Window
     {
         string query = _query.Text.Trim();
         _hint.Visibility = _query.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (_plugin is not null)
+        {
+            PluginSearch(_query.Text);
+            return;
+        }
+        if (OpenByAlias(_query.Text)) return;
 
         // The slow sources start over with each keystroke.
         _asyncSearch?.Cancel();
@@ -428,8 +453,16 @@ public sealed class LauncherWindow : Window
         if (result.Subtitle.Length == 0) subtitle.Visibility = Visibility.Collapsed;
 
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { title, subtitle } };
-        var row = new DockPanel { Children = { icon, text } };
+        var row = new DockPanel { Children = { icon } };
         DockPanel.SetDock(icon, System.Windows.Controls.Dock.Left);
+        if (result.Accessory is { Length: > 0 } accessory)
+        {
+            var side = new TextBlock { Text = accessory, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+            side.SetResourceReference(TextBlock.ForegroundProperty, "TextTertiaryBrush");
+            DockPanel.SetDock(side, System.Windows.Controls.Dock.Right);
+            row.Children.Add(side);
+        }
+        row.Children.Add(text);
 
         var item = new ListBoxItem { Content = row, Padding = new Thickness(12, 7, 12, 7) };
         item.SetResourceReference(StyleProperty, "NavItem");

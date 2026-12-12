@@ -49,6 +49,7 @@ public partial class SettingsWindow : Window
             ["profiles"] = ProfilesPage,
             ["automations"] = AutomationsPage,
             ["focus"] = FocusPage,
+            ["plugins"] = PluginsPage,
             ["keyboard"] = KeyboardPage,
             ["backup"] = BackupPage,
             ["about"] = AboutPage,
@@ -68,6 +69,7 @@ public partial class SettingsWindow : Window
         LoadPresets();
         LoadProfiles();
         LoadAutomations();
+        LoadPlugins();
         LoadFocus();
         LoadUpdates();
         LoadTextScale();

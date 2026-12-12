@@ -1,0 +1,17 @@
+{
+  "id": "dockhub.github",
+  "name": "GitHub",
+  "version": "1.0.0",
+  "author": "DockHub",
+  "description": "Search GitHub repositories, and see your open pull requests and issues.",
+  "icon": "E943",
+  "entry": "index.js",
+  "commands": [
+    { "id": "search", "title": "Search GitHub", "subtitle": "Repositories by name or topic", "keywords": "github repo repository code", "alias": "gh", "placeholder": "Search repositories" },
+    { "id": "mine", "title": "My pull requests and issues", "subtitle": "Open ones you made or were asked to review", "keywords": "github pr pull request issue review", "alias": "ghpr", "placeholder": "Filter" }
+  ],
+  "settings": [
+    { "key": "token", "type": "secret", "label": "Personal access token", "description": "Needed for your pull requests and issues, and for private repositories. Read-only access is enough." }
+  ],
+  "permissions": { "network": ["api.github.com"], "clipboard": true }
+}

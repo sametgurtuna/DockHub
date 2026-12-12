@@ -1,0 +1,14 @@
+{
+  "id": "dockhub.color",
+  "name": "Color picker",
+  "version": "1.0.0",
+  "author": "DockHub",
+  "description": "Pick a color anywhere on the screen, convert between HEX, RGB and HSL, and keep the last ones you used.",
+  "icon": "E790",
+  "entry": "index.js",
+  "commands": [
+    { "id": "colors", "title": "Colors", "subtitle": "Pick from the screen or convert a color", "keywords": "color colour picker eyedropper hex rgb hsl", "alias": "color", "placeholder": "Type a color, such as #3478F6 or rgb(52 120 246)" },
+    { "id": "pick", "title": "Pick a color from the screen", "keywords": "color colour picker eyedropper", "mode": "action", "icon": "EF3C" }
+  ],
+  "permissions": { "clipboard": true, "notifications": true, "screen": true }
+}

@@ -864,6 +864,7 @@ public partial class App : Application
     {
         ActivityApi.Stop();
         AppServices.ScreenTime.Save();
+        CustomDock.Plugins.PluginHost.StopAll();
         Cleanup();
         base.OnExit(e);
     }

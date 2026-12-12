@@ -1,0 +1,15 @@
+{
+  "id": "dockhub.devtools",
+  "name": "Developer tools",
+  "version": "1.0.0",
+  "author": "DockHub",
+  "description": "UUIDs, passwords, Base64, URL encoding, hashes and Unix timestamps, offline.",
+  "icon": "E756",
+  "entry": "index.js",
+  "commands": [
+    { "id": "tools", "title": "Developer tools", "subtitle": "Encode, decode, hash or convert what you type", "keywords": "dev developer base64 url encode decode hash sha uuid guid timestamp unix epoch json", "alias": "dev", "placeholder": "Text, a timestamp or JSON" },
+    { "id": "password", "title": "Make a password", "subtitle": "Type a length, such as pw 24", "keywords": "password generator random passphrase", "alias": "pw", "icon": "E8D7", "placeholder": "Length (16 if empty)" },
+    { "id": "uuid", "title": "Copy a new UUID", "keywords": "uuid guid random id", "mode": "action", "icon": "E8C8" }
+  ],
+  "permissions": { "clipboard": true }
+}

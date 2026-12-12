@@ -160,7 +160,7 @@ public sealed class WebWidget : WidgetBase
         Post(new JsonObject { ["event"] = "size", ["data"] = SizeName });
     }
 
-    private static Task<CoreWebView2Environment> EnvironmentAsync()
+    internal static Task<CoreWebView2Environment> EnvironmentAsync()
     {
         if (s_environment is not null) return Task.FromResult(s_environment);
         // One shared browser process for all web widgets.

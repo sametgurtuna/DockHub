@@ -1,0 +1,8 @@
+{
+  "plugins": [
+    { "id": "dockhub.github", "name": "GitHub", "version": "1.0.0", "author": "DockHub", "description": "Search GitHub repositories, and see your open pull requests and issues.", "icon": "E943", "folder": "plugins/github" },
+    { "id": "dockhub.color", "name": "Color picker", "version": "1.0.0", "author": "DockHub", "description": "Pick a color anywhere on the screen, convert between HEX, RGB and HSL, and keep the last ones you used.", "icon": "E790", "folder": "plugins/color" },
+    { "id": "dockhub.translate", "name": "Translate", "version": "1.0.0", "author": "DockHub", "description": "Translate a word or a sentence as you type, with the free MyMemory service.", "icon": "F2B7", "folder": "plugins/translate" },
+    { "id": "dockhub.devtools", "name": "Developer tools", "version": "1.0.0", "author": "DockHub", "description": "UUIDs, passwords, Base64, URL encoding, hashes and Unix timestamps, offline.", "icon": "E756", "folder": "plugins/devtools" }
+  ]
+}

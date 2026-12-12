@@ -29,6 +29,7 @@ Start menu, running apps, tray and 30+ live widgets in one floating dock. No adm
 - **Volume and brightness indicator** *(new in 1.1)*. A pill in the notch's style grows out of the right edge of the screen when the volume, the brightness or the microphone changes; scroll or drag on it to adjust, and open the mixer for the volume of every app and the audio output.
 - **Liquid Glass** *(new in 1.2)*. A clear, lit glass material for the dock, the top bar, the notch and popups, that moves like liquid: a drop of glass flows under the icons on springs with a trailing drop, light glides along the rim with the pointer, presses ripple and popups well up like jelly; optionally real refraction that bends the desktop behind the dock at its edges. *Settings › Appearance*.
 - **Desktop widgets, control center and stage manager** *(new in 1.2)*. Put any widget on the desktop (Win+Alt+W brings them over your windows), open the quick settings in one panel (Win+Alt+C), and let stage manager keep the app you use in front while the others wait in a strip with live previews.
+- **Automations, focus and plugins** *(new in 1.3)*. Rules that react to apps, devices, Wi-Fi, the battery or the time; a focus mode that pauses distracting apps and sites and holds notifications, with screen time; launcher plugins from a store (GitHub, Color picker, Translate, Developer tools); and live activities in the notch from your own scripts and apps.
 - **Live app buttons.** Window thumbnails, Jump Lists, badges, progress, and folders by drag and drop.
 - **Any edge, any look.** Bottom, top or sides; floating or attached; glass, Acrylic or solid; light and dark.
 - **Build your own widgets** in HTML, CSS and JavaScript.
@@ -88,6 +89,10 @@ Tests, the installer, DMG packaging and writing native widgets are covered in [d
 
 Write a widget in HTML and JavaScript, pack it as a `.dockwidget` file and share it. Widgets use the stable `window.dockhub` API (SDK 1.0), follow the dock theme and can only reach the hosts they declare. See the [Widget SDK guide](docs/widget-sdk.md) and the [samples](samples/widgets). Community widgets can be added to the in-app gallery with a pull request.
 
+## Launcher plugins
+
+Add commands to the quick launcher with a `manifest.json` and one JavaScript file: the plugin answers with lists and forms that DockHub draws, so it needs no UI code. GitHub, Color picker, Translate and Developer tools come with DockHub, more install from the in-app store or a `.dockplugin` file. See the [plugin guide](docs/plugin-sdk.md) and the [shipped plugins](plugins).
+
 ## Privacy
 
 No account and no telemetry. DockHub only goes online for the widgets you add (weather, exchange rates, stocks and so on) and a daily update check you can turn off. [Full list of hosts →](docs/configuration.md#permissions-and-privacy)
@@ -100,6 +105,8 @@ No account and no telemetry. DockHub only goes online for the widgets you add (w
 - [Configuration](docs/configuration.md): command line, data files, `config.json`, sync, permissions
 - [Development](docs/development.md): building, tests, project structure, native widgets
 - [Widget SDK](docs/widget-sdk.md): HTML/JavaScript widgets
+- [Launcher plugins](docs/plugin-sdk.md): JavaScript commands for the quick launcher
+- [Notch API](docs/notch-api.md): live activities from scripts and apps
 - [Battery devices](docs/battery-devices.md): headsets, mice and receivers the Device batteries widget can read
 - [Release notes](docs/release-notes): what changed in each version
 

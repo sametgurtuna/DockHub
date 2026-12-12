@@ -357,6 +357,29 @@
                     <StackPanel x:Name="ScreenTimeReport" Margin="0,4,0,0" />
                 </StackPanel>
 
+                <!-- ============ Launcher plugins ============ -->
+                <StackPanel x:Name="PluginsPage" Style="{StaticResource Page}">
+                    <TextBlock Text="Launcher plugins" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="Commands for the quick launcher, made by DockHub and the community." Style="{StaticResource PageSubtitle}" />
+                    <TextBlock Text="Installed" Style="{StaticResource SectionHeader}" />
+                    <StackPanel x:Name="PluginRows" />
+                    <ctl:SettingRow Glyph="&#xE8E5;" Header="Install from a file"
+                                    Description="A .dockplugin file someone shared. Install only plugins from people you trust.">
+                        <Button Content="Choose file…" Click="OnInstallPluginFileClick" />
+                    </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE838;" Header="Plugins folder"
+                                    Description="Each plugin is a folder with a manifest.json and a script. Edit one here and reload to try your changes.">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Reload" Margin="0,0,8,0" Click="OnReloadPluginsClick" />
+                            <Button Content="Open folder" Click="OnOpenPluginsFolderClick" />
+                        </StackPanel>
+                    </ctl:SettingRow>
+                    <TextBlock Text="Store" Style="{StaticResource SectionHeader}" />
+                    <TextBlock x:Name="PluginStoreStatus" Style="{StaticResource PageSubtitle}" Margin="0,0,0,8" />
+                    <StackPanel x:Name="PluginStoreRows" />
+                    <Button Content="Refresh store" HorizontalAlignment="Left" Margin="0,6,0,0" Click="OnRefreshStoreClick" />
+                </StackPanel>
+
                 <!-- ============ Keyboard shortcuts ============ -->
                 <StackPanel x:Name="KeyboardPage" Style="{StaticResource Page}">
                     <TextBlock Text="Keyboard shortcuts" Style="{StaticResource PageTitle}" />

@@ -14,7 +14,7 @@ namespace CustomDock.Dock;
 /// Focus statistics: this week against the weekly goal, the streak of days in a row, today, the last 8 weeks and the
 /// hours of the day you focus at. Opened from Settings › Focus, the control center and a celebration in the notch.
 /// </summary>
-public sealed class FocusStatsWindow : Window
+public sealed class FocusStatsWindow : GlassWindow
 {
     private static readonly int[] GoalHours = { 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40 };
     private static FocusStatsWindow? s_open;
@@ -49,7 +49,6 @@ public sealed class FocusStatsWindow : Window
         FontFamily = Application.Current.TryFindResource("UiFont") as FontFamily ?? new FontFamily("Segoe UI Variable Text, Segoe UI");
 
         Brush Find(string key, Color fallback) => Application.Current.TryFindResource(key) as Brush ?? new SolidColorBrush(fallback);
-        Background = Find("WindowBackgroundBrush", Color.FromRgb(30, 30, 34));
         _textPrimary = Find("TextPrimaryBrush", Colors.White);
         _textSecondary = Find("TextSecondaryBrush", Color.FromRgb(170, 170, 175));
         _surface = Find("SurfaceBrush", Color.FromRgb(42, 42, 48));

@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
+using CustomDock.Controls;
 using CustomDock.Core;
 using CustomDock.Native;
 using CustomDock.Services;
@@ -15,7 +16,7 @@ namespace CustomDock.Settings;
 
 public sealed record MonitorOption(string Label, string? Device);
 
-public partial class SettingsWindow : Window
+public partial class SettingsWindow : GlassWindow
 {
     private const string DragFormat = "DockHub.SettingsItemId";
 
@@ -95,12 +96,7 @@ public partial class SettingsWindow : Window
         NavigateTo(SettingsPages.Default.Tag);
 
         _config.ItemsChanged += OnConfigItemsChanged;
-        SourceInitialized += (_, _) => ApplyWindowTheme();
-        StateChanged += (_, _) =>
-        {
-            RootGrid.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
-            QueueGalleryPreviews(); // none while minimized
-        };
+        StateChanged += (_, _) => QueueGalleryPreviews(); // none while minimized
         ThemeManager.ThemeChanged += OnThemeChanged;
         Closed += OnClosed;
     }
@@ -115,27 +111,7 @@ public partial class SettingsWindow : Window
         ShowDetail(null);
     }
 
-    private void OnThemeChanged()
-    {
-        ApplyWindowTheme();
-        LoadItems();
-    }
-
-    private void ApplyWindowTheme()
-    {
-        var hwnd = new WindowInteropHelper(this).Handle;
-        if (hwnd == IntPtr.Zero) return;
-        WindowEffects.SetDarkMode(hwnd, ThemeManager.IsDark);
-        if (WindowEffects.TryApplyMica(hwnd))
-        {
-            Background = Brushes.Transparent;
-            WindowEffects.ExtendGlass(hwnd);
-        }
-        else
-        {
-            SetResourceReference(BackgroundProperty, "WindowBackgroundBrush");
-        }
-    }
+    private void OnThemeChanged() => LoadItems();
 
     // ------------------------------------------------------------------ Navigation
 

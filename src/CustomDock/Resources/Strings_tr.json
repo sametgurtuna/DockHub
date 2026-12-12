@@ -1888,5 +1888,9 @@
   "Play the sound with every focus": "Sesi her odakta çal",
   "The chosen sound fades in when focus starts and out when it ends. It waits while music plays.": "Seçili ses odak başlayınca yavaşça açılır, bitince kısılır. Müzik çalarken beklemede kalır.",
   "Your streak of days in a row, the weekly goal and the last 8 weeks. Reaching the goal or a 7-day streak gets confetti in the notch.": "Üst üste gün serin, haftalık hedefin ve son 8 hafta. Hedefe ya da 7 günlük seriye ulaşınca çentikte konfeti patlar.",
-  "Plays the focus sounds (MIT, Mark Heath).": "Odak seslerini çalar (MIT, Mark Heath)."
+  "Plays the focus sounds (MIT, Mark Heath).": "Odak seslerini çalar (MIT, Mark Heath).",
+
+  // ---------------------------------------------------------------- 1.4.0 windows
+  "Minimize": "Simge durumuna küçült",
+  "Maximize": "Ekranı kapla"
 }

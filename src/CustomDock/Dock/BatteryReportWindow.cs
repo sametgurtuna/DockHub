@@ -14,7 +14,7 @@ namespace CustomDock.Dock;
 /// The battery health report, opened from the control center: health (full charge against the design capacity), the
 /// two capacities, charge cycles, the charge level over the last 30 days and the capacity over the months.
 /// </summary>
-public sealed class BatteryReportWindow : Window
+public sealed class BatteryReportWindow : GlassWindow
 {
     private static BatteryReportWindow? s_open;
 
@@ -48,7 +48,6 @@ public sealed class BatteryReportWindow : Window
         FontFamily = Application.Current.TryFindResource("UiFont") as FontFamily ?? new FontFamily("Segoe UI Variable Text, Segoe UI");
 
         Brush Find(string key, Color fallback) => Application.Current.TryFindResource(key) as Brush ?? new SolidColorBrush(fallback);
-        Background = Find("WindowBackgroundBrush", Color.FromRgb(30, 30, 34));
         _textPrimary = Find("TextPrimaryBrush", Colors.White);
         _textSecondary = Find("TextSecondaryBrush", Color.FromRgb(170, 170, 175));
         _surface = Find("SurfaceBrush", Color.FromRgb(42, 42, 48));

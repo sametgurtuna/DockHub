@@ -55,7 +55,7 @@ public sealed class AppEntry
 }
 
 /// <summary>Pins applications from the Start menu (shell:AppsFolder) to the dock.</summary>
-public partial class AppPickerWindow : Window
+public partial class AppPickerWindow : CustomDock.Controls.GlassWindow
 {
     private readonly List<AppEntry> _entries = new();
     private ICollectionView? _view;

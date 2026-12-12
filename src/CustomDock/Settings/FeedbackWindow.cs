@@ -13,7 +13,7 @@ namespace CustomDock.Settings;
 /// Settings › About › Send feedback: a feature, a rating and two short texts, sent as a prefilled GitHub issue. DockHub
 /// has no server of its own, so nothing is sent until the user submits the form on GitHub.
 /// </summary>
-public sealed class FeedbackWindow : Window
+public sealed class FeedbackWindow : GlassWindow
 {
     /// <summary>The features a beta asks about first; the last entry is free text.</summary>
     private static readonly string[] Features =
@@ -42,7 +42,6 @@ public sealed class FeedbackWindow : Window
         if (owner is { IsVisible: true }) Owner = owner;
 
         Brush Find(string key, Color fallback) => Application.Current.TryFindResource(key) as Brush ?? new SolidColorBrush(fallback);
-        Background = Find("WindowBackgroundBrush", Color.FromRgb(30, 30, 34));
         var textPrimary = Find("TextPrimaryBrush", Colors.White);
         var textSecondary = Find("TextSecondaryBrush", Color.FromRgb(170, 170, 175));
         var surface = Find("SurfaceBrush", Color.FromRgb(42, 42, 48));
@@ -125,10 +124,6 @@ public sealed class FeedbackWindow : Window
         root.Children.Add(buttons);
 
         Content = root;
-        KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Escape) Close();
-        };
     }
 
     private static void AutomationHelper(DependencyObject element, string name)

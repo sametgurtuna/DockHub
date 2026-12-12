@@ -12,7 +12,7 @@ public enum DialogButtonKind { Primary, Secondary, Danger }
 public sealed record DialogButton(string Id, string Text, DialogButtonKind Kind = DialogButtonKind.Secondary, bool IsCancel = false);
 
 /// <summary>Themed confirmation dialog in the style of <see cref="RenameFolderDialog"/>.</summary>
-public sealed class ConfirmDialog : Window
+public sealed class ConfirmDialog : GlassWindow
 {
     private string? _result;
 
@@ -23,13 +23,11 @@ public sealed class ConfirmDialog : Window
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = owner is { IsVisible: true } ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen;
         ResizeMode = ResizeMode.NoResize;
-        WindowStyle = WindowStyle.SingleBorderWindow;
         ShowInTaskbar = false;
         Topmost = true;
         if (owner is { IsVisible: true }) Owner = owner;
 
         Brush Find(string key, Color fallback) => Application.Current.TryFindResource(key) as Brush ?? new SolidColorBrush(fallback);
-        Background = Find("WindowBackgroundBrush", Color.FromRgb(30, 30, 34));
         var textPrimary = Find("TextPrimaryBrush", Colors.White);
         var textSecondary = Find("TextSecondaryBrush", Color.FromRgb(170, 170, 175));
         var surface = Find("SurfaceBrush", Color.FromRgb(42, 42, 48));
@@ -90,11 +88,6 @@ public sealed class ConfirmDialog : Window
         }
         root.Children.Add(buttonPanel);
         Content = root;
-
-        KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Escape) Close();
-        };
     }
 
     /// <summary>Shows the dialog and returns the id of the clicked button, or null if it was dismissed.</summary>

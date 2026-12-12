@@ -1888,5 +1888,9 @@
   "Play the sound with every focus": "Reproducir el sonido en cada concentración",
   "The chosen sound fades in when focus starts and out when it ends. It waits while music plays.": "El sonido elegido sube al empezar la concentración y baja al terminar. Espera mientras suena música.",
   "Your streak of days in a row, the weekly goal and the last 8 weeks. Reaching the goal or a 7-day streak gets confetti in the notch.": "Tu racha de días seguidos, el objetivo semanal y las últimas 8 semanas. Al alcanzar el objetivo o una racha de 7 días hay confeti en la muesca.",
-  "Plays the focus sounds (MIT, Mark Heath).": "Reproduce los sonidos de concentración (MIT, Mark Heath)."
+  "Plays the focus sounds (MIT, Mark Heath).": "Reproduce los sonidos de concentración (MIT, Mark Heath).",
+
+  // ---------------------------------------------------------------- 1.4.0 windows
+  "Minimize": "Minimizar",
+  "Maximize": "Maximizar"
 }

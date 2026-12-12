@@ -14,7 +14,7 @@ namespace CustomDock.Settings;
 /// First-run welcome: explains what happened to the taskbar, lets the user choose the mode, the edge and a look,
 /// and ends with a few tips. Changes apply live; closing the window keeps the defaults.
 /// </summary>
-public sealed class WelcomeWindow : Window
+public sealed class WelcomeWindow : GlassWindow
 {
     private readonly AppConfig _config = AppServices.Config;
     private readonly ContentControl _page = new();
@@ -31,8 +31,6 @@ public sealed class WelcomeWindow : Window
         Height = 540;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        Icon = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/DockHub;component/Assets/DockHub.ico"));
-        SetResourceReference(BackgroundProperty, "WindowBackgroundBrush");
         SetResourceReference(ForegroundProperty, "TextPrimaryBrush");
         FontFamily = (FontFamily)FindResource("UiFont");
         FontSize = 13;
@@ -57,9 +55,6 @@ public sealed class WelcomeWindow : Window
         _page.Margin = new Thickness(32, 28, 32, 12);
         root.Children.Add(_page);
         Content = root;
-
-        SourceInitialized += (_, _) => WindowEffects.SetDarkMode(new WindowInteropHelper(this).Handle, ThemeManager.IsDark);
-        KeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
         Closed += (_, _) => { _config.WelcomeShown = true; AppServices.ConfigService.SaveNow(); };
         Go(0);
     }

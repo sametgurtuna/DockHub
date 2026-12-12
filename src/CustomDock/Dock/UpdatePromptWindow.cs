@@ -2,8 +2,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
-using System.Windows.Media.Effects;
 using CustomDock.Controls;
 using CustomDock.Core;
 using CustomDock.Services;
@@ -15,7 +13,7 @@ namespace CustomDock.Dock;
 /// and Update (installs in the background, progress on the dock's Update button), Later (until the next start) and
 /// Skip this version.
 /// </summary>
-public sealed class UpdatePromptWindow : Window
+public sealed class UpdatePromptWindow : GlassWindow
 {
     private static UpdatePromptWindow? s_open;
     private readonly ReleaseInfo _release;
@@ -38,14 +36,12 @@ public sealed class UpdatePromptWindow : Window
         Title = L.T("DockHub {0} is available", release.Version);
         Width = 480;
         SizeToContent = SizeToContent.Height;
-        WindowStyle = WindowStyle.None;
-        AllowsTransparency = true;
-        Background = Brushes.Transparent;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
         Topmost = true;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        FontFamily = Application.Current.TryFindResource("UiFont") as FontFamily ?? new FontFamily("Segoe UI Variable Text, Segoe UI");
+        CloseOnEscape = false;
+        ShowCloseButton = false;
 
         Brush Find(string key, Color fallback) => Application.Current.TryFindResource(key) as Brush ?? new SolidColorBrush(fallback);
         var textPrimary = Find("TextPrimaryBrush", Colors.White);
@@ -132,38 +128,11 @@ public sealed class UpdatePromptWindow : Window
         update.IsEnabled = release.InstallerUrl is not null;
         root.Children.Add(buttons);
 
-        var card = new Border
-        {
-            Margin = new Thickness(24),
-            CornerRadius = new CornerRadius(16),
-            Background = Find("WindowBackgroundBrush", Color.FromRgb(30, 30, 34)),
-            BorderBrush = Find("PopupBorderBrush", Color.FromRgb(70, 70, 80)),
-            BorderThickness = new Thickness(1),
-            Effect = new DropShadowEffect { BlurRadius = 28, ShadowDepth = 6, Opacity = 0.35, Color = Colors.Black },
-            Child = root,
-            RenderTransformOrigin = new Point(0.5, 0.5),
-            RenderTransform = new ScaleTransform(0.94, 0.94),
-            Opacity = 0,
-        };
-        Content = card;
-        Width += 48;
-
-        Loaded += (_, _) =>
-        {
-            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-            var duration = TimeSpan.FromMilliseconds(Motion.IsReduced ? 1 : 220);
-            card.BeginAnimation(OpacityProperty, new DoubleAnimation(1, duration));
-            card.RenderTransform.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1, duration) { EasingFunction = ease });
-            card.RenderTransform.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1, duration) { EasingFunction = ease });
-            update.Focus();
-        };
+        Content = root;
+        Loaded += (_, _) => update.Focus();
         KeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape) Later();
-        };
-        MouseLeftButtonDown += (_, e) =>
-        {
-            if (e.ButtonState == MouseButtonState.Pressed) DragMove();
         };
     }
 

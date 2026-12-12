@@ -1888,5 +1888,9 @@
   "Play the sound with every focus": "Klang bei jedem Fokus abspielen",
   "The chosen sound fades in when focus starts and out when it ends. It waits while music plays.": "Der gewählte Klang wird beim Start des Fokus eingeblendet und am Ende ausgeblendet. Während Musik läuft, wartet er.",
   "Your streak of days in a row, the weekly goal and the last 8 weeks. Reaching the goal or a 7-day streak gets confetti in the notch.": "Deine Serie von Tagen in Folge, das Wochenziel und die letzten 8 Wochen. Wenn du das Ziel oder eine 7-Tage-Serie erreichst, gibt es Konfetti in der Notch.",
-  "Plays the focus sounds (MIT, Mark Heath).": "Spielt die Fokus-Klänge ab (MIT, Mark Heath)."
+  "Plays the focus sounds (MIT, Mark Heath).": "Spielt die Fokus-Klänge ab (MIT, Mark Heath).",
+
+  // ---------------------------------------------------------------- 1.4.0 windows
+  "Minimize": "Minimieren",
+  "Maximize": "Maximieren"
 }

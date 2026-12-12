@@ -86,6 +86,13 @@ public static class WindowEffects
         return DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref type, sizeof(int)) == 0;
     }
 
+    /// <summary>Windows 11 22H2 system backdrop: 1 none, 2 Mica, 3 Acrylic (transient), 4 Mica Alt.</summary>
+    public static bool TrySetSystemBackdrop(IntPtr hwnd, int type)
+    {
+        if (!SupportsSystemBackdrop) return false;
+        return DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref type, sizeof(int)) == 0;
+    }
+
     private static void SetAccent(IntPtr hwnd, int accentState, uint gradientColor)
     {
         var accent = new AccentPolicy { AccentState = accentState, AccentFlags = 0, GradientColor = gradientColor };

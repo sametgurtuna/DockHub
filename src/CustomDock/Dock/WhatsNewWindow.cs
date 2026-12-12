@@ -14,7 +14,7 @@ namespace CustomDock.Dock;
 /// The notes of the version DockHub was just updated to, drawn from the copy that comes with the app (no internet
 /// needed). Opens once after an update, and from Settings › About.
 /// </summary>
-public sealed class WhatsNewWindow : Window
+public sealed class WhatsNewWindow : GlassWindow
 {
     private const string ReleasesUrl = "https://github.com/sametgurtuna/DockHub/releases";
     private static WhatsNewWindow? s_open;
@@ -55,7 +55,6 @@ public sealed class WhatsNewWindow : Window
         FontFamily = Application.Current.TryFindResource("UiFont") as FontFamily ?? new FontFamily("Segoe UI Variable Text, Segoe UI");
 
         Brush Find(string key, Color fallback) => Application.Current.TryFindResource(key) as Brush ?? new SolidColorBrush(fallback);
-        Background = Find("WindowBackgroundBrush", Color.FromRgb(30, 30, 34));
         _textPrimary = Find("TextPrimaryBrush", Colors.White);
         _textSecondary = Find("TextSecondaryBrush", Color.FromRgb(170, 170, 175));
         _surface = Find("SurfaceBrush", Color.FromRgb(42, 42, 48));

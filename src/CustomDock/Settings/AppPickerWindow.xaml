@@ -1,12 +1,10 @@
-<Window x:Class="CustomDock.Settings.AppPickerWindow"
+<ctl:GlassWindow x:Class="CustomDock.Settings.AppPickerWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctl="clr-namespace:CustomDock.Controls"
         Title="Pin application"
         Width="520" Height="640" MinWidth="420" MinHeight="420"
         WindowStartupLocation="CenterScreen"
-        Icon="pack://application:,,,/DockHub;component/Assets/DockHub.ico"
-        Background="{DynamicResource WindowBackgroundBrush}"
-        Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="{StaticResource UiFont}"
         FontSize="13"
         UseLayoutRounding="True"
@@ -70,4 +68,4 @@
             </StackPanel>
         </DockPanel>
     </Grid>
-</Window>
+</ctl:GlassWindow>

@@ -8,7 +8,7 @@ using CustomDock.Core;
 namespace CustomDock.Dock;
 
 /// <summary>Sleek, modern dialog for renaming a dock group folder.</summary>
-public sealed class RenameFolderDialog : Window
+public sealed class RenameFolderDialog : GlassWindow
 {
     private readonly TextBox _textBox;
 
@@ -20,13 +20,9 @@ public sealed class RenameFolderDialog : Window
         MinHeight = 195;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ResizeMode = ResizeMode.NoResize;
-        WindowStyle = WindowStyle.SingleBorderWindow;
         ShowInTaskbar = false;
         Topmost = true;
 
-        var winBg = Application.Current.TryFindResource("WindowBackgroundBrush") as Brush
-                    ?? new SolidColorBrush(Color.FromRgb(30, 30, 34));
-        Background = winBg;
 
         var textPrimary = Application.Current.TryFindResource("TextPrimaryBrush") as Brush
                           ?? Brushes.White;

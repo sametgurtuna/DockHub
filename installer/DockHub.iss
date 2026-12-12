@@ -120,8 +120,9 @@ Root: HKCU; Subkey: "Software\Classes\DockHub.Widget\shell\open\command"; ValueT
 
 [Run]
 Filename: "{app}\{#MyAppExe}"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent
-; Silent installs come from the in-app updater: start the new version again right away.
-Filename: "{app}\{#MyAppExe}"; Parameters: "--startup"; Flags: nowait skipifnotsilent
+; Silent installs come from the in-app updater: start the new version again right away, as the signed-in user even
+; when the update needed admin rights (an install under Program Files).
+Filename: "{app}\{#MyAppExe}"; Parameters: "--startup --updated"; Flags: nowait skipifnotsilent runasoriginaluser
 
 [Code]
 procedure RunDockHub(const Args: String);

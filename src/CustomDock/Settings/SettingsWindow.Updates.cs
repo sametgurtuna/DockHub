@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Windows;
 using CustomDock.Core;
-using CustomDock.Dock;
 using CustomDock.Services;
 
 namespace CustomDock.Settings;
@@ -12,6 +11,7 @@ public partial class SettingsWindow
     private void LoadUpdates()
     {
         ShowUpdate(AppServices.Updates.Available);
+        if (AppServices.Updates.Phase is not UpdatePhase.None and not UpdatePhase.Available) WatchInstall();
         UpdateStatusRow.Description = AppServices.Updates.LastChecked is { } last
             ? L.T("You have {0}. Last checked {1}.", UpdateService.CurrentRelease, last.ToString("g", System.Globalization.CultureInfo.CurrentCulture))
             : L.T("You have {0}.", UpdateService.CurrentRelease);
@@ -50,31 +50,44 @@ public partial class SettingsWindow
         }
     }
 
-    private async void OnInstallUpdateClick(object sender, RoutedEventArgs e)
+    // Settings shows the same background install as the dock's Update button and the update card.
+    private void OnInstallUpdateClick(object sender, RoutedEventArgs e)
     {
-        if (AppServices.Updates.Available is not { } release) return;
-        if (ConfirmDialog.Show(L.T("Install DockHub {0}?", release.Version),
-                L.T("DockHub closes (your Windows taskbar comes back briefly), updates and starts again. Your settings are kept."),
-                "", this,
-                new DialogButton("cancel", L.T("Cancel"), IsCancel: true),
-                new DialogButton("install", L.T("Install"), DialogButtonKind.Primary)) != "install")
-            return;
-
-        InstallUpdateButton.IsEnabled = false;
-        var progress = new Progress<double>(p => UpdateProgress.Text = L.T("Downloading… {0}", p.ToString("P0", System.Globalization.CultureInfo.CurrentCulture)));
-        try
-        {
-            await AppServices.Updates.DownloadAndInstallAsync(release, progress);
-            UpdateProgress.Text = L.T("Installing…");
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "Update failed");
-            UpdateProgress.Text = "";
-            InstallUpdateButton.IsEnabled = true;
-            ConfirmDialog.Show(L.T("Update failed"), ex.Message, "", this, new DialogButton("ok", "OK", DialogButtonKind.Primary));
-        }
+        if (AppServices.Updates.Available is null) return;
+        WatchInstall();
+        _ = AppServices.Updates.InstallAsync();
     }
+
+    private bool _watchingInstall;
+
+    private void WatchInstall()
+    {
+        if (_watchingInstall) return;
+        _watchingInstall = true;
+        AppServices.Updates.Changed += OnInstallChanged;
+        Closed += (_, _) => AppServices.Updates.Changed -= OnInstallChanged;
+        OnInstallChanged();
+    }
+
+    private void OnInstallChanged()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(OnInstallChanged);
+            return;
+        }
+        var updates = AppServices.Updates;
+        InstallUpdateButton.IsEnabled = updates.Phase is UpdatePhase.Available or UpdatePhase.Failed && updates.Available?.InstallerUrl is not null;
+        UpdateProgress.Text = updates.Phase switch
+        {
+            UpdatePhase.Downloading => L.T("Downloading… {0}", updates.Progress.ToString("P0", System.Globalization.CultureInfo.CurrentCulture)),
+            UpdatePhase.Installing => L.T("Installing… DockHub closes and starts again by itself."),
+            UpdatePhase.Failed => L.T("The update failed: {0}", updates.LastError ?? ""),
+            _ => "",
+        };
+    }
+
+    private void OnShowWhatsNewClick(object sender, RoutedEventArgs e) => Dock.WhatsNewWindow.ShowCurrent(this);
 
     private void OnShowWelcomeClick(object sender, RoutedEventArgs e) => App.Instance.ShowWelcome();
 

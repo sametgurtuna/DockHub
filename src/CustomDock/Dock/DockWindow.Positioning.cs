@@ -107,6 +107,7 @@ public partial class DockWindow
             ? Visibility.Visible : Visibility.Collapsed;
         ShowDesktopButton.Visibility = !bar && _config.ShowDesktopButton ? Visibility.Visible : Visibility.Collapsed;
         UpdateTrayVisibility();
+        if (IsMain) OnUpdateStateChanged();
     }
 
     /// <summary>The dock's clock setting; the top bar has its own.</summary>

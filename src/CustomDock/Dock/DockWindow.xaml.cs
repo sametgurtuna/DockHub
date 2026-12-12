@@ -157,6 +157,8 @@ public partial class DockWindow : Window, IWidgetHost
             ((INotifyCollectionChanged)tray.UnpinnedIcons).CollectionChanged += _unpinnedIconsChangedHandler;
         }
 
+        if (IsMain) AttachUpdateButton();
+
         // Wave effect where items near the cursor scale up slightly, similar to macOS Dock.
         _magnifier = new DockMagnifier(ItemsPanel, () => IsVertical);
     }
@@ -446,6 +448,7 @@ public partial class DockWindow : Window, IWidgetHost
         StopRefraction();
         StopLiquidFrames();
         s_docks.Remove(this);
+        DetachUpdateButton();
         if (s_trayHostOwner == this) s_trayHostOwner = null;
         _hideTimer.Stop();
         _displayFilterTimer.Stop();

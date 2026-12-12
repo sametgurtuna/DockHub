@@ -21,6 +21,15 @@ public static class WhatsNew
     public static bool NotchNoticeDue(ReleaseVersion? lastSeen, ReleaseVersion current, bool seen, bool notchOn, bool indicatorOn)
         => !seen && lastSeen is not null && lastSeen < NotchRelease && !(current < NotchRelease) && !notchOn && !indicatorOn;
 
+    private static readonly TimeSpan NotesDelay = TimeSpan.FromSeconds(4);
+
+    /// <summary>
+    /// Whether this start follows an update (in the app or by hand): an earlier version ran last time. Not after a
+    /// fresh install, and not when going back to an older version.
+    /// </summary>
+    public static bool UpdatedSince(ReleaseVersion? lastSeen, ReleaseVersion current, bool firstRun)
+        => !firstRun && lastSeen is not null && lastSeen < current;
+
     public static void AfterStartup(Dispatcher dispatcher, bool firstRun)
     {
         var state = JsonStore.LoadData<State>("whats-new");
@@ -33,6 +42,18 @@ public static class WhatsNew
         state.LastVersion = current.ToString();
         if (notice || firstRun) state.NotchShown = true;
         JsonStore.SaveData("whats-new", state);
+
+        // The notes of the new version, once, a moment after the desktop has settled.
+        if (UpdatedSince(lastSeen, current, firstRun))
+        {
+            var notesTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = NotesDelay };
+            notesTimer.Tick += (_, _) =>
+            {
+                notesTimer.Stop();
+                Dock.WhatsNewWindow.ShowCurrent();
+            };
+            notesTimer.Start();
+        }
         if (!notice) return;
 
         var timer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = Delay };

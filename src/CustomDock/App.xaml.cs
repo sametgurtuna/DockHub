@@ -18,6 +18,7 @@ public partial class App : Application
     private bool _running;
     private ShellHost? _shell;
     private DockWindow? _dock;
+    private bool _justUpdated;
     /// <summary>Docks on the other displays (when "Show on all displays" is on), keyed by device name.</summary>
     private readonly Dictionary<string, DockWindow> _secondaryDocks = new(StringComparer.OrdinalIgnoreCase);
     private DockWindow? _topBar;
@@ -86,12 +87,17 @@ public partial class App : Application
         {
             // "DockHub.exe --exit": cleanly closes the running instance.
             if (!_singleInstance.TryAcquire())
+            {
                 SingleInstance.SignalExit();
+                _singleInstance.WaitForExit(TimeSpan.FromSeconds(15));
+            }
             Shutdown();
             return;
         }
 
-        if (!_singleInstance.TryAcquire())
+        // Started by the installer after an update: the old version may still be closing.
+        _justUpdated = e.Args.Any(a => a.Equals(UpdatedArgument, StringComparison.OrdinalIgnoreCase));
+        if (!_singleInstance.TryAcquire(_justUpdated ? TimeSpan.FromSeconds(20) : TimeSpan.Zero))
         {
             // Second instance triggered by toast click closes silently; otherwise show settings of running instance.
             if (PinArgumentPath(e.Args) is not null)
@@ -153,11 +159,13 @@ public partial class App : Application
         if (AppServices.ConfigService.RecoveredFromBackup is { } backupDate)
             AppServices.Notifications.Show(L.T("Settings restored from backup"), L.T("config.json was damaged, so DockHub loaded your backup from {0}.", backupDate.ToString("g")));
         AppServices.Reminders.Start();
+        BatteryHealthService.Start();
         ItemDataStore.PurgeOld();
-        AppServices.Updates.UpdateAvailable += release => AppServices.Notifications.Show(
-            L.T("DockHub {0} is available", release.Version), L.T("Open DockHub settings to see what's new and install it."), "update",
-            new ToastAction(L.T("Details"), NotificationService.ActionOpenUpdate),
-            new ToastAction(L.T("Skip this version"), NotificationService.ActionSkipUpdate));
+        AppServices.Updates.UpdateAvailable += OnUpdateAvailable;
+        if (AppServices.Updates.TakeUnfinishedInstall())
+            AppServices.Notifications.Show(L.T("The update didn't finish"),
+                L.T("DockHub is still on {0}. The installer's log is in {1}.", UpdateService.CurrentRelease, UpdateService.InstallerLogPath), "update",
+                new ToastAction(L.T("Details"), NotificationService.ActionOpenUpdate));
         AppServices.Updates.Start();
         _ = CheckWidgetUpdatesAsync();
 
@@ -705,6 +713,24 @@ public partial class App : Application
     }
 
     public const string InstallWidgetArgument = "--install-widget";
+
+    // "Later" on the update card waits for the next start of DockHub; a newer release found meanwhile asks again.
+    private string? _updateCardDismissed;
+
+    /// <summary>
+    /// A newer release: the card in the middle of the screen (unless a game or a presentation is full screen, or the
+    /// user put this one off until the next start). The dock's Update button shows either way.
+    /// </summary>
+    private void OnUpdateAvailable(ReleaseInfo release)
+    {
+        if (_updateCardDismissed == release.Tag || UpdatePromptWindow.IsOpen) return;
+        if (_shell?.Manager.FullScreenHelper.FullScreenApps.Count > 0) return;
+        UpdatePromptWindow.Show(release, () => _updateCardDismissed = release.Tag);
+    }
+
+    /// <summary>The installer starts the new version with this after an in-app update.</summary>
+    public const string UpdatedArgument = "--updated";
+
 
     private static string? PinArgumentPath(string[] args) => ArgumentValue(args, ExplorerPinMenu.PinArgument);
 

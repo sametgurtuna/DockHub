@@ -23,11 +23,15 @@ public sealed class SingleInstance : IDisposable
     private EventWaitHandle? _activityEvent;
     private bool _owned;
 
-    public bool TryAcquire()
+    /// <summary>
+    /// Becomes the running instance. <paramref name="wait"/> gives an instance that is closing (the one an update
+    /// replaces) time to let go first.
+    /// </summary>
+    public bool TryAcquire(TimeSpan wait = default)
     {
         try
         {
-            _owned = _mutex.WaitOne(0);
+            _owned = _mutex.WaitOne(wait);
         }
         catch (AbandonedMutexException)
         {
@@ -62,6 +66,24 @@ public sealed class SingleInstance : IDisposable
             using (handle)
                 handle.Set();
         }
+    }
+
+    /// <summary>
+    /// After <see cref="SignalExit"/>: waits until the running instance has closed (it lets go of the mutex as it
+    /// exits), so an installer that runs "--exit" only replaces files once they are free.
+    /// </summary>
+    public bool WaitForExit(TimeSpan timeout)
+    {
+        try
+        {
+            if (!_mutex.WaitOne(timeout)) return false;
+        }
+        catch (AbandonedMutexException)
+        {
+            // It exited without releasing: closed all the same.
+        }
+        _mutex.ReleaseMutex();
+        return true;
     }
 
     public static void SignalPin()

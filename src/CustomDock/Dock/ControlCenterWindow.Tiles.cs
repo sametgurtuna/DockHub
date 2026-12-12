@@ -657,7 +657,17 @@ public sealed partial class ControlCenterWindow
             battery.Text = $"{L.T("Battery")}: {percent.ToString(CultureInfo.CurrentCulture)}% · {state}"
                 + (power.BatterySaver ? $" · {L.T("Battery saver on")}" : "");
         });
-        return Tile(new StackPanel { Children = { WidgetUi.Text("TitleText", L.T("Power mode"), 12.5), buttons.Panel, battery } });
+        // The battery health report: capacity, cycles and the last 30 days of charge.
+        var health = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 6, 0, 0), Cursor = Cursors.Hand };
+        health.Children.Add(WidgetUi.Glyph("\uE83F", 12, "AccentBlueBrush"));
+        var healthText = WidgetUi.Text("CaptionText", L.T("Battery health"));
+        healthText.SetResourceReference(TextBlock.ForegroundProperty, "AccentBlueBrush");
+        healthText.Margin = new Thickness(6, 0, 0, 0);
+        health.Children.Add(healthText);
+        health.Visibility = power.HasBattery ? Visibility.Visible : Visibility.Collapsed;
+        health.ToolTip = L.T("Capacity, charge cycles and the last 30 days of charge");
+        Clickable(health, () => CloseThen(BatteryReportWindow.Open));
+        return Tile(new StackPanel { Children = { WidgetUi.Text("TitleText", L.T("Power mode"), 12.5), buttons.Panel, battery, health } });
     }
 
     /// <summary>What is playing, with previous, play or pause, and next. Hidden when nothing plays.</summary>

@@ -15,7 +15,7 @@
     <AssemblyName>DockHub</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\DockHub.ico</ApplicationIcon>
-    <Version>1.3.3</Version>
+    <Version>1.3.4</Version>
     <Product>DockHub</Product>
     <Company>DockHub</Company>
     <Copyright>© 2026</Copyright>
@@ -39,6 +39,8 @@
     <EmbeddedResource Include="Resources\battery-devices.json" />
     <!-- Emoji names from Unicode CLDR (Unicode License v3), for the launcher's ":" search. -->
     <EmbeddedResource Include="Resources\Emoji.json" />
+    <!-- The notes of each release, for the What's new window after an update. -->
+    <EmbeddedResource Include="..\..\docs\release-notes\v*.md" LogicalName="CustomDock.ReleaseNotes.%(Filename)%(Extension)" Link="ReleaseNotes\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

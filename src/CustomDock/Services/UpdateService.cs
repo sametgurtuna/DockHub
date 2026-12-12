@@ -83,16 +83,29 @@ public static class InstallerAsset
     }
 }
 
+/// <summary>Where an update stands: offered, downloading, handed to the installer, or failed.</summary>
+public enum UpdatePhase { None, Available, Downloading, Installing, Failed }
+
 /// <summary>
-/// Checks GitHub Releases once a day (when enabled) and can download and run the installer silently.
-/// The installer closes DockHub with --exit (the taskbar comes back) and starts the new version.
+/// Checks GitHub Releases at startup and once a day (when enabled) and can download and run the installer with no
+/// window at all. The installer closes DockHub with --exit (the taskbar comes back), replaces the files and starts the
+/// new version.
 /// </summary>
 public sealed class UpdateService
 {
+    /// <summary>Installer switches: no wizard, no progress window, no message boxes, no restart, and a log in %TEMP%.</summary>
+    public static string InstallerArguments(string logPath) => $"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOCANCEL /LOG=\"{logPath}\"";
+
+    /// <summary>The installer's log of the last update.</summary>
+    public static string InstallerLogPath => Path.Combine(Path.GetTempPath(), "DockHub-update.log");
+
+    // An installer that is still running this long after it started has failed (or waits on a declined UAC prompt).
+    private static readonly TimeSpan InstallTimeout = TimeSpan.FromMinutes(3);
+
     private const string LatestReleaseUrl = "https://api.github.com/repos/sametgurtuna/DockHub/releases/latest";
     // The latest endpoint never returns a prerelease, so the beta channel reads the newest releases instead.
     private const string RecentReleasesUrl = "https://api.github.com/repos/sametgurtuna/DockHub/releases?per_page=20";
-    private static readonly TimeSpan FirstCheckDelay = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan FirstCheckDelay = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan CheckInterval = TimeSpan.FromDays(1);
 
     private static readonly HttpClient Http = CreateClient();
@@ -150,13 +163,37 @@ public sealed class UpdateService
 
     public DateTime? LastChecked => _state.LastCheck;
 
+    /// <summary>A newer release was found that the user hasn't skipped (or asked for it).</summary>
     public event Action<ReleaseInfo>? UpdateAvailable;
 
+    /// <summary><see cref="Phase"/> or <see cref="Progress"/> changed.</summary>
+    public event Action? Changed;
+
+    public UpdatePhase Phase { get; private set; }
+
+    /// <summary>Download progress, 0 to 1, while <see cref="Phase"/> is Downloading.</summary>
+    public double Progress { get; private set; }
+
+    /// <summary>The release the dock's Update button offers: the one found, unless the user skipped it.</summary>
+    public ReleaseInfo? Offered => Phase == UpdatePhase.None ? null : Available;
+
+    public string? LastError { get; private set; }
+
+    private void SetPhase(UpdatePhase phase, double progress = 0)
+    {
+        Phase = phase;
+        Progress = progress;
+        Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Every start checks soon (so the update card can greet the user), then once a day. The first check waits a few
+    /// seconds for the desktop and the network to come up.
+    /// </summary>
     public void Start()
     {
         if (!AppServices.Config.CheckForUpdates) return;
-        var due = _state.LastCheck is { } last ? last + CheckInterval - DateTime.Now : TimeSpan.Zero;
-        _timer.Interval = due < FirstCheckDelay ? FirstCheckDelay : due;
+        _timer.Interval = FirstCheckDelay;
         _timer.Start();
     }
 
@@ -180,12 +217,18 @@ public sealed class UpdateService
             if (info is null || !IsNewer(info.Version, CurrentRelease, beta))
             {
                 Available = null;
+                if (Phase is UpdatePhase.Available or UpdatePhase.Failed) SetPhase(UpdatePhase.None);
                 return null;
             }
 
+            bool busy = Phase is UpdatePhase.Downloading or UpdatePhase.Installing;
+            if (busy && Available?.Tag == info.Tag) return info;
             Available = info;
             if (userInitiated || _state.SkippedVersion != info.Tag)
+            {
+                if (!busy) SetPhase(UpdatePhase.Available);
                 UpdateAvailable?.Invoke(info);
+            }
             return info;
         }
         catch (Exception ex)
@@ -201,7 +244,73 @@ public sealed class UpdateService
     {
         _state.SkippedVersion = release.Tag;
         JsonStore.SaveData("update-state", _state);
+        if (Phase is UpdatePhase.Available or UpdatePhase.Failed) SetPhase(UpdatePhase.None);
     }
+
+    /// <summary>
+    /// Downloads and installs <see cref="Available"/> in the background: the dock's Update button, the update card and
+    /// settings all go through here, and all show the same progress. DockHub is closed by the installer and comes back
+    /// as the new version.
+    /// </summary>
+    public async Task InstallAsync()
+    {
+        if (Available is not { } release || Phase is UpdatePhase.Downloading or UpdatePhase.Installing) return;
+        LastError = null;
+        SetPhase(UpdatePhase.Downloading);
+        var progress = new Progress<double>(p =>
+        {
+            if (Phase != UpdatePhase.Downloading) return;
+            Progress = Math.Clamp(p, 0, 1);
+            Changed?.Invoke();
+        });
+        try
+        {
+            _state.PendingVersion = release.Tag;
+            JsonStore.SaveData("update-state", _state);
+            await DownloadAndInstallAsync(release, progress).ConfigureAwait(true);
+            SetPhase(UpdatePhase.Installing);
+
+            // Normally the installer closes DockHub within seconds. Still here: the install didn't go through.
+            var watchdog = new DispatcherTimer(DispatcherPriority.Background) { Interval = InstallTimeout };
+            watchdog.Tick += (_, _) =>
+            {
+                watchdog.Stop();
+                if (Phase != UpdatePhase.Installing) return;
+                Fail(L.T("The installer didn't finish. Try again, or download it from the release page."));
+            };
+            watchdog.Start();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Update failed");
+            Fail(ex.Message);
+        }
+    }
+
+    private void Fail(string message)
+    {
+        LastError = message;
+        _state.PendingVersion = null;
+        JsonStore.SaveData("update-state", _state);
+        SetPhase(UpdatePhase.Failed);
+        AppServices.Notifications.Show(L.T("Update failed"), message, "update",
+            new ToastAction(L.T("Details"), NotificationService.ActionOpenUpdate));
+    }
+
+    /// <summary>
+    /// After a start: whether an update DockHub began last time ended on an older version (the install didn't go
+    /// through). Clears the record either way.
+    /// </summary>
+    public bool TakeUnfinishedInstall()
+    {
+        if (_state.PendingVersion is not { } pending) return false;
+        _state.PendingVersion = null;
+        JsonStore.SaveData("update-state", _state);
+        return InstallFailed(ReleaseVersion.TryParse(pending), CurrentRelease);
+    }
+
+    /// <summary>An install of <paramref name="pending"/> failed when this run is still older than it.</summary>
+    public static bool InstallFailed(ReleaseVersion? pending, ReleaseVersion current) => pending is not null && current < pending;
 
     /// <summary>Downloads the installer (verifying its checksum when published) and runs it silently.</summary>
     public async Task DownloadAndInstallAsync(ReleaseInfo release, IProgress<double>? progress, CancellationToken cancellation = default)
@@ -249,7 +358,7 @@ public sealed class UpdateService
         }
 
         Log.Info($"Starting installer for {release.Version}");
-        Process.Start(new ProcessStartInfo(target, "/SILENT /SP- /NOCANCEL") { UseShellExecute = true });
+        Process.Start(new ProcessStartInfo(target, InstallerArguments(InstallerLogPath)) { UseShellExecute = true });
     }
 
     private static ReleaseInfo? ToInfo(GitHubRelease release)
@@ -275,6 +384,8 @@ public sealed class UpdateService
     {
         public DateTime? LastCheck { get; set; }
         public string? SkippedVersion { get; set; }
+        /// <summary>The release an update was started for; cleared at the next start.</summary>
+        public string? PendingVersion { get; set; }
     }
 
     private sealed class GitHubRelease

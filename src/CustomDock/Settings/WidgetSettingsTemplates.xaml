@@ -254,6 +254,19 @@
         </StackPanel>
     </DataTemplate>
 
+    <!-- Dice and wheel -->
+    <DataTemplate DataType="{x:Type w:ChanceSettings}">
+        <StackPanel>
+            <ctl:SettingRow Header="Number of dice">
+                <ComboBox Width="100" ItemsSource="{x:Static w:ChanceSettings.DiceChoices}"
+                          DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Dice}" />
+            </ctl:SettingRow>
+            <ctl:SettingRow Header="Wheel options" Description="One per line, up to twelve. You can also change them in the widget's panel.">
+                <TextBox Width="260" Height="110" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Text="{Binding Options, UpdateSourceTrigger=LostFocus}" />
+            </ctl:SettingRow>
+        </StackPanel>
+    </DataTemplate>
+
     <!-- Meetings -->
     <DataTemplate DataType="{x:Type w:MeetingSettings}">
         <StackPanel>

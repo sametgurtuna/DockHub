@@ -497,6 +497,49 @@ public static class WidgetRegistry
             Variants = new[] { new WidgetVariant("next", "Next day", WidgetWidth.Standard), new WidgetVariant("compact", "Days only", WidgetWidth.Compact) },
             Since = "1.4.3", Factory = () => new HolidaysWidget(), SettingsType = typeof(HolidaySettings),
         },
+        // ------------------------------------------------ Fun
+        new()
+        {
+            Id = "event-countdown", Name = "Event countdown", Category = WidgetCategories.Fun,
+            Description = "Days left to the things you look forward to (a trip, a concert, an exam) with a progress ring, and a celebration in the notch on the day.",
+            IconPath = EventCountdownWidget.Icon, AccentKey = "AccentMagentaBrush",
+            Variants = new[] { new WidgetVariant("next", "Next event", WidgetWidth.Standard), new WidgetVariant("ring", "Ring", WidgetWidth.Compact) },
+            Since = "1.4.3", Factory = () => new EventCountdownWidget(),
+        },
+        new()
+        {
+            Id = "pet", Name = "Pet", Category = WidgetCategories.Fun,
+            Description = "A little pixel cat or dog that lives on your dock: pick its color and name, pet it for a heart, and now and then it takes a walk along the dock.",
+            IconPath = PetWidget.Icon, AccentKey = "AccentOrangeBrush",
+            Variants = new[] { new WidgetVariant("pet", "Pet", WidgetWidth.Compact), new WidgetVariant("named", "With its name", WidgetWidth.Compact) },
+            Since = "1.4.3", Factory = () => new PetWidget(), SettingsType = typeof(PetSettings),
+            SettingsViewFactory = s => PetWidget.SettingsView((PetSettings)s),
+        },
+        new()
+        {
+            Id = "chance", Name = "Dice and wheel", Category = WidgetCategories.Fun,
+            Description = "Roll dice, flip a coin or spin a wheel of your own options when you can't decide.",
+            IconPath = ChanceWidget.Icon, AccentKey = "AccentRedBrush",
+            Variants = new[] { new WidgetVariant("dice", "Dice", WidgetWidth.Compact), new WidgetVariant("text", "Last result", WidgetWidth.Standard) },
+            Since = "1.4.3", Factory = () => new ChanceWidget(), SettingsType = typeof(ChanceSettings),
+        },
+        new()
+        {
+            Id = "sports", Name = "Scores", Category = WidgetCategories.Fun,
+            Description = "Live scores and the next match of the teams you follow (football and the NBA, from ESPN's public scoreboards) or the next Formula 1 race, with a notch alert for goals.",
+            IconPath = SportsWidget.Icon, AccentKey = "AccentGreenBrush",
+            Variants = new[] { new WidgetVariant("score", "Score", WidgetWidth.Standard), new WidgetVariant("compact", "Compact", WidgetWidth.Compact) },
+            Since = "1.4.3", Factory = () => new SportsWidget(), SettingsType = typeof(SportsSettings),
+            SettingsViewFactory = s => SportsWidget.SettingsView((SportsSettings)s),
+        },
+        new()
+        {
+            Id = "drawing", Name = "Drawing board", Category = WidgetCategories.Fun,
+            Description = "A small board to sketch on with colors, a highlighter, an eraser and undo; copy or save it as a PNG, or draw over the whole screen (Esc to finish).",
+            IconPath = DrawingWidget.Icon, AccentKey = "AccentPurpleBrush",
+            Variants = new[] { new WidgetVariant("thumb", "Drawing", WidgetWidth.Compact) },
+            Since = "1.4.3", Factory = () => new DrawingWidget(),
+        },
     };
 
     /// <summary>Adds (or replaces) a widget type at runtime, e.g. an installed web widget.</summary>

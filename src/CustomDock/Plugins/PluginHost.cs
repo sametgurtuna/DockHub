@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using CustomDock.Core;
+using CustomDock.Native;
 using CustomDock.Widgets;
 using CustomDock.Widgets.Web;
 using Microsoft.Web.WebView2.Core;
@@ -31,6 +32,9 @@ public sealed class PluginHost
     private Task? _starting;
     private TaskCompletionSource<string?>? _ready;
     private int _nextCall;
+    private bool _navigated;
+    private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(20);
+    private const long MaxRunBytes = 20 * 1024 * 1024;
     private DateTime _lastOpen;
 
     private PluginHost(PluginManifest manifest)
@@ -77,7 +81,12 @@ public sealed class PluginHost
         _idle.Stop();
         try
         {
-            if (await EnsureStartedAsync() is { } problem) return PluginView.Problem(problem);
+            if (await EnsureStartedAsync() is { } problem)
+            {
+                // Start over on the next try (a fixed plugin, a WebView2 update, a slow first start).
+                Stop(_manifest.Id);
+                return PluginView.Problem(problem);
+            }
             int id = ++_nextCall;
             var answer = new TaskCompletionSource<JsonObject>(TaskCreationOptions.RunContinuationsAsynchronously);
             _pending[id] = answer;
@@ -105,22 +114,71 @@ public sealed class PluginHost
     private async Task<string?> EnsureStartedAsync()
     {
         _starting ??= StartAsync();
-        await _starting;
-        return _ready is null ? L.T("The plugin couldn't start.") : await _ready.Task.WaitAsync(TimeSpan.FromSeconds(15));
+        try
+        {
+            await _starting.WaitAsync(StartTimeout);
+            if (_ready is null) return L.T("The plugin couldn't start.");
+            return await _ready.Task.WaitAsync(StartTimeout);
+        }
+        catch (TimeoutException)
+        {
+            Log.Warn($"Plugin {_manifest.Id} didn't start in {StartTimeout.TotalSeconds:0} s (controller: {_controller is not null}, page: {_navigated})");
+            return L.T("The plugin didn't start in time.");
+        }
+    }
+
+    /// <summary>
+    /// Where the web view loads the plugin from: a copy of its folder with the page that loads its script, so the page
+    /// is a plain file of the plugin's own host.
+    /// </summary>
+    private string PrepareRunFolder()
+    {
+        var run = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DockHub", "plugin-run", _manifest.Id);
+        if (Directory.Exists(run)) Directory.Delete(run, recursive: true);
+        Directory.CreateDirectory(run);
+        long total = 0;
+        foreach (var file in Directory.EnumerateFiles(_manifest.Folder, "*", SearchOption.AllDirectories))
+        {
+            var relative = Path.GetRelativePath(_manifest.Folder, file);
+            // Editor and package folders of a plugin being developed are not needed to run it.
+            if (relative.Split('/', '\\').Any(part => part.StartsWith('.') || part == "node_modules")) continue;
+            total += new FileInfo(file).Length;
+            if (total > MaxRunBytes) throw new InvalidOperationException("The plugin's folder is larger than 20 MB.");
+            var target = Path.Combine(run, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target, overwrite: true);
+        }
+        string entry = _manifest.Entry.Replace('\\', '/');
+        File.WriteAllText(Path.Combine(run, HostPage),
+            "<!doctype html><meta charset=\"utf-8\"><title>DockHub plugin</title>\n<script type=\"module\">\n" +
+            "try { await import('/" + entry + "'); window.chrome.webview.postMessage({ event: 'ready' }); }\n" +
+            "catch (e) { window.chrome.webview.postMessage({ event: 'failed', message: String((e && e.message) || e) }); }\n" +
+            "</script>\n");
+        return run;
     }
 
     private async Task StartAsync()
     {
         try
         {
+            Log.Info($"Starting plugin {_manifest.Id} {_manifest.Version}");
+            string folder = PrepareRunFolder();
             var environment = await WebWidget.EnvironmentAsync();
             if (s_parent is null)
             {
-                s_parent = new Window { Width = 0, Height = 0, WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false, Title = "DockHub plugins" };
-                new WindowInteropHelper(s_parent).EnsureHandle();
+                // A real, shown window far off the screen: WebView2 doesn't reliably start or run pages in a window that
+                // was never shown. It has no taskbar button and never takes the focus.
+                s_parent = new Window
+                {
+                    Width = 1, Height = 1, Left = -32000, Top = -32000, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize,
+                    ShowInTaskbar = false, ShowActivated = false, Focusable = false, Title = "DockHub plugins",
+                };
+                s_parent.SourceInitialized += (_, _) => WindowEffects.MakeToolWindow(new WindowInteropHelper(s_parent).Handle);
+                s_parent.Show();
             }
             var controller = await environment.CreateCoreWebView2ControllerAsync(new WindowInteropHelper(s_parent).Handle);
-            controller.IsVisible = false;
+            controller.Bounds = new System.Drawing.Rectangle(0, 0, 1, 1);
+            controller.IsVisible = true;
             _controller = controller;
             var core = controller.CoreWebView2;
             var settings = core.Settings;
@@ -130,7 +188,7 @@ public sealed class PluginHost
             settings.IsGeneralAutofillEnabled = false;
             settings.IsPasswordAutosaveEnabled = false;
 
-            core.SetVirtualHostNameToFolderMapping(_manifest.HostName, _manifest.Folder, CoreWebView2HostResourceAccessKind.Deny);
+            core.SetVirtualHostNameToFolderMapping(_manifest.HostName, folder, CoreWebView2HostResourceAccessKind.Deny);
             core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
             core.WebResourceRequested += OnResourceRequested;
             core.NewWindowRequested += (_, e) => e.Handled = true;
@@ -138,6 +196,19 @@ public sealed class PluginHost
             core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
             core.WebMessageReceived += OnMessage;
             _ready = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            core.NavigationCompleted += (_, e) =>
+            {
+                _navigated = true;
+                if (e.IsSuccess) return;
+                Log.Warn($"Plugin {_manifest.Id}: the page didn't load ({e.WebErrorStatus}, HTTP {e.HttpStatusCode})");
+                _ready?.TrySetResult(L.T("The plugin's page didn't load: {0}", e.WebErrorStatus.ToString()));
+            };
+            core.ProcessFailed += (_, e) =>
+            {
+                Log.Warn($"Plugin {_manifest.Id}: WebView2 process failed ({e.ProcessFailedKind})");
+                _ready?.TrySetResult(L.T("The plugin stopped."));
+                foreach (var pending in _pending.Values) pending.TrySetResult(new JsonObject { ["error"] = "The plugin stopped." });
+            };
             await core.AddScriptToExecuteOnDocumentCreatedAsync(BridgeScript.Replace("__LANGUAGE__", L.Code));
             core.Navigate($"https://{_manifest.HostName}/{HostPage}");
         }
@@ -168,17 +239,11 @@ public sealed class PluginHost
         catch (Exception ex) { Log.Debug($"Plugin {_manifest.Id}: post failed: {ex.Message}"); }
     }
 
-    /// <summary>The page that loads the plugin's script, and the hosts it may reach.</summary>
+    /// <summary>The hosts the plugin's page may reach: its own files and the hosts in its manifest.</summary>
     private void OnResourceRequested(object? sender, CoreWebView2WebResourceRequestedEventArgs e)
     {
         if (!Uri.TryCreate(e.Request.Uri, UriKind.Absolute, out var uri)) return;
         var environment = _controller!.CoreWebView2.Environment;
-        if (uri.Host.Equals(_manifest.HostName, StringComparison.OrdinalIgnoreCase) && uri.AbsolutePath == "/" + HostPage)
-        {
-            var page = $"<!doctype html><meta charset=\"utf-8\"><script type=\"module\">try {{ await import('/{_manifest.Entry.Replace('\\', '/')}'); window.chrome.webview.postMessage({{ event: 'ready' }}); }} catch (e) {{ window.chrome.webview.postMessage({{ event: 'failed', message: String(e && e.message || e) }}); }}</script>";
-            e.Response = environment.CreateWebResourceResponse(new System.IO.MemoryStream(Encoding.UTF8.GetBytes(page)), 200, "OK", "Content-Type: text/html; charset=utf-8");
-            return;
-        }
         if (uri.Scheme is "data" or "blob") return;
         if (uri.Scheme is "https" or "wss" && PluginRules.IsHostAllowed(_manifest, uri.Host)) return;
         e.Response = environment.CreateWebResourceResponse(null, 403, "Blocked by DockHub", "");
@@ -198,6 +263,7 @@ public sealed class PluginHost
         switch (message["event"] is JsonValue ev && ev.TryGetValue<string>(out var name) ? name : null)
         {
             case "ready":
+                Log.Info($"Plugin {_manifest.Id} is ready");
                 _ready?.TrySetResult(null);
                 return;
             case "failed":

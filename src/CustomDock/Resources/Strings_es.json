@@ -1798,5 +1798,10 @@
   "Plugins folder": "Carpeta de complementos",
   "Each plugin is a folder with a manifest.json and a script. Edit one here and reload to try your changes.": "Cada complemento es una carpeta con un manifest.json y un script. Edita uno aquí y recarga para probar tus cambios.",
   "Store": "Tienda",
-  "Refresh store": "Actualizar la tienda"
+  "Refresh store": "Actualizar la tienda",
+
+  // ---------------------------------------------------------------- Launcher plugins
+  "The plugin didn't start in time.": "El complemento no se inició a tiempo.",
+  "The plugin's page didn't load: {0}": "La página del complemento no se cargó: {0}",
+  "The plugin stopped.": "El complemento se detuvo."
 }

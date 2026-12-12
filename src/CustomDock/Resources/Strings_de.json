@@ -1798,5 +1798,10 @@
   "Plugins folder": "Plugin-Ordner",
   "Each plugin is a folder with a manifest.json and a script. Edit one here and reload to try your changes.": "Jedes Plugin ist ein Ordner mit einer manifest.json und einem Skript. Bearbeite eines hier und lade neu, um deine Änderungen zu testen.",
   "Store": "Store",
-  "Refresh store": "Store aktualisieren"
+  "Refresh store": "Store aktualisieren",
+
+  // ---------------------------------------------------------------- Launcher plugins
+  "The plugin didn't start in time.": "Das Plugin ist nicht rechtzeitig gestartet.",
+  "The plugin's page didn't load: {0}": "Die Seite des Plugins wurde nicht geladen: {0}",
+  "The plugin stopped.": "Das Plugin wurde beendet."
 }

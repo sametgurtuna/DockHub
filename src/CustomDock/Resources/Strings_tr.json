@@ -1798,5 +1798,10 @@
   "Plugins folder": "Eklenti klasörü",
   "Each plugin is a folder with a manifest.json and a script. Edit one here and reload to try your changes.": "Her eklenti bir manifest.json ve bir betik içeren bir klasördür. Burada düzenle ve değişikliklerini denemek için yeniden yükle.",
   "Store": "Mağaza",
-  "Refresh store": "Mağazayı yenile"
+  "Refresh store": "Mağazayı yenile",
+
+  // ---------------------------------------------------------------- Launcher plugins
+  "The plugin didn't start in time.": "Eklenti zamanında başlamadı.",
+  "The plugin's page didn't load: {0}": "Eklentinin sayfası yüklenmedi: {0}",
+  "The plugin stopped.": "Eklenti durdu."
 }

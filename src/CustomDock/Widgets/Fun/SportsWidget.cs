@@ -364,7 +364,7 @@ public sealed class SportsWidget : WidgetBase
             _panel.Children.Add(WidgetUi.Text("TitleText", next.Name, 15));
             _panel.Children.Add(WidgetUi.InfoRow(L.T("Circuit"), $"{next.Circuit}, {next.Country}"));
             _panel.Children.Add(WidgetUi.InfoRow(L.T("Start"), next.Start.ToLocalTime().ToString("dddd d MMMM, t", CultureInfo.CurrentCulture)));
-            _panel.Children.Add(WidgetUi.InfoRow(L.T("In"), Countdown(next.Start), "AccentRedBrush"));
+            _panel.Children.Add(WidgetUi.InfoRow(L.T("Starts in"), Countdown(next.Start), "AccentRedBrush"));
         }
         else
         {

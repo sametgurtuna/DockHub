@@ -2,7 +2,7 @@
 
 [← Back to the README](../README.md)
 
-DockHub has 40 built-in widgets, and you can [write your own](widget-sdk.md) in HTML and JavaScript.
+DockHub has 50 built-in widgets, and you can [write your own](widget-sdk.md) in HTML and JavaScript.
 
 Every widget can be added more than once, and each copy has its own settings. Change a widget's layout from its right-click **Layout** menu or in *Settings › Dock items*.
 
@@ -48,6 +48,16 @@ Every widget can be added more than once, and each copy has its own settings. Ch
 | | **Screenshot** | Icon only, Buttons | Opens the Windows snipping overlay, or saves every screen to *Pictures › Screenshots* and copies it, with an optional delay. |
 | | **Stocks** | Single stock, Several stocks | Delayed prices from [Stooq](https://stooq.com/) (no API key) with the change since the previous close and a month's trend. US stocks by symbol (`AAPL, MSFT`), others with their market (`SAP.DE`), indexes with `^` (`^SPX`). Refreshed every 15 minutes while the dock is visible. |
 | | **Do not disturb** | Icon only, Status | Shows whether Do Not Disturb or Focus is on and how many notifications wait. Windows has no public way for apps to switch it, so a click opens the notification center, where the bell does. |
+| Info | **News** (new in 1.4.3) | Headlines, Icon only | Headlines from the sites and blogs you choose, taking turns on the dock; the last 20 in the panel. Give a feed (RSS or Atom) or just the site, and its feed is found. With no sites, suggestions in your language (technology, science, news, games). |
+| | **Air quality** (new in 1.4.3) | Ring, Detailed | The European or US air quality index, PM2.5, PM10, ozone, nitrogen dioxide and pollen (Europe only) where you are, and the next 24 hours, from [Open-Meteo](https://open-meteo.com/) (no key). Uses the Weather widget's place or its own. The Weather widget's tooltip shows the index too. |
+| | **Moon and sun** (new in 1.4.3) | Moon, Sun, Moon and sun | The moon's phase as a drawing, the next full and new moon, dawn, sunrise, the golden hour, sunset and dusk with the sun's arc, the day length and its change and a yearly chart, the bright planets up tonight, meteor showers and eclipses. Worked out on this PC, no internet. |
+| | **Crypto** (new in 1.4.3) | Single coin, Several coins | Up to eight coins in dollars, euros or lira with the 24-hour change and a seven-day line from [CoinGecko](https://www.coingecko.com/), every 5 minutes. Price alarms (above or below a price) ring in the notch. |
+| | **Holidays** (new in 1.4.3) | Next day, Days only | The next public holidays in your country from [Nager.Date](https://date.nager.at/) and your own special days (birthdays, anniversaries, with the years counted if you like), with confetti in the notch on the day. Your days are kept only on this PC. |
+| Fun | **Event countdown** (new in 1.4.3) | Next event, Ring | Days left to the things you look forward to, each with an emoji and a color and a ring that fills from the day you added it. On the day, a celebration in the notch. |
+| | **Pet** (new in 1.4.3) | Pet, With its name | An original pixel cat or dog in five colors with the name you give it. Click to pet it (a heart, and a little sound if you turn it on); double-click for its panel. Now and then it walks along a horizontal dock and comes back; never while motion is reduced. |
+| | **Dice and wheel** (new in 1.4.3) | Dice, Last result | Roll one to three dice, flip a coin or spin a wheel of up to twelve of your own options. |
+| | **Scores** (new in 1.4.3) | Score, Compact | Live scores and the next matches of the teams you follow in the Süper Lig, the big European leagues, the Champions League, the Europa League and the NBA (ESPN's public scoreboards), or the next Formula 1 race, the last podium and the standings ([Jolpica](https://github.com/jolpica/jolpica-f1)). A notch alert when a followed team scores and at full time. |
+| | **Drawing board** (new in 1.4.3) | Drawing | A board to sketch on with eight colors, three pen sizes, a highlighter, an eraser and undo (Ctrl+Z); copy it or save it as a PNG. **Draw on the screen** (also a launcher command: type *draw*) lays a see-through sheet over every screen; Esc ends it. |
 
 To add a widget, open *Settings › Widget gallery* and press **Add** on its card or drag the card onto the dock (to a spot between items, into a folder, or onto the tray area to pin it to the right edge). Each widget has one card with its layouts to pick from, its width and how many are already on the dock; search by name in any language or filter by category. The newest widgets have a **New** badge and their own shelf at the top. You can also right-click an empty area of the dock and choose **Add widget**, or press the **+** tile in edit mode. Right-clicking a widget on the dock gives it its own actions, layouts and settings.
 

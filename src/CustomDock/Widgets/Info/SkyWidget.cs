@@ -218,6 +218,12 @@ public sealed class SkyWidget : WidgetBase
         _ => "Waning crescent",
     });
 
+    private static string DirectionName(string direction) => L.T(direction switch
+    {
+        "N" => "north", "NE" => "northeast", "E" => "east", "SE" => "southeast",
+        "S" => "south", "SW" => "southwest", "W" => "west", _ => "northwest",
+    });
+
     private static string Time(DateTime? time) => time?.ToString("t", CultureInfo.CurrentCulture) ?? "-";
 
     private static string Length(TimeSpan span) => L.T("{0} h {1} min", (int)span.TotalHours, span.Minutes);
@@ -324,7 +330,7 @@ public sealed class SkyWidget : WidgetBase
         if (planets.Count == 0) _panel.Children.Add(WidgetUi.Note(L.T("No bright planet is up in the dark tonight.")));
         foreach (var p in planets.OrderBy(p => p.Best))
             _panel.Children.Add(WidgetUi.InfoRow(L.T(p.Planet.ToString()),
-                L.T("best {0}, {1}° up in the {2}", p.Best.ToString("t", CultureInfo.CurrentCulture), Math.Round(p.Position.Altitude), L.T(Astronomy.Direction(p.Position.Azimuth)))));
+                L.T("best {0}, {1}° up in the {2}", p.Best.ToString("t", CultureInfo.CurrentCulture), Math.Round(p.Position.Altitude), DirectionName(Astronomy.Direction(p.Position.Azimuth)))));
 
         _panel.Children.Add(Header(L.T("Coming up in the sky")));
         foreach (var e in Astronomy.UpcomingEvents(today, 4))

@@ -159,4 +159,8 @@ public partial class SettingsWindow
         grid.Children.Add(amount);
         return grid;
     }
+
+    private void OnFocusSoundClick(object sender, RoutedEventArgs e) => Dock.FocusSoundPicker.Show(sender as FrameworkElement);
+
+    private void OnFocusStatsClick(object sender, RoutedEventArgs e) => Dock.FocusStatsWindow.Open();
 }

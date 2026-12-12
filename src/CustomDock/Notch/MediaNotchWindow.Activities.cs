@@ -23,7 +23,7 @@ public sealed partial class MediaNotchWindow
     /// and stays longer than a plain notice.
     /// </summary>
     private sealed record Activity(string Glyph, string Title, string Detail, double? Level,
-        TimeSpan? Duration = null, IReadOnlyList<LiveAction>? Actions = null)
+        TimeSpan? Duration = null, IReadOnlyList<LiveAction>? Actions = null, bool Celebrate = false)
     {
         public bool HasActions => Actions is { Count: > 0 };
     }
@@ -145,6 +145,7 @@ public sealed partial class MediaNotchWindow
         _hoverTimer.Stop();
         if (!_shown || _hiding) UpdateVisibility();
         else if (!wasShown) ApplyView(animate: true);
+        if (activity.Celebrate) BurstConfetti();
     }
 
     private void EndActivity(bool animate)

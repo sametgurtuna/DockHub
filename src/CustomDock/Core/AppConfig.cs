@@ -460,6 +460,38 @@ public sealed class AppConfig : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool FocusHideDock { get => _focusHideDock; set => Set(ref _focusHideDock, value); }
 
+    private FocusSound _focusSound;
+    private int _focusSoundVolume, _focusWeeklyGoal;
+    private bool _focusSoundManual;
+
+    /// <summary>The background sound of focus (None: no sound).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public FocusSound FocusSound { get => _focusSound; set => Set(ref _focusSound, value); }
+
+    /// <summary>Volume of the focus sound, 5 to 100; 0 is the default (40).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int FocusSoundVolume { get => _focusSoundVolume; set => Set(ref _focusSoundVolume, value is 0 or DefaultFocusSoundVolume ? 0 : Math.Clamp(value, 5, 100)); }
+
+    public const int DefaultFocusSoundVolume = 40;
+
+    /// <summary>The focus sound's volume with the default filled in.</summary>
+    [JsonIgnore]
+    public int FocusSoundLevel => _focusSoundVolume == 0 ? DefaultFocusSoundVolume : _focusSoundVolume;
+
+    /// <summary>The focus sound only plays when started by hand, not with every focus.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FocusSoundManual { get => _focusSoundManual; set => Set(ref _focusSoundManual, value); }
+
+    /// <summary>Minutes of focus a week to aim for; 0 is the default (300).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int FocusWeeklyGoal { get => _focusWeeklyGoal; set => Set(ref _focusWeeklyGoal, value is 0 or DefaultFocusWeeklyGoal ? 0 : Math.Clamp(value, 30, 6000)); }
+
+    public const int DefaultFocusWeeklyGoal = 300;
+
+    /// <summary>The weekly focus goal in minutes with the default filled in.</summary>
+    [JsonIgnore]
+    public int FocusGoalMinutes => _focusWeeklyGoal == 0 ? DefaultFocusWeeklyGoal : _focusWeeklyGoal;
+
     /// <summary>Count screen time on this PC (local only).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool ScreenTime { get => _screenTime; set => Set(ref _screenTime, value); }

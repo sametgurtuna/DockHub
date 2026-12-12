@@ -133,6 +133,7 @@ public sealed partial class MediaNotchWindow : Window
         content.Children.Add(Slot(_compactPanel, CompactSize));
         content.Children.Add(Slot(_activityPanel, CompactSize));
         content.Children.Add(Slot(_expandedPanel, ExpandedSize));
+        content.Children.Add(_confetti);
         _rim = LiquidRim.For(_clip);
         _rim.HorizontalAlignment = HorizontalAlignment.Center;
         _rim.VerticalAlignment = VerticalAlignment.Top;

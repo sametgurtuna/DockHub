@@ -346,6 +346,18 @@
                                     Description="The dock waits at its edge, like auto-hide, and comes back when focus ends.">
                         <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding FocusHideDock}" />
                     </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE8D6;" Header="Focus sound"
+                                    Description="White noise, rain, a café or a forest, made by DockHub as it plays, so it never repeats. Also from the notch and the control center.">
+                        <Button Content="Choose" Click="OnFocusSoundClick" />
+                    </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE768;" Header="Play the sound with every focus"
+                                    Description="The chosen sound fades in when focus starts and out when it ends. It waits while music plays.">
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding FocusSoundManual, Converter={StaticResource Not}}" />
+                    </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE735;" Header="Focus statistics"
+                                    Description="Your streak of days in a row, the weekly goal and the last 8 weeks. Reaching the goal or a 7-day streak gets confetti in the notch.">
+                        <Button Content="Open" Click="OnFocusStatsClick" />
+                    </ctl:SettingRow>
                     <TextBlock Text="Screen time" Style="{StaticResource SectionHeader}" />
                     <ctl:SettingRow Glyph="&#xE9D2;" Header="Keep screen time"
                                     Description="Counts how long each app is in front while you use the PC, and your time in focus. Stays on this PC (screen-time.json), is never synced or sent anywhere, and is kept for 60 days.">
@@ -1227,6 +1239,9 @@
                     </ctl:SettingRow>
                     <ctl:SettingRow Glyph="&#xE782;" Header="RetroBar" Description="Start menu and tray interaction patterns (Apache-2.0).">
                         <Button Content="GitHub" Tag="https://github.com/dremin/RetroBar" Click="OnOpenLinkClick" />
+                    </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE8D6;" Header="NAudio" Description="Plays the focus sounds (MIT, Mark Heath).">
+                        <Button Content="GitHub" Tag="https://github.com/naudio/NAudio" Click="OnOpenLinkClick" />
                     </ctl:SettingRow>
                     <ctl:SettingRow Glyph="&#xE753;" Header="Open-Meteo" Description="Weather and geocoding data (CC BY 4.0).">
                         <Button Content="Open website" Tag="https://open-meteo.com/" Click="OnOpenLinkClick" />

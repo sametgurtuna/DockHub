@@ -15,7 +15,7 @@
     <AssemblyName>DockHub</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\DockHub.ico</ApplicationIcon>
-    <Version>1.3.4</Version>
+    <Version>1.3.5</Version>
     <Product>DockHub</Product>
     <Company>DockHub</Company>
     <Copyright>© 2026</Copyright>
@@ -58,6 +58,9 @@
     <PackageReference Include="System.Management" Version="10.0.12" />
     <!-- The launcher's file search (Windows Search index, Search.CollatorDSO). -->
     <PackageReference Include="System.Data.OleDb" Version="10.0.12" />
+    <!-- Focus sounds: plays the sound DockHub makes as it goes (waveOut). MIT -->
+    <PackageReference Include="NAudio.Core" Version="3.3.0" />
+    <PackageReference Include="NAudio.WinMM" Version="3.3.0" />
   </ItemGroup>
 
 </Project>

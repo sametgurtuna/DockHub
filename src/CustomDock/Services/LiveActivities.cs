@@ -37,7 +37,8 @@ public sealed record LiveTimer(string Id, string Glyph, string Title, DateTime? 
 public sealed record LiveAction(string Glyph, string Name, Action Run);
 
 /// <summary>Something that happens now and wants a moment of attention: an alarm, a reminder, a finished timer.</summary>
-public sealed record LiveAlert(string Glyph, string Title, string Detail, TimeSpan Duration, IReadOnlyList<LiveAction> Actions);
+/// <remarks><c>Celebrate</c>: confetti in the notch (a reached goal, a streak).</remarks>
+public sealed record LiveAlert(string Glyph, string Title, string Detail, TimeSpan Duration, IReadOnlyList<LiveAction> Actions, bool Celebrate = false);
 
 /// <summary>
 /// Where timers, alarms and reminders tell the media notch what they do. They report whether or not the notch is on;

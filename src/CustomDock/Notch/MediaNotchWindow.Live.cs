@@ -108,6 +108,6 @@ public sealed partial class MediaNotchWindow
     private void OnLiveAlert(LiveAlert alert)
     {
         if (_closing || AppServices.Config.MediaNotchNoLive) return;
-        ShowActivity(new Activity(alert.Glyph, alert.Title, alert.Detail, null, alert.Duration, alert.Actions), force: true);
+        ShowActivity(new Activity(alert.Glyph, alert.Title, alert.Detail, null, alert.Duration, alert.Actions, alert.Celebrate), force: true);
     }
 }

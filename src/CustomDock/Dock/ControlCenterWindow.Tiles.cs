@@ -185,6 +185,11 @@ public sealed partial class ControlCenterWindow
         center.EnsureStarted();
         Watch(a => center.Changed += a, a => center.Changed -= a);
         Watch(a => ThemeManager.ThemeChanged += a, a => ThemeManager.ThemeChanged -= a);
+        Watch(a => FocusSounds.Changed += a, a => FocusSounds.Changed -= a);
+        FrameworkElement? soundRow = null;
+        soundRow = ToggleRow(FocusSounds.ButtonGlyph, L.T("Focus sound"), () => FocusSounds.Playing != FocusSound.None,
+            () => FocusSounds.Playing is var playing and not FocusSound.None ? FocusSounds.Name(playing) : null,
+            () => FocusSoundPicker.Show(soundRow));
         System.ComponentModel.PropertyChangedEventHandler onConfig = (_, e) =>
         {
             if (e.PropertyName is nameof(AppConfig.StageManager) or nameof(AppConfig.Theme)) Dispatcher.BeginInvoke(RenderAll);
@@ -213,6 +218,7 @@ public sealed partial class ControlCenterWindow
                     () => CloseThen(() => AppServices.Shell.ShowNotificationCenter())),
                 ToggleRow("\uE71C", L.T("Focus"), () => FocusMode.Active, () => FocusMode.Until is { } until ? L.T("Until {0}", until.ToString("t")) : null,
                     FocusMode.Toggle),
+                soundRow,
                 ToggleRow("\uE737", L.T("Stage manager"), () => AppServices.Config.StageManager, null,
                     () => AppServices.Config.StageManager = !AppServices.Config.StageManager),
                 ToggleRow("\uE793", L.T("Dark mode"), () => ThemeManager.IsDark, null, ToggleDarkMode),

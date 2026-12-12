@@ -154,8 +154,9 @@ public static class FocusMode
             return;
         }
         var end = new LiveAction("", L.T("End focus"), End);
+        var sound = new LiveAction(FocusSounds.ButtonGlyph, L.T("Focus sound"), () => Dock.FocusSoundPicker.Show());
         LiveActivities.SetTimer(new LiveTimer(TimerId, Glyph, L.T("Focus"), s_until, s_until is null ? s_since : null,
-            s_until is { } u ? u - s_since : TimeSpan.Zero, Actions: new[] { end }));
+            s_until is { } u ? u - s_since : TimeSpan.Zero, Actions: new[] { sound, end }));
     }
 
     private static void ShowHeld()

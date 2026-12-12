@@ -179,6 +179,8 @@ public partial class App : Application
         // Before the profile rules: a profile a rule switches to at startup is applied in full (theme and all).
         config.PropertyChanged += OnConfigChanged;
         FocusMode.Start();
+        FocusSounds.Start();
+        FocusStats.Start();
         AppServices.ScreenTime.Apply(config.ScreenTime);
         StartAutomations();
         UndoToast.Attach(AppServices.ConfigService.History);
@@ -609,6 +611,10 @@ public partial class App : Application
             case nameof(AppConfig.FocusBlockedSites):
             case nameof(AppConfig.FocusKeepNotifications):
             case nameof(AppConfig.FocusHideDock):
+            case nameof(AppConfig.FocusSound):
+            case nameof(AppConfig.FocusSoundVolume):
+            case nameof(AppConfig.FocusSoundManual):
+            case nameof(AppConfig.FocusWeeklyGoal):
                 break;
             case nameof(AppConfig.ScreenTime):
                 AppServices.ScreenTime.Apply(AppServices.Config.ScreenTime);
@@ -907,6 +913,8 @@ public partial class App : Application
         }
 
         SafeRestoreTaskbar();
+        FocusSounds.StopNow();
+        FocusStats.Save();
         CrashRecovery.End();
         _idleMemory?.Stop();
         PerfMonitor.Stop();

@@ -375,6 +375,12 @@
                     <StackPanel x:Name="ZoneLayoutRows" />
                     <TextBlock Text="Shortcuts" Style="{StaticResource SectionHeader}" />
                     <StackPanel x:Name="WindowHotkeyRows" />
+                    <TextBlock Text="Scenes" Style="{StaticResource SectionHeader}" />
+                    <ctl:SettingRow Glyph="&#xE74E;" Header="Save this desktop as a scene"
+                                    Description="Keeps the open apps, their displays and places. Opening the scene later starts what isn't running and puts every window back. Also from the quick launcher: type scene.">
+                        <Button Content="Save" Click="OnSaveSceneClick" />
+                    </ctl:SettingRow>
+                    <StackPanel x:Name="SceneRows" />
                 </StackPanel>
 
                 <!-- ============ Launcher plugins ============ -->

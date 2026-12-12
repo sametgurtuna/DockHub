@@ -512,6 +512,12 @@ public sealed class AppConfig : ObservableObject
         OnPropertyChanged(nameof(ZoneLayouts));
     }
 
+    private List<Scene>? _scenes;
+
+    /// <summary>Desktop scenes (Settings › Windows and scenes); null for none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Scene>? Scenes { get => _scenes; set => Set(ref _scenes, value is { Count: > 0 } ? value : null); }
+
     /// <summary>Count screen time on this PC (local only).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool ScreenTime { get => _screenTime; set => Set(ref _screenTime, value); }

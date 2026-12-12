@@ -537,6 +537,7 @@ public partial class App : Application
             RegisterHotkeyHandler(id, () => CustomDock.Shell.WindowManager.Snap(action));
         _hotkeys = new HotkeyService(config, _hotkeyHandlers);
         CustomDock.Shell.WindowManager.SyncDragZones();
+        SceneService.RegisterShortcuts();
 
         _winNumbers = new WinNumberHotkeys(DockWindow.InvokeAppShortcut, DockWindow.ShowShortcutNumbers);
         UpdateWinNumberHotkeys();
@@ -620,8 +621,12 @@ public partial class App : Application
             case nameof(AppConfig.FocusWeeklyGoal):
             case nameof(AppConfig.ZoneLayouts):
                 break;
+            case nameof(AppConfig.Scenes):
+                SceneService.RegisterShortcuts();
+                break;
             case nameof(AppConfig.DragZonesOff):
                 CustomDock.Shell.WindowManager.SyncDragZones();
+        SceneService.RegisterShortcuts();
                 break;
             case nameof(AppConfig.ScreenTime):
                 AppServices.ScreenTime.Apply(AppServices.Config.ScreenTime);

@@ -42,10 +42,16 @@ public sealed class HotkeyService : IDisposable
 
     public event Action? RegistrationChanged;
 
-    /// <summary>Shortcuts that aren't actions of their own, such as automations started by a shortcut.</summary>
-    public void SetExtra(IReadOnlyList<(string Id, HotkeyGesture Gesture, Action Run)> extra)
+    private readonly Dictionary<string, IReadOnlyList<(string Id, HotkeyGesture Gesture, Action Run)>> _extraGroups = new();
+
+    /// <summary>
+    /// Shortcuts that aren't actions of their own, such as automations or scenes started by a shortcut. Each
+    /// <paramref name="group"/> (automations, scenes) replaces only its own.
+    /// </summary>
+    public void SetExtra(string group, IReadOnlyList<(string Id, HotkeyGesture Gesture, Action Run)> extra)
     {
-        _extra = extra;
+        _extraGroups[group] = extra;
+        _extra = _extraGroups.Values.SelectMany(list => list).ToList();
         RegisterAll();
     }
 
@@ -78,12 +84,12 @@ public sealed class HotkeyService : IDisposable
             if (RegisterHotKey(_window.Handle, id, gesture.Modifiers | MOD_NOREPEAT, gesture.VirtualKey))
             {
                 _extraRegistered[id] = run;
-                Log.Info($"Shortcut {gesture} -> automation {extraId}");
+                Log.Info($"Shortcut {gesture} -> {extraId}");
             }
             else
             {
                 _failedExtra.Add(extraId);
-                Log.Warn($"Shortcut {gesture} for automation {extraId} is already in use.");
+                Log.Warn($"Shortcut {gesture} for {extraId} is already in use.");
             }
             id++;
         }

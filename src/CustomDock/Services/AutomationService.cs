@@ -97,7 +97,7 @@ public sealed class AutomationService
             var id = rule.Id;
             extra.Add((id, gesture, () => Press(id)));
         }
-        hotkeys.SetExtra(extra);
+        hotkeys.SetExtra("automations", extra);
     }
 
     /// <summary>The shortcut of a rule was pressed: check once with it held, then let it go.</summary>

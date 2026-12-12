@@ -278,6 +278,7 @@ public sealed partial class LauncherWindow : Window
         new LauncherSource(DockHubPages),
         new LauncherSource(WindowsSettings),
         new LauncherSource(Commands),
+        new LauncherSource(Scenes),
         new LauncherSource(PluginCommands),
         new LauncherSource(RecentFiles),
     };
@@ -671,6 +672,39 @@ public sealed partial class LauncherWindow : Window
                 Run = _ => AppServices.Profiles.SwitchTo(id),
             };
         }
+    }
+
+    /// <summary>The desktop scenes ("scene" or "sahne" lists them all), and saving the current desktop as one.</summary>
+    private static IEnumerable<LauncherResult> Scenes()
+    {
+        foreach (var scene in Services.SceneService.All)
+        {
+            var s = scene;
+            yield return new LauncherResult
+            {
+                Title = L.T("Open the {0} scene", s.Name),
+                Subtitle = L.T("Scene · {0} apps", s.Apps.Count),
+                Keywords = $"{s.Name} scene sahne szene escena",
+                Glyph = "\uE8A9",
+                Weight = 6,
+                Run = _ => Services.SceneService.Open(s),
+            };
+        }
+        yield return new LauncherResult
+        {
+            Title = L.T("Save this desktop as a scene"),
+            Subtitle = L.T("DockHub command"),
+            Keywords = "scene sahne kaydet save desktop masaüstü szene escena",
+            Glyph = "\uE74E",
+            Run = _ =>
+            {
+                var scene = Services.SceneService.Capture(L.T("Scene {0}", Services.SceneService.All.Count + 1));
+                if (scene.Apps.Count == 0) return;
+                Services.SceneService.Save(scene);
+                AppServices.Notifications.Show(L.T("Scene saved"),
+                    L.T("{0} with {1} apps. Rename it, change places or give it a shortcut in Settings › Windows and scenes.", scene.Name, scene.Apps.Count));
+            },
+        };
     }
 
     private static IEnumerable<LauncherResult> RecentFiles()

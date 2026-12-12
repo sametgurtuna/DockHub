@@ -102,7 +102,7 @@ public static class WindowManager
         return IsMovable(hwnd) ? hwnd : IntPtr.Zero;
     }
 
-    private static bool IsMovable(IntPtr hwnd)
+    public static bool IsMovable(IntPtr hwnd)
     {
         if (hwnd == IntPtr.Zero || hwnd == GetShellWindow() || !IsWindowVisible(hwnd)) return false;
         GetWindowThreadProcessId(hwnd, out uint pid);

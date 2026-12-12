@@ -336,6 +336,7 @@ public sealed partial class LauncherWindow : Window
             });
         }
         results.AddRange(_units.Results(query));
+        results.AddRange(QuickEntrySource.Results(query));
 
         foreach (var source in Sources)
         {

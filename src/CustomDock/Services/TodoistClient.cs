@@ -54,10 +54,15 @@ public static class TodoistClient
         await EnsureSuccess(response);
     }
 
-    public static async Task<TodoTask> AddAsync(string token, string text)
+    /// <summary>Adds a task due today, or at <paramref name="due"/> (a day, or a time when <paramref name="hasTime"/>).</summary>
+    public static async Task<TodoTask> AddAsync(string token, string text, DateTime? due = null, bool hasTime = false)
     {
         using var request = Request(HttpMethod.Post, "tasks", token);
-        request.Content = JsonContent.Create(new { content = text, due_string = "today" });
+        request.Content = due is not { } when
+            ? JsonContent.Create(new { content = text, due_string = "today" })
+            : hasTime
+                ? JsonContent.Create(new { content = text, due_datetime = when.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture) })
+                : JsonContent.Create(new { content = text, due_date = when.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) });
         using var response = await Http.SendAsync(request);
         await EnsureSuccess(response);
         var task = await response.Content.ReadFromJsonAsync<ApiTask>(Json);

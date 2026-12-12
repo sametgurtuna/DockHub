@@ -193,11 +193,13 @@ public sealed class TodoWidget : WidgetBase
             Render();
             return;
         }
+        s_live.Add(this);
         _ = LoadAsync();
     }
 
     protected override void OnDetached()
     {
+        s_live.Remove(this);
         _settings.PropertyChanged -= OnSettingsChanged;
         _refreshTimer.Stop();
     }
@@ -230,6 +232,29 @@ public sealed class TodoWidget : WidgetBase
         public string Text { get; set; } = "";
 
         public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+        /// <summary>When it is due (a task from the launcher); midnight means a day without a time.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public DateTime? Due { get; set; }
+    }
+
+    /// <summary>The To do widgets on screen; the launcher adds its tasks to the first.</summary>
+    private static readonly List<TodoWidget> s_live = new();
+
+    /// <summary>
+    /// A task typed in the launcher. It goes to a To do widget on screen; without one, a To do widget is added to the
+    /// dock with the task in it.
+    /// </summary>
+    public static void AddFromLauncher(string text, DateTime? due, bool hasTime)
+    {
+        if (s_live.FirstOrDefault() is { } widget)
+        {
+            _ = widget.AddAsync(text, due, hasTime);
+            return;
+        }
+        var item = DockItem.ForWidget("todo");
+        JsonStore.SaveData($"todo-{item.Id}", new LocalData { Items = { new LocalTask { Text = text, Due = due } } });
+        AppServices.ConfigService.AddItem(item);
     }
 
     private LocalData LoadLocal() => JsonStore.LoadData<LocalData>(StateKey);
@@ -241,7 +266,7 @@ public sealed class TodoWidget : WidgetBase
         {
             _refreshTimer.Stop();
             _error = null;
-            _tasks = LoadLocal().Items.Select(t => new TodoTask(t.Id, t.Text, null)).ToList();
+            _tasks = LoadLocal().Items.Select(t => new TodoTask(t.Id, t.Text, t.Due)).ToList();
             Render();
             return;
         }
@@ -301,23 +326,23 @@ public sealed class TodoWidget : WidgetBase
         }
     }
 
-    private async Task AddAsync(string text)
+    private async Task AddAsync(string text, DateTime? due = null, bool hasTime = false)
     {
         text = text.Trim();
         if (text.Length == 0 || IsPreview) return;
         if (!UsesTodoist)
         {
             var data = LoadLocal();
-            var item = new LocalTask { Text = text };
+            var item = new LocalTask { Text = text, Due = due };
             data.Items.Add(item);
             JsonStore.SaveData(StateKey, data);
-            _tasks.Add(new TodoTask(item.Id, text, null));
+            _tasks.Add(new TodoTask(item.Id, text, due));
             Render();
             return;
         }
         try
         {
-            _tasks.Add(await TodoistClient.AddAsync(_settings.TodoistToken, text));
+            _tasks.Add(await TodoistClient.AddAsync(_settings.TodoistToken, text, due, hasTime));
             _error = null;
         }
         catch (Exception ex)

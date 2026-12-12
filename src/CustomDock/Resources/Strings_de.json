@@ -1959,5 +1959,14 @@
   // ---------------------------------------------------------------- 1.4.0 lyrics
   "Lyrics": "Liedtexte",
   "The open notch shows the words of the song under the player, the line being sung lit. They come from LRCLIB (lrclib.net), which gets the song's title, artist and length, and are kept on this PC.": "Die geöffnete Notch zeigt unter dem Player den Text des Lieds, die gesungene Zeile hell. Er kommt von LRCLIB (lrclib.net), das Titel, Interpret und Länge des Lieds erhält, und wird auf diesem PC gespeichert.",
-  "Lyrics from LRCLIB": "Liedtext von LRCLIB"
+  "Lyrics from LRCLIB": "Liedtext von LRCLIB",
+
+  // ---------------------------------------------------------------- 1.4.0 quick tasks
+  "Note: {0}": "Notiz: {0}",
+  "Adds a line to your sticky note · Enter": "Fügt deiner Haftnotiz eine Zeile hinzu · Enter",
+  "Task: {0}": "Aufgabe: {0}",
+  "Task: {0} · {1}": "Aufgabe: {0} · {1}",
+  "Adds it to your to-do list with a reminder · Enter": "Fügt sie deiner Aufgabenliste hinzu, mit Erinnerung · Enter",
+  "Adds it to your to-do list · Enter": "Fügt sie deiner Aufgabenliste hinzu · Enter",
+  "today": "heute"
 }

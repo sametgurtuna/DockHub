@@ -320,6 +320,7 @@ public partial class NotesWidget : WidgetBase
         UpdatePreview();
         if (IsPreview) return;
         s_latest[StateKey] = NoteBox.Text;
+        s_lastUsed = this;
         _dirty = true;
         _saveTimer.Stop();
         _saveTimer.Start();
@@ -344,6 +345,29 @@ public partial class NotesWidget : WidgetBase
     }
 
     private static readonly HashSet<NotesWidget> s_open = new();
+
+    /// <summary>The note typed in last (the launcher's "not ..." adds to it).</summary>
+    private static NotesWidget? s_lastUsed;
+
+    /// <summary>
+    /// A line typed in the launcher: added to the note used last (or any note on screen); without one, a sticky note
+    /// is added to the dock with the line in it.
+    /// </summary>
+    public static void AppendFromLauncher(string line)
+    {
+        var note = s_lastUsed is { } last && s_open.Contains(last) ? last
+            : s_open.OrderByDescending(n => JsonStore.LoadData<NoteData>(n.StateKey).UpdatedAt).FirstOrDefault();
+        if (note is not null)
+        {
+            string text = note.NoteBox.Text.TrimEnd();
+            note.NoteBox.Text = text.Length == 0 ? line : text + "\n" + line;
+            note.Save();
+            return;
+        }
+        var item = DockItem.ForWidget("notes");
+        JsonStore.SaveData($"notes-{item.Id}", new NoteData { Text = line, UpdatedAt = DateTime.Now });
+        AppServices.ConfigService.AddItem(item);
+    }
 
     private static void FlushAll()
     {

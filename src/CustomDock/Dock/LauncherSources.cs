@@ -53,6 +53,60 @@ public sealed class UnitSource : ILauncherSource
     }
 }
 
+/// <summary>
+/// "todo süt al yarın 18:00" adds a task to the To do widget (with a reminder when it has a time), "not ..." adds a line
+/// to the sticky note used last. The row says what will happen before Enter.
+/// </summary>
+public static class QuickEntrySource
+{
+    public static IEnumerable<LauncherResult> Results(string query)
+    {
+        if (QuickEntryParser.Parse(query, DateTime.Now) is not { } entry) yield break;
+        if (entry.Kind == QuickEntryKind.Note)
+        {
+            yield return new LauncherResult
+            {
+                Title = L.T("Note: {0}", entry.Text),
+                Subtitle = L.T("Adds a line to your sticky note · Enter"),
+                Glyph = "\uE70B",
+                Score = 1100,
+                Run = _ => Widgets.NotesWidget.AppendFromLauncher(entry.Text),
+            };
+            yield break;
+        }
+        string when = entry.Due is { } due ? Describe(due, entry.HasTime) : "";
+        yield return new LauncherResult
+        {
+            Title = when.Length == 0 ? L.T("Task: {0}", entry.Text) : L.T("Task: {0} · {1}", entry.Text, when),
+            Subtitle = entry.HasTime ? L.T("Adds it to your to-do list with a reminder · Enter") : L.T("Adds it to your to-do list · Enter"),
+            Glyph = "\uE73A",
+            Score = 1100,
+            Run = _ => Add(entry),
+        };
+    }
+
+    private static void Add(QuickEntry entry)
+    {
+        Widgets.TodoWidget.AddFromLauncher(entry.Text, entry.Due, entry.HasTime);
+        if (entry.HasTime && entry.Due is { } due && due > DateTime.Now) AppServices.Reminders.Add(entry.Text, due);
+    }
+
+    /// <summary>"today 18:00", "tomorrow", "Friday 9:30", "24 December".</summary>
+    public static string Describe(DateTime due, bool hasTime)
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var today = DateTime.Today;
+        string day = (due.Date - today).Days switch
+        {
+            0 => L.T("today"),
+            1 => L.T("tomorrow"),
+            > 1 and < 7 => culture.DateTimeFormat.GetDayName(due.DayOfWeek),
+            _ => due.ToString(culture.DateTimeFormat.MonthDayPattern, culture),
+        };
+        return hasTime ? $"{day} {due.ToString("t", culture)}" : day;
+    }
+}
+
 /// <summary>":heart", ":kalp": emoji by name in the display language or English; Enter copies the emoji.</summary>
 public sealed class EmojiSource
 {

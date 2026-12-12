@@ -1959,5 +1959,14 @@
   // ---------------------------------------------------------------- 1.4.0 lyrics
   "Lyrics": "Şarkı sözleri",
   "The open notch shows the words of the song under the player, the line being sung lit. They come from LRCLIB (lrclib.net), which gets the song's title, artist and length, and are kept on this PC.": "Açık çentik, çaların altında şarkının sözlerini gösterir; söylenen satır parlar. Sözler LRCLIB'den (lrclib.net) gelir; oraya şarkının adı, sanatçısı ve süresi gider. Sözler bu bilgisayarda saklanır.",
-  "Lyrics from LRCLIB": "Sözler LRCLIB'den"
+  "Lyrics from LRCLIB": "Sözler LRCLIB'den",
+
+  // ---------------------------------------------------------------- 1.4.0 quick tasks
+  "Note: {0}": "Not: {0}",
+  "Adds a line to your sticky note · Enter": "Yapışkan notuna bir satır ekler · Enter",
+  "Task: {0}": "Görev: {0}",
+  "Task: {0} · {1}": "Görev: {0} · {1}",
+  "Adds it to your to-do list with a reminder · Enter": "Yapılacaklar listene ekler ve hatırlatıcı kurar · Enter",
+  "Adds it to your to-do list · Enter": "Yapılacaklar listene ekler · Enter",
+  "today": "bugün"
 }

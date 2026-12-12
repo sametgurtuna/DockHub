@@ -209,4 +209,68 @@ internal static class WidgetUi
         };
         return row;
     }
+
+    /// <summary>Opens a file, folder, program, link or ms-settings: page the way Explorer would.</summary>
+    public static void Open(string target, string? arguments = null)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true, Arguments = arguments ?? "" });
+        }
+        catch (Exception ex)
+        {
+            Core.Log.Warn($"Couldn't open {target}: {ex.Message}");
+        }
+    }
+
+    /// <summary>The track brush that goes with a fill brush (green, orange and red fills).</summary>
+    public static string TrackFor(string fill) => fill switch
+    {
+        "AccentGreenBrush" => "GreenTrackBrush",
+        "AccentOrangeBrush" or "AccentRedBrush" or "AccentYellowBrush" => "OrangeTrackBrush",
+        "AccentMagentaBrush" or "AccentPinkBrush" or "AccentPurpleBrush" => "MagentaTrackBrush",
+        _ => "BlueTrackBrush",
+    };
+
+    /// <summary>A label on the left and a value on the right, for the lists in panels.</summary>
+    public static Grid InfoRow(string label, string value, string brush = "TextPrimaryBrush")
+    {
+        var grid = new Grid { Margin = new Thickness(4, 3, 4, 3) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var text = Text("CaptionText", label);
+        text.VerticalAlignment = VerticalAlignment.Center;
+        var number = Text("TitleText", value, 12.5);
+        number.HorizontalAlignment = HorizontalAlignment.Right;
+        number.TextAlignment = TextAlignment.Right;
+        number.TextTrimming = TextTrimming.CharacterEllipsis;
+        number.Margin = new Thickness(12, 0, 0, 0);
+        number.SetResourceReference(TextBlock.ForegroundProperty, brush);
+        Grid.SetColumn(number, 1);
+        grid.Children.Add(text);
+        grid.Children.Add(number);
+        return grid;
+    }
+
+    /// <summary>A small caption paragraph for the bottom of a panel.</summary>
+    public static TextBlock Note(string text)
+    {
+        var note = Text("CaptionText", text);
+        note.Margin = new Thickness(4, 6, 4, 0);
+        note.TextWrapping = TextWrapping.Wrap;
+        return note;
+    }
+
+    /// <summary>A row of buttons at the bottom of a panel.</summary>
+    public static WrapPanel Buttons(params (string Text, Action OnClick)[] buttons)
+    {
+        var panel = new WrapPanel { Margin = new Thickness(4, 10, 4, 0) };
+        foreach (var (text, onClick) in buttons)
+        {
+            var button = new Button { Content = text, Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 6, 6) };
+            button.Click += (_, _) => onClick();
+            panel.Children.Add(button);
+        }
+        return panel;
+    }
 }

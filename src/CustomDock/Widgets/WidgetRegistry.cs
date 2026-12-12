@@ -387,6 +387,46 @@ public static class WidgetRegistry
             Variants = new[] { new WidgetVariant("single", "Single device", WidgetWidth.Standard), new WidgetVariant("multi", "Multiple devices", WidgetWidth.Standard) },
             Factory = () => new BatteryDevicesWidget(), SettingsType = typeof(BatteryDevicesSettings),
         },
+        new()
+        {
+            Id = "disk", Name = "Disk space", Category = WidgetCategories.System,
+            Description = "How full your drives are. The ring turns orange at 75% and red at 90%; the panel lists every drive with Disk Cleanup and Storage settings.",
+            IconPath = DiskWidget.Icon, AccentKey = "AccentGreenBrush",
+            Variants = new[] { new WidgetVariant("ring", "Ring", WidgetWidth.Compact), new WidgetVariant("bar", "Bar", WidgetWidth.Standard), new WidgetVariant("all", "All drives", WidgetWidth.Wide) },
+            Factory = () => new DiskWidget(), SettingsType = typeof(DiskSettings),
+        },
+        new()
+        {
+            Id = "temperatures", Name = "Temperatures", Category = WidgetCategories.System,
+            Description = "CPU (thermal zones) and NVIDIA GPU temperatures with fan speed and a ten-minute chart. No administrator rights needed.",
+            IconPath = TemperatureWidget.Icon, AccentKey = "AccentOrangeBrush",
+            Variants = new[] { new WidgetVariant("number", "Number", WidgetWidth.Compact), new WidgetVariant("chart", "Chart", WidgetWidth.Standard) },
+            Factory = () => new TemperatureWidget(), SettingsType = typeof(TemperatureSettings),
+        },
+        new()
+        {
+            Id = "uptime", Name = "Uptime", Category = WidgetCategories.System,
+            Description = "How long the PC has been on and since you signed in, whether a restart is waiting, and pending Windows updates.",
+            IconPath = UptimeWidget.Icon, AccentKey = "AccentBlueBrush",
+            Variants = new[] { new WidgetVariant("text", "Text", WidgetWidth.Compact), new WidgetVariant("details", "Detailed", WidgetWidth.Standard) },
+            Factory = () => new UptimeWidget(),
+        },
+        new()
+        {
+            Id = "network-info", Name = "Wi-Fi and IP", Category = WidgetCategories.System,
+            Description = "The network you're on, Wi-Fi signal, local address, gateway, DNS and VPN. Your public address is looked up only when you open the panel.",
+            IconPath = NetworkInfoWidget.Icon, AccentKey = "AccentCyanBrush",
+            Variants = new[] { new WidgetVariant("signal", "Signal", WidgetWidth.Standard), new WidgetVariant("details", "Detailed", WidgetWidth.Standard) },
+            Factory = () => new NetworkInfoWidget(),
+        },
+        new()
+        {
+            Id = "speed-test", Name = "Internet speed", Category = WidgetCategories.System,
+            Description = "Test download, upload, ping and jitter with speed.cloudflare.com, and keep your last results.",
+            IconPath = SpeedTestWidget.Icon, AccentKey = "AccentGreenBrush",
+            Variants = new[] { new WidgetVariant("number", "Number", WidgetWidth.Compact), new WidgetVariant("details", "Detailed", WidgetWidth.Standard) },
+            Factory = () => new SpeedTestWidget(),
+        },
     };
 
     /// <summary>Adds (or replaces) a widget type at runtime, e.g. an installed web widget.</summary>

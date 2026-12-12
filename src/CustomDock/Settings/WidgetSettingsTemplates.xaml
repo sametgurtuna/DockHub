@@ -231,6 +231,25 @@
         </StackPanel>
     </DataTemplate>
 
+    <!-- Disk space -->
+    <DataTemplate DataType="{x:Type w:DiskSettings}">
+        <StackPanel>
+            <ctl:SettingRow Header="Drive on the dock" Description="The panel always shows every drive.">
+                <ComboBox Width="220" ItemsSource="{x:Static w:DiskSettings.Choices}"
+                          DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding Drive}" />
+            </ctl:SettingRow>
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- Temperatures -->
+    <DataTemplate DataType="{x:Type w:TemperatureSettings}">
+        <StackPanel>
+            <ctl:SettingRow Header="Fahrenheit" Description="Show temperatures in °F instead of °C.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Fahrenheit}" />
+            </ctl:SettingRow>
+        </StackPanel>
+    </DataTemplate>
+
     <!-- Device batteries -->
     <DataTemplate DataType="{x:Type w:BatteryDevicesSettings}">
         <StackPanel>

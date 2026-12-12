@@ -231,6 +231,29 @@
         </StackPanel>
     </DataTemplate>
 
+    <!-- Crypto -->
+    <DataTemplate DataType="{x:Type w:CryptoSettings}">
+        <StackPanel>
+            <ctl:SettingRow Header="Coins" Description="Symbols separated by commas, up to eight: BTC, ETH, SOL, BNB, XRP, ADA, DOGE, TRX, TON, DOT, AVAX, LTC, LINK, BCH, XLM, ATOM, SHIB, USDT, USDC.">
+                <TextBox Width="220" Text="{Binding Coins, UpdateSourceTrigger=LostFocus}" />
+            </ctl:SettingRow>
+            <ctl:SettingRow Header="Currency">
+                <ComboBox Width="180" ItemsSource="{x:Static w:CryptoSettings.Currencies}"
+                          DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Currency}" />
+            </ctl:SettingRow>
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- Holidays -->
+    <DataTemplate DataType="{x:Type w:HolidaySettings}">
+        <StackPanel>
+            <ctl:SettingRow Header="Country" Description="Its public holidays. Add your own special days in the widget's panel.">
+                <ComboBox Width="220" ItemsSource="{x:Static w:HolidaySettings.Countries}"
+                          DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Country}" />
+            </ctl:SettingRow>
+        </StackPanel>
+    </DataTemplate>
+
     <!-- Meetings -->
     <DataTemplate DataType="{x:Type w:MeetingSettings}">
         <StackPanel>

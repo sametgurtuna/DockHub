@@ -77,6 +77,7 @@ public partial class WeatherWidget : WidgetBase
         _resubscribeQueued = false;
         if (!IsAttached) return;
         Unsubscribe();
+        _air = null;
         Subscribe();
     }
 
@@ -108,6 +109,33 @@ public partial class WeatherWidget : WidgetBase
     {
         RenderCore();
         RefreshCompact();
+        _ = LoadAirAsync();
+    }
+
+    private AirData? _air;
+    private bool _airLoading;
+
+    /// <summary>The air quality line of the tooltip, for the same place (cached for half an hour).</summary>
+    private async Task LoadAirAsync()
+    {
+        if (IsPreview || _airLoading || _entry?.Data is null || _air is not null && DateTime.Now - _air.FetchedAt < TimeSpan.FromMinutes(30)) return;
+        _airLoading = true;
+        try
+        {
+            if (await WidgetPlace.ResolveAsync(_settings) is { } place)
+            {
+                _air = await AirQualityService.GetAsync(place.Latitude, place.Longitude);
+                RenderCore();
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Debug($"Air quality for the weather tooltip failed: {ex.Message}");
+        }
+        finally
+        {
+            _airLoading = false;
+        }
     }
 
     private WeatherIcon? _compactIcon;
@@ -160,6 +188,7 @@ public partial class WeatherWidget : WidgetBase
             $"Temperature {data.Temperature:0.#}{data.Unit} · Feels like {data.ApparentTemperature:0}{data.Unit}\n" +
             $"High {data.High:0}° · Low {data.Low:0}°\n" +
             $"Humidity {data.Humidity:0}% · Wind {data.WindSpeed:0} km/h\n" +
+            (_air?.European is { } aqi ? L.T("Air quality: {0} ({1})", Math.Round(aqi), _air.BandName(false) ?? "") + "\n" : "") +
             $"Updated {data.FetchedAt:HH:mm}" + (_entry?.Error is { } error ? $" ({error})" : "") + " · click to refresh";
     }
 

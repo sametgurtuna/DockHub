@@ -49,7 +49,7 @@
             </StackPanel>
         </Border>
 
-        <ctl:SettingRow Header="Temperature unit">
+        <ctl:SettingRow x:Name="UnitRow" Header="Temperature unit">
             <Border Style="{StaticResource SegmentedHost}">
                 <StackPanel Orientation="Horizontal">
                     <RadioButton x:Name="CelsiusRadio" Style="{StaticResource SegmentedItem}" GroupName="WeatherUnit" Content="°C" />

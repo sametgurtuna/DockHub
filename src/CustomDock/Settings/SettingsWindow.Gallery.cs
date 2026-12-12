@@ -68,7 +68,7 @@ public partial class SettingsWindow
         var fresh = WidgetRegistry.All.Where(d => d.IsNew).ToList();
         if (fresh.Count > 0)
         {
-            var shelf = AddGallerySection(GalleryFilter.New, L.T("New in {0}", WidgetRegistry.NewIn), L.T("The widgets that came with this version."));
+            var shelf = AddGallerySection(GalleryFilter.New, L.T("New widgets"), L.T("Came with version {0}.", string.Join(", ", WidgetRegistry.NewIn)));
             foreach (var descriptor in fresh) AddGalleryCard(shelf, new GalleryCard(descriptor, _previewHost, AddFromGallery));
         }
         foreach (var category in WidgetCategories.Ordered)

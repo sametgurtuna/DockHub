@@ -10,9 +10,10 @@ public partial class WeatherSettingsView : UserControl
 {
     private readonly WeatherSettings _settings;
 
-    public WeatherSettingsView(WeatherSettings settings)
+    public WeatherSettingsView(WeatherSettings settings, bool showUnit = true)
     {
         InitializeComponent();
+        if (!showUnit) UnitRow.Visibility = Visibility.Collapsed;
         _settings = settings;
         DataContext = settings;
         CelsiusRadio.IsChecked = !settings.UseFahrenheit;

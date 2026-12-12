@@ -101,6 +101,7 @@ public partial class DockWindow : Window, IWidgetHost
         _config = config;
         _surface = surface;
         _surface.Changed += OnSurfaceChanged;
+        Services.FocusMode.Changed += OnFocusModeChanged;
         _shell = shell;
         _secondaryDevice = monitorDevice;
         _monitor = ResolveMonitor();
@@ -307,7 +308,7 @@ public partial class DockWindow : Window, IWidgetHost
     public void ToggleDock()
     {
         if (_closing) return;
-        if (_surface.AutoHide)
+        if (AutoHides)
         {
             if (_shown && _revealed)
             {
@@ -357,6 +358,11 @@ public partial class DockWindow : Window, IWidgetHost
     /// <summary>A layout setting of this dock changed (App leaves these to the docks' surfaces).</summary>
     private void OnSurfaceChanged(string property) => ApplySettings();
 
+    /// <summary>Auto-hide as set, or because focus mode hides the docks.</summary>
+    private bool AutoHides => _surface.AutoHide || Services.FocusMode.HidesDocks;
+
+    private void OnFocusModeChanged() => ApplySettings();
+
     /// <summary>Applies all dock settings from configuration.</summary>
     public void ApplySettings()
     {
@@ -386,7 +392,7 @@ public partial class DockWindow : Window, IWidgetHost
         if (FilterRunningByDisplay) _displayFilterTimer.Start();
         else _displayFilterTimer.Stop();
 
-        if (_surface.AutoHide) ScheduleAutoHide();
+        if (AutoHides) ScheduleAutoHide();
         else _revealed = true;
 
         UpdateVisibility(animate: false);
@@ -432,6 +438,7 @@ public partial class DockWindow : Window, IWidgetHost
         _closing = true;
         // First, so that nothing below can keep the closed dock listening to the settings.
         _surface.Changed -= OnSurfaceChanged;
+        Services.FocusMode.Changed -= OnFocusModeChanged;
         _surface.Dispose();
         // No undo toast while the dock goes away (DockHub exits, or its display was unplugged).
         if (_editing) DockEditMode.Exit(announce: false);

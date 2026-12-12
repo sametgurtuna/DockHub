@@ -181,7 +181,7 @@ public partial class DockWindow
 
     private void UpdateReserver()
     {
-        bool needed = !_surface.AutoHide && !_closing;
+        bool needed = !AutoHides && !_closing;
         // A new display or edge needs a new AppBar; size and DPI changes only move the existing one. The handle is
         // part of it: after a topology change (laptop screen off, external one on) a display can keep its device
         // name and bounds but get a new HMONITOR, and the AppBar must not stay registered against the old one.

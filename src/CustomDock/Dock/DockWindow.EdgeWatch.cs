@@ -36,7 +36,7 @@ public partial class DockWindow
 
     private void CheckEdge()
     {
-        if (_shown || _closing || !_surface.AutoHide || IsFullscreenBlocked || !GetCursorPos(out var p))
+        if (_shown || _closing || !AutoHides || IsFullscreenBlocked || !GetCursorPos(out var p))
         {
             _edgeHits = 0;
             return;

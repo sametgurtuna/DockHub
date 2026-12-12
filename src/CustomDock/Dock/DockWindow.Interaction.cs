@@ -34,7 +34,7 @@ public partial class DockWindow
         if (!visible && owner && !IsMain)
             Dispatcher.BeginInvoke(() => s_docks.FirstOrDefault(d => d.IsMain)?.UpdateTrayHost());
 
-        if (!_surface.AutoHide) return;
+        if (!AutoHides) return;
         if (!visible) ScheduleAutoHide();
         else if (owner) Reveal();
     }
@@ -43,7 +43,7 @@ public partial class DockWindow
 
     private void UpdateVisibility(bool animate)
     {
-        bool shouldShow = !IsFullscreenBlocked && (!_surface.AutoHide || _revealed);
+        bool shouldShow = !IsFullscreenBlocked && (!AutoHides || _revealed);
         if (shouldShow == _shown && (_animating || IsVisible == shouldShow)) return;
         _shown = shouldShow;
         DockVisibility.Report(this, shouldShow);
@@ -134,14 +134,14 @@ public partial class DockWindow
 
     private void ScheduleAutoHide()
     {
-        if (!_surface.AutoHide || _interactionCount > 0 || _closing) return;
+        if (!AutoHides || _interactionCount > 0 || _closing) return;
         _hideTimer.Stop();
         _hideTimer.Start();
     }
 
     private void TryAutoHide()
     {
-        if (!_surface.AutoHide || _interactionCount > 0 || !_shown) return;
+        if (!AutoHides || _interactionCount > 0 || !_shown) return;
         if (_shell.IsLauncherVisible || IsCursorOverDock()) return;
         if (SmartHideActive && !ActiveWindowOverlapsDock()) return;
         if (_inputMode && IsActive) return;
@@ -159,7 +159,7 @@ public partial class DockWindow
 
     private void UpdateTrigger()
     {
-        bool active = _surface.AutoHide && !IsFullscreenBlocked && !_shown && !_closing;
+        bool active = AutoHides && !IsFullscreenBlocked && !_shown && !_closing;
         SetEdgeWatch(active);
         if (!active)
         {

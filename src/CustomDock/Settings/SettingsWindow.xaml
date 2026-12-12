@@ -314,6 +314,49 @@
                     <WrapPanel x:Name="AutomationTemplates" Margin="0,4,0,0" />
                 </StackPanel>
 
+                <!-- ============ Focus and screen time ============ -->
+                <StackPanel x:Name="FocusPage" Style="{StaticResource Page}">
+                    <TextBlock Text="Focus and screen time" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="Fewer distractions while you work, and where your time goes." Style="{StaticResource PageSubtitle}" />
+                    <TextBlock Text="Focus mode" Style="{StaticResource SectionHeader}" />
+                    <ctl:SettingRow x:Name="FocusNowRow" Glyph="&#xE71C;" Header="Focus now"
+                                    Description="Also from the control center, the quick launcher, a shortcut or an automation. The notch shows the time left.">
+                        <StackPanel Orientation="Horizontal">
+                            <ComboBox x:Name="FocusLength" Width="170" Margin="0,0,8,0" />
+                            <Button x:Name="FocusNowButton" Content="Start focus" Click="OnFocusNowClick" />
+                        </StackPanel>
+                    </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE916;" Header="Focus with the focus timer"
+                                    Description="Every focus session of a Focus timer widget turns focus mode on until its break.">
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding FocusModeWithTimer}" />
+                    </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE71D;" Header="Pause these apps"
+                                    Description="Executable names, separated by commas, for example discord, steam. Their windows are minimized when they come to the front; the notch offers 5 more minutes.">
+                        <TextBox x:Name="FocusAppsBox" Width="260" MinHeight="32" VerticalContentAlignment="Center" LostFocus="OnFocusListsLostFocus" />
+                    </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE774;" Header="Pause these sites"
+                                    Description="Words of the site's name as browsers show it in the tab title, for example YouTube, Reddit, Instagram. A browser showing one is minimized.">
+                        <TextBox x:Name="FocusSitesBox" Width="260" MinHeight="32" VerticalContentAlignment="Center" LostFocus="OnFocusListsLostFocus" />
+                    </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE7E7;" Header="Hold notifications"
+                                    Description="DockHub's notifications, device notices and alerts from apps wait until focus ends, then the notch lists them. Alarms and reminders still ring. Windows' own notifications follow Do Not Disturb, which only you can turn on.">
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding FocusKeepNotifications, Converter={StaticResource Not}}" />
+                    </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE7C4;" Header="Hide the dock while focusing"
+                                    Description="The dock waits at its edge, like auto-hide, and comes back when focus ends.">
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding FocusHideDock}" />
+                    </ctl:SettingRow>
+                    <TextBlock Text="Screen time" Style="{StaticResource SectionHeader}" />
+                    <ctl:SettingRow Glyph="&#xE9D2;" Header="Keep screen time"
+                                    Description="Counts how long each app is in front while you use the PC, and your time in focus. Stays on this PC (screen-time.json), is never synced or sent anywhere, and is kept for 60 days.">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Clear" Click="OnScreenTimeClearClick" Margin="0,0,12,0" />
+                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ScreenTime}" />
+                        </StackPanel>
+                    </ctl:SettingRow>
+                    <StackPanel x:Name="ScreenTimeReport" Margin="0,4,0,0" />
+                </StackPanel>
+
                 <!-- ============ Keyboard shortcuts ============ -->
                 <StackPanel x:Name="KeyboardPage" Style="{StaticResource Page}">
                     <TextBlock Text="Keyboard shortcuts" Style="{StaticResource PageTitle}" />

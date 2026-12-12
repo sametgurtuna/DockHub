@@ -60,7 +60,7 @@ public partial class SettingsWindow
     /// <summary>"The setup you are using now" and how many automations switch to the profile.</summary>
     private string? ProfileDescription(DockProfile profile, bool active)
     {
-        int rules = _config.Automations.Count(r => r.Actions.Any(a => a.Kind == AutomationKinds.Profile && a.Text == profile.Id));
+        int rules = (_config.Automations ?? new()).Count(r => r.Actions.Any(a => a.Kind == AutomationKinds.Profile && a.Text == profile.Id));
         var parts = new List<string>();
         if (active) parts.Add(L.T("The setup you are using now."));
         if (rules > 0) parts.Add(rules == 1 ? L.T("1 automation switches to it.") : L.T("{0} automations switch to it.", rules));

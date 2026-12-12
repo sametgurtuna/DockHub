@@ -211,6 +211,8 @@ public sealed partial class ControlCenterWindow
             {
                 ToggleRow("\uE708", L.T("Do not disturb"), () => center.DoNotDisturb, null,
                     () => CloseThen(() => AppServices.Shell.ShowNotificationCenter())),
+                ToggleRow("\uE71C", L.T("Focus"), () => FocusMode.Active, () => FocusMode.Until is { } until ? L.T("Until {0}", until.ToString("t")) : null,
+                    FocusMode.Toggle),
                 ToggleRow("\uE737", L.T("Stage manager"), () => AppServices.Config.StageManager, null,
                     () => AppServices.Config.StageManager = !AppServices.Config.StageManager),
                 ToggleRow("\uE793", L.T("Dark mode"), () => ThemeManager.IsDark, null, ToggleDarkMode),

@@ -23,7 +23,7 @@ public sealed class AutomationService
 
     private static AppConfig Config => AppServices.Config;
 
-    private static IEnumerable<AutomationRule> Rules => Config.Automations;
+    private static IEnumerable<AutomationRule> Rules => Config.Automations ?? Enumerable.Empty<AutomationRule>();
 
     /// <summary>A rule just ran (rule name), for the settings page's "last ran" line.</summary>
     public event Action<AutomationRule>? Ran;
@@ -39,7 +39,7 @@ public sealed class AutomationService
         _apps = apps;
         _dispatcher = Dispatcher.CurrentDispatcher;
 
-        var rules = Config.Automations.ToList();
+        var rules = Config.Automations?.ToList() ?? new List<AutomationRule>();
         if (AutomationLogic.MigrateProfiles(Config.Profiles, rules))
         {
             Log.Info("Moved the profile rules into automations");
@@ -48,6 +48,7 @@ public sealed class AutomationService
 
         AppServices.Clock.MinuteTick += (_, _) => { RefreshBluetooth(); Queue(); };
         FocusSessions.Changed += Queue;
+        FocusMode.Changed += Queue;
         AppServices.NetworkStatus.Changed += (_, _) => Queue();
         AppServices.Audio.DevicesChanged += (_, _) => { RefreshBluetooth(); Queue(); };
         Config.PropertyChanged += (_, e) =>
@@ -154,7 +155,7 @@ public sealed class AutomationService
             HasBattery = power?.HasBattery == true,
             Charging = power is { OnBattery: false },
             Displays = Native.MonitorHelper.GetAll().Count(),
-            Focus = FocusSessions.Active,
+            Focus = FocusMode.Active || FocusSessions.Active,
             Shortcuts = new HashSet<string>(_pressed),
             Startup = _startup,
         };
@@ -308,6 +309,18 @@ public sealed class AutomationService
                 bool before = Config.StageManager;
                 Config.StageManager = action.Number != 0;
                 return () => Config.StageManager = before;
+            }
+            case AutomationKinds.Focus:
+            {
+                int minutes = action.Number ?? -1;
+                if (minutes == 0)
+                {
+                    FocusMode.End();
+                    return null;
+                }
+                if (FocusMode.Manual) return null;
+                FocusMode.Begin(minutes > 0 ? TimeSpan.FromMinutes(minutes) : null);
+                return FocusMode.End;
             }
             case AutomationKinds.Alert when !string.IsNullOrWhiteSpace(action.Text):
                 LiveActivities.Raise(new LiveAlert("", action.Text.Trim(), action.Detail?.Trim() ?? "", TimeSpan.FromSeconds(8), Array.Empty<LiveAction>()));

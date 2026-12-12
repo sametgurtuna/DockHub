@@ -67,7 +67,7 @@ public sealed class AutomationAction
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Detail { get; set; }
 
-    /// <summary>A volume (0 to 100), or 1/0 for on/off actions.</summary>
+    /// <summary>A volume (0 to 100), 1/0 for on/off actions, or focus minutes (0 ends focus, -1 until turned off).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Number { get; set; }
 
@@ -121,10 +121,11 @@ public static class AutomationKinds
     public const string Theme = "theme";
     public const string StageManager = "stageManager";
     public const string Alert = "alert";
+    public const string Focus = "focus";
 
     public static IReadOnlyList<string> Actions { get; } = new[]
     {
-        Profile, OpenApp, OpenLink, Volume, Mute, SoundOutput, PowerMode, Theme, StageManager, Alert,
+        Profile, Focus, OpenApp, OpenLink, Volume, Mute, SoundOutput, PowerMode, Theme, StageManager, Alert,
     };
 }
 

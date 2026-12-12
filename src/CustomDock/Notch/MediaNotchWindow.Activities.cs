@@ -218,7 +218,14 @@ public sealed partial class MediaNotchWindow
     }
 
     private void OnDeviceNotice(DeviceNotice notice)
-        => ShowActivity(new Activity(notice.Glyph, notice.Title, notice.Detail, notice.Level));
+    {
+        if (FocusMode.HoldsNotifications)
+        {
+            FocusMode.Hold(notice.Title);
+            return;
+        }
+        ShowActivity(new Activity(notice.Glyph, notice.Title, notice.Detail, notice.Level));
+    }
 
     /// <summary>The wheel's volume, when the side indicator is off: the user turned the wheel on the notch itself.</summary>
     private void ShowVolumeNotice(int percent, bool muted, string app, bool force)

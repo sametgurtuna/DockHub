@@ -36,6 +36,11 @@ public static class ActivityHub
         switch (request.Action)
         {
             case ActivityRequest.Kind.Alert:
+                if (FocusMode.HoldsNotifications)
+                {
+                    FocusMode.Hold(request.Title!);
+                    return null;
+                }
                 LiveActivities.Raise(new LiveAlert(request.Glyph() ?? "", request.Title!, request.Detail ?? "",
                     request.Lifetime ?? TimeSpan.FromSeconds(8), Actions(request) ?? Array.Empty<LiveAction>()));
                 Log.Info($"Notch alert from {request.Source ?? "an app"}");

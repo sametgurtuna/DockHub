@@ -40,7 +40,7 @@ public partial class SettingsWindow
     {
         AutomationRows.Children.Clear();
         if (_draft is not null && _draftIsNew) AutomationRows.Children.Add(BuildAutomationEditor(_draft));
-        foreach (var rule in _config.Automations)
+        foreach (var rule in _config.Automations ?? new())
         {
             var r = rule;
             if (_draft is not null && !_draftIsNew && _draft.Id == r.Id)
@@ -72,7 +72,7 @@ public partial class SettingsWindow
             });
         }
 
-        AutomationsEmpty.Visibility = _config.Automations.Count == 0 && _draft is null ? Visibility.Visible : Visibility.Collapsed;
+        AutomationsEmpty.Visibility = _config.Automations is null && _draft is null ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static AutomationRule Copy(AutomationRule rule)
@@ -81,7 +81,7 @@ public partial class SettingsWindow
     /// <summary>Changes a copy of the list and stores it, so the change is one undoable, synced step.</summary>
     private void SaveAutomations(Action<List<AutomationRule>> change)
     {
-        var list = _config.Automations.Select(Copy).ToList();
+        var list = (_config.Automations ?? new()).Select(Copy).ToList();
         change(list);
         _config.Automations = list;
     }
@@ -539,6 +539,10 @@ public partial class SettingsWindow
             case AutomationKinds.StageManager:
                 action.Number ??= 1;
                 Add(Choice(new[] { (1, L.T("On")), (0, L.T("Off")) }, action.Number, n => { action.Number = n; validate(); }));
+                break;
+            case AutomationKinds.Focus:
+                action.Number ??= -1;
+                Add(Choice(new[] { -1, 25, 50, 90, 0 }.Select(n => (n, AutomationText.FocusChoice(n))), action.Number, n => { action.Number = n; validate(); }));
                 break;
             case AutomationKinds.Alert:
                 Add(Field(action.Text, 200, Text, L.T("Title")));

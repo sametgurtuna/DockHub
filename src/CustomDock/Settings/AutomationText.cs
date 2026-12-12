@@ -58,6 +58,7 @@ public static class AutomationText
         K.Theme => "Switch dark or light mode",
         K.StageManager => "Turn the stage manager on or off",
         K.Alert => "Show an alert in the notch",
+        K.Focus => "Focus mode",
         _ => kind,
     });
 
@@ -102,6 +103,7 @@ public static class AutomationText
             K.PowerMode => Enum.TryParse<PowerMode>(action.Text, out var mode) ? L.T(PowerModeOverlays.EnglishName(mode)) : null,
             K.Theme => L.T(action.Number == 0 ? "Light" : "Dark"),
             K.StageManager => L.T(action.Number == 0 ? "Off" : "On"),
+            K.Focus => FocusChoice(action.Number ?? -1),
             _ when string.IsNullOrWhiteSpace(action.Text) => null,
             K.OpenApp => System.IO.Path.GetFileName(action.Text.Trim().TrimEnd('\\')),
             _ => action.Text,
@@ -109,6 +111,13 @@ public static class AutomationText
         string label = ActionLabel(action.Kind);
         return value is null ? label : $"{label}: {value}";
     }
+
+    public static string FocusChoice(int minutes) => minutes switch
+    {
+        0 => L.T("End focus"),
+        < 0 => L.T("Until I turn it off"),
+        _ => L.T("For {0} minutes", minutes),
+    };
 
     /// <summary>"When …, only if …: do … (undone when it ends)".</summary>
     public static string Summary(AutomationRule rule, IReadOnlyList<DockProfile> profiles)

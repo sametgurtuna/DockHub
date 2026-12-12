@@ -437,10 +437,38 @@ public sealed class AppConfig : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? ControlCenterTiles { get => _controlCenterTiles; set => Set(ref _controlCenterTiles, value); }
 
-    private List<AutomationRule> _automations = new();
+    private bool _focusModeWithTimer, _focusKeepNotifications, _focusHideDock, _screenTime;
+    private List<string>? _focusBlockedApps, _focusBlockedSites;
 
-    /// <summary>"When this happens, do that" rules (Settings › Automations). Synced; the 1.2 profile rules move here.</summary>
-    public List<AutomationRule> Automations { get => _automations; set => Set(ref _automations, value ?? new()); }
+    /// <summary>Every focus timer session turns focus mode on.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FocusModeWithTimer { get => _focusModeWithTimer; set => Set(ref _focusModeWithTimer, value); }
+
+    /// <summary>Executable names focus mode pauses (minimizes).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? FocusBlockedApps { get => _focusBlockedApps; set => Set(ref _focusBlockedApps, value is { Count: > 0 } ? value : null); }
+
+    /// <summary>Sites (words of a browser tab's title) focus mode pauses.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? FocusBlockedSites { get => _focusBlockedSites; set => Set(ref _focusBlockedSites, value is { Count: > 0 } ? value : null); }
+
+    /// <summary>DockHub's notifications show during focus too (by default they wait).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FocusKeepNotifications { get => _focusKeepNotifications; set => Set(ref _focusKeepNotifications, value); }
+
+    /// <summary>The docks hide at their edge while focusing.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FocusHideDock { get => _focusHideDock; set => Set(ref _focusHideDock, value); }
+
+    /// <summary>Count screen time on this PC (local only).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ScreenTime { get => _screenTime; set => Set(ref _screenTime, value); }
+
+    private List<AutomationRule>? _automations;
+
+    /// <summary>"When this happens, do that" rules (Settings › Automations); null when there are none. Synced; the 1.2 profile rules move here.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<AutomationRule>? Automations { get => _automations; set => Set(ref _automations, value is { Count: > 0 } ? value : null); }
 
     private bool _hideControlCenterButton;
 

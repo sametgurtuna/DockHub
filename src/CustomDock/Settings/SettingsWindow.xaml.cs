@@ -48,6 +48,7 @@ public partial class SettingsWindow : Window
             ["gallery"] = GalleryPage,
             ["profiles"] = ProfilesPage,
             ["automations"] = AutomationsPage,
+            ["focus"] = FocusPage,
             ["keyboard"] = KeyboardPage,
             ["backup"] = BackupPage,
             ["about"] = AboutPage,
@@ -67,6 +68,7 @@ public partial class SettingsWindow : Window
         LoadPresets();
         LoadProfiles();
         LoadAutomations();
+        LoadFocus();
         LoadUpdates();
         LoadTextScale();
         LoadAutoThemeTimes();

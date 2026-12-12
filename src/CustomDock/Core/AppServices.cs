@@ -39,6 +39,11 @@ public static class AppServices
 
     public static AutomationService Automations { get; } = new();
 
+    private static readonly Lazy<ScreenTimeService> s_screenTime = new(() => new ScreenTimeService());
+
+    /// <summary>Screen time counting and its log (created when first used, on the UI thread).</summary>
+    public static ScreenTimeService ScreenTime => s_screenTime.Value;
+
     /// <summary>Shell services (task list, system tray, taskbar). Initialized on startup.</summary>
     public static ShellHost Shell { get; set; } = null!;
 

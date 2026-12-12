@@ -41,7 +41,7 @@ public class SettingsPagesTests
     {
         var tags = SettingsPages.All.Select(p => p.Tag).ToList();
         Assert.Equal(tags.Count, tags.Distinct().Count());
-        Assert.Equal(10, tags.Count);
+        Assert.Equal(12, tags.Count);
         Assert.All(SettingsPages.All, p =>
         {
             Assert.False(string.IsNullOrWhiteSpace(p.EnglishName));

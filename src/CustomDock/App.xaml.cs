@@ -170,6 +170,8 @@ public partial class App : Application
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, UpdateActivityApi);
         // Before the profile rules: a profile a rule switches to at startup is applied in full (theme and all).
         config.PropertyChanged += OnConfigChanged;
+        FocusMode.Start();
+        AppServices.ScreenTime.Apply(config.ScreenTime);
         StartAutomations();
         UndoToast.Attach(AppServices.ConfigService.History);
         WidgetItemView.SettingsRequested += item => ShowSettings("items", item.Id);
@@ -520,6 +522,7 @@ public partial class App : Application
         RegisterHotkeyHandler(HotkeyActions.DesktopWidgets, DesktopWidgets.ToggleRaised);
         RegisterHotkeyHandler(HotkeyActions.ControlCenter, Dock.ControlCenterWindow.Toggle);
         RegisterHotkeyHandler(HotkeyActions.StageManager, Dock.StageManager.Toggle);
+        RegisterHotkeyHandler(HotkeyActions.FocusMode, FocusMode.Toggle);
         _hotkeys = new HotkeyService(config, _hotkeyHandlers);
 
         _winNumbers = new WinNumberHotkeys(DockWindow.InvokeAppShortcut, DockWindow.ShowShortcutNumbers);
@@ -593,6 +596,14 @@ public partial class App : Application
             case nameof(AppConfig.ControlCenterShown):
             case nameof(AppConfig.ControlCenterTiles):
             case nameof(AppConfig.Automations):
+            case nameof(AppConfig.FocusModeWithTimer):
+            case nameof(AppConfig.FocusBlockedApps):
+            case nameof(AppConfig.FocusBlockedSites):
+            case nameof(AppConfig.FocusKeepNotifications):
+            case nameof(AppConfig.FocusHideDock):
+                break;
+            case nameof(AppConfig.ScreenTime):
+                AppServices.ScreenTime.Apply(AppServices.Config.ScreenTime);
                 break;
             case nameof(AppConfig.NotchApi):
             case nameof(AppConfig.NotchApiPort):
@@ -852,6 +863,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         ActivityApi.Stop();
+        AppServices.ScreenTime.Save();
         Cleanup();
         base.OnExit(e);
     }

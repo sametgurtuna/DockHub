@@ -113,7 +113,7 @@ public partial class DockWindow
         int width = rect.Right - rect.Left, height = rect.Bottom - rect.Top;
         if (width <= 0 || height <= 0 || width > 8192 || height > 8192) return;
         // Hidden off the screen edge (auto-hide): nothing to show.
-        if (!_shown && _surface.AutoHide) return;
+        if (!_shown && AutoHides) return;
 
         // Worked out at half the screen's resolution and drawn stretched: the glass is frosted, so nothing is lost, and
         // a frame costs a quarter as much.

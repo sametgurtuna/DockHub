@@ -85,6 +85,7 @@ public static class HotkeyActions
     public const string DesktopWidgets = "desktop-widgets";
     public const string ControlCenter = "control-center";
     public const string StageManager = "stage-manager";
+    public const string FocusMode = "focus-mode";
 
     public static IReadOnlyList<HotkeyAction> All { get; } = new[]
     {
@@ -103,6 +104,7 @@ public static class HotkeyActions
         new HotkeyAction(DesktopWidgets, "Show desktop widgets", "Brings the widgets on the desktop over the windows; press it again to send them back.", "Win+Alt+W"),
         new HotkeyAction(ControlCenter, "Open the control center", "Wi-Fi, Bluetooth, sound, brightness and the other quick settings.", "Win+Alt+C"),
         new HotkeyAction(StageManager, "Turn the stage manager on or off", "The app in front stays on the screen, the others wait in a strip on the left edge.", null),
+        new HotkeyAction(FocusMode, "Turn focus mode on or off", "Pauses the apps and sites you chose and holds notifications.", null),
         new HotkeyAction(EditDock, "Edit the dock", "Move, remove and resize dock items in place; press it again to finish.", null),
     };
 

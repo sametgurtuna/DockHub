@@ -51,6 +51,12 @@ public sealed class NotificationService
 
     public void Show(string title, string body, string? tag = null, params ToastAction[] actions)
     {
+        // Focus mode holds DockHub's notifications (not alarms, and not the focus timer's own).
+        if (FocusMode.HoldsNotifications && tag?.StartsWith("focus", StringComparison.Ordinal) != true)
+        {
+            FocusMode.Hold(title);
+            return;
+        }
         try
         {
             var builder = new ToastContentBuilder()

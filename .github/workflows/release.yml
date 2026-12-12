@@ -174,6 +174,8 @@ jobs:
           draft: true
           # A tag with a label (v1.1.0-beta.1) is a prerelease: GitHub never offers it as the latest release.
           prerelease: ${{ contains(github.ref_name, '-') }}
+          # Both jobs update the same release: without the notes here too, whichever finishes last empties them.
+          body_path: docs/release-notes/v${{ env.VERSION }}.md
           files: |
             macos/.build/DockHub-${{ env.VERSION }}.dmg
             macos/.build/DockHub-${{ env.VERSION }}.dmg.sha256

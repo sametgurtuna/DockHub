@@ -50,6 +50,7 @@ public partial class SettingsWindow
             permissions.Add(L.T("Internet access to the address you enter in “{0}” (also plain http, for servers on your network)", label));
         }
         if (manifest.Permissions.Notifications) permissions.Add(L.T("Show notifications"));
+        if (manifest.Permissions.Activities) permissions.Add(L.T("Show live activities in the notch"));
         if (permissions.Count == 0) permissions.Add(L.T("No internet access, no notifications"));
         string message = $"{manifest.Description}\n\n{L.T("Version {0}", manifest.Version)}" +
                          (manifest.Author is { } author ? $" · {author}" : "") +

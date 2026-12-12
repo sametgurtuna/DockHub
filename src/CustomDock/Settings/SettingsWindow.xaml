@@ -848,6 +848,19 @@
                                         Description="A running focus timer, countdown or stopwatch stays in the notch with its time, and alarms and reminders show there with their buttons.">
                             <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MediaNotchNoLive, Converter={StaticResource Not}}" />
                         </ctl:SettingRow>
+                        <ctl:SettingRow Glyph="&#xE7E7;" Header="Activities from apps and scripts"
+                                        Description="Other apps, scripts (DockHub.exe activity start …) and widgets with the permission can show their progress, a countdown and alerts in the notch.">
+                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding NotchNoAppActivities, Converter={StaticResource Not}}" />
+                        </ctl:SettingRow>
+                        <ctl:SettingRow Glyph="&#xE968;" Header="Local notch API"
+                                        Description="A small server on this PC only (127.0.0.1, never the network) for apps that send activities over HTTP. Each request needs the token."
+                                        IsEnabled="{Binding NotchNoAppActivities, Converter={StaticResource Not}}">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="NotchApiCopyButton" Content="Copy token" Click="OnNotchApiCopyClick" Margin="0,0,8,0" />
+                                <Button Content="New token" Click="OnNotchApiNewTokenClick" Margin="0,0,12,0" />
+                                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding NotchApi}" />
+                            </StackPanel>
+                        </ctl:SettingRow>
                     </StackPanel>
                     <TextBlock Text="Volume and brightness indicator" Style="{StaticResource SectionHeader}" />
                     <ctl:SettingRow Glyph="&#xE995;" Header="Volume and brightness indicator"

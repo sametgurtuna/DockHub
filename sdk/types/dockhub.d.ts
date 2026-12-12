@@ -1,4 +1,4 @@
-// Types for DockHub's web widget API (window.dockhub), SDK 1.0 (apiVersion 2).
+// Types for DockHub's web widget API (window.dockhub), SDK 1.0 (apiVersion 3 since DockHub 1.3).
 // See docs/widget-sdk.md. Reference this file from a widget's scripts:
 //   /// <reference path="path/to/dockhub.d.ts" />
 // or copy it next to your widget and add "// @ts-check" to your JavaScript.
@@ -59,8 +59,36 @@ declare namespace DockHub {
     body: string;
   }
 
+  interface ActivityButton {
+    /** Up to 24 characters. */
+    label: string;
+    /** http or https only; opens the default browser. */
+    url: string;
+  }
+
+  interface Activity {
+    /** The widget's own id (up to 32 characters); defaults to "main". */
+    id?: string;
+    /** Up to 60 characters. Required by activity.start. */
+    title?: string;
+    /** A second line, up to 140 characters. */
+    detail?: string;
+    /** A Segoe Fluent Icons code such as "E7C3", or one character. */
+    icon?: string;
+    /** 0 to 100. */
+    progress?: number;
+    /** Seconds to count down from (up to 7 days). */
+    countdown?: number;
+    /** Count up from now. Not together with countdown. */
+    stopwatch?: boolean;
+    /** How long it stays without updates (2 hours by default, up to 24 hours); for an alert, how long it shows. */
+    seconds?: number;
+    /** Up to two. */
+    buttons?: ActivityButton[];
+  }
+
   interface Api {
-    /** 2 since DockHub 0.9 (SDK 1.0). */
+    /** 2 since DockHub 0.9 (SDK 1.0), 3 since DockHub 1.3 (activity, notch). */
     readonly apiVersion: number;
 
     /** The card's current width class; onSize tells when it changes. */
@@ -93,6 +121,20 @@ declare namespace DockHub {
       /** Up to 8 items, shown at the top of the widget's right-click menu. */
       set(items: MenuItem[]): Promise<void>;
       onSelect(handler: (id: string) => void): void;
+    };
+
+    /** Needs permissions.activities in the manifest (apiVersion 3). */
+    activity: {
+      /** Starts the activity, or updates it if it is already shown. */
+      start(activity: Activity & { title: string }): Promise<void>;
+      /** Changes only the fields given. */
+      update(activity: Activity): Promise<void>;
+      end(id?: string): Promise<void>;
+    };
+
+    /** Needs permissions.activities in the manifest (apiVersion 3). */
+    notch: {
+      alert(alert: Pick<Activity, "title" | "detail" | "icon" | "seconds" | "buttons"> & { title: string }): Promise<void>;
     };
 
     onTheme(handler: (theme: Theme) => void): void;

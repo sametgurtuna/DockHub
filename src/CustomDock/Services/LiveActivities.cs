@@ -3,21 +3,32 @@ using CustomDock.Core;
 namespace CustomDock.Services;
 
 /// <summary>
-/// A timer that runs right now, shown live in the media notch. <paramref name="EndsAt"/> for one that counts down
-/// (focus, countdown), <paramref name="StartedAt"/> for one that counts up (stopwatch).
+/// Something that runs right now, shown live in the media notch. <paramref name="EndsAt"/> for one that counts down
+/// (focus, countdown), <paramref name="StartedAt"/> for one that counts up (stopwatch). An activity from another app
+/// may have neither and a <paramref name="Level"/> instead (a download at 40%), a <paramref name="Detail"/> line and
+/// buttons.
 /// </summary>
-public sealed record LiveTimer(string Id, string Glyph, string Title, DateTime? EndsAt, DateTime? StartedAt, TimeSpan Total)
+public sealed record LiveTimer(string Id, string Glyph, string Title, DateTime? EndsAt, DateTime? StartedAt, TimeSpan Total,
+    string? Detail = null, double? Level = null, IReadOnlyList<LiveAction>? Actions = null)
 {
     /// <summary>What the notch shows: the time left, or the time elapsed.</summary>
     public TimeSpan Shown(DateTime now) => EndsAt is { } end ? Max(end - now) : StartedAt is { } start ? Max(now - start) : TimeSpan.Zero;
 
     /// <summary>How far it has come, 0 to 1; null for a stopwatch.</summary>
     public double? Progress(DateTime now)
-        => EndsAt is { } end && Total > TimeSpan.Zero ? Math.Clamp(1 - (end - now).TotalSeconds / Total.TotalSeconds, 0, 1) : null;
+        => EndsAt is { } end && Total > TimeSpan.Zero ? Math.Clamp(1 - (end - now).TotalSeconds / Total.TotalSeconds, 0, 1) : Level;
 
-    /// <summary>The time as the timer widgets write it: a countdown rounds up, so it never shows 0:00 before it ends.</summary>
+    /// <summary>
+    /// The time as the timer widgets write it (a countdown rounds up, so it never shows 0:00 before it ends); for an
+    /// activity without a time, its level as a percentage.
+    /// </summary>
     public string Text(DateTime now)
-        => EndsAt is not null ? CustomDock.Widgets.TimerFormat.FormatRemaining(Shown(now)) : CustomDock.Widgets.TimerFormat.Format(Shown(now));
+        => EndsAt is not null ? CustomDock.Widgets.TimerFormat.FormatRemaining(Shown(now))
+            : StartedAt is not null ? CustomDock.Widgets.TimerFormat.Format(Shown(now))
+            : Level is { } level ? $"{Math.Round(level * 100)}%" : "";
+
+    /// <summary>Neither a countdown nor a stopwatch: another app's activity with only a level or a detail.</summary>
+    public bool Untimed => EndsAt is null && StartedAt is null;
 
     private static TimeSpan Max(TimeSpan time) => time < TimeSpan.Zero ? TimeSpan.Zero : time;
 }
@@ -43,19 +54,29 @@ public static class LiveActivities
 
     public static event Action<LiveAlert>? AlertRaised;
 
-    /// <summary>The timer the notch shows: the countdown that ends first, else the stopwatch started last.</summary>
+    /// <summary>
+    /// What the notch shows: the countdown that ends first, else the activity another app updated last, else the
+    /// stopwatch started last.
+    /// </summary>
     public static LiveTimer? Current => Pick(s_timers);
 
     internal static LiveTimer? Pick(IEnumerable<LiveTimer> timers)
         => timers.Where(t => t.EndsAt is not null).OrderBy(t => t.EndsAt).FirstOrDefault()
+           ?? timers.LastOrDefault(t => t.Untimed)
            ?? timers.Where(t => t.StartedAt is not null).OrderByDescending(t => t.StartedAt).FirstOrDefault();
 
     public static void SetTimer(LiveTimer timer)
     {
         int index = s_timers.FindIndex(t => t.Id == timer.Id);
         if (index >= 0 && s_timers[index] == timer) return;
-        if (index >= 0) s_timers[index] = timer;
-        else s_timers.Add(timer);
+        if (index >= 0 && timer.Untimed) s_timers.RemoveAt(index); // updated last: shown first among its kind
+        else if (index >= 0)
+        {
+            s_timers[index] = timer;
+            TimersChanged?.Invoke();
+            return;
+        }
+        s_timers.Add(timer);
         TimersChanged?.Invoke();
     }
 

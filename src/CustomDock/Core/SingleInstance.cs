@@ -13,12 +13,14 @@ public sealed class SingleInstance : IDisposable
     private const string ExitEventName = @"Local\DockHub.Exit.5B1E7C1A";
     private const string PinEventName = @"Local\DockHub.Pin.5B1E7C1A";
     private const string WidgetEventName = @"Local\DockHub.Widget.5B1E7C1A";
+    private const string ActivityEventName = @"Local\DockHub.Activity.5B1E7C1A";
 
     private readonly Mutex _mutex = new(false, MutexName);
     private EventWaitHandle? _event;
     private EventWaitHandle? _exitEvent;
     private EventWaitHandle? _pinEvent;
     private EventWaitHandle? _widgetEvent;
+    private EventWaitHandle? _activityEvent;
     private bool _owned;
 
     public bool TryAcquire()
@@ -39,6 +41,7 @@ public sealed class SingleInstance : IDisposable
             _exitEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ExitEventName);
             _pinEvent = new EventWaitHandle(false, EventResetMode.AutoReset, PinEventName);
             _widgetEvent = new EventWaitHandle(false, EventResetMode.AutoReset, WidgetEventName);
+            _activityEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivityEventName);
         }
         return _owned;
     }
@@ -80,10 +83,28 @@ public sealed class SingleInstance : IDisposable
         }
     }
 
-    public void Listen(Dispatcher dispatcher, Action onActivate, Action onExit, Action onPin, Action onWidget)
+    /// <summary>Whether another DockHub holds the single-instance lock (without taking it).</summary>
+    public static bool IsRunning() => EventWaitHandle.TryOpenExisting(ActivityEventName, out var handle) && Dispose(handle);
+
+    private static bool Dispose(IDisposable handle)
     {
-        if (_event is null || _exitEvent is null || _pinEvent is null || _widgetEvent is null) return;
-        var handles = new WaitHandle[] { _event, _exitEvent, _pinEvent, _widgetEvent };
+        handle.Dispose();
+        return true;
+    }
+
+    /// <summary>Tells the running instance that notch activities wait in the queue; false when DockHub isn't running.</summary>
+    public static bool SignalActivity()
+    {
+        if (!EventWaitHandle.TryOpenExisting(ActivityEventName, out var handle)) return false;
+        using (handle)
+            handle.Set();
+        return true;
+    }
+
+    public void Listen(Dispatcher dispatcher, Action onActivate, Action onExit, Action onPin, Action onWidget, Action onActivity)
+    {
+        if (_event is null || _exitEvent is null || _pinEvent is null || _widgetEvent is null || _activityEvent is null) return;
+        var handles = new WaitHandle[] { _event, _exitEvent, _pinEvent, _widgetEvent, _activityEvent };
         var thread = new Thread(() =>
         {
             try
@@ -91,7 +112,7 @@ public sealed class SingleInstance : IDisposable
                 while (true)
                 {
                     int index = WaitHandle.WaitAny(handles);
-                    dispatcher.BeginInvoke(index switch { 0 => onActivate, 1 => onExit, 2 => onPin, _ => onWidget });
+                    dispatcher.BeginInvoke(index switch { 0 => onActivate, 1 => onExit, 2 => onPin, 3 => onWidget, _ => onActivity });
                     if (index == 1) break;
                 }
             }
@@ -118,5 +139,6 @@ public sealed class SingleInstance : IDisposable
         _exitEvent?.Dispose();
         _pinEvent?.Dispose();
         _widgetEvent?.Dispose();
+        _activityEvent?.Dispose();
     }
 }

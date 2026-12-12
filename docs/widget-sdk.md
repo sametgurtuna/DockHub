@@ -2,7 +2,7 @@
 
 Build a DockHub widget with HTML, CSS and JavaScript. It runs in Microsoft Edge WebView2 inside a dock card, follows the dock's theme, and talks to DockHub through a small `window.dockhub` API. No C#, no build step.
 
-**SDK 1.0** is `window.dockhub` with `apiVersion` 2 and the manifest format below. It is stable:
+**SDK 1.0** is `window.dockhub` with `apiVersion` 2 (3 since DockHub 1.3, which adds notch activities) and the manifest format below. It is stable:
 
 - Nothing in SDK 1.0 is removed or changes meaning within DockHub 1.x. New methods, manifest fields and events may be added; check `dockhub.apiVersion` (or that a method exists) before using one added later.
 - If something has to go, it is first marked deprecated in this page and in [`sdk/types/dockhub.d.ts`](../sdk/types/dockhub.d.ts), keeps working for at least one more major version of DockHub, and the release notes say so.
@@ -89,6 +89,7 @@ Links must use HTTPS. Every file must sit next to `manifest.json` (no `..`, no o
 | `permissions.network` | The only hosts `fetch`, images and scripts may load from (HTTPS or WSS). Everything else is blocked. `*.example.org` also matches `example.org`. |
 | `permissions.networkFromSettings` | Keys of `text` settings that hold a server address, such as a Home Assistant URL. The host the user enters there is allowed too, and `dockhub.http.request` may use plain `http` for it. The install prompt says so. These settings can't have a `default`: the address always comes from the user. |
 | `permissions.notifications` | Allows `dockhub.notify`. |
+| `permissions.activities` | Allows `dockhub.activity` and `dockhub.notch.alert` (DockHub 1.3, `apiVersion` 3). |
 | `files` | Optional. Other files of the widget (relative paths) that DockHub downloads when the widget is installed from a `manifest.json` link. Packages don't need it. |
 
 ## The widget's page
@@ -110,7 +111,7 @@ Links must use HTTPS. Every file must sit next to `manifest.json` (no `..`, no o
 
 ## window.dockhub
 
-All calls return promises. `apiVersion` is `2`: SDK 1.0 (DockHub 0.9 added `http.request`). The types are in [`sdk/types/dockhub.d.ts`](../sdk/types/dockhub.d.ts).
+All calls return promises. `apiVersion` is `3` since DockHub 1.3 (notch activities); it was `2` from DockHub 0.9 (`http.request`). The types are in [`sdk/types/dockhub.d.ts`](../sdk/types/dockhub.d.ts).
 
 ```ts
 dockhub.settings.get(): Promise<Record<string, unknown>>   // manifest defaults + the user's values
@@ -127,6 +128,11 @@ dockhub.http.request({ url, method?, headers?, body? }): Promise<{ status, ok, c
 
 dockhub.contextMenu.set(items: { id: string, label: string }[]): Promise<void>   // up to 8 items
 dockhub.contextMenu.onSelect(handler: (id: string) => void)
+
+dockhub.activity.start({ id?, title, detail?, icon?, progress?, countdown?, stopwatch?, seconds?, buttons? }): Promise<void>
+dockhub.activity.update({ id?, ...changes }): Promise<void>  // needs permissions.activities (apiVersion 3)
+dockhub.activity.end(id?: string): Promise<void>
+dockhub.notch.alert({ title, detail?, icon?, seconds?, buttons? }): Promise<void>
 
 dockhub.onTheme(handler: ({ mode, vars }) => void)
 dockhub.onSize(handler: (size: 'compact' | 'standard' | 'wide') => void)
@@ -156,6 +162,22 @@ if (response.ok) show(JSON.parse(response.body).state);
 ```
 
 See `samples/widgets/home-assistant` for a complete widget.
+
+### Notch activities
+
+With `permissions.activities`, a widget can show a live activity in the notch: a title, a detail line, a progress bar
+(0 to 100), a countdown or a stopwatch (in seconds), and up to two buttons that open web links. The fields are
+described in [`notch-api.md`](notch-api.md#what-an-activity-holds). `id` defaults to `main` and is the widget's own:
+other widgets and other copies of the same widget have their own ids. Activities end when the widget is removed.
+
+```js
+if (dockhub.apiVersion >= 3) {
+  await dockhub.activity.start({ title: 'Pizza', detail: 'On its way', icon: 'E806', countdown: 25 * 60 });
+  await dockhub.activity.update({ detail: 'Almost there' });
+  await dockhub.notch.alert({ title: 'Pizza is here', seconds: 8 });
+  await dockhub.activity.end();
+}
+```
 
 ## Updates
 

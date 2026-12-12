@@ -48,6 +48,7 @@ A small pill at the top center of the main display (or the display you choose in
 - **Sizes:** small, medium and large. **Only on the desktop** shows the music only while no app window is in front.
 - **Device notices:** plugging in or connecting a device shows for a moment: a phone, a USB stick, Bluetooth headphones, a mouse on its charging cable, a new audio output or the laptop charger, with the battery level of gear DockHub can read. They can be turned off.
 - **Timers, alarms and reminders:** a running focus timer, countdown or stopwatch stays in the notch with its time; point at it for the time left, when it ends and a progress bar. Alarms show with *Dismiss* and reminders with *Snooze 10 minutes* and *Done*. *Timers and alarms in the notch* turns this off.
+- **Activities from apps** *(1.3 beta)*: scripts (`DockHub.exe activity start --title "Build" --progress 40`), apps through a local HTTP API on this PC, and web widgets with the permission can show their own progress, countdown or alert in the notch. See [notch-api.md](notch-api.md). *Activities from apps and scripts* turns this off.
 - **Battery:** the laptop battery falling to 20% and 10%, battery saver turning on or off, and the expected battery time when the charger comes out.
 - It moves with springs at the display's refresh rate, turns around smoothly when you change your mind halfway, and hides when nothing plays, 30 seconds after pausing, and in full screen apps.
 

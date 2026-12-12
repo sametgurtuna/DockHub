@@ -88,6 +88,7 @@ public static class GalleryFilter
         foreach (string key in permissions.NetworkFromSettings)
             parts.Add(L.T("Internet: the address in “{0}”", settingLabel(key)));
         if (permissions.Notifications) parts.Add(L.T("Notifications"));
+        if (permissions.Activities) parts.Add(L.T("Notch activities"));
         return parts.Count == 0 ? L.T("No internet access, no notifications") : string.Join(" · ", parts);
     }
 

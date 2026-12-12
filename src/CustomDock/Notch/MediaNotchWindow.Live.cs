@@ -62,10 +62,11 @@ public sealed partial class MediaNotchWindow
         _liveTime.Text = time;
         if (_activity is null && LiveOnly && _state != NotchState.Collapsed)
         {
-            string detail = live.EndsAt is { } end
-                ? L.T("{0} left · ends at {1}", time, end.ToString("t"))
-                : L.T("{0} · started at {1}", time, (live.StartedAt ?? now).ToString("t"));
-            RenderActivity(new Activity(live.Glyph, live.Title, detail, live.Progress(now)));
+            string detail = live.Detail is { Length: > 0 } given ? (live.EndsAt is not null || live.StartedAt is not null ? $"{time} · {given}" : given)
+                : live.EndsAt is { } end ? L.T("{0} left · ends at {1}", time, end.ToString("t"))
+                : live.StartedAt is { } start ? L.T("{0} · started at {1}", time, start.ToString("t"))
+                : time;
+            RenderActivity(new Activity(live.Glyph, live.Title, detail, live.Progress(now), Actions: live.Actions));
         }
     }
 

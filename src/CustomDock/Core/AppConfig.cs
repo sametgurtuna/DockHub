@@ -415,6 +415,22 @@ public sealed class AppConfig : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? ControlCenterTop { get => _controlCenterTop; set => Set(ref _controlCenterTop, value); }
 
+    private bool _notchNoAppActivities;
+    private bool _notchApi;
+    private int? _notchApiPort;
+
+    /// <summary>Other apps, scripts and web widgets may not show activities in the notch.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NotchNoAppActivities { get => _notchNoAppActivities; set => Set(ref _notchNoAppActivities, value); }
+
+    /// <summary>The local notch API (127.0.0.1 only, with a token) is on.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NotchApi { get => _notchApi; set => Set(ref _notchApi, value); }
+
+    /// <summary>The local notch API's port; null for the default (47821).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? NotchApiPort { get => _notchApiPort; set => Set(ref _notchApiPort, value); }
+
     private List<string>? _controlCenterTiles;
 
     /// <summary>The control center's tiles in order, hidden ones with "!" in front; null for the default (see ControlCenterLayout).</summary>

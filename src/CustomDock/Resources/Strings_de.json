@@ -1596,5 +1596,17 @@
   "Wi-Fi networks and Bluetooth devices": "WLAN-Netzwerke und Bluetooth-Geräte",
   "Show": "Anzeigen",
   "Reset to default": "Auf Standard zurücksetzen",
-  "Edit tiles": "Kacheln bearbeiten"
+  "Edit tiles": "Kacheln bearbeiten",
+
+  // ---------------------------------------------------------------- 1.3 notch platform
+  "Activities from apps and scripts": "Aktivitäten von Apps und Skripten",
+  "Other apps, scripts (DockHub.exe activity start …) and widgets with the permission can show their progress, a countdown and alerts in the notch.": "Andere Apps, Skripte (DockHub.exe activity start …) und Widgets mit der Berechtigung können ihren Fortschritt, einen Countdown und Hinweise in der Notch anzeigen.",
+  "Local notch API": "Lokale Notch-API",
+  "A small server on this PC only (127.0.0.1, never the network) for apps that send activities over HTTP. Each request needs the token.": "Ein kleiner Server nur auf diesem PC (127.0.0.1, nie im Netzwerk) für Apps, die Aktivitäten über HTTP senden. Jede Anfrage braucht das Token.",
+  "Copy token": "Token kopieren",
+  "New token": "Neues Token",
+  "Make a new token?": "Neues Token erstellen?",
+  "Apps and scripts that use the old token can't show activities until you give them the new one.": "Apps und Skripte mit dem alten Token können keine Aktivitäten anzeigen, bis du ihnen das neue gibst.",
+  "Notch activities": "Notch-Aktivitäten",
+  "Show live activities in the notch": "Live-Aktivitäten in der Notch anzeigen"
 }

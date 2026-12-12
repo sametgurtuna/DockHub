@@ -57,6 +57,13 @@ public partial class App : Application
         _measureFile = ArgumentValue(e.Args, "--measure-startup");
         AppPaths.EnsureCreated();
 
+        // "DockHub.exe activity start --title ...": a script shows something in the running DockHub's notch.
+        if (e.Args.Length > 0 && e.Args[0].Equals("activity", StringComparison.OrdinalIgnoreCase))
+        {
+            Shutdown(SendActivity(e.Args));
+            return;
+        }
+
         // Emergency recovery: "DockHub.exe --restore-taskbar"
         if (e.Args.Any(a => a.Equals("--restore-taskbar", StringComparison.OrdinalIgnoreCase)))
         {
@@ -160,13 +167,14 @@ public partial class App : Application
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, DesktopWidgets.Start);
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, Dock.StageManager.Sync);
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, Dock.ControlCenterWindow.RestorePinned);
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, UpdateActivityApi);
         // Before the profile rules: a profile a rule switches to at startup is applied in full (theme and all).
         config.PropertyChanged += OnConfigChanged;
         StartProfileRules();
         UndoToast.Attach(AppServices.ConfigService.History);
         WidgetItemView.SettingsRequested += item => ShowSettings("items", item.Id);
 
-        _singleInstance.Listen(Dispatcher, () => ShowSettings(), ExitApplication, ProcessPinRequests, ProcessWidgetPackages);
+        _singleInstance.Listen(Dispatcher, () => ShowSettings(), ExitApplication, ProcessPinRequests, ProcessWidgetPackages, ActivityHub.ProcessQueued);
         ProcessPinRequests();
         ProcessWidgetPackages();
         SystemEvents.SessionEnding += (_, _) => Cleanup();
@@ -585,6 +593,14 @@ public partial class App : Application
             case nameof(AppConfig.ControlCenterPinned):
             case nameof(AppConfig.ControlCenterShown):
             case nameof(AppConfig.ControlCenterTiles):
+                break;
+            case nameof(AppConfig.NotchApi):
+            case nameof(AppConfig.NotchApiPort):
+                UpdateActivityApi();
+                break;
+            case nameof(AppConfig.NotchNoAppActivities):
+                if (AppServices.Config.NotchNoAppActivities) ActivityHub.Clear();
+                break;
             case nameof(AppConfig.ControlCenterLeft):
             case nameof(AppConfig.ControlCenterTop):
                 break;
@@ -682,6 +698,39 @@ public partial class App : Application
     private static string? PinArgumentPath(string[] args) => ArgumentValue(args, ExplorerPinMenu.PinArgument);
 
     /// <summary>The value after <paramref name="name"/> on the command line ("--pin C:\app.exe").</summary>
+    /// <summary>
+    /// "DockHub.exe activity ...": hands the request to the running DockHub. Exit code 0 when it was handed over, 1 when
+    /// the request is wrong (the reason goes to the console it was started from), 2 when DockHub isn't running.
+    /// </summary>
+    private static int SendActivity(string[] args)
+    {
+        AttachConsole(-1);
+        try
+        {
+            var request = ActivityRequest.FromArguments(args);
+            if (request.Problem() is { } problem) throw new FormatException(problem);
+            if (!SingleInstance.IsRunning())
+            {
+                Console.Error.WriteLine("DockHub isn't running.");
+                return 2;
+            }
+            if (!RequestQueue.Activities.EnqueueLine(request.ToJson().ToJsonString()) || !SingleInstance.SignalActivity())
+            {
+                Console.Error.WriteLine("Couldn't reach DockHub.");
+                return 2;
+            }
+            return 0;
+        }
+        catch (FormatException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 1;
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool AttachConsole(int processId);
+
     private static string? ArgumentValue(string[] args, string name)
     {
         int index = Array.FindIndex(args, a => a.Equals(name, StringComparison.OrdinalIgnoreCase));
@@ -777,6 +826,23 @@ public partial class App : Application
         Shutdown();
     }
 
+    /// <summary>The local notch API, while its setting is on.</summary>
+    public ActivityApiServer ActivityApi { get; } = new();
+
+    private void UpdateActivityApi()
+    {
+        var config = AppServices.Config;
+        if (!config.NotchApi)
+        {
+            ActivityApi.Stop();
+            return;
+        }
+        int port = config.NotchApiPort is >= 1024 and <= 65535 ? config.NotchApiPort.Value : ActivityApiServer.DefaultPort;
+        if (ActivityApi.Running && ActivityApi.Port == port) return;
+        ActivityApiServer.Token(); // made before the first app asks for it
+        ActivityApi.Start(port);
+    }
+
     public void ExitApplication()
     {
         Cleanup();
@@ -785,6 +851,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        ActivityApi.Stop();
         Cleanup();
         base.OnExit(e);
     }

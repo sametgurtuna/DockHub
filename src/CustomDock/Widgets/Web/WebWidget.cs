@@ -8,6 +8,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CustomDock.Controls;
 using CustomDock.Core;
+using CustomDock.Services;
 using CustomDock.Dock;
 using CustomDock.Widgets.Web;
 using Microsoft.Web.WebView2.Core;
@@ -110,6 +111,7 @@ public sealed class WebWidget : WidgetBase
         ThemeManager.ThemeChanged -= PostTheme;
         WebWidgetDevReload.Reloaded -= OnDevReload;
         _attached = false;
+        EndActivities();
         StopWebView();
     }
 
@@ -337,6 +339,10 @@ public sealed class WebWidget : WidgetBase
                 "notify" => Notify(args),
                 "openUrl" => OpenUrl(args?["url"]?.GetValue<string>()),
                 "contextMenu.set" => SetMenu(args?["items"] as JsonArray),
+                "activity.start" => Activity(args, ActivityRequest.Kind.Start),
+                "activity.update" => Activity(args, ActivityRequest.Kind.Update),
+                "activity.end" => Activity(args, ActivityRequest.Kind.End),
+                "notch.alert" => Activity(args, ActivityRequest.Kind.Alert),
                 _ => throw new InvalidOperationException($"Unknown method {method}"),
             };
             Post(new JsonObject { ["id"] = id.DeepClone(), ["result"] = result });
@@ -397,6 +403,47 @@ public sealed class WebWidget : WidgetBase
         _lastUrlOpen = DateTime.UtcNow;
         Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
         return null;
+    }
+
+    private readonly HashSet<string> _activities = new();
+
+    /// <summary>
+    /// A live activity or alert in the notch. Its id is the widget's own (it can't touch another widget's or app's), and
+    /// it ends when the widget is removed or reloaded.
+    /// </summary>
+    private JsonNode? Activity(JsonObject? args, ActivityRequest.Kind kind)
+    {
+        if (!_manifest.Permissions.Activities) throw new InvalidOperationException("The manifest doesn't allow notch activities (permissions.activities).");
+        if (IsPreview) return null;
+        var json = args?.DeepClone() as JsonObject ?? new JsonObject();
+        string id = json["id"]?.GetValue<string>() ?? "main";
+        if (id.Length > 32) throw new InvalidOperationException("id is longer than 32 characters.");
+        json["id"] = OwnActivityId(id);
+        try
+        {
+            var request = ActivityRequest.FromJson(json, kind, _manifest.Name);
+            if (ActivityHub.Apply(request) is { } problem) throw new InvalidOperationException(problem);
+            if (kind is ActivityRequest.Kind.Start or ActivityRequest.Kind.Update) _activities.Add(request.Id);
+            else if (kind == ActivityRequest.Kind.End) _activities.Remove(request.Id);
+            return null;
+        }
+        catch (FormatException ex)
+        {
+            throw new InvalidOperationException(ex.Message);
+        }
+    }
+
+    private string OwnActivityId(string id)
+    {
+        uint hash = 2166136261;
+        foreach (char c in StateKey) hash = (hash ^ c) * 16777619;
+        return $"w{hash:x8}-{id}";
+    }
+
+    private void EndActivities()
+    {
+        foreach (var id in _activities) ActivityHub.Apply(new ActivityRequest { Action = ActivityRequest.Kind.End, Id = id });
+        _activities.Clear();
     }
 
     private JsonNode? SetMenu(JsonArray? items)
@@ -500,7 +547,7 @@ public sealed class WebWidget : WidgetBase
           window.addEventListener('mouseover', () => hover(true), { passive: true });
           window.addEventListener('mouseout', e => { if (!e.relatedTarget) hover(false); }, { passive: true });
           window.dockhub = {
-            apiVersion: 2,
+            apiVersion: 3,
             size: 'standard',
             settings: { get: () => call('settings.get'), onChange: f => on('settings', f) },
             storage: { get: key => call('storage.get', { key }), set: (key, value) => call('storage.set', { key, value }) },
@@ -508,6 +555,12 @@ public sealed class WebWidget : WidgetBase
             openUrl: url => call('openUrl', { url }),
             http: { request: options => call('http.request', options) },
             contextMenu: { set: items => call('contextMenu.set', { items }), onSelect: f => on('menu', f) },
+            activity: {
+              start: options => call('activity.start', options),
+              update: options => call('activity.update', options),
+              end: id => call('activity.end', { id: id || 'main' }),
+            },
+            notch: { alert: options => call('notch.alert', options) },
             onTheme: f => on('theme', f),
             onSize: f => on('size', f),
           };

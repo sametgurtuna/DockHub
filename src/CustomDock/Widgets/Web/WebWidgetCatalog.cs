@@ -27,6 +27,9 @@ public sealed class WebWidgetPermissions
     [JsonPropertyName("network")] public List<string> Network { get; set; } = new();
     [JsonPropertyName("notifications")] public bool Notifications { get; set; }
 
+    /// <summary>May show live activities and alerts in the notch (dockhub.activity, dockhub.notch.alert).</summary>
+    [JsonPropertyName("activities")] public bool Activities { get; set; }
+
     /// <summary>
     /// Keys of text settings that hold a server address (for example a Home Assistant URL): the host the user enters
     /// there may be reached too.

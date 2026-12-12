@@ -21,6 +21,8 @@ public static class SyncMerge
         "language",
         // Where the control center sits depends on this PC's displays.
         "controlCenterPinned", "controlCenterShown", "controlCenterLeft", "controlCenterTop",
+        // A server on this PC: turned on where the apps that use it are.
+        "notchApi", "notchApiPort",
         "syncFolder", "syncDeviceId", "syncAppliedAt",
         // Settings from before 0.3, read once and never written back.
         "widgets", "widgetSettings", "reserveSpace",

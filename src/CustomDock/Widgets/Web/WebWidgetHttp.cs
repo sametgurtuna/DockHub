@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json.Nodes;
+using CustomDock.Core;
 
 namespace CustomDock.Widgets.Web;
 
@@ -56,7 +57,7 @@ public static class WebWidgetHttp
         return new Request(uri, method, headers, body);
     }
 
-    /// <summary>Sends the request; the answer is { status, contentType, body } with a text body of at most 1 MB.</summary>
+    /// <summary>Sends the request; the answer is { status, ok, contentType, headers, body } with a text body of at most 1 MB.</summary>
     internal static async Task<JsonObject> SendAsync(Request request)
     {
         using var message = new HttpRequestMessage(new HttpMethod(request.Method), request.Url);
@@ -66,6 +67,9 @@ public static class WebWidgetHttp
             if (name.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)) contentType = value;
             else message.Headers.TryAddWithoutValidation(name, value);
         }
+        // Many APIs (GitHub's among them) refuse requests that don't say who sends them.
+        if (!message.Headers.Contains("User-Agent"))
+            message.Headers.TryAddWithoutValidation("User-Agent", $"DockHub/{AppInfo.Version} (+https://github.com/sametgurtuna/DockHub)");
         if (request.Body is not null)
         {
             message.Content = new StringContent(request.Body, Encoding.UTF8);
@@ -84,8 +88,17 @@ public static class WebWidgetHttp
             if (buffer.Length + read > MaxResponseBytes) throw new InvalidOperationException("The answer is larger than 1 MB.");
             buffer.Write(chunk, 0, read);
         }
+        // The answer's headers, lower-case (rate limits, Retry-After, paging links); never cookies.
+        var headers = new JsonObject();
+        foreach (var (name, values) in response.Headers.Concat(response.Content.Headers))
+        {
+            string key = name.ToLowerInvariant();
+            if (key is "set-cookie" or "set-cookie2" || headers.ContainsKey(key)) continue;
+            headers[key] = string.Join(", ", values);
+        }
         return new JsonObject
         {
+            ["headers"] = headers,
             ["status"] = (int)response.StatusCode,
             ["ok"] = response.IsSuccessStatusCode,
             ["contentType"] = response.Content.Headers.ContentType?.ToString(),

@@ -89,7 +89,7 @@ dockhub.command('forecast', async ({ query }) => {
 | `dockhub.settings.get()` | The settings with the user's values (secrets decrypted). |
 | `dockhub.settings.onChange(handler)` | Called when the user changes a setting while the plugin runs. |
 | `dockhub.storage.get(key)`, `.set(key, value)` | JSON values saved on this PC for the plugin, up to 256 KB in all. |
-| `dockhub.http.request({ url, method, headers, body })` | An https request to a host in `permissions.network`. Answers `{ status, ok, contentType, body }`; the body is text, up to 1 MB. No cookies, no redirects, 15 second timeout. `fetch` also works for those hosts, but is subject to CORS. |
+| `dockhub.http.request({ url, method, headers, body })` | An https request to a host in `permissions.network`. Answers `{ status, ok, contentType, headers, body }`: `headers` has lower-case names (since 1.3.2, never cookies) and the body is text, up to 1 MB. DockHub sends a `User-Agent` unless you set one. No cookies, no redirects, 15 second timeout. `fetch` also works for those hosts, but is subject to CORS. |
 | `dockhub.clipboard.copy(text)` | Needs `permissions.clipboard`. Copy actions don't need it. |
 | `dockhub.notify({ title, body })` | A Windows notification. Needs `permissions.notifications`. |
 | `dockhub.openUrl(url)` | Opens an http or https link, at most one every two seconds. Open actions are usually simpler. |

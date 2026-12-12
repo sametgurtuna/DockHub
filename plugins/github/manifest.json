@@ -1,7 +1,7 @@
 {
   "id": "dockhub.github",
   "name": "GitHub",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "DockHub",
   "description": "Search GitHub repositories, and see your open pull requests and issues.",
   "icon": "E943",

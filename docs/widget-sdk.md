@@ -123,7 +123,7 @@ dockhub.storage.set(key: string, value: unknown): Promise<void>   // 256 KB per 
 dockhub.notify({ title, body }): Promise<void>             // needs permissions.notifications
 dockhub.openUrl(url: string): Promise<void>                // http(s) only, opens the default browser
 
-dockhub.http.request({ url, method?, headers?, body? }): Promise<{ status, ok, contentType, body }>
+dockhub.http.request({ url, method?, headers?, body? }): Promise<{ status, ok, contentType, headers, body }>
                                                             // made by DockHub, not the page (see below)
 
 dockhub.contextMenu.set(items: { id: string, label: string }[]): Promise<void>   // up to 8 items

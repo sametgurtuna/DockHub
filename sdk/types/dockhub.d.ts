@@ -55,6 +55,8 @@ declare namespace DockHub {
     /** True for a 2xx status. */
     ok: boolean;
     contentType: string | null;
+    /** The answer's headers with lower-case names (DockHub 1.3.2 and newer; never cookies). */
+    headers?: Record<string, string>;
     /** The answer as text, up to 1 MB. */
     body: string;
   }

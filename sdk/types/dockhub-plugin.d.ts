@@ -74,6 +74,8 @@ declare namespace DockHubPlugin {
     status: number;
     ok: boolean;
     contentType?: string;
+    /** The answer's headers with lower-case names, such as x-ratelimit-remaining (DockHub 1.3.2 and newer; never cookies). */
+    headers?: Record<string, string>;
     /** The answer as text, up to 1 MB. */
     body: string;
   }

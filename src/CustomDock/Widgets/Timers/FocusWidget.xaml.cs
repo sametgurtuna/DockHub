@@ -83,6 +83,7 @@ public partial class FocusWidget : WidgetBase
         AppServices.Clock.SecondTick -= OnTick;
         EditorPopup.IsOpen = false;
         LiveActivities.ClearTimer(Item.Id);
+        FocusSessions.Report(Item.Id, false);
     }
 
     private void OnSettingsChanged(object? sender, PropertyChangedEventArgs e)
@@ -224,6 +225,7 @@ public partial class FocusWidget : WidgetBase
 
         ToolTip = L.T(_running ? "Click to pause" : "Click to start") + "\n" + L.T("Right-click: reset, skip, durations");
         RefreshCompact();
+        if (!IsPreview) FocusSessions.Report(Item.Id, _running && !_isBreak);
         LiveActivities.Report(Item.Id, _running && !IsPreview
             ? new LiveTimer(Item.Id, FocusGlyph, L.T(phase), _endsAt, null, PhaseLength)
             : null);

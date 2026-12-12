@@ -290,13 +290,28 @@
                     <TextBlock Text="Separate dock setups that switch by hand or by themselves." Style="{StaticResource PageSubtitle}" />
                     <StackPanel x:Name="ProfileRows" />
                     <ctl:SettingRow Glyph="&#xE77B;" Header="Save current setup as a profile"
-                                    Description="Profiles keep their own dock items and look, for example Work, Gaming or Laptop. Switch from the dock's right-click menu or with a shortcut, or let one switch in by itself: when a number of displays is connected, while an app runs, or during set hours.">
+                                    Description="Profiles keep their own dock items and look, for example Work, Gaming or Laptop. Switch from the dock's right-click menu or with a shortcut, or let automations switch them: while an app runs, during set hours, when a number of displays is connected and more.">
                         <StackPanel Orientation="Horizontal">
                             <TextBox x:Name="NewProfileName" Width="160" MinHeight="32" VerticalContentAlignment="Center" Margin="0,0,8,0" />
                             <Button Content="Save" Click="OnSaveProfileClick" />
                         </StackPanel>
                     </ctl:SettingRow>
 
+                </StackPanel>
+
+                <!-- ============ Automations ============ -->
+                <StackPanel x:Name="AutomationsPage" Style="{StaticResource Page}">
+                    <TextBlock Text="Automations" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="When something happens, DockHub does what you choose." Style="{StaticResource PageSubtitle}" />
+                    <StackPanel x:Name="AutomationRows" />
+                    <ctl:SettingRow x:Name="AutomationsEmpty" Glyph="&#xE945;" Header="No automations yet"
+                                    Description="For example: when Steam opens, switch to the Gaming profile and the best performance power mode, and undo both when it closes. Start from one of the ideas below or make your own." />
+                    <ctl:SettingRow Glyph="&#xE710;" Header="New automation"
+                                    Description="Pick what starts it, when it may run and what it does.">
+                        <Button Content="New automation" Click="OnNewAutomationClick" />
+                    </ctl:SettingRow>
+                    <TextBlock Text="Ideas" Style="{StaticResource SectionHeader}" />
+                    <WrapPanel x:Name="AutomationTemplates" Margin="0,4,0,0" />
                 </StackPanel>
 
                 <!-- ============ Keyboard shortcuts ============ -->

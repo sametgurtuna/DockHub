@@ -170,7 +170,7 @@ public partial class App : Application
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, UpdateActivityApi);
         // Before the profile rules: a profile a rule switches to at startup is applied in full (theme and all).
         config.PropertyChanged += OnConfigChanged;
-        StartProfileRules();
+        StartAutomations();
         UndoToast.Attach(AppServices.ConfigService.History);
         WidgetItemView.SettingsRequested += item => ShowSettings("items", item.Id);
 
@@ -215,12 +215,12 @@ public partial class App : Application
         }
     }
 
-    /// <summary>Profiles that switch in while an app runs or during set hours.</summary>
-    private void StartProfileRules()
+    /// <summary>Automations (Settings › Automations), including the profile rules of 1.2.</summary>
+    private void StartAutomations()
     {
         if (_shell is null) return;
         var running = _shell.RunningApps;
-        AppServices.Profiles.StartRules(() =>
+        AppServices.Automations.Start(() =>
         {
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var group in running.Groups)
@@ -234,8 +234,7 @@ public partial class App : Application
                 }
             return names;
         });
-        running.GroupsChanged += AppServices.Profiles.EvaluateRules;
-        AppServices.Clock.MinuteTick += (_, _) => AppServices.Profiles.EvaluateRules();
+        running.GroupsChanged += AppServices.Automations.Queue;
     }
 
     private void RegisterCrashHandlers()
@@ -433,7 +432,7 @@ public partial class App : Application
         {
             if (_cleanedUp) return;
             SyncSecondaryDocks();
-            AppServices.Profiles.ApplyDisplayRule(Native.MonitorHelper.GetAll().Count());
+            AppServices.Automations.Queue();
         });
 
     /// <summary>Opens a dock on every display other than the main one, or closes them all.</summary>
@@ -593,6 +592,7 @@ public partial class App : Application
             case nameof(AppConfig.ControlCenterPinned):
             case nameof(AppConfig.ControlCenterShown):
             case nameof(AppConfig.ControlCenterTiles):
+            case nameof(AppConfig.Automations):
                 break;
             case nameof(AppConfig.NotchApi):
             case nameof(AppConfig.NotchApiPort):

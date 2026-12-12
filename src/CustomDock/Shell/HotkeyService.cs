@@ -20,6 +20,9 @@ public sealed class HotkeyService : IDisposable
     private readonly HwndSource _window;
     private readonly Dictionary<int, string> _registered = new();
     private readonly HashSet<string> _failed = new();
+    private readonly Dictionary<int, Action> _extraRegistered = new();
+    private readonly HashSet<string> _failedExtra = new();
+    private IReadOnlyList<(string Id, HotkeyGesture Gesture, Action Run)> _extra = Array.Empty<(string, HotkeyGesture, Action)>();
 
     public HotkeyService(AppConfig config, Dictionary<string, Action> handlers)
     {
@@ -34,7 +37,17 @@ public sealed class HotkeyService : IDisposable
     /// <summary>Actions whose shortcut couldn't be registered (usually taken by another app).</summary>
     public IReadOnlyCollection<string> Failed => _failed;
 
+    /// <summary>Extra shortcuts (automations) whose keys another app already has.</summary>
+    public IReadOnlyCollection<string> FailedExtra => _failedExtra;
+
     public event Action? RegistrationChanged;
+
+    /// <summary>Shortcuts that aren't actions of their own, such as automations started by a shortcut.</summary>
+    public void SetExtra(IReadOnlyList<(string Id, HotkeyGesture Gesture, Action Run)> extra)
+    {
+        _extra = extra;
+        RegisterAll();
+    }
 
     private void OnConfigChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -60,14 +73,31 @@ public sealed class HotkeyService : IDisposable
             }
             id++;
         }
+        foreach (var (extraId, gesture, run) in _extra)
+        {
+            if (RegisterHotKey(_window.Handle, id, gesture.Modifiers | MOD_NOREPEAT, gesture.VirtualKey))
+            {
+                _extraRegistered[id] = run;
+                Log.Info($"Shortcut {gesture} -> automation {extraId}");
+            }
+            else
+            {
+                _failedExtra.Add(extraId);
+                Log.Warn($"Shortcut {gesture} for automation {extraId} is already in use.");
+            }
+            id++;
+        }
         RegistrationChanged?.Invoke();
     }
 
     private void UnregisterAll()
     {
         foreach (var id in _registered.Keys) UnregisterHotKey(_window.Handle, id);
+        foreach (var id in _extraRegistered.Keys) UnregisterHotKey(_window.Handle, id);
         _registered.Clear();
+        _extraRegistered.Clear();
         _failed.Clear();
+        _failedExtra.Clear();
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -78,6 +108,12 @@ public sealed class HotkeyService : IDisposable
             handled = true;
             try { handler(); }
             catch (Exception ex) { Log.Error(ex, $"Shortcut action {actionId} failed"); }
+        }
+        else if (msg == WM_HOTKEY && _extraRegistered.TryGetValue(wParam.ToInt32(), out var run))
+        {
+            handled = true;
+            try { run(); }
+            catch (Exception ex) { Log.Error(ex, "Shortcut automation failed"); }
         }
         return IntPtr.Zero;
     }

@@ -37,6 +37,8 @@ public static class AppServices
 
     public static ProfileService Profiles { get; } = new(ConfigService);
 
+    public static AutomationService Automations { get; } = new();
+
     /// <summary>Shell services (task list, system tray, taskbar). Initialized on startup.</summary>
     public static ShellHost Shell { get; set; } = null!;
 

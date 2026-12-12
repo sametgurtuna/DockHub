@@ -39,17 +39,17 @@ public class ProfileServiceTests
     }
 
     [Fact]
-    public void Display_rule_switches_to_the_matching_profile()
+    public void An_automation_switches_to_an_existing_profile_only()
     {
         var (_, profiles) = NewServices();
         var docked = profiles.SaveCurrentAs("Desk");
         var laptop = profiles.Profiles[0];
-        profiles.SetAutoDisplayCount(laptop.Id, 1);
-        profiles.SetAutoDisplayCount(docked.Id, 2);
 
-        profiles.ApplyDisplayRule(1);
+        Assert.True(profiles.SwitchAutomatically(laptop.Id));
         Assert.Equal(laptop.Id, profiles.Active?.Id);
-        profiles.ApplyDisplayRule(2);
+        Assert.False(profiles.SwitchAutomatically(laptop.Id));
+        Assert.False(profiles.SwitchAutomatically("gone"));
+        Assert.True(profiles.SwitchAutomatically(docked.Id));
         Assert.Equal(docked.Id, profiles.Active?.Id);
     }
 

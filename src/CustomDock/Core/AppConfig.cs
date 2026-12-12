@@ -437,6 +437,11 @@ public sealed class AppConfig : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? ControlCenterTiles { get => _controlCenterTiles; set => Set(ref _controlCenterTiles, value); }
 
+    private List<AutomationRule> _automations = new();
+
+    /// <summary>"When this happens, do that" rules (Settings › Automations). Synced; the 1.2 profile rules move here.</summary>
+    public List<AutomationRule> Automations { get => _automations; set => Set(ref _automations, value ?? new()); }
+
     private bool _hideControlCenterButton;
 
     /// <summary>No control center button on the top bar (or on the dock's tray when there is no top bar).</summary>

@@ -28,6 +28,7 @@ public static class SettingsPages
         {
             new SettingsPage("general", "General", ""),
             new SettingsPage("profiles", "Profiles", ""),
+            new SettingsPage("automations", "Automations", "\uE945"),
             new SettingsPage("keyboard", "Keyboard shortcuts", ""),
             new SettingsPage("backup", "Backup and troubleshooting", ""),
         }),

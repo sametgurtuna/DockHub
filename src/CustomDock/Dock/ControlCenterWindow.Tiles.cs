@@ -249,9 +249,11 @@ public sealed partial class ControlCenterWindow
     }
 
     /// <summary>Switches Windows (apps and taskbar) between dark and light, and DockHub with it.</summary>
-    private static void ToggleDarkMode()
+    private static void ToggleDarkMode() => SetDarkMode(!ThemeManager.IsDark);
+
+    /// <summary>Dark or light for Windows and DockHub (the control center's switch and automations).</summary>
+    public static void SetDarkMode(bool dark)
     {
-        bool dark = !ThemeManager.IsDark;
         WindowsTheme.SetDark(dark);
         var config = AppServices.Config;
         // "Same as Windows" follows by itself; a fixed or automatic choice is set to match.

@@ -1263,8 +1263,11 @@
                     <ctl:SettingRow Glyph="&#xE823;" Header="Check automatically" Description="When DockHub starts and once a day, it asks GitHub for the latest release. Nothing else is sent. A new version shows a card and an Update button on the dock, and installs in the background without a setup window.">
                         <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding CheckForUpdates}" />
                     </ctl:SettingRow>
-                    <ctl:SettingRow Glyph="&#xE789;" Header="What's new in this version" Description="The notes of the version you have.">
-                        <Button Content="Show" Click="OnShowWhatsNewClick" />
+                    <ctl:SettingRow Glyph="&#xE789;" Header="What's new in this version" Description="The notes of the version you have, and a short tour of the big new things.">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Tour" Margin="0,0,8,0" Click="OnShowWhatsNewTourClick" />
+                            <Button Content="Show" Click="OnShowWhatsNewClick" />
+                        </StackPanel>
                     </ctl:SettingRow>
                     <ctl:SettingRow Glyph="&#xE9D9;" Header="Get beta versions" Description="Also offer preview builds with new features before they are final. Turning it off waits for the next stable version; DockHub never goes back to an older one.">
                         <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IncludePrereleases}" />

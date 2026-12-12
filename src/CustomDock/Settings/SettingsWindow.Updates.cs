@@ -89,6 +89,8 @@ public partial class SettingsWindow
 
     private void OnShowWhatsNewClick(object sender, RoutedEventArgs e) => Dock.WhatsNewWindow.ShowCurrent(this);
 
+    private void OnShowWhatsNewTourClick(object sender, RoutedEventArgs e) => new Dock.WhatsNewTour { Owner = this }.Show();
+
     private void OnShowWelcomeClick(object sender, RoutedEventArgs e) => App.Instance.ShowWelcome();
 
     private void OnReleaseNotesClick(object sender, RoutedEventArgs e)

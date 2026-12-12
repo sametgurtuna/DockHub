@@ -39,8 +39,12 @@ public static class WhatsNew
         var config = AppServices.Config;
         bool notice = NotchNoticeDue(lastSeen, current, state.NotchShown, config.MediaNotch, config.VolumeIndicator);
 
+        bool tour = Dock.WhatsNewTour.Due(lastSeen, current, firstRun, state.TourShown == Dock.WhatsNewTour.Release.Number.ToString());
+
         state.LastVersion = current.ToString();
         if (notice || firstRun) state.NotchShown = true;
+        // A fresh install has the welcome tour, which covers the same things.
+        if (tour || firstRun) state.TourShown = Dock.WhatsNewTour.Release.Number.ToString();
         JsonStore.SaveData("whats-new", state);
 
         // The notes of the new version, once, a moment after the desktop has settled.
@@ -50,7 +54,9 @@ public static class WhatsNew
             notesTimer.Tick += (_, _) =>
             {
                 notesTimer.Stop();
-                Dock.WhatsNewWindow.ShowCurrent();
+                // The tour of the big things first; its last step leads to the full notes.
+                if (tour) new Dock.WhatsNewTour().Show();
+                else Dock.WhatsNewWindow.ShowCurrent();
             };
             notesTimer.Start();
         }
@@ -81,5 +87,8 @@ public static class WhatsNew
     {
         public string? LastVersion { get; set; }
         public bool NotchShown { get; set; }
+
+        /// <summary>The release whose what's new tour was shown (or skipped for a fresh install).</summary>
+        public string? TourShown { get; set; }
     }
 }

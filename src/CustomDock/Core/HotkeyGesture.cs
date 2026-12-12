@@ -86,6 +86,17 @@ public static class HotkeyActions
     public const string ControlCenter = "control-center";
     public const string StageManager = "stage-manager";
     public const string FocusMode = "focus-mode";
+    public const string SnapLeft = "snap-left";
+    public const string SnapRight = "snap-right";
+    public const string SnapMaximize = "snap-maximize";
+    public const string SnapCenter = "snap-center";
+    public const string SnapTopLeft = "snap-top-left";
+    public const string SnapTopRight = "snap-top-right";
+    public const string SnapBottomLeft = "snap-bottom-left";
+    public const string SnapBottomRight = "snap-bottom-right";
+    public const string SnapToggleMaximize = "snap-toggle-maximize";
+    public const string SnapNextDisplay = "snap-next-display";
+    public const string SnapPreviousDisplay = "snap-previous-display";
 
     public static IReadOnlyList<HotkeyAction> All { get; } = new[]
     {
@@ -106,6 +117,17 @@ public static class HotkeyActions
         new HotkeyAction(StageManager, "Turn the stage manager on or off", "The app in front stays on the screen, the others wait in a strip on the left edge.", null),
         new HotkeyAction(FocusMode, "Turn focus mode on or off", "Pauses the apps and sites you chose and holds notifications.", null),
         new HotkeyAction(EditDock, "Edit the dock", "Move, remove and resize dock items in place; press it again to finish.", null),
+        new HotkeyAction(SnapLeft, "Window to the left", "Left half; press again for a third, then two thirds.", "Ctrl+Alt+Left"),
+        new HotkeyAction(SnapRight, "Window to the right", "Right half; press again for a third, then two thirds.", "Ctrl+Alt+Right"),
+        new HotkeyAction(SnapMaximize, "Maximize the window", "", "Ctrl+Alt+Up"),
+        new HotkeyAction(SnapCenter, "Center the window", "Press again to put it back where it was.", "Ctrl+Alt+Down"),
+        new HotkeyAction(SnapTopLeft, "Window to the top left corner", "", "Ctrl+Alt+U"),
+        new HotkeyAction(SnapTopRight, "Window to the top right corner", "", "Ctrl+Alt+I"),
+        new HotkeyAction(SnapBottomLeft, "Window to the bottom left corner", "", "Ctrl+Alt+J"),
+        new HotkeyAction(SnapBottomRight, "Window to the bottom right corner", "", "Ctrl+Alt+K"),
+        new HotkeyAction(SnapToggleMaximize, "Maximize or restore the window", "", "Ctrl+Alt+Enter"),
+        new HotkeyAction(SnapNextDisplay, "Window to the next display", "Keeps its place and size on the other screen.", "Ctrl+Alt+Shift+Right"),
+        new HotkeyAction(SnapPreviousDisplay, "Window to the previous display", "Keeps its place and size on the other screen.", "Ctrl+Alt+Shift+Left"),
     };
 
     public static HotkeyAction? Find(string id) => All.FirstOrDefault(a => a.Id == id);

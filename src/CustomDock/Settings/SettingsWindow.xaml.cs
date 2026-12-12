@@ -50,6 +50,7 @@ public partial class SettingsWindow : GlassWindow
             ["profiles"] = ProfilesPage,
             ["automations"] = AutomationsPage,
             ["focus"] = FocusPage,
+            ["windows"] = WindowsPage,
             ["plugins"] = PluginsPage,
             ["keyboard"] = KeyboardPage,
             ["backup"] = BackupPage,
@@ -67,6 +68,7 @@ public partial class SettingsWindow : GlassWindow
         _config.PropertyChanged += OnDisplayConfigChanged;
         LoadTray();
         LoadHotkeys();
+        LoadZoneLayouts();
         LoadPresets();
         LoadProfiles();
         LoadAutomations();

@@ -1892,5 +1892,35 @@
 
   // ---------------------------------------------------------------- 1.4.0 windows
   "Minimize": "Simge durumuna küçült",
-  "Maximize": "Ekranı kapla"
+  "Maximize": "Ekranı kapla",
+
+  // ---------------------------------------------------------------- 1.4.0 window management
+  "Windows and scenes": "Pencereler ve sahneler",
+  "Put windows on halves, thirds and corners with a shortcut or by dragging, and open whole desktops at once.": "Pencereleri kısayolla ya da sürükleyerek yarım, üçte bir ve köşelere yerleştir, bütün masaüstlerini tek seferde aç.",
+  "Dragging": "Sürükleme",
+  "Zones while dragging": "Sürüklerken bölgeler",
+  "Hold Shift while you drag a window: the zones of that display appear, and the window takes the one you drop it on.": "Bir pencereyi sürüklerken Shift'e basılı tut: o ekranın bölgeleri belirir, pencere bıraktığın bölgeye oturur.",
+  "Two halves": "İki yarım",
+  "Three columns": "Üç sütun",
+  "Four corners": "Dört köşe",
+  "Wide center (1/4, 1/2, 1/4)": "Geniş orta (1/4, 1/2, 1/4)",
+  "Zones on {0}": "{0} bölgeleri",
+  "{0} × {1} pixels": "{0} × {1} piksel",
+  "Window to the left": "Pencere sola",
+  "Left half; press again for a third, then two thirds.": "Sol yarı; tekrar bas: üçte bir, sonra üçte iki.",
+  "Window to the right": "Pencere sağa",
+  "Right half; press again for a third, then two thirds.": "Sağ yarı; tekrar bas: üçte bir, sonra üçte iki.",
+  "Maximize the window": "Pencereyi büyüt",
+  "Center the window": "Pencereyi ortala",
+  "Press again to put it back where it was.": "Eski yerine koymak için tekrar bas.",
+  "Window to the top left corner": "Pencere sol üst köşeye",
+  "Window to the top right corner": "Pencere sağ üst köşeye",
+  "Window to the bottom left corner": "Pencere sol alt köşeye",
+  "Window to the bottom right corner": "Pencere sağ alt köşeye",
+  "Maximize or restore the window": "Pencereyi büyüt ya da geri al",
+  "Window to the next display": "Pencere sonraki ekrana",
+  "Window to the previous display": "Pencere önceki ekrana",
+  "Keeps its place and size on the other screen.": "Diğer ekranda da yeri ve boyutu aynı kalır.",
+  "This window can't be moved": "Bu pencere taşınamıyor",
+  "It belongs to an app running as administrator. Windows lets only apps with the same rights move it.": "Yönetici olarak çalışan bir uygulamaya ait. Windows onu yalnızca aynı yetkideki uygulamaların taşımasına izin verir."
 }

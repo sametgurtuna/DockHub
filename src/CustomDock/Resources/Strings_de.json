@@ -1892,5 +1892,35 @@
 
   // ---------------------------------------------------------------- 1.4.0 windows
   "Minimize": "Minimieren",
-  "Maximize": "Maximieren"
+  "Maximize": "Maximieren",
+
+  // ---------------------------------------------------------------- 1.4.0 window management
+  "Windows and scenes": "Fenster und Szenen",
+  "Put windows on halves, thirds and corners with a shortcut or by dragging, and open whole desktops at once.": "Fenster per Tastenkürzel oder Ziehen auf Hälften, Drittel und Ecken legen und ganze Desktops auf einmal öffnen.",
+  "Dragging": "Ziehen",
+  "Zones while dragging": "Zonen beim Ziehen",
+  "Hold Shift while you drag a window: the zones of that display appear, and the window takes the one you drop it on.": "Halte beim Ziehen eines Fensters die Umschalttaste gedrückt: Die Zonen dieses Bildschirms erscheinen, und das Fenster füllt die, auf der du es loslässt.",
+  "Two halves": "Zwei Hälften",
+  "Three columns": "Drei Spalten",
+  "Four corners": "Vier Ecken",
+  "Wide center (1/4, 1/2, 1/4)": "Breite Mitte (1/4, 1/2, 1/4)",
+  "Zones on {0}": "Zonen auf {0}",
+  "{0} × {1} pixels": "{0} × {1} Pixel",
+  "Window to the left": "Fenster nach links",
+  "Left half; press again for a third, then two thirds.": "Linke Hälfte; erneut drücken für ein Drittel, dann zwei Drittel.",
+  "Window to the right": "Fenster nach rechts",
+  "Right half; press again for a third, then two thirds.": "Rechte Hälfte; erneut drücken für ein Drittel, dann zwei Drittel.",
+  "Maximize the window": "Fenster maximieren",
+  "Center the window": "Fenster zentrieren",
+  "Press again to put it back where it was.": "Erneut drücken, um es wieder an seinen Platz zu legen.",
+  "Window to the top left corner": "Fenster in die linke obere Ecke",
+  "Window to the top right corner": "Fenster in die rechte obere Ecke",
+  "Window to the bottom left corner": "Fenster in die linke untere Ecke",
+  "Window to the bottom right corner": "Fenster in die rechte untere Ecke",
+  "Maximize or restore the window": "Fenster maximieren oder wiederherstellen",
+  "Window to the next display": "Fenster auf den nächsten Bildschirm",
+  "Window to the previous display": "Fenster auf den vorherigen Bildschirm",
+  "Keeps its place and size on the other screen.": "Behält Platz und Größe auf dem anderen Bildschirm.",
+  "This window can't be moved": "Dieses Fenster lässt sich nicht verschieben",
+  "It belongs to an app running as administrator. Windows lets only apps with the same rights move it.": "Es gehört zu einer App, die als Administrator läuft. Windows lässt es nur von Apps mit denselben Rechten verschieben."
 }

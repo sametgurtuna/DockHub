@@ -363,6 +363,20 @@
                     <StackPanel x:Name="ScreenTimeReport" Margin="0,4,0,0" />
                 </StackPanel>
 
+                <!-- ============ Windows and scenes ============ -->
+                <StackPanel x:Name="WindowsPage" Style="{StaticResource Page}">
+                    <TextBlock Text="Windows and scenes" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="Put windows on halves, thirds and corners with a shortcut or by dragging, and open whole desktops at once." Style="{StaticResource PageSubtitle}" />
+                    <TextBlock Text="Dragging" Style="{StaticResource SectionHeader}" />
+                    <ctl:SettingRow Glyph="&#xE8A9;" Header="Zones while dragging"
+                                    Description="Hold Shift while you drag a window: the zones of that display appear, and the window takes the one you drop it on.">
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding DragZonesOff, Converter={StaticResource Not}}" />
+                    </ctl:SettingRow>
+                    <StackPanel x:Name="ZoneLayoutRows" />
+                    <TextBlock Text="Shortcuts" Style="{StaticResource SectionHeader}" />
+                    <StackPanel x:Name="WindowHotkeyRows" />
+                </StackPanel>
+
                 <!-- ============ Launcher plugins ============ -->
                 <StackPanel x:Name="PluginsPage" Style="{StaticResource Page}">
                     <TextBlock Text="Launcher plugins" Style="{StaticResource PageTitle}" />

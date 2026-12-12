@@ -13,6 +13,7 @@ public partial class SettingsWindow
     private void LoadHotkeys()
     {
         HotkeyRows.Children.Clear();
+        WindowHotkeyRows.Children.Clear();
         _hotkeyRows.Clear();
         foreach (var action in HotkeyActions.All.Where(a => App.Instance.HasHotkeyHandler(a.Id)))
         {
@@ -45,7 +46,8 @@ public partial class SettingsWindow
                 Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { box, reset } },
             };
             _hotkeyRows[id] = row;
-            HotkeyRows.Children.Add(row);
+            // Window management shortcuts live on the Windows and scenes page.
+            (id.StartsWith("snap-", StringComparison.Ordinal) ? WindowHotkeyRows : HotkeyRows).Children.Add(row);
         }
 
         if (App.Instance.Hotkeys is { } hotkeys) hotkeys.RegistrationChanged += RefreshHotkeyStatus;

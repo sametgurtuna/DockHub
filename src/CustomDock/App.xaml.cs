@@ -533,7 +533,10 @@ public partial class App : Application
         RegisterHotkeyHandler(HotkeyActions.ControlCenter, Dock.ControlCenterWindow.Toggle);
         RegisterHotkeyHandler(HotkeyActions.StageManager, Dock.StageManager.Toggle);
         RegisterHotkeyHandler(HotkeyActions.FocusMode, FocusMode.Toggle);
+        foreach (var (id, action) in CustomDock.Shell.WindowManager.Shortcuts)
+            RegisterHotkeyHandler(id, () => CustomDock.Shell.WindowManager.Snap(action));
         _hotkeys = new HotkeyService(config, _hotkeyHandlers);
+        CustomDock.Shell.WindowManager.SyncDragZones();
 
         _winNumbers = new WinNumberHotkeys(DockWindow.InvokeAppShortcut, DockWindow.ShowShortcutNumbers);
         UpdateWinNumberHotkeys();
@@ -615,6 +618,10 @@ public partial class App : Application
             case nameof(AppConfig.FocusSoundVolume):
             case nameof(AppConfig.FocusSoundManual):
             case nameof(AppConfig.FocusWeeklyGoal):
+            case nameof(AppConfig.ZoneLayouts):
+                break;
+            case nameof(AppConfig.DragZonesOff):
+                CustomDock.Shell.WindowManager.SyncDragZones();
                 break;
             case nameof(AppConfig.ScreenTime):
                 AppServices.ScreenTime.Apply(AppServices.Config.ScreenTime);
@@ -945,6 +952,7 @@ public partial class App : Application
             _shell?.Dispose();
             _winNumbers?.Dispose();
             _hotkeys?.Dispose();
+            CustomDock.Shell.WindowManager.Stop();
             AppServices.DisposeServices();
             NotificationService.Cleanup();
         }

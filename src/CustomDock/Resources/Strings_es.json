@@ -1892,5 +1892,35 @@
 
   // ---------------------------------------------------------------- 1.4.0 windows
   "Minimize": "Minimizar",
-  "Maximize": "Maximizar"
+  "Maximize": "Maximizar",
+
+  // ---------------------------------------------------------------- 1.4.0 window management
+  "Windows and scenes": "Ventanas y escenas",
+  "Put windows on halves, thirds and corners with a shortcut or by dragging, and open whole desktops at once.": "Coloca ventanas en mitades, tercios y esquinas con un atajo o arrastrando, y abre escritorios enteros de una vez.",
+  "Dragging": "Arrastrar",
+  "Zones while dragging": "Zonas al arrastrar",
+  "Hold Shift while you drag a window: the zones of that display appear, and the window takes the one you drop it on.": "Mantén Mayús mientras arrastras una ventana: aparecen las zonas de esa pantalla y la ventana ocupa la zona donde la sueltes.",
+  "Two halves": "Dos mitades",
+  "Three columns": "Tres columnas",
+  "Four corners": "Cuatro esquinas",
+  "Wide center (1/4, 1/2, 1/4)": "Centro ancho (1/4, 1/2, 1/4)",
+  "Zones on {0}": "Zonas en {0}",
+  "{0} × {1} pixels": "{0} × {1} píxeles",
+  "Window to the left": "Ventana a la izquierda",
+  "Left half; press again for a third, then two thirds.": "Mitad izquierda; pulsa otra vez para un tercio y luego dos tercios.",
+  "Window to the right": "Ventana a la derecha",
+  "Right half; press again for a third, then two thirds.": "Mitad derecha; pulsa otra vez para un tercio y luego dos tercios.",
+  "Maximize the window": "Maximizar la ventana",
+  "Center the window": "Centrar la ventana",
+  "Press again to put it back where it was.": "Pulsa otra vez para devolverla a su sitio.",
+  "Window to the top left corner": "Ventana a la esquina superior izquierda",
+  "Window to the top right corner": "Ventana a la esquina superior derecha",
+  "Window to the bottom left corner": "Ventana a la esquina inferior izquierda",
+  "Window to the bottom right corner": "Ventana a la esquina inferior derecha",
+  "Maximize or restore the window": "Maximizar o restaurar la ventana",
+  "Window to the next display": "Ventana a la pantalla siguiente",
+  "Window to the previous display": "Ventana a la pantalla anterior",
+  "Keeps its place and size on the other screen.": "Mantiene su lugar y tamaño en la otra pantalla.",
+  "This window can't be moved": "Esta ventana no se puede mover",
+  "It belongs to an app running as administrator. Windows lets only apps with the same rights move it.": "Pertenece a una app que se ejecuta como administrador. Windows solo deja moverla a apps con los mismos permisos."
 }

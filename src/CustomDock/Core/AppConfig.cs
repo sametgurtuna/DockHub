@@ -492,6 +492,26 @@ public sealed class AppConfig : ObservableObject
     [JsonIgnore]
     public int FocusGoalMinutes => _focusWeeklyGoal == 0 ? DefaultFocusWeeklyGoal : _focusWeeklyGoal;
 
+    private bool _dragZonesOff;
+
+    /// <summary>Holding Shift while dragging a window shows no zones.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool DragZonesOff { get => _dragZonesOff; set => Set(ref _dragZonesOff, value); }
+
+    /// <summary>The drag zone layout of each display by device name (local only); a missing display uses its default.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, ZoneLayout>? ZoneLayouts { get; set; }
+
+    public ZoneLayout GetZoneLayout(string device, Box screen) =>
+        ZoneLayouts is { } layouts && layouts.TryGetValue(device, out var layout) ? layout : WindowLayout.DefaultLayout(screen);
+
+    public void SetZoneLayout(string device, ZoneLayout layout)
+    {
+        ZoneLayouts ??= new Dictionary<string, ZoneLayout>(StringComparer.OrdinalIgnoreCase);
+        ZoneLayouts[device] = layout;
+        OnPropertyChanged(nameof(ZoneLayouts));
+    }
+
     /// <summary>Count screen time on this PC (local only).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool ScreenTime { get => _screenTime; set => Set(ref _screenTime, value); }

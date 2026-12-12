@@ -23,6 +23,8 @@ public static class SyncMerge
         "controlCenterPinned", "controlCenterShown", "controlCenterLeft", "controlCenterTop",
         // A server on this PC: turned on where the apps that use it are.
         "notchApi", "notchApiPort", "screenTime",
+        // Drag zone layouts belong to this PC's displays.
+        "zoneLayouts",
         "syncFolder", "syncDeviceId", "syncAppliedAt",
         // Settings from before 0.3, read once and never written back.
         "widgets", "widgetSettings", "reserveSpace",

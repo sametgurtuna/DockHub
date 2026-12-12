@@ -130,10 +130,39 @@ public class GlassWindow : Window
         ApplyMaterial();
     }
 
+    private const long WS_SYSMENU = 0x00080000;
+
+    /// <summary>
+    /// With the frame stretched over the whole window for the system backdrop, Windows 11 draws its own minimize,
+    /// maximize and close buttons under ours, which then look doubled. A window without a system menu gets none; ours
+    /// keep working (and WPF puts the style back after some changes, so this runs with every material change).
+    /// </summary>
+    private void HideSystemCaptionButtons()
+    {
+        if (_hwnd == IntPtr.Zero) return;
+        long style = Native.NativeMethods.GetStyle(_hwnd);
+        if ((style & WS_SYSMENU) != 0)
+            Native.NativeMethods.SetWindowLongPtr(_hwnd, Native.NativeMethods.GWL_STYLE, new IntPtr(style & ~WS_SYSMENU));
+    }
+
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+        HideSystemCaptionButtons();
+    }
+
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
-        if (e.Handled || e.Key != Key.Escape || !CloseOnEscape) return;
+        if (e.Handled) return;
+        // Without a system menu Windows doesn't turn Alt+F4 into a close by itself.
+        if (e.Key == Key.System && e.SystemKey == Key.F4)
+        {
+            e.Handled = true;
+            Close();
+            return;
+        }
+        if (e.Key != Key.Escape || !CloseOnEscape) return;
         e.Handled = true;
         Close();
     }
@@ -200,6 +229,7 @@ public class GlassWindow : Window
         bool solid = ThemeManager.IsHighContrast || config.Backdrop == BackdropKind.Solid;
         bool liquid = ThemeManager.IsLiquid;
 
+        HideSystemCaptionButtons();
         WindowEffects.ExtendGlass(_hwnd);
         WindowEffects.SetDarkMode(_hwnd, ThemeManager.IsDark);
         WindowEffects.SetCornerPreference(_hwnd, 2);

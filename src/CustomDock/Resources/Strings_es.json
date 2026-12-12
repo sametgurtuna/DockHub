@@ -1954,5 +1954,10 @@
   "Close other windows": "Cerrar las demás ventanas",
   "Shortcut that opens the scene": "Atajo que abre la escena",
   "This shortcut is already used by another app; choose a different one.": "Otra app ya usa este atajo; elige otro.",
-  "No apps: save the desktop again with the apps open.": "Sin apps: guarda el escritorio otra vez con las apps abiertas."
+  "No apps: save the desktop again with the apps open.": "Sin apps: guarda el escritorio otra vez con las apps abiertas.",
+
+  // ---------------------------------------------------------------- 1.4.0 lyrics
+  "Lyrics": "Letras",
+  "The open notch shows the words of the song under the player, the line being sung lit. They come from LRCLIB (lrclib.net), which gets the song's title, artist and length, and are kept on this PC.": "La muesca abierta muestra la letra de la canción bajo el reproductor, con la línea que se canta resaltada. Viene de LRCLIB (lrclib.net), que recibe el título, el artista y la duración, y se guarda en este PC.",
+  "Lyrics from LRCLIB": "Letra de LRCLIB"
 }

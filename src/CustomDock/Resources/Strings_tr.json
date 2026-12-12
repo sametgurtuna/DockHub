@@ -1954,5 +1954,10 @@
   "Close other windows": "Diğer pencereleri kapat",
   "Shortcut that opens the scene": "Sahneyi açan kısayol",
   "This shortcut is already used by another app; choose a different one.": "Bu kısayolu başka bir uygulama kullanıyor; başka bir tane seç.",
-  "No apps: save the desktop again with the apps open.": "Uygulama yok: uygulamalar açıkken masaüstünü yeniden kaydet."
+  "No apps: save the desktop again with the apps open.": "Uygulama yok: uygulamalar açıkken masaüstünü yeniden kaydet.",
+
+  // ---------------------------------------------------------------- 1.4.0 lyrics
+  "Lyrics": "Şarkı sözleri",
+  "The open notch shows the words of the song under the player, the line being sung lit. They come from LRCLIB (lrclib.net), which gets the song's title, artist and length, and are kept on this PC.": "Açık çentik, çaların altında şarkının sözlerini gösterir; söylenen satır parlar. Sözler LRCLIB'den (lrclib.net) gelir; oraya şarkının adı, sanatçısı ve süresi gider. Sözler bu bilgisayarda saklanır.",
+  "Lyrics from LRCLIB": "Sözler LRCLIB'den"
 }

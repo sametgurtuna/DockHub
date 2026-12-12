@@ -518,6 +518,12 @@ public sealed class AppConfig : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<Scene>? Scenes { get => _scenes; set => Set(ref _scenes, value is { Count: > 0 } ? value : null); }
 
+    private bool _notchLyricsOff;
+
+    /// <summary>The expanded notch shows no lyrics (and asks LRCLIB for none).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NotchLyricsOff { get => _notchLyricsOff; set => Set(ref _notchLyricsOff, value); }
+
     /// <summary>Count screen time on this PC (local only).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool ScreenTime { get => _screenTime; set => Set(ref _screenTime, value); }

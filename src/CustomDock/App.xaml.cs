@@ -635,6 +635,8 @@ public partial class App : Application
             case nameof(AppConfig.NotchApiPort):
                 UpdateActivityApi();
                 break;
+            case nameof(AppConfig.NotchLyricsOff):
+                break;
             case nameof(AppConfig.NotchNoAppActivities):
                 if (AppServices.Config.NotchNoAppActivities) ActivityHub.Clear();
                 break;

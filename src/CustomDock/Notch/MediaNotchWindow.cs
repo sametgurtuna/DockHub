@@ -42,7 +42,7 @@ public sealed partial class MediaNotchWindow : Window
     // Room around the expanded pill for the springs to swing a little past its size. The pill is laid out at this
     // size; the window itself is only this large while the expanded view is open (see UpdateWindowSize).
     private const double WindowWidth = 392;
-    private const double WindowHeight = 230;
+    private const double WindowHeight = 230 + LyricLineHeight * LyricRows + 14;
     private const double SmallWindowWidth = 340;
     private const double SmallWindowHeight = 64;
 
@@ -132,7 +132,7 @@ public sealed partial class MediaNotchWindow : Window
         content.Children.Add(Slot(_livePanel, CollapsedSize));
         content.Children.Add(Slot(_compactPanel, CompactSize));
         content.Children.Add(Slot(_activityPanel, CompactSize));
-        content.Children.Add(Slot(_expandedPanel, ExpandedSize));
+        content.Children.Add(Slot(_expandedPanel, ExpandedLyricsSize));
         content.Children.Add(_confetti);
         _rim = LiquidRim.For(_clip);
         _rim.HorizontalAlignment = HorizontalAlignment.Center;
@@ -282,6 +282,10 @@ public sealed partial class MediaNotchWindow : Window
                 break;
             case nameof(AppConfig.MediaNotchNoActivities):
                 StartActivities();
+                break;
+            case nameof(AppConfig.NotchLyricsOff):
+                SetLyrics("", Lyrics.None);
+                if (_state == NotchState.Expanded) LoadLyrics();
                 break;
             case nameof(AppConfig.MediaNotchNoRain):
                 UpdateRain();
@@ -493,7 +497,7 @@ public sealed partial class MediaNotchWindow : Window
         return _state switch
         {
             NotchState.Compact => (_compactPanel, CompactSize),
-            NotchState.Expanded => (_expandedPanel, ExpandedSize),
+            NotchState.Expanded => (_expandedPanel, LyricsShown ? ExpandedLyricsSize : ExpandedSize),
             _ => (_collapsedPanel, CollapsedSize),
         };
     }

@@ -942,6 +942,10 @@
                                         Description="The music shows only while no app window is in front, so the notch stays out of the way while you work.">
                             <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MediaNotchDesktopOnly}" />
                         </ctl:SettingRow>
+                        <ctl:SettingRow Glyph="&#xE8D6;" Header="Lyrics"
+                                        Description="The open notch shows the words of the song under the player, the line being sung lit. They come from LRCLIB (lrclib.net), which gets the song's title, artist and length, and are kept on this PC.">
+                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding NotchLyricsOff, Converter={StaticResource Not}}" />
+                        </ctl:SettingRow>
                         <ctl:SettingRow Glyph="&#xEA8F;" Header="Notices in the notch"
                                         Description="Plugging in or connecting a device (a mouse on its cable, a phone, headphones), a new audio output, charging and a wireless device's battery running low show for a moment in the notch.">
                             <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MediaNotchNoActivities, Converter={StaticResource Not}}" />

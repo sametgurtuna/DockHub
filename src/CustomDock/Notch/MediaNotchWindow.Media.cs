@@ -170,6 +170,7 @@ public sealed partial class MediaNotchWindow
         stack.Children.Add(times);
         stack.Children.Add(controls);
         stack.Children.Add(volume);
+        stack.Children.Add(BuildLyrics());
         var panel = new Grid();
         panel.Children.Add(stack);
         return panel;
@@ -190,6 +191,8 @@ public sealed partial class MediaNotchWindow
         AppServices.Media.Changed -= OnMediaChanged;
         _meterTimer.Stop();
         _meterTimer.Tick -= OnMeterTick;
+        _lyricsTimer.Stop();
+        _lyricsSearch?.Cancel();
         CloseMeter();
         SubscribeSecondTick(false);
         _collapsedBars.SetPlaying(false);
@@ -218,6 +221,8 @@ public sealed partial class MediaNotchWindow
 
         Render(media, animateCover: newTrack && _shown);
         UpdateVisibility();
+        if (_state == NotchState.Expanded) LoadLyrics();
+        UpdateLyricsTimer();
 
         if (newTrack && _shown && !_hiding && _activity is null && _state == NotchState.Collapsed && !_pill.IsMouseOver && MediaWanted)
         {
@@ -389,6 +394,7 @@ public sealed partial class MediaNotchWindow
     {
         SubscribeSecondTick(_shown && _activity is null && _state == NotchState.Expanded && MediaWanted);
         UpdateLiveTick();
+        UpdateLyricsTimer();
     }
 
     private void SubscribeSecondTick(bool on)
@@ -402,6 +408,7 @@ public sealed partial class MediaNotchWindow
     private void OnExpanded()
     {
         UpdateProgress();
+        LoadLyrics();
         ReadVolume();
         _playerButton.Visibility = AppServices.Media.GetPlayers().Count > 1 ? Visibility.Visible : Visibility.Collapsed;
     }

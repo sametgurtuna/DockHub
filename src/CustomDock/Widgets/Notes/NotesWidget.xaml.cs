@@ -78,6 +78,14 @@ public sealed class NoteData
 /// </summary>
 public partial class NotesWidget : WidgetBase
 {
+    /// <summary>
+    /// The latest text of every note, by its state key. A dock rebuilds its widgets, and a note moved to the desktop or
+    /// another display is created again there, sometimes before the old copy has saved: the new copy reads this first,
+    /// so nothing typed in the last moment is lost or written over.
+    /// </summary>
+    private static readonly Dictionary<string, string> s_latest = new();
+    private static bool s_exitHooked;
+
     private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(800) };
     private readonly Dictionary<NoteColor, TextBlock> _swatchChecks = new();
     private readonly Dictionary<double, Button> _fontButtons = new();
@@ -99,9 +107,17 @@ public partial class NotesWidget : WidgetBase
         _settings.PropertyChanged += OnSettingsChanged;
 
         _loading = true;
-        NoteBox.Text = IsPreview ? L.T("Release update.\nGo for a walk.") : JsonStore.LoadData<NoteData>(StateKey).Text;
+        NoteBox.Text = IsPreview ? L.T("Release update.\nGo for a walk.")
+            : s_latest.TryGetValue(StateKey, out var latest) ? latest : JsonStore.LoadData<NoteData>(StateKey).Text;
         _loading = false;
         NoteBox.IsReadOnly = IsPreview;
+        if (!IsPreview && !s_exitHooked && Application.Current is { } app)
+        {
+            // Quitting right after typing: the save timer would never fire.
+            s_exitHooked = true;
+            app.Exit += (_, _) => FlushAll();
+        }
+        if (!IsPreview) s_open.Add(this);
         Root.Cursor = IsPreview ? null : Cursors.Hand;
 
         ApplySettings();
@@ -113,18 +129,28 @@ public partial class NotesWidget : WidgetBase
         _settings.PropertyChanged -= OnSettingsChanged;
         EditorPopup.IsOpen = false;
         Save();
+        s_open.Remove(this);
     }
 
     private void OnSettingsChanged(object? sender, PropertyChangedEventArgs e) => ApplySettings();
 
     private void ApplySettings()
     {
-        Root.Width = _settings.Width switch
+        // On the desktop it is a real square of paper that shows the whole note; on the dock a strip with its first lines.
+        bool desktop = IsAttached && !IsPreview && Host.Window is DesktopWidgetsWindow;
+        Root.Width = (_settings.Width, desktop) switch
         {
-            NoteWidth.Narrow => 130,
-            NoteWidth.Wide => 250,
+            (NoteWidth.Narrow, true) => 170,
+            (NoteWidth.Wide, true) => 280,
+            (_, true) => 220,
+            (NoteWidth.Narrow, false) => 130,
+            (NoteWidth.Wide, false) => 250,
             _ => 170,
         };
+        Root.Height = desktop ? Math.Round(Root.Width * 0.82) : 34;
+        PreviewText.FontSize = PlaceholderText.FontSize = desktop ? 15 : 11.5;
+        PreviewText.LineHeight = desktop ? 20 : 14;
+        PlaceholderText.VerticalAlignment = desktop ? VerticalAlignment.Top : VerticalAlignment.Center;
 
         string paper = $"Note{_settings.Color}Brush";
         SetResourceReference(CardBackgroundProperty, paper);
@@ -295,6 +321,7 @@ public partial class NotesWidget : WidgetBase
         if (_loading) return;
         UpdatePreview();
         if (IsPreview) return;
+        s_latest[StateKey] = NoteBox.Text;
         _dirty = true;
         _saveTimer.Stop();
         _saveTimer.Start();
@@ -305,7 +332,24 @@ public partial class NotesWidget : WidgetBase
         _saveTimer.Stop();
         if (!_dirty) return;
         _dirty = false;
-        JsonStore.SaveData(StateKey, new NoteData { Text = NoteBox.Text, UpdatedAt = DateTime.Now });
+        try
+        {
+            JsonStore.SaveData(StateKey, new NoteData { Text = NoteBox.Text, UpdatedAt = DateTime.Now });
+        }
+        catch (Exception ex)
+        {
+            // Locked by a sync or backup app for a moment: try again shortly rather than lose it.
+            Log.Error(ex, "Sticky note could not be saved");
+            _dirty = true;
+            _saveTimer.Start();
+        }
+    }
+
+    private static readonly HashSet<NotesWidget> s_open = new();
+
+    private static void FlushAll()
+    {
+        foreach (var note in s_open.ToList()) note.Save();
     }
 
     protected override void UpdateCompact(CompactTile tile)

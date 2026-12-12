@@ -160,9 +160,14 @@ internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
     public void BeginInteraction() => _interactions++;
     public void EndInteraction() => _interactions = Math.Max(0, _interactions - 1);
 
+    /// <summary>
+    /// Takes the keyboard for a widget that is typed into (a sticky note). Activate alone is often refused while another
+    /// app is in front, and the keys would then go to that app.
+    /// </summary>
     public void ActivateForInput()
     {
         Activate();
+        if (_hwnd != IntPtr.Zero) NativeMethods.SetForegroundWindow(_hwnd);
     }
 
     // ------------------------------------------------------------------ Layout

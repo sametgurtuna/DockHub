@@ -41,6 +41,8 @@ public partial class DockWindow
 
     private bool IsFullscreenBlocked => _config.HideOnFullscreen && _fullscreen;
 
+    bool Widgets.IWidgetHost.IsFullscreenActive => _fullscreen;
+
     private void UpdateVisibility(bool animate)
     {
         bool shouldShow = !IsFullscreenBlocked && (!AutoHides || _revealed);

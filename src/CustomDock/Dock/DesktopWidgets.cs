@@ -157,6 +157,7 @@ internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
     public bool IsVertical => false;
     Window IWidgetHost.Window => this;
     public bool IsPreview => false;
+    public bool IsDesktop => true;
     public void BeginInteraction() => _interactions++;
     public void EndInteraction() => _interactions = Math.Max(0, _interactions - 1);
 

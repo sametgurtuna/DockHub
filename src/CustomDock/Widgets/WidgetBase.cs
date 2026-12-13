@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Threading;
+using Microsoft.Win32;
 using CustomDock.Core;
 
 namespace CustomDock.Widgets;
@@ -29,6 +31,12 @@ public interface IWidgetHost
 
     /// <summary>The dock is used with the keyboard (keyboard mode): panels take the focus when they open.</summary>
     bool IsKeyboardNavigating => false;
+
+    /// <summary>A window of desktop widgets, not a dock.</summary>
+    bool IsDesktop => false;
+
+    /// <summary>A full-screen app (a game, a video) is on this host's display, whether or not the dock hides for it.</summary>
+    bool IsFullscreenActive => false;
 }
 
 /// <summary>
@@ -132,6 +140,7 @@ public abstract class WidgetBase : UserControl
         if (!IsAttached) return;
         IsAttached = false;
         Item.PropertyChanged -= OnItemPropertyChanged;
+        StopWatchingAway();
         try
         {
             OnDetached();
@@ -146,6 +155,102 @@ public abstract class WidgetBase : UserControl
     {
         if (e.PropertyName == nameof(DockItem.Variant))
             OnVariantChanged();
+    }
+
+    // ------------------------------------------------------------------ Hidden dock and sleep
+
+    private List<(DispatcherTimer Timer, Action? CatchUp)>? _awayTimers;
+    private readonly HashSet<DispatcherTimer> _pausedTimers = new();
+    private bool _sleeping;
+    private bool _away;
+
+    /// <summary>
+    /// True while this widget's dock is hidden (auto-hide, a full-screen app) or the PC is going to sleep. Always false
+    /// for desktop widgets and gallery previews.
+    /// </summary>
+    protected bool IsAway => _away;
+
+    /// <summary>
+    /// Stops <paramref name="timer"/> while the dock is hidden or the PC sleeps, and starts it again when the dock is back,
+    /// calling <paramref name="catchUp"/> then (a refresh that was missed). Only timers that were running are restarted.
+    /// Call it in <see cref="OnAttached"/>, after starting the timer.
+    /// </summary>
+    protected void PauseWhileAway(DispatcherTimer timer, Action? catchUp = null)
+    {
+        if (_awayTimers is null)
+        {
+            _awayTimers = new();
+            DockVisibility.Changed += OnDockVisibilityChanged;
+            SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        }
+        _awayTimers.Add((timer, catchUp));
+        UpdateAway();
+    }
+
+    private void StopWatchingAway()
+    {
+        if (_awayTimers is null) return;
+        DockVisibility.Changed -= OnDockVisibilityChanged;
+        SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        _awayTimers = null;
+        _pausedTimers.Clear();
+        _away = false;
+        _sleeping = false;
+    }
+
+    private void OnDockVisibilityChanged(object dock, bool shown)
+    {
+        if (_host is not null && ReferenceEquals(dock, _host.Window)) UpdateAway();
+    }
+
+    private void OnPowerModeChanged(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode is not (PowerModes.Suspend or PowerModes.Resume)) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            _sleeping = e.Mode == PowerModes.Suspend;
+            UpdateAway();
+        });
+    }
+
+    /// <summary>
+    /// True while the widget needs its timers even with the dock hidden, for an alert in the notch (a followed match is
+    /// on). Call <see cref="RefreshAway"/> when the answer changes. Sleep pauses the timers all the same.
+    /// </summary>
+    protected virtual bool KeepRunningWhileHidden => false;
+
+    /// <summary>Applies a change of <see cref="KeepRunningWhileHidden"/>.</summary>
+    protected void RefreshAway() => UpdateAway();
+
+    private void UpdateAway()
+    {
+        if (_awayTimers is null || _host is null) return;
+        bool away = !_host.IsPreview && (_sleeping || !DockVisibility.IsShown(_host.Window) && !KeepRunningWhileHidden);
+        if (away == _away) return;
+        _away = away;
+        if (away)
+        {
+            foreach (var (timer, _) in _awayTimers)
+            {
+                if (!timer.IsEnabled) continue;
+                timer.Stop();
+                _pausedTimers.Add(timer);
+            }
+            return;
+        }
+        foreach (var (timer, catchUp) in _awayTimers)
+        {
+            if (!_pausedTimers.Remove(timer)) continue;
+            timer.Start();
+            try
+            {
+                catchUp?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, $"Widget failed to catch up: {Descriptor.Id}");
+            }
+        }
     }
 
     protected virtual void OnAttached()

@@ -119,6 +119,36 @@ public sealed class PetSprite : FrameworkElement
         "...DD.DD.DD.DD..",
     };
 
+    private static readonly string[] CatSit =
+    {
+        "..........D...D.",
+        "..........DD.DD.",
+        "..........DBBBD.",
+        "..........BEBEB.",
+        "..........BBPBB.",
+        "........BBBBBBD.",
+        ".......BBBBWWB..",
+        "......BBBBBWWB..",
+        "..DD..BBBBBWWB..",
+        "...DDDBBBBBBBB..",
+        "......DD.DD.DD..",
+    };
+
+    private static readonly string[] DogSit =
+    {
+        "..........BBB...",
+        ".........BBBBB..",
+        "........DBEBBB..",
+        "........DBBBBBD.",
+        "........DBBBBBBD",
+        "........BBBBBBP.",
+        ".......BBBBWWB..",
+        "......BBBBBWWB..",
+        "..D...BBBBBWWB..",
+        "...DDDBBBBBBBB..",
+        "......DD.DD.DD..",
+    };
+
     /// <summary>Body, darker shade, eye.</summary>
     public static readonly Dictionary<string, (Color Body, Color Dark, Color Eye)> Palettes = new()
     {
@@ -143,7 +173,7 @@ public sealed class PetSprite : FrameworkElement
     }
 
     private string _kind = "cat", _color = "ginger";
-    private bool _step, _blink, _faceLeft;
+    private bool _step, _blink, _faceLeft, _sit;
 
     public PetSprite()
     {
@@ -161,12 +191,17 @@ public sealed class PetSprite : FrameworkElement
 
     public bool FaceLeft { get => _faceLeft; set { if (_faceLeft == value) return; _faceLeft = value; InvalidateVisual(); } }
 
+    /// <summary>Sitting (on a dock icon); wins over <see cref="Step"/>.</summary>
+    public bool Sit { get => _sit; set { if (_sit == value) return; _sit = value; InvalidateVisual(); } }
+
     protected override Size MeasureOverride(Size availableSize) => new(Columns * 2, Rows * 2);
 
     protected override void OnRender(DrawingContext dc)
     {
         var rows = (_kind, _step) switch
         {
+            ("dog", _) when _sit => DogSit,
+            (_, _) when _sit => CatSit,
             ("dog", false) => DogStand,
             ("dog", true) => DogStep,
             (_, false) => CatStand,
@@ -202,9 +237,12 @@ public sealed class PetSprite : FrameworkElement
 internal static class PetSounds
 {
     private const int Rate = 22050;
+    private static int s_playing;
 
+    /// <summary>Plays the sound unless one is still playing (quick clicks don't stack sounds).</summary>
     public static void Play(string kind)
     {
+        if (Interlocked.Exchange(ref s_playing, 1) == 1) return;
         try
         {
             var samples = kind == "dog" ? Boof() : Mrrp();
@@ -222,11 +260,13 @@ internal static class PetSounds
             {
                 output.Dispose();
                 stream.Dispose();
+                Volatile.Write(ref s_playing, 0);
             };
             output.Play();
         }
         catch (Exception ex)
         {
+            Volatile.Write(ref s_playing, 0);
             Log.Debug($"Pet sound: {ex.Message}");
         }
     }
@@ -293,6 +333,15 @@ internal sealed class PetWalkWindow : Window
         Sprite.VerticalAlignment = VerticalAlignment.Bottom;
         SourceInitialized += (_, _) => WindowEffects.MakeToolWindow(new WindowInteropHelper(this).Handle, noActivate: true);
     }
+
+    /// <summary>Puts the window at a place on the screen, in pixels (the dock's display may have another scale).</summary>
+    public void MoveTo(double x, double y, int size)
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero) return;
+        NativeMethods.SetWindowPos(handle, IntPtr.Zero, (int)Math.Round(x), (int)Math.Round(y), size, size,
+            NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+    }
 }
 
 /// <summary>A pixel pet on the dock: pet it for a heart; now and then it goes for a walk along the dock.</summary>
@@ -345,6 +394,7 @@ public sealed class PetWidget : WidgetBase
         }
         _nextWalk = DateTime.Now.AddMinutes(_random.Next(2, 6));
         _life.Start();
+        PauseWhileAway(_life);
         Apply();
     }
 
@@ -407,77 +457,187 @@ public sealed class PetWidget : WidgetBase
         }
     }
 
-    private bool CanWalk => !IsPreview && _settings.Walks && !Motion.IsReduced && _walker is null && !_popup.IsOpen
-                            && Host.Edge is DockEdge.Bottom or DockEdge.Top && Host.Window.IsVisible && Host.Window.Opacity > 0.5 && IsVisible;
+    private bool CanWalk => PetMath.CanWalk(new PetWalkState(
+        IsPreview, !IsPreview && Host.IsDesktop, _settings.Walks, Motion.IsReduced, _walker is not null, _popup.IsOpen,
+        IsPreview ? DockEdge.Bottom : Host.Edge, !IsPreview && DockVisibility.IsShown(Host.Window) && Host.Window.IsVisible,
+        !IsPreview && Host.IsFullscreenActive, IsVisible));
 
-    /// <summary>The pet hops off the tile, wanders along the dock and comes back.</summary>
+    private bool MustStopWalk => PetMath.MustStop(DockVisibility.IsShown(Host.Window) && Host.Window.IsVisible, Host.IsFullscreenActive, Motion.IsReduced);
+
+    /// <summary>The dock icons' left and right edges and top, in screen pixels.</summary>
+    private List<(double Left, double Right, double Top)> DockIcons()
+    {
+        var icons = new List<(double, double, double)>();
+        var stack = new Stack<DependencyObject>();
+        stack.Push(Host.Window);
+        while (stack.Count > 0)
+        {
+            var node = stack.Pop();
+            if (node is AppButton button)
+            {
+                if (button.IsVisible && button.ActualWidth > 0)
+                {
+                    var topLeft = button.PointToScreen(new Point(0, 0));
+                    var bottomRight = button.PointToScreen(new Point(button.ActualWidth, button.ActualHeight));
+                    icons.Add((topLeft.X, bottomRight.X, topLeft.Y));
+                }
+                continue;
+            }
+            int count = VisualTreeHelper.GetChildrenCount(node);
+            for (int i = 0; i < count; i++) stack.Push(VisualTreeHelper.GetChild(node, i));
+        }
+        return icons;
+    }
+
+    /// <summary>
+    /// The pet hops off the tile, wanders along the dock, sits on an icon for a moment (bottom docks) and comes back.
+    /// Everything is worked out in screen pixels, so it walks right on a dock whose display has another scale.
+    /// </summary>
     private void StartWalk()
     {
-        var dock = Host.Window;
+        var dockHandle = new WindowInteropHelper(Host.Window).Handle;
         var source = PresentationSource.FromVisual(this);
-        if (source?.CompositionTarget is null) return;
-        var fromDevice = source.CompositionTarget.TransformFromDevice;
-        var center = fromDevice.Transform(PointToScreen(new Point(ActualWidth / 2, 0)));
-        var bottom = fromDevice.Transform(PointToScreen(new Point(0, ActualHeight)));
-        double minX = dock.Left + 8, maxX = dock.Left + dock.ActualWidth - PetWalkWindow.Size - 8;
-        if (maxX - minX < 120) return;
-        double y = Host.Edge == DockEdge.Bottom ? dock.Top - PetWalkWindow.Size + 6 : bottom.Y + 2;
-        double home = Math.Clamp(center.X - PetWalkWindow.Size / 2, minX, maxX);
-        double target = Math.Clamp(home + (_random.Next(2) == 0 ? -1 : 1) * _random.Next(140, 340), minX, maxX);
-        if (Math.Abs(target - home) < 60) target = Math.Clamp(home + (home - minX > maxX - home ? -200 : 200), minX, maxX);
+        if (dockHandle == IntPtr.Zero || source?.CompositionTarget is null || !NativeMethods.GetWindowRect(dockHandle, out var dockRect)) return;
+        double scale = source.CompositionTarget.TransformToDevice.M11;
+        int size = (int)Math.Round(PetWalkWindow.Size * scale);
+        var tileCenter = PointToScreen(new Point(ActualWidth / 2, 0));
+        var tileBottom = PointToScreen(new Point(0, ActualHeight));
+        double minX = dockRect.Left + 8 * scale, maxX = dockRect.Right - size - 8 * scale;
+        if (maxX - minX < 120 * scale) return;
+        bool bottom = Host.Edge == DockEdge.Bottom;
+        double walkY = bottom ? dockRect.Top - size + 6 * scale : tileBottom.Y + 2 * scale;
+        double home = Math.Clamp(tileCenter.X - size / 2.0, minX, maxX);
+        double target = Math.Clamp(home + (_random.Next(2) == 0 ? -1 : 1) * _random.Next(140, 340) * scale, minX, maxX);
+        if (Math.Abs(target - home) < 60 * scale) target = Math.Clamp(home + (home - minX > maxX - home ? -200 : 200) * scale, minX, maxX);
 
-        var walker = new PetWalkWindow { Left = home, Top = y, Opacity = 0 };
+        // On a bottom dock it looks for an icon near where it was going and sits on top of it.
+        double? sitY = null;
+        if (bottom)
+        {
+            var icons = DockIcons();
+            var spot = PetMath.SitSpot(target + size / 2.0, icons.Select(i => (i.Left, i.Right)), minX + size / 2.0, maxX + size / 2.0, 120 * scale);
+            if (spot is double center)
+            {
+                var icon = icons.First(i => Math.Abs((i.Left + i.Right) / 2 - center) < 0.5);
+                double top = icon.Top + 2 * scale - size;
+                if (Math.Abs(center - (tileCenter.X)) > size)
+                {
+                    target = center - size / 2.0;
+                    sitY = top;
+                }
+            }
+        }
+
+        var walker = new PetWalkWindow { Opacity = 0, Left = -32000, Top = -32000 };
         walker.Sprite.Kind = _settings.Kind;
         walker.Sprite.ColorName = _settings.Color;
         walker.MouseLeftButtonUp += (_, _) => Pet(walker);
         _walker = walker;
         walker.Show();
+        walker.MoveTo(home, walkY, size);
         _sprite.Opacity = 0.25;
         walker.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(220)));
 
-        var steps = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
-        steps.Tick += (_, _) => walker.Sprite.Step = !walker.Sprite.Step;
-        walker.Closed += (_, _) => steps.Stop();
+        // One clock drives the whole walk: moving, hopping, sitting and waiting, and it checks every frame whether the
+        // walk has to end (the dock hid, a full-screen app started).
+        var steps = new Queue<(TimeSpan Length, Action<double> Frame)>();
+        double speed = 55 * scale;
+        double x = home, y = walkY;
 
-        void Walk(double from, double to, Action done)
+        void Move(double to)
         {
-            walker.Sprite.FaceLeft = to < from;
-            walker.Sprite.Step = true;
-            steps.Start();
-            var move = new DoubleAnimation(from, to, TimeSpan.FromSeconds(Math.Abs(to - from) / 55));
-            move.Completed += (_, _) =>
+            double from = 0;
+            steps.Enqueue((TimeSpan.FromSeconds(Math.Abs(to - x) / speed), t =>
             {
-                steps.Stop();
-                walker.Sprite.Step = false;
-                done();
-            };
-            walker.BeginAnimation(Window.LeftProperty, move);
+                if (t == 0)
+                {
+                    from = x;
+                    walker.Sprite.Sit = false;
+                    walker.Sprite.FaceLeft = to < from;
+                }
+                x = from + (to - from) * t;
+                walker.Sprite.Step = t < 1 && (int)(t * Math.Abs(to - from) / (speed * 0.18)) % 2 == 0;
+                walker.MoveTo(x, y, size);
+            }));
+            x = to;
         }
 
-        void Pause(TimeSpan time, Action done)
+        void Hop(double toY, bool sit)
         {
-            var wait = new DispatcherTimer { Interval = time };
-            wait.Tick += (_, _) =>
+            double fromY = 0;
+            steps.Enqueue((TimeSpan.FromMilliseconds(260), t =>
             {
-                wait.Stop();
-                if (_walker == walker) done();
-            };
-            wait.Start();
+                if (t == 0) fromY = y;
+                y = fromY + (toY - fromY) * t - Math.Sin(Math.PI * t) * 10 * scale;
+                if (t >= 1) walker.Sprite.Sit = sit;
+                walker.MoveTo(x, y, size);
+            }));
         }
 
-        Walk(home, target, () => Pause(TimeSpan.FromSeconds(_random.Next(3, 7)), () =>
+        void Wait(TimeSpan time, Action? start = null) => steps.Enqueue((time, t => { if (t == 0) start?.Invoke(); }));
+
+        Move(target);
+        if (sitY is double perch)
         {
-            walker.Sprite.FaceLeft = !walker.Sprite.FaceLeft;
-            Pause(TimeSpan.FromSeconds(2), () => Walk(target, home, EndWalk));
-        }));
+            Hop(perch, true);
+            Wait(TimeSpan.FromSeconds(_random.Next(4, 9)));
+            Hop(walkY, false);
+        }
+        else
+        {
+            Wait(TimeSpan.FromSeconds(_random.Next(3, 7)));
+        }
+        Wait(TimeSpan.FromSeconds(2), () => walker.Sprite.FaceLeft = !walker.Sprite.FaceLeft);
+        Move(home);
+
+        x = home;
+        var clock = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
+        var current = steps.Dequeue();
+        var started = DateTime.UtcNow;
+        current.Frame(0);
+        clock.Tick += (_, _) =>
+        {
+            if (_walker != walker)
+            {
+                clock.Stop();
+                return;
+            }
+            if (MustStopWalk)
+            {
+                clock.Stop();
+                EndWalk(immediately: true);
+                return;
+            }
+            double t = current.Length <= TimeSpan.Zero ? 1 : Math.Min(1, (DateTime.UtcNow - started) / current.Length);
+            current.Frame(t);
+            if (t < 1) return;
+            if (steps.Count == 0)
+            {
+                clock.Stop();
+                EndWalk();
+                return;
+            }
+            current = steps.Dequeue();
+            started = DateTime.UtcNow;
+            current.Frame(0);
+        };
+        walker.Closed += (_, _) => clock.Stop();
+        clock.Start();
     }
 
-    private void EndWalk()
+    private void EndWalk() => EndWalk(immediately: false);
+
+    private void EndWalk(bool immediately)
     {
         var walker = _walker;
         _walker = null;
         _sprite.Opacity = 1;
         if (walker is null) return;
+        if (immediately)
+        {
+            walker.Close();
+            return;
+        }
         var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(200));
         fade.Completed += (_, _) => walker.Close();
         walker.BeginAnimation(OpacityProperty, fade);
@@ -557,7 +717,7 @@ public sealed class PetWidget : WidgetBase
         _panel.Children.Add(WidgetUi.InfoRow(L.T("Petted today"), _data.PetsToday.ToString(System.Globalization.CultureInfo.CurrentCulture)));
         _panel.Children.Add(WidgetUi.InfoRow(L.T("Petted in all"), _data.PetsTotal.ToString(System.Globalization.CultureInfo.CurrentCulture)));
         var actions = new List<(string, Action)> { (L.T("Pet"), () => Pet()) };
-        if (!IsPreview && _settings.Walks && !Motion.IsReduced && Host.Edge is DockEdge.Bottom or DockEdge.Top)
+        if (!IsPreview && !Host.IsDesktop && _settings.Walks && !Motion.IsReduced && Host.Edge is DockEdge.Bottom or DockEdge.Top)
             actions.Add((L.T("Go for a walk"), () =>
             {
                 ClosePopup(_popup);

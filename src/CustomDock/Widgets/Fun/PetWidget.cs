@@ -334,13 +334,17 @@ internal sealed class PetWalkWindow : Window
         SourceInitialized += (_, _) => WindowEffects.MakeToolWindow(new WindowInteropHelper(this).Handle, noActivate: true);
     }
 
-    /// <summary>Puts the window at a place on the screen, in pixels (the dock's display may have another scale).</summary>
+    /// <summary>
+    /// Puts the window at a place on the screen, in pixels (the dock's display may have another scale). The size is
+    /// left to WPF: on the dock's display it is <paramref name="size"/> pixels, and setting it here as well would be
+    /// scaled a second time when the window moves to a display with another scale.
+    /// </summary>
     public void MoveTo(double x, double y, int size)
     {
         var handle = new WindowInteropHelper(this).Handle;
         if (handle == IntPtr.Zero) return;
-        NativeMethods.SetWindowPos(handle, IntPtr.Zero, (int)Math.Round(x), (int)Math.Round(y), size, size,
-            NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+        NativeMethods.SetWindowPos(handle, IntPtr.Zero, (int)Math.Round(x), (int)Math.Round(y), 0, 0,
+            NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
     }
 }
 

@@ -418,11 +418,21 @@ public sealed class ScreenDrawWindow : Window
         };
         SourceInitialized += (_, _) =>
         {
-            var handle = new WindowInteropHelper(this).Handle;
-            WindowEffects.MakeToolWindow(handle);
-            var b = _monitor.Bounds;
-            NativeMethods.SetWindowPos(handle, IntPtr.Zero, b.Left, b.Top, b.Width, b.Height, NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+            WindowEffects.MakeToolWindow(new WindowInteropHelper(this).Handle);
+            Cover();
         };
+        // Moving onto a screen with another scale makes Windows suggest a rescaled size; cover the screen again after it.
+        DpiChanged += (_, _) => Dispatcher.BeginInvoke(Cover, DispatcherPriority.Background);
+        Loaded += (_, _) => Cover();
+    }
+
+    /// <summary>Covers this window's screen exactly, in pixels.</summary>
+    private void Cover()
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero || _closed) return;
+        var b = _monitor.Bounds;
+        NativeMethods.SetWindowPos(handle, IntPtr.Zero, b.Left, b.Top, b.Width, b.Height, NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
     }
 
     private void AddToolbar(InkHistory history)

@@ -339,20 +339,31 @@ public sealed class SportsWidget : WidgetBase
             ToolTip = match is null ? L.T("Scores") : $"{match.Home} {Score(match)} {match.Away}\n{When(match)}";
         }
         if (_popup.IsOpen) BuildPanel();
+        RefreshLarge();
         RefreshCompact();
     }
 
     private void BuildPanel()
     {
         _panel.Children.Clear();
+        Fill(_panel);
+    }
+
+    public override bool HasLargeView => true;
+
+    /// <summary>Large on the desktop: what the panel shows, right on the card.</summary>
+    public override FrameworkElement CreateLargeView() => PanelLargeView(L.T("Scores"), Fill);
+
+    private void Fill(StackPanel panel)
+    {
         if (!IsPreview && _settings.IsF1)
         {
-            BuildF1();
+            BuildF1(panel);
             return;
         }
         var matches = Followed.OrderBy(m => m.State == MatchState.Live ? 0 : 1).ThenBy(m => m.State == MatchState.Finished ? DateTime.MaxValue - m.Start : m.Start - DateTime.MinValue).ToList();
         if (matches.Count == 0)
-            _panel.Children.Add(WidgetUi.EmptyState("", _error ?? L.T("No matches this week"), _settings.TeamList.Count > 0 ? L.T("Check the team names in the widget settings.") : null));
+            panel.Children.Add(WidgetUi.EmptyState("", _error ?? L.T("No matches this week"), _settings.TeamList.Count > 0 ? L.T("Check the team names in the widget settings.") : null));
         foreach (var m in matches.Take(12))
         {
             var grid = new Grid();
@@ -377,44 +388,44 @@ public sealed class SportsWidget : WidgetBase
             var when = WidgetUi.Text("CaptionText", (m.State == MatchState.Live ? "● " : "") + When(m));
             when.HorizontalAlignment = HorizontalAlignment.Center;
             if (m.State == MatchState.Live) when.SetResourceReference(TextBlock.ForegroundProperty, "AccentRedBrush");
-            _panel.Children.Add(new Border { Padding = new Thickness(6, 6, 6, 6), Child = new StackPanel { Children = { grid, when } } });
+            panel.Children.Add(new Border { Padding = new Thickness(6, 6, 6, 6), Child = new StackPanel { Children = { grid, when } } });
         }
-        _panel.Children.Add(WidgetUi.Note(L.T("Scores from ESPN's public scoreboards; they can be a minute behind.")));
-        _panel.Children.Add(WidgetUi.Buttons((L.T("Refresh"), () => _ = LoadAsync())));
+        panel.Children.Add(WidgetUi.Note(L.T("Scores from ESPN's public scoreboards; they can be a minute behind.")));
+        panel.Children.Add(WidgetUi.Buttons((L.T("Refresh"), () => _ = LoadAsync())));
     }
 
-    private void BuildF1()
+    private void BuildF1(StackPanel panel)
     {
         var (next, last, standings) = _f1;
         if (next is not null)
         {
-            _panel.Children.Add(WidgetUi.Text("CaptionText", L.T("Next race")));
-            _panel.Children.Add(WidgetUi.Text("TitleText", next.Name, 15));
-            _panel.Children.Add(WidgetUi.InfoRow(L.T("Circuit"), $"{next.Circuit}, {next.Country}"));
-            _panel.Children.Add(WidgetUi.InfoRow(L.T("Start"), next.Start.ToLocalTime().ToString("dddd d MMMM, t", CultureInfo.CurrentCulture)));
-            _panel.Children.Add(WidgetUi.InfoRow(L.T("Starts in"), Countdown(next.Start), "AccentRedBrush"));
+            panel.Children.Add(WidgetUi.Text("CaptionText", L.T("Next race")));
+            panel.Children.Add(WidgetUi.Text("TitleText", next.Name, 15));
+            panel.Children.Add(WidgetUi.InfoRow(L.T("Circuit"), $"{next.Circuit}, {next.Country}"));
+            panel.Children.Add(WidgetUi.InfoRow(L.T("Start"), next.Start.ToLocalTime().ToString("dddd d MMMM, t", CultureInfo.CurrentCulture)));
+            panel.Children.Add(WidgetUi.InfoRow(L.T("Starts in"), Countdown(next.Start), "AccentRedBrush"));
         }
         else
         {
-            _panel.Children.Add(WidgetUi.EmptyState("", _error ?? L.T("No race left this season")));
+            panel.Children.Add(WidgetUi.EmptyState("", _error ?? L.T("No race left this season")));
         }
         if (last is not null)
         {
             var header = WidgetUi.Text("CaptionText", L.T("Last race: {0}", last.Name));
             header.Margin = new Thickness(4, 12, 0, 2);
-            _panel.Children.Add(header);
+            panel.Children.Add(header);
             string[] medals = { "🥇", "🥈", "🥉" };
-            for (int i = 0; i < last.Podium.Count; i++) _panel.Children.Add(WidgetUi.InfoRow(medals[i], last.Podium[i]));
+            for (int i = 0; i < last.Podium.Count; i++) panel.Children.Add(WidgetUi.InfoRow(medals[i], last.Podium[i]));
         }
         if (standings.Count > 0)
         {
             var header = WidgetUi.Text("CaptionText", L.T("Drivers' championship"));
             header.Margin = new Thickness(4, 12, 0, 2);
-            _panel.Children.Add(header);
+            panel.Children.Add(header);
             foreach (var s in standings.Take(5))
-                _panel.Children.Add(WidgetUi.InfoRow($"{s.Position}. {s.Driver}", L.T("{0} pts · {1}", s.Points.ToString("0.#", CultureInfo.CurrentCulture), s.Team)));
+                panel.Children.Add(WidgetUi.InfoRow($"{s.Position}. {s.Driver}", L.T("{0} pts · {1}", s.Points.ToString("0.#", CultureInfo.CurrentCulture), s.Team)));
         }
-        _panel.Children.Add(WidgetUi.Note(L.T("Formula 1 data from Jolpica (the Ergast archive).")));
+        panel.Children.Add(WidgetUi.Note(L.T("Formula 1 data from Jolpica (the Ergast archive).")));
     }
 
     protected override void UpdateCompact(CompactTile tile)

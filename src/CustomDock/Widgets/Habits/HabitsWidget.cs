@@ -119,6 +119,7 @@ public sealed class HabitsWidget : WidgetBase
         if (!IsPreview) JsonStore.SaveData(StateKey, _data);
         Render();
         if (_popup.IsOpen) BuildPanel();
+        RefreshLarge();
     }
 
     private static string Key(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -205,8 +206,18 @@ public sealed class HabitsWidget : WidgetBase
     private void BuildPanel()
     {
         _panel.Children.Clear();
+        Fill(_panel);
+    }
+
+    public override bool HasLargeView => true;
+
+    /// <summary>Large on the desktop: what the panel shows, right on the card.</summary>
+    public override FrameworkElement CreateLargeView() => PanelLargeView(L.T("Habits"), Fill);
+
+    private void Fill(StackPanel panel)
+    {
         if (_data.Habits.Count == 0)
-            _panel.Children.Add(WidgetUi.EmptyState("", L.T("No habits yet"), L.T("Add up to five things you want to do every day. They stay on this PC.")));
+            panel.Children.Add(WidgetUi.EmptyState("", L.T("No habits yet"), L.T("Add up to five things you want to do every day. They stay on this PC.")));
 
         foreach (var (habit, index) in _data.Habits.Select((h, i) => (h, i)).ToList())
         {
@@ -263,12 +274,12 @@ public sealed class HabitsWidget : WidgetBase
 
             var row = WidgetUi.HoverRow(grid, () => Toggle(habit));
             row.ToolTip = done ? L.T("Click to mark as not done today") : L.T("Click to mark as done today");
-            _panel.Children.Add(row);
+            panel.Children.Add(row);
         }
 
-        if (_data.Habits.Count < MaxHabits) _panel.Children.Add(AddBox());
-        if (_data.Habits.Count > 0) _panel.Children.Add(YearGrid());
-        _panel.Children.Add(WidgetUi.Note(L.T("Your habits are kept only on this PC.")));
+        if (_data.Habits.Count < MaxHabits) panel.Children.Add(AddBox());
+        if (_data.Habits.Count > 0) panel.Children.Add(YearGrid());
+        panel.Children.Add(WidgetUi.Note(L.T("Your habits are kept only on this PC.")));
     }
 
     private UIElement AddBox()

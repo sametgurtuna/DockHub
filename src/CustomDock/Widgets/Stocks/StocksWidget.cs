@@ -211,6 +211,7 @@ public sealed class StocksWidget : WidgetBase
         ToolTip = string.Join("\n", lines);
         Opacity = _error is not null && first is null ? 0.6 : 1;
         if (_popup.IsOpen) BuildPanel();
+        RefreshLarge();
         RefreshCompact();
     }
 
@@ -218,9 +219,19 @@ public sealed class StocksWidget : WidgetBase
     private void BuildPanel()
     {
         _panel.Children.Clear();
+        Fill(_panel);
+    }
+
+    public override bool HasLargeView => true;
+
+    /// <summary>Large on the desktop: what the panel shows, right on the card.</summary>
+    public override FrameworkElement CreateLargeView() => PanelLargeView(L.T("Stocks"), Fill);
+
+    private void Fill(StackPanel panel)
+    {
         if (_quotes.Count == 0)
         {
-            _panel.Children.Add(WidgetUi.EmptyState("", _error ?? L.T("No prices yet"), L.T("Symbols like AAPL or MSFT (US), or with a market: SAP.DE, ^SPX."),
+            panel.Children.Add(WidgetUi.EmptyState("", _error ?? L.T("No prices yet"), L.T("Symbols like AAPL or MSFT (US), or with a market: SAP.DE, ^SPX."),
                 L.T("Widget settings"), () =>
                 {
                     ClosePopup(_popup);
@@ -251,18 +262,18 @@ public sealed class StocksWidget : WidgetBase
             grid.Children.Add(name);
             grid.Children.Add(values);
             grid.Children.Add(trend);
-            _panel.Children.Add(grid);
+            panel.Children.Add(grid);
         }
         var source = WidgetUi.Text("CaptionText", Source);
         source.Margin = new Thickness(4, 8, 4, 0);
         source.TextWrapping = TextWrapping.Wrap;
-        _panel.Children.Add(source);
+        panel.Children.Add(source);
         if (_error is not null)
         {
             var error = WidgetUi.Text("CaptionText", _error);
             error.Margin = new Thickness(4, 2, 4, 0);
             error.TextWrapping = TextWrapping.Wrap;
-            _panel.Children.Add(error);
+            panel.Children.Add(error);
         }
     }
 

@@ -188,7 +188,11 @@ public sealed class WidgetItemView : WidgetCard
                     try { _large = Widget.CreateLargeView(); }
                     catch (Exception ex) { Log.Error(ex, $"Large desktop layout failed: {Widget.Descriptor.Id}"); }
                 }
-                if (_large is not null) return _large;
+                if (_large is not null)
+                {
+                    _large.IsHitTestVisible = !_editing;
+                    return _large;
+                }
                 goto default;
             default:
                 _scaled ??= new ScaledHost();
@@ -372,6 +376,7 @@ public sealed class WidgetItemView : WidgetCard
         _editing = editing;
         if (editing) CloseFlyout();
         Widget.SetEditing(editing);
+        if (_large is not null) _large.IsHitTestVisible = !editing;
         UpdateVisibility();
     }
 

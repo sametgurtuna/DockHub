@@ -243,14 +243,25 @@ public sealed class NewsWidget : WidgetBase
         _tickerTitle.Text = item?.Title ?? L.T("News");
         ToolTip = item is null ? L.T("News") : $"{item.Title}\n{item.Source}";
         if (_popup.IsOpen) BuildPanel();
+        RefreshLarge();
         RefreshCompact();
     }
+
+    public override bool HasLargeView => true;
+
+    /// <summary>Large on the desktop: the headlines themselves, each opening its story.</summary>
+    public override FrameworkElement CreateLargeView() => PanelLargeView(L.T("News"), Fill);
 
     private void BuildPanel()
     {
         _panel.Children.Clear();
+        Fill(_panel);
+    }
+
+    private void Fill(StackPanel panel)
+    {
         if (_items.Count == 0)
-            _panel.Children.Add(WidgetUi.EmptyState("", _loading ? L.T("Loading…") : L.T("No news yet"),
+            panel.Children.Add(WidgetUi.EmptyState("", _loading ? L.T("Loading…") : L.T("No news yet"),
                 _errors.Count > 0 ? string.Join("\n", _errors) : L.T("Add news sites in the widget settings.")));
         foreach (var item in _items)
         {
@@ -268,12 +279,12 @@ public sealed class NewsWidget : WidgetBase
                 WidgetUi.Open(link);
             });
             if (item.Summary is { } summary) row.ToolTip = new TextBlock { Text = summary, TextWrapping = TextWrapping.Wrap, MaxWidth = 320 };
-            _panel.Children.Add(row);
+            panel.Children.Add(row);
         }
-        if (_items.Count > 0 && _errors.Count > 0) _panel.Children.Add(WidgetUi.Note(string.Join("\n", _errors)));
+        if (_items.Count > 0 && _errors.Count > 0) panel.Children.Add(WidgetUi.Note(string.Join("\n", _errors)));
         if (!IsPreview && _settings.FeedList.Count == 0)
-            _panel.Children.Add(WidgetUi.Note(L.T("Showing suggested sites. Choose your own in the widget settings.")));
-        _panel.Children.Add(WidgetUi.Buttons(
+            panel.Children.Add(WidgetUi.Note(L.T("Showing suggested sites. Choose your own in the widget settings.")));
+        panel.Children.Add(WidgetUi.Buttons(
             (L.T("Refresh"), () => _ = LoadAsync(true)),
             (L.T("Choose sites…"), () =>
             {

@@ -216,6 +216,7 @@ public sealed class MeetingsWidget : WidgetBase
             : $"{meeting.Title}\n{meeting.Start:t} - {meeting.End:t} · {When(meeting, now)}" + (meeting.Location is { } l ? $"\n{l}" : "");
         if (!IsPreview) Announce(meeting, now);
         if (_popup.IsOpen) BuildPanel();
+        RefreshLarge();
         RefreshCompact();
     }
 
@@ -278,12 +279,22 @@ public sealed class MeetingsWidget : WidgetBase
     private void BuildPanel()
     {
         _panel.Children.Clear();
+        Fill(_panel);
+    }
+
+    public override bool HasLargeView => true;
+
+    /// <summary>Large on the desktop: what the panel shows, right on the card.</summary>
+    public override FrameworkElement CreateLargeView() => PanelLargeView(L.T("Today's meetings"), Fill);
+
+    private void Fill(StackPanel panel)
+    {
         var now = DateTime.Now;
         var current = Current(now);
         var today = _events.Where(e => e.Start.Date == now.Date || e.Start < now && e.End > now).ToList();
         if (today.Count == 0)
         {
-            _panel.Children.Add(WidgetUi.EmptyState("", _error ?? L.T("No more meetings today")));
+            panel.Children.Add(WidgetUi.EmptyState("", _error ?? L.T("No more meetings today")));
         }
         foreach (var e in today)
         {
@@ -321,14 +332,14 @@ public sealed class MeetingsWidget : WidgetBase
             }
             var row = new Border { Padding = new Thickness(8, 6, 8, 6), CornerRadius = new CornerRadius(7), Child = grid };
             if (ReferenceEquals(e, current)) row.SetResourceReference(Border.BackgroundProperty, "SubtleFillBrush");
-            _panel.Children.Add(row);
+            panel.Children.Add(row);
         }
         var tomorrow = _events.FirstOrDefault(e => e.Start.Date == now.Date.AddDays(1));
         if (tomorrow is not null)
-            _panel.Children.Add(WidgetUi.InfoRow(L.T("First tomorrow"), $"{tomorrow.Start:t} · {tomorrow.Title}", "TextSecondaryBrush"));
+            panel.Children.Add(WidgetUi.InfoRow(L.T("First tomorrow"), $"{tomorrow.Start:t} · {tomorrow.Title}", "TextSecondaryBrush"));
         if (!IsPreview && _settings.Notch)
-            _panel.Children.Add(WidgetUi.Note(L.T("Five minutes before a meeting, a countdown with Join appears in the notch.")));
-        _panel.Children.Add(WidgetUi.Buttons((L.T("Refresh"), () => _ = LoadAsync())));
+            panel.Children.Add(WidgetUi.Note(L.T("Five minutes before a meeting, a countdown with Join appears in the notch.")));
+        panel.Children.Add(WidgetUi.Buttons((L.T("Refresh"), () => _ = LoadAsync())));
     }
 
     protected override void UpdateCompact(CompactTile tile)

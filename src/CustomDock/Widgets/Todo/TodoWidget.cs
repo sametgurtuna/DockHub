@@ -373,6 +373,7 @@ public sealed class TodoWidget : WidgetBase
         _countNext.Text = _tasks.FirstOrDefault()?.Text ?? _error ?? L.T("All done for today");
 
         if (_popup.IsOpen) BuildPopup();
+        RefreshLarge();
 
         ToolTip = _error ?? (count == 0 ? L.T("All done for today") : string.Join("\n", _tasks.Take(8).Select(t => "• " + t.Text)));
         Opacity = _error is not null && count == 0 ? 0.6 : 1;
@@ -438,6 +439,35 @@ public sealed class TodoWidget : WidgetBase
         _popupStatus.Text = _error ?? (UsesTodoist ? L.T("Today and overdue tasks from Todoist. New tasks are due today.") : "");
         _popupStatus.Visibility = _popupStatus.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _newTask.IsEnabled = !UsesTodoist || _settings.TodoistToken.Length > 0;
+    }
+
+    public override bool HasLargeView => true;
+
+    /// <summary>Large on the desktop: the whole list to tick off, and a box to add a task.</summary>
+    public override FrameworkElement CreateLargeView()
+    {
+        var box = new TextBox { Margin = new Thickness(4, 8, 4, 0), IsEnabled = !UsesTodoist || _settings.TodoistToken.Length > 0 };
+        box.GotKeyboardFocus += (_, _) => Host.ActivateForInput();
+        box.PreviewMouseLeftButtonDown += (_, _) => Host.ActivateForInput();
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Enter) return;
+            e.Handled = true;
+            string text = box.Text;
+            box.Text = "";
+            _ = AddAsync(text);
+        };
+        var hint = WidgetUi.Text("MicroText", L.T("Type a task and press Enter"));
+        hint.Margin = new Thickness(6, 4, 6, 0);
+        hint.SetResourceReference(TextBlock.ForegroundProperty, "TextTertiaryBrush");
+        return PanelLargeView(UsesTodoist ? L.T("Today") : L.T("To do"), panel =>
+        {
+            foreach (var task in _tasks)
+                panel.Children.Add(new Border { Padding = new Thickness(6, 5, 6, 5), Child = TaskRow(task, compact: false) });
+            if (_tasks.Count == 0)
+                panel.Children.Add(WidgetUi.EmptyState("\uE73E", L.T("All done for today")));
+            if (_error is not null) panel.Children.Add(WidgetUi.Note(_error));
+        }, new StackPanel { Children = { box, hint } });
     }
 
     private async void OnPopupOpened(object? sender, EventArgs e)

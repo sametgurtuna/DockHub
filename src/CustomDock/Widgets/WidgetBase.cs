@@ -329,6 +329,73 @@ public abstract class WidgetBase : UserControl
     /// <summary>The desktop size changed (the large view, if any, is on screen when this is Large).</summary>
     protected virtual void OnDesktopSizeChanged(DesktopSize size)
     {
+        if (size == DesktopSize.Large) RefreshLarge();
+    }
+
+    /// <summary>Is the large desktop layout on screen?</summary>
+    protected bool IsLarge => DesktopSize == DesktopSize.Large;
+
+    private StackPanel? _largePanel;
+    private Action<StackPanel>? _fillLarge;
+
+    /// <summary>
+    /// A large layout that shows what the widget's panel shows, right on the card: a title and the panel's content,
+    /// scrolling when it is long. <paramref name="fill"/> builds the content (usually the same code as the panel's);
+    /// the widget calls <see cref="RefreshLarge"/> when its data changes.
+    /// </summary>
+    protected FrameworkElement PanelLargeView(string title, Action<StackPanel> fill, FrameworkElement? footer = null)
+    {
+        _fillLarge = fill;
+        _largePanel = new StackPanel();
+        var heading = new DockPanel { Margin = new Thickness(4, 0, 4, 8) };
+        var icon = new System.Windows.Shapes.Path
+        {
+            Data = Descriptor.Icon,
+            Width = 16,
+            Height = 16,
+            Stretch = Stretch.Uniform,
+            StrokeThickness = 1.6,
+            Margin = new Thickness(0, 0, 8, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, Descriptor.AccentKey);
+        DockPanel.SetDock(icon, System.Windows.Controls.Dock.Left);
+        heading.Children.Add(icon);
+        heading.Children.Add(WidgetUi.Text("TitleText", title, 14));
+        var scroll = new ScrollViewer
+        {
+            Content = _largePanel,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            PanningMode = PanningMode.VerticalOnly,
+            Focusable = false,
+        };
+        var root = new DockPanel { LastChildFill = true, Margin = new Thickness(4, 6, 4, 4) };
+        DockPanel.SetDock(heading, System.Windows.Controls.Dock.Top);
+        root.Children.Add(heading);
+        if (footer is not null)
+        {
+            // Stays put under the list (a box to type into keeps its text and focus when the list is built again).
+            DockPanel.SetDock(footer, System.Windows.Controls.Dock.Bottom);
+            root.Children.Add(footer);
+        }
+        root.Children.Add(scroll);
+        return root;
+    }
+
+    /// <summary>Builds the large layout again (only while it is on screen).</summary>
+    protected void RefreshLarge()
+    {
+        if (!IsLarge || _largePanel is null || _fillLarge is null) return;
+        try
+        {
+            _largePanel.Children.Clear();
+            _fillLarge(_largePanel);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, $"Large desktop layout failed to refresh: {Descriptor.Id}");
+        }
     }
 
     // ------------------------------------------------------------------ Vertical dock (compact tile)

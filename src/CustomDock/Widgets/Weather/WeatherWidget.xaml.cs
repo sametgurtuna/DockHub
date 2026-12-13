@@ -130,10 +130,20 @@ public partial class WeatherWidget : WidgetBase
     private void BuildPanel()
     {
         _panel.Children.Clear();
+        Fill(_panel);
+    }
+
+    public override bool HasLargeView => true;
+
+    /// <summary>Large on the desktop: what the panel shows, right on the card.</summary>
+    public override FrameworkElement CreateLargeView() => PanelLargeView(L.T("Weather"), Fill);
+
+    private void Fill(StackPanel panel)
+    {
         var data = _entry?.Data;
         if (data is null)
         {
-            _panel.Children.Add(WidgetUi.EmptyState("", _entry?.Error ?? L.T("Loading…")));
+            panel.Children.Add(WidgetUi.EmptyState("", _entry?.Error ?? L.T("Loading…")));
             return;
         }
 
@@ -149,23 +159,23 @@ public partial class WeatherWidget : WidgetBase
         text.Children.Add(WidgetUi.Text("CaptionText", $"{L.T(data.Description)} · {data.LocationName}"));
         Grid.SetColumn(text, 1);
         now.Children.Add(text);
-        _panel.Children.Add(now);
-        _panel.Children.Add(WidgetUi.InfoRow(L.T("Feels like"), Degrees(data.ApparentTemperature)));
-        _panel.Children.Add(WidgetUi.InfoRow(L.T("High and low"), $"{Degrees(data.High)} / {Degrees(data.Low)}"));
-        _panel.Children.Add(WidgetUi.InfoRow(L.T("Humidity"), $"{Math.Round(data.Humidity):0}%"));
-        _panel.Children.Add(WidgetUi.InfoRow(L.T("Wind"), $"{Math.Round(data.WindSpeed):0} km/h"));
+        panel.Children.Add(now);
+        panel.Children.Add(WidgetUi.InfoRow(L.T("Feels like"), Degrees(data.ApparentTemperature)));
+        panel.Children.Add(WidgetUi.InfoRow(L.T("High and low"), $"{Degrees(data.High)} / {Degrees(data.Low)}"));
+        panel.Children.Add(WidgetUi.InfoRow(L.T("Humidity"), $"{Math.Round(data.Humidity):0}%"));
+        panel.Children.Add(WidgetUi.InfoRow(L.T("Wind"), $"{Math.Round(data.WindSpeed):0} km/h"));
         if (_air?.Index(false) is { } aqi)
         {
             string value = $"{Math.Round(aqi):0} · {_air.BandName(false)}";
             if (_air.TopPollen is { } pollen) value += " · " + L.T("{0} pollen: {1}", L.T(pollen.Name), L.T(AirMath.PollenName(AirMath.PollenBand(pollen.Grains))));
-            _panel.Children.Add(WidgetUi.InfoRow(L.T("Air quality"), value, _air.Band(false) is { } band ? AirMath.BrushFor(band) : "TextPrimaryBrush"));
+            panel.Children.Add(WidgetUi.InfoRow(L.T("Air quality"), value, _air.Band(false) is { } band ? AirMath.BrushFor(band) : "TextPrimaryBrush"));
         }
 
         // The next hours.
         var hours = data.Hours.Where(h => h.Time > DateTime.Now.AddMinutes(-30) && !double.IsNaN(h.Temperature)).Skip(1).Take(6).ToList();
         if (hours.Count > 0)
         {
-            _panel.Children.Add(Header(L.T("Next hours")));
+            panel.Children.Add(Header(L.T("Next hours")));
             var strip = new UniformGrid { Rows = 1, Margin = new Thickness(4, 0, 4, 0) };
             foreach (var hour in hours)
             {
@@ -181,13 +191,13 @@ public partial class WeatherWidget : WidgetBase
                 cell.Children.Add(temp);
                 strip.Children.Add(cell);
             }
-            _panel.Children.Add(strip);
+            panel.Children.Add(strip);
         }
 
         // The week.
         if (data.Days.Count > 0)
         {
-            _panel.Children.Add(Header(L.T("Next days")));
+            panel.Children.Add(Header(L.T("Next days")));
             foreach (var day in data.Days.Where(d => d.Date >= DateTime.Today).Take(7))
             {
                 var row = new Grid { Margin = new Thickness(4, 1, 4, 1) };
@@ -213,13 +223,13 @@ public partial class WeatherWidget : WidgetBase
                 range.HorizontalAlignment = HorizontalAlignment.Right;
                 Grid.SetColumn(range, 3);
                 row.Children.Add(range);
-                _panel.Children.Add(row);
+                panel.Children.Add(row);
             }
         }
 
         if (!IsPreview)
         {
-            _panel.Children.Add(WidgetUi.Buttons(
+            panel.Children.Add(WidgetUi.Buttons(
                 (L.T("Refresh"), () => _ = RefreshAsync()),
                 (L.T("Settings"), () =>
                 {
@@ -227,7 +237,7 @@ public partial class WeatherWidget : WidgetBase
                     WidgetItemView.RequestSettings(Item);
                 })));
         }
-        _panel.Children.Add(WidgetUi.Note(L.T("Updated {0} · Open-Meteo", data.FetchedAt.ToString("t", CultureInfo.CurrentCulture))
+        panel.Children.Add(WidgetUi.Note(L.T("Updated {0} · Open-Meteo", data.FetchedAt.ToString("t", CultureInfo.CurrentCulture))
                                           + (_entry?.Error is { } error ? $" ({error})" : "")));
     }
 
@@ -244,6 +254,7 @@ public partial class WeatherWidget : WidgetBase
         RenderCore();
         RefreshCompact();
         if (_popup.IsOpen) BuildPanel();
+        RefreshLarge();
         _ = LoadAirAsync();
     }
 
@@ -262,6 +273,7 @@ public partial class WeatherWidget : WidgetBase
                 _air = await AirQualityService.GetAsync(place.Latitude, place.Longitude);
                 RenderCore();
                 if (_popup.IsOpen) BuildPanel();
+                RefreshLarge();
             }
         }
         catch (Exception ex)

@@ -257,6 +257,7 @@ public sealed class SkyWidget : WidgetBase
         _bothSunText.Text = $"{lit} · {sun}";
         ToolTip = $"{PhaseName(moon.Name)} · {lit}" + (day is null ? "" : $"\n↑ {Time(day.Sunrise)}  ↓ {Time(day.Sunset)}  ·  {Length(day.DayLength)}");
         if (_popup.IsOpen) BuildPanel();
+        RefreshLarge();
         RefreshCompact();
     }
 
@@ -271,6 +272,16 @@ public sealed class SkyWidget : WidgetBase
     private void BuildPanel()
     {
         _panel.Children.Clear();
+        Fill(_panel);
+    }
+
+    public override bool HasLargeView => true;
+
+    /// <summary>Large on the desktop: what the panel shows, right on the card.</summary>
+    public override FrameworkElement CreateLargeView() => PanelLargeView(L.T("Moon and sun"), Fill);
+
+    private void Fill(StackPanel panel)
+    {
         var now = DateTime.Now;
         var moon = Astronomy.Moon(DateTime.UtcNow);
 
@@ -284,15 +295,15 @@ public sealed class SkyWidget : WidgetBase
         moonText.Children.Add(WidgetUi.Text("CaptionText", L.T("{0}% lit · day {1} of 29.5", Math.Round(moon.Illumination * 100), Math.Round(moon.Age * Astronomy.SynodicMonth, 1))));
         Grid.SetColumn(moonText, 1);
         moonRow.Children.Add(moonText);
-        _panel.Children.Add(moonRow);
+        panel.Children.Add(moonRow);
         var full = Astronomy.NextMoonPhase(DateTime.UtcNow, 180).ToLocalTime();
         var fresh = Astronomy.NextMoonPhase(DateTime.UtcNow, 0).ToLocalTime();
-        _panel.Children.Add(WidgetUi.InfoRow(L.T("Next full moon"), $"{full:ddd d MMM, t} · {L.T("in {0} days", Math.Max(0, (full.Date - now.Date).Days))}"));
-        _panel.Children.Add(WidgetUi.InfoRow(L.T("Next new moon"), $"{fresh:ddd d MMM, t} · {L.T("in {0} days", Math.Max(0, (fresh.Date - now.Date).Days))}"));
+        panel.Children.Add(WidgetUi.InfoRow(L.T("Next full moon"), $"{full:ddd d MMM, t} · {L.T("in {0} days", Math.Max(0, (full.Date - now.Date).Days))}"));
+        panel.Children.Add(WidgetUi.InfoRow(L.T("Next new moon"), $"{fresh:ddd d MMM, t} · {L.T("in {0} days", Math.Max(0, (fresh.Date - now.Date).Days))}"));
 
         if (_place is not { } place)
         {
-            _panel.Children.Add(WidgetUi.Note(_error ?? L.T("Loading…")));
+            panel.Children.Add(WidgetUi.Note(_error ?? L.T("Loading…")));
             return;
         }
 
@@ -300,62 +311,62 @@ public sealed class SkyWidget : WidgetBase
         var today = DateOnly.FromDateTime(now);
         var day = Astronomy.SunDay(today, place.Latitude, place.Longitude);
         var yesterday = Astronomy.SunDay(today.AddDays(-1), place.Latitude, place.Longitude);
-        _panel.Children.Add(Header(L.T("Sun in {0}", place.Name)));
+        panel.Children.Add(Header(L.T("Sun in {0}", place.Name)));
         if (day.Sunrise is null && day.Sunset is null)
         {
             // Polar day or night (Tromsø in June and December): no arc and no rows of dashes, one line says why.
             bool midnightSun = day.NoonAltitude > 0;
-            _panel.Children.Add(WidgetUi.InfoRow(L.T("Sun"), midnightSun ? L.T("Up all day (midnight sun)") : L.T("Below the horizon all day (polar night)"),
+            panel.Children.Add(WidgetUi.InfoRow(L.T("Sun"), midnightSun ? L.T("Up all day (midnight sun)") : L.T("Below the horizon all day (polar night)"),
                 midnightSun ? "AccentOrangeBrush" : "TextPrimaryBrush"));
             if (!midnightSun && day.Dawn is not null)
-                _panel.Children.Add(WidgetUi.InfoRow(L.T("Twilight"), $"{Time(day.Dawn)} - {Time(day.Dusk)}", "TextSecondaryBrush"));
-            _panel.Children.Add(WidgetUi.InfoRow(L.T("Highest"), $"{Time(day.Noon)} · {Math.Round(day.NoonAltitude)}°"));
+                panel.Children.Add(WidgetUi.InfoRow(L.T("Twilight"), $"{Time(day.Dawn)} - {Time(day.Dusk)}", "TextSecondaryBrush"));
+            panel.Children.Add(WidgetUi.InfoRow(L.T("Highest"), $"{Time(day.Noon)} · {Math.Round(day.NoonAltitude)}°"));
         }
         else
         {
             var arc = new SunArc { Height = 46, Margin = new Thickness(4, 2, 4, 4), Day = day, Now = now };
-            _panel.Children.Add(arc);
-            if (day.Dawn is not null) _panel.Children.Add(WidgetUi.InfoRow(L.T("Dawn"), Time(day.Dawn), "TextSecondaryBrush"));
-            _panel.Children.Add(WidgetUi.InfoRow(L.T("Sunrise"), Time(day.Sunrise)));
+            panel.Children.Add(arc);
+            if (day.Dawn is not null) panel.Children.Add(WidgetUi.InfoRow(L.T("Dawn"), Time(day.Dawn), "TextSecondaryBrush"));
+            panel.Children.Add(WidgetUi.InfoRow(L.T("Sunrise"), Time(day.Sunrise)));
             if (day.Sunrise is not null && day.Sunset is not null)
-                _panel.Children.Add(WidgetUi.InfoRow(L.T("Golden hour"), $"{Time(day.Sunrise)} - {Time(day.GoldenMorningEnd)} · {Time(day.GoldenEveningStart)} - {Time(day.Sunset)}", "AccentOrangeBrush"));
-            _panel.Children.Add(WidgetUi.InfoRow(L.T("Highest"), $"{Time(day.Noon)} · {Math.Round(day.NoonAltitude)}°"));
-            _panel.Children.Add(WidgetUi.InfoRow(L.T("Sunset"), Time(day.Sunset)));
-            if (day.Dusk is not null) _panel.Children.Add(WidgetUi.InfoRow(L.T("Dusk"), Time(day.Dusk), "TextSecondaryBrush"));
+                panel.Children.Add(WidgetUi.InfoRow(L.T("Golden hour"), $"{Time(day.Sunrise)} - {Time(day.GoldenMorningEnd)} · {Time(day.GoldenEveningStart)} - {Time(day.Sunset)}", "AccentOrangeBrush"));
+            panel.Children.Add(WidgetUi.InfoRow(L.T("Highest"), $"{Time(day.Noon)} · {Math.Round(day.NoonAltitude)}°"));
+            panel.Children.Add(WidgetUi.InfoRow(L.T("Sunset"), Time(day.Sunset)));
+            if (day.Dusk is not null) panel.Children.Add(WidgetUi.InfoRow(L.T("Dusk"), Time(day.Dusk), "TextSecondaryBrush"));
         }
         var change = day.DayLength - yesterday.DayLength;
         string sign = change >= TimeSpan.Zero ? "+" : "-";
         var abs = change.Duration();
-        _panel.Children.Add(WidgetUi.InfoRow(L.T("Day length"),
+        panel.Children.Add(WidgetUi.InfoRow(L.T("Day length"),
             $"{Length(day.DayLength)} ({sign}{(int)abs.TotalMinutes}:{abs.Seconds:00} {L.T("since yesterday")})"));
 
         // The length of the day over the year.
         var year = new List<double>();
         for (int d = 0; d < 365; d += 7)
             year.Add(Astronomy.SunDay(new DateOnly(today.Year, 1, 1).AddDays(d), place.Latitude, place.Longitude).DayLength.TotalHours);
-        _panel.Children.Add(Header(L.T("Day length over the year")));
+        panel.Children.Add(Header(L.T("Day length over the year")));
         var chart = new Sparkline { Height = 34, Margin = new Thickness(4, 2, 4, 0), SecondaryStroke = Brushes.Transparent };
         chart.SetResourceReference(Sparkline.PrimaryStrokeProperty, "AccentYellowBrush");
         chart.SetData(year, Array.Empty<double>());
-        _panel.Children.Add(chart);
+        panel.Children.Add(chart);
 
         // Tonight.
         var planets = Astronomy.VisiblePlanets(now, place.Latitude, place.Longitude);
-        _panel.Children.Add(Header(L.T("Planets tonight")));
-        if (planets.Count == 0) _panel.Children.Add(WidgetUi.Note(L.T("No bright planet is up in the dark tonight.")));
+        panel.Children.Add(Header(L.T("Planets tonight")));
+        if (planets.Count == 0) panel.Children.Add(WidgetUi.Note(L.T("No bright planet is up in the dark tonight.")));
         foreach (var p in planets.OrderBy(p => p.Best))
-            _panel.Children.Add(WidgetUi.InfoRow(L.T(p.Planet.ToString()),
+            panel.Children.Add(WidgetUi.InfoRow(L.T(p.Planet.ToString()),
                 L.T("best {0}, {1}° up in the {2}", p.Best.ToString("t", CultureInfo.CurrentCulture), Math.Round(p.Position.Altitude), DirectionName(Astronomy.Direction(p.Position.Azimuth)))));
 
-        _panel.Children.Add(Header(L.T("Coming up in the sky")));
+        panel.Children.Add(Header(L.T("Coming up in the sky")));
         foreach (var e in Astronomy.UpcomingEvents(today, 4))
         {
             string what = e.Kind.StartsWith("shower:", StringComparison.Ordinal)
                 ? L.T("{0} meteor shower, up to {1} an hour", L.T(e.Name), e.Kind[7..])
                 : L.T(e.Name);
-            _panel.Children.Add(WidgetUi.InfoRow(e.Date.ToString("d MMM yyyy", CultureInfo.CurrentCulture), what));
+            panel.Children.Add(WidgetUi.InfoRow(e.Date.ToString("d MMM yyyy", CultureInfo.CurrentCulture), what));
         }
-        _panel.Children.Add(WidgetUi.Note(L.T("Worked out on this PC. Eclipses can't be seen from everywhere, and meteors are best after midnight away from city lights.")));
+        panel.Children.Add(WidgetUi.Note(L.T("Worked out on this PC. Eclipses can't be seen from everywhere, and meteors are best after midnight away from city lights.")));
     }
 
     protected override void UpdateCompact(CompactTile tile)

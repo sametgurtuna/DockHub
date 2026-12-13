@@ -324,14 +324,25 @@ public sealed class CryptoWidget : WidgetBase
         ToolTip = _coins.Count == 0 ? _error ?? L.T("Crypto")
             : string.Join("\n", _coins.Select(c => $"{c.Symbol}  {CryptoMarkets.Format(c.Price, IsPreview ? "USD" : Currency)}  {Change(c.Change24h)}"));
         if (_popup.IsOpen) BuildPanel();
+        RefreshLarge();
         RefreshCompact();
     }
 
     private void BuildPanel()
     {
         _panel.Children.Clear();
+        Fill(_panel);
+    }
+
+    public override bool HasLargeView => true;
+
+    /// <summary>Large on the desktop: what the panel shows, right on the card.</summary>
+    public override FrameworkElement CreateLargeView() => PanelLargeView(L.T("Crypto"), Fill);
+
+    private void Fill(StackPanel panel)
+    {
         string currency = IsPreview ? "USD" : Currency;
-        if (_coins.Count == 0) _panel.Children.Add(WidgetUi.EmptyState("", _error ?? L.T("Loading…")));
+        if (_coins.Count == 0) panel.Children.Add(WidgetUi.EmptyState("", _error ?? L.T("Loading…")));
         foreach (var coin in _coins)
         {
             var grid = new Grid { Margin = new Thickness(4, 4, 4, 4) };
@@ -357,13 +368,13 @@ public sealed class CryptoWidget : WidgetBase
             price.Children.Add(change);
             Grid.SetColumn(price, 2);
             grid.Children.Add(price);
-            _panel.Children.Add(grid);
+            panel.Children.Add(grid);
         }
 
         if (_busy && _coins.Count > 0)
-            _panel.Children.Add(WidgetUi.Note(L.T("Prices from {0}. CoinGecko is busy, so they'll be updated in a minute.", _fetchedAt.ToString("t", CultureInfo.CurrentCulture))));
-        if (!IsPreview && _coins.Count > 0) _panel.Children.Add(AlarmEditor());
-        _panel.Children.Add(WidgetUi.Note(L.T("Prices from CoinGecko, every 5 minutes. The line shows the last seven days.")));
+            panel.Children.Add(WidgetUi.Note(L.T("Prices from {0}. CoinGecko is busy, so they'll be updated in a minute.", _fetchedAt.ToString("t", CultureInfo.CurrentCulture))));
+        if (!IsPreview && _coins.Count > 0) panel.Children.Add(AlarmEditor());
+        panel.Children.Add(WidgetUi.Note(L.T("Prices from CoinGecko, every 5 minutes. The line shows the last seven days.")));
     }
 
     /// <summary>The alarms, and a row to add one: coin, above or below, price.</summary>

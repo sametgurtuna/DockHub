@@ -5,9 +5,9 @@ import XCTest
 // Windows tarafindaki AstronomyTests, PolarSkyTests, FeedParserTests, FeedEncodingTests, InfoMathTests, SportsTests ve
 // WidgetMathTests'in aynasi: ayni girdiler, ayni beklenen degerler.
 
-private func zone(_ hours: Int) -> TimeZone { TimeZone(secondsFromGMT: hours * 3600)! }
+private func tzOffset(_ hours: Int) -> TimeZone { TimeZone(secondsFromGMT: hours * 3600)! }
 
-private func at(_ y: Int, _ mo: Int, _ d: Int, _ h: Int = 0, _ mi: Int = 0, _ s: Int = 0, in tz: TimeZone = zone(0)) -> Date {
+private func at(_ y: Int, _ mo: Int, _ d: Int, _ h: Int = 0, _ mi: Int = 0, _ s: Int = 0, in tz: TimeZone = tzOffset(0)) -> Date {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = tz
     return calendar.date(from: DateComponents(year: y, month: mo, day: d, hour: h, minute: mi, second: s))!
@@ -27,7 +27,8 @@ private func fixture(_ name: String) throws -> Data {
 
 final class AstronomyTests: XCTestCase {
     func testSunriseAndSunsetMatchTheAlmanac() {
-        let istanbul = zone(3), london = zone(0)
+        let istanbul: TimeZone = tzOffset(3)
+        let london: TimeZone = tzOffset(0)
         let summer = Astronomy.sunDay(year: 2026, month: 6, day: 21, latitude: 41.0138, longitude: 28.9497, timeZone: istanbul)
         near(at(2026, 6, 21, 5, 32, in: istanbul), summer.sunrise, minutes: 4)
         near(at(2026, 6, 21, 20, 39, in: istanbul), summer.sunset, minutes: 4)
@@ -36,12 +37,14 @@ final class AstronomyTests: XCTestCase {
         let winter = Astronomy.sunDay(year: 2026, month: 12, day: 21, latitude: 51.5074, longitude: -0.1278, timeZone: london)
         near(at(2026, 12, 21, 8, 4, in: london), winter.sunrise, minutes: 4)
         near(at(2026, 12, 21, 15, 53, in: london), winter.sunset, minutes: 4)
-        XCTAssert(winter.dawn! < winter.sunrise! && winter.sunrise! < winter.goldenMorningEnd! && winter.goldenMorningEnd! < winter.noon)
-        XCTAssert(winter.noon < winter.goldenEveningStart! && winter.goldenEveningStart! < winter.sunset! && winter.sunset! < winter.dusk!)
+        let order: [Date?] = [winter.dawn, winter.sunrise, winter.goldenMorningEnd, winter.noon, winter.goldenEveningStart, winter.sunset, winter.dusk]
+        let times = order.compactMap { $0 }
+        XCTAssertEqual(times.count, 7)
+        XCTAssertEqual(times, times.sorted())
     }
 
     func testPolarNightHasNoSunrise() {
-        let night = Astronomy.sunDay(year: 2026, month: 12, day: 21, latitude: 69.65, longitude: 18.96, timeZone: zone(1))
+        let night = Astronomy.sunDay(year: 2026, month: 12, day: 21, latitude: 69.65, longitude: 18.96, timeZone: tzOffset(1))
         XCTAssertNil(night.sunrise)
         XCTAssertNil(night.sunset)
         XCTAssertEqual(night.dayLength, 0)
@@ -51,7 +54,7 @@ final class AstronomyTests: XCTestCase {
     }
 
     func testTromsoHasTheMidnightSunInJune() {
-        let day = Astronomy.sunDay(year: 2026, month: 6, day: 21, latitude: 69.65, longitude: 18.96, timeZone: zone(2))
+        let day = Astronomy.sunDay(year: 2026, month: 6, day: 21, latitude: 69.65, longitude: 18.96, timeZone: tzOffset(2))
         XCTAssertNil(day.sunrise)
         XCTAssertNil(day.sunset)
         XCTAssert(day.noonAltitude > 0)
@@ -59,7 +62,7 @@ final class AstronomyTests: XCTestCase {
     }
 
     func testSydneyHasLongDaysInDecember() {
-        let day = Astronomy.sunDay(year: 2026, month: 12, day: 21, latitude: -33.8688, longitude: 151.2093, timeZone: zone(10))
+        let day = Astronomy.sunDay(year: 2026, month: 12, day: 21, latitude: -33.8688, longitude: 151.2093, timeZone: tzOffset(10))
         XCTAssertNotNil(day.sunrise)
         XCTAssert((14.2...14.6).contains(day.dayLength / 3600))
     }
@@ -87,7 +90,7 @@ final class AstronomyTests: XCTestCase {
     }
 
     func testAPlanetAtOppositionIsUpTonight() {
-        let planets = Astronomy.visiblePlanets(year: 2026, month: 1, day: 10, latitude: 41.0138, longitude: 28.9497, timeZone: zone(3))
+        let planets = Astronomy.visiblePlanets(year: 2026, month: 1, day: 10, latitude: 41.0138, longitude: 28.9497, timeZone: tzOffset(3))
         let jupiter = planets.filter { $0.planet == .jupiter }
         XCTAssertEqual(jupiter.count, 1)
         XCTAssertGreaterThan(jupiter[0].position.altitude, 40)

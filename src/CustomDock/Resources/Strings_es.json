@@ -2458,5 +2458,7 @@
 
   // ---------------------------------------------------------------- 1.5
   "As on the dock": "Como en el dock",
-  "Tomorrow: {0} events": "Mañana: {0} eventos"
+  "Tomorrow: {0} events": "Mañana: {0} eventos",
+  "Smart stack": "Pila inteligente",
+  "Take out of the stack": "Sacar de la pila"
 }

@@ -332,6 +332,12 @@ public abstract class WidgetBase : UserControl
         if (size == DesktopSize.Large) RefreshLarge();
     }
 
+    /// <summary>
+    /// How much the widget matters right now, 0-100, for a smart stack on the desktop: the time of day by default;
+    /// widgets that know more (a followed match is on, a meeting starts soon) say so.
+    /// </summary>
+    public virtual int Relevance(DateTime now) => StackRules.TimeScore(Descriptor.Id, now);
+
     /// <summary>Is the large desktop layout on screen?</summary>
     protected bool IsLarge => DesktopSize == DesktopSize.Large;
 

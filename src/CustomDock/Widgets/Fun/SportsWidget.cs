@@ -307,6 +307,20 @@ public sealed class SportsWidget : WidgetBase
         return L.T("{0} d", (int)span.TotalDays);
     }
 
+    /// <summary>A smart stack shows the scores while a followed match is on, and in the hour before one.</summary>
+    public override int Relevance(DateTime now)
+    {
+        int score = base.Relevance(now);
+        if (_settings.IsF1 || _settings.TeamList.Count == 0) return score;
+        var utc = now.ToUniversalTime();
+        foreach (var m in Followed)
+        {
+            if (m.State == MatchState.Live) return 95;
+            if (m.State == MatchState.Scheduled && m.Start > utc && m.Start - utc < TimeSpan.FromHours(1)) score = Math.Max(score, 70);
+        }
+        return score;
+    }
+
     private void Render()
     {
         if (!IsPreview && _settings.IsF1)

@@ -195,6 +195,15 @@ public sealed class MeetingsWidget : WidgetBase
         : meeting.Start.Date == now.Date ? L.T("In {0} · {1}", Left(meeting.Start - now), meeting.Start.ToString("t", CultureInfo.CurrentCulture))
         : L.T("Tomorrow {0}", meeting.Start.ToString("t", CultureInfo.CurrentCulture));
 
+    /// <summary>A smart stack shows the meetings while one is on, and in the half hour before the next.</summary>
+    public override int Relevance(DateTime now)
+    {
+        int score = base.Relevance(now);
+        if (Current(now) is not null) score = Math.Max(score, 75);
+        if (_events.Any(e => !e.AllDay && e.Start > now && e.Start - now <= TimeSpan.FromMinutes(30))) return 85;
+        return score;
+    }
+
     private void Render()
     {
         var now = DateTime.Now;

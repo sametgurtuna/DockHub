@@ -2458,5 +2458,7 @@
 
   // ---------------------------------------------------------------- 1.5
   "As on the dock": "Wie im Dock",
-  "Tomorrow: {0} events": "Morgen: {0} Termine"
+  "Tomorrow: {0} events": "Morgen: {0} Termine",
+  "Smart stack": "Intelligenter Stapel",
+  "Take out of the stack": "Aus dem Stapel nehmen"
 }

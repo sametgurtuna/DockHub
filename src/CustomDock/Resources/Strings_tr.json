@@ -2458,5 +2458,7 @@
 
   // ---------------------------------------------------------------- 1.5
   "As on the dock": "Dock'taki gibi",
-  "Tomorrow: {0} events": "Yarın: {0} etkinlik"
+  "Tomorrow: {0} events": "Yarın: {0} etkinlik",
+  "Smart stack": "Akıllı yığın",
+  "Take out of the stack": "Yığından çıkar"
 }

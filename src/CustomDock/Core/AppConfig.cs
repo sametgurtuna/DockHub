@@ -766,6 +766,22 @@ public sealed class DockItem : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? DesktopSize { get => _desktopSize; set => Set(ref _desktopSize, value); }
 
+    private string? _stackId;
+    private bool _stackFront;
+    private bool _stackSmart;
+
+    /// <summary>Desktop widgets: the stack the widget is in (widgets dropped on the same card). Null: on its own.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? StackId { get => _stackId; set => Set(ref _stackId, value); }
+
+    /// <summary>Desktop widgets in a stack: the one in front.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool StackFront { get => _stackFront; set => Set(ref _stackFront, value); }
+
+    /// <summary>Desktop widgets in a stack: the stack turns by itself to what matters now (see StackRules).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool StackSmart { get => _stackSmart; set => Set(ref _stackSmart, value); }
+
     private string? _surface;
 
     /// <summary>

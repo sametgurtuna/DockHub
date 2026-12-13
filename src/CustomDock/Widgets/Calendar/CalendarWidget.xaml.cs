@@ -129,6 +129,18 @@ public partial class CalendarWidget : WidgetBase
         return e.Start.ToString("ddd t", CultureInfo.CurrentCulture);
     }
 
+    /// <summary>A smart stack shows the calendar during an event and in the half hour before the next one.</summary>
+    public override int Relevance(DateTime now)
+    {
+        int score = base.Relevance(now);
+        foreach (var e in _events.Where(e => !e.AllDay))
+        {
+            if (e.Start <= now && e.End > now) score = Math.Max(score, 75);
+            else if (e.Start > now && e.Start - now <= TimeSpan.FromMinutes(30)) return 85;
+        }
+        return score;
+    }
+
     private void Render()
     {
         var next = Next;

@@ -228,6 +228,8 @@ public sealed class WidgetItemView : WidgetCard
 
     private void SetSize(DesktopSize size)
     {
+        // A stack is one card: all its widgets take the size.
+        foreach (var member in DesktopStacks.Members(Item.StackId)) member.DesktopSize = DesktopCells.Format(size);
         Item.DesktopSize = DesktopCells.Format(size);
         AppServices.ConfigService.ScheduleSave();
     }
@@ -427,6 +429,11 @@ public sealed class WidgetItemView : WidgetCard
             var sizes = OfferedSizes().Select(s => DockMenu.Check(SizeName(s), s == size, () => SetSize(s))).ToList();
             sizes.Add(DockMenu.Check("As on the dock", size == DesktopSize.Natural, () => SetSize(DesktopSize.Natural)));
             menu.Items.Add(DockMenu.Submenu("Size", "\uE740", sizes));
+            if (Item.StackId is { } stackId)
+            {
+                menu.Items.Add(DockMenu.Check("Smart stack", Item.StackSmart, () => DesktopStacks.SetSmart(stackId, !Item.StackSmart)));
+                menu.Items.Add(DockMenu.Item("Take out of the stack", "\uE8E6", () => DesktopStacks.Leave(Item)));
+            }
         }
         menu.Items.Add(DockMenu.Item("Widget settings…", "\uE713", () => SettingsRequested?.Invoke(Item)));
         if (Widget.SupportsIdle)

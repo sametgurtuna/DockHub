@@ -483,6 +483,8 @@ public sealed class DrawingWidget : WidgetBase
     private readonly DispatcherTimer _save = new() { Interval = TimeSpan.FromSeconds(1.5) };
     private DrawingData _data = new();
     private bool _built;
+    private Border? _paper;
+    private Border? _largePaper;
 
     public DrawingWidget()
     {
@@ -527,6 +529,7 @@ public sealed class DrawingWidget : WidgetBase
             if (DockDragHelper.JustDragged) return;
             e.Handled = true;
             BuildPanel();
+            PutInk(_paper!);
             OpenPopup(_popup);
         };
     }
@@ -593,8 +596,10 @@ public sealed class DrawingWidget : WidgetBase
         var tools = DrawTools.Toolbar(_history, DrawTools.Colors[6], copy, save, screen);
         tools.Margin = new Thickness(0, 0, 0, 8);
         _panel.Children.Add(tools);
-        var paper = new Border { CornerRadius = new CornerRadius(10), ClipToBounds = true, Child = _ink, HorizontalAlignment = HorizontalAlignment.Center };
+        var paper = new Border { CornerRadius = new CornerRadius(10), ClipToBounds = true, HorizontalAlignment = HorizontalAlignment.Center };
         paper.SetResourceReference(Border.BackgroundProperty, "SubtleFillBrush");
+        _paper = paper;
+        PutInk(paper);
         _ink.Background = Brushes.Transparent;
         _panel.Children.Add(paper);
         _panel.Children.Add(WidgetUi.Note(L.T("Your drawing is kept until you clear it. Ctrl+Z undoes.")));
@@ -606,6 +611,64 @@ public sealed class DrawingWidget : WidgetBase
                 _history.Undo();
             }
         };
+    }
+
+    /// <summary>The board has one ink surface; it moves between the panel and the large card.</summary>
+    private void PutInk(Border target)
+    {
+        if (ReferenceEquals(target.Child, _ink)) return;
+        if (_ink.Parent is Border from) from.Child = null;
+        else if (_ink.Parent is Panel panel) panel.Children.Remove(_ink);
+        target.Child = _ink;
+    }
+
+    public override bool HasLargeView => true;
+
+    /// <summary>Large on the desktop: the board itself with its tools, drawn on right there.</summary>
+    public override FrameworkElement CreateLargeView()
+    {
+        var copy = WidgetUi.IconButton("\uE8C8", L.T("Copy as an image"), 26, 12);
+        copy.Click += (_, _) => DrawTools.Copy(DrawTools.Render(_ink.Strokes, BoardWidth, BoardHeight, Paper));
+        var screen = WidgetUi.IconButton("\uE740", L.T("Draw on the screen"), 26, 12);
+        screen.Click += (_, _) => ScreenDrawWindow.Toggle();
+        var tools = DrawTools.Toolbar(_history, DrawTools.Colors[6], copy, screen);
+        tools.Margin = new Thickness(0, 0, 0, 6);
+        tools.HorizontalAlignment = HorizontalAlignment.Center;
+        _largePaper = new Border { Width = BoardWidth, Height = BoardHeight };
+        var paper = new Border
+        {
+            CornerRadius = new CornerRadius(10),
+            ClipToBounds = true,
+            Child = new Viewbox { Stretch = Stretch.Uniform, Child = _largePaper },
+        };
+        paper.SetResourceReference(Border.BackgroundProperty, "SubtleFillBrush");
+        // The desktop doesn't take the keyboard by itself: drawing on it does, so Ctrl+Z reaches the board.
+        paper.PreviewMouseLeftButtonDown += (_, _) =>
+        {
+            Host.ActivateForInput();
+            Keyboard.Focus(paper);
+        };
+        paper.Focusable = true;
+        paper.FocusVisualStyle = null;
+        paper.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                e.Handled = true;
+                _history.Undo();
+            }
+        };
+        DockPanel.SetDock(tools, System.Windows.Controls.Dock.Top);
+        _ink.Background = Brushes.Transparent;
+        if (IsLarge) PutInk(_largePaper);
+        return new DockPanel { Margin = new Thickness(2), Children = { tools, paper } };
+    }
+
+    protected override void OnDesktopSizeChanged(DesktopSize size)
+    {
+        base.OnDesktopSizeChanged(size);
+        if (size == DesktopSize.Large && _largePaper is not null) PutInk(_largePaper);
+        else if (_largePaper is not null && ReferenceEquals(_largePaper.Child, _ink)) _largePaper.Child = null;
     }
 
     protected override void UpdateCompact(CompactTile tile)

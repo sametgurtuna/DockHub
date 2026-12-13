@@ -2454,5 +2454,9 @@
   "Up all day (midnight sun)": "Gün boyu gökyüzünde (gece yarısı güneşi)",
   "Updated {0} · Open-Meteo": "{0} itibarıyla güncel · Open-Meteo",
   "Wind": "Rüzgâr",
-  "click for the forecast": "tahmin için tıkla"
+  "click for the forecast": "tahmin için tıkla",
+
+  // ---------------------------------------------------------------- 1.5
+  "As on the dock": "Dock'taki gibi",
+  "Tomorrow: {0} events": "Yarın: {0} etkinlik"
 }

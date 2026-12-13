@@ -368,6 +368,18 @@ public sealed class PetWidget : WidgetBase
     private DateTime _nextBlink = DateTime.Now.AddSeconds(4);
     private bool _wagging;
 
+    // The yard: the large desktop card, where the pet strolls, sits and sleeps at night.
+    private const double YardPetWidth = 88, YardPetHeight = 66;
+    private Canvas? _yard;
+    private PetSprite? _yardPet;
+    private Canvas? _yardHearts;
+    private TextBlock? _yardName;
+    private TextBlock? _zzz;
+    private readonly DispatcherTimer _stroll = new() { Interval = TimeSpan.FromMilliseconds(33) };
+    private double _yardX = -1, _yardTarget;
+    private DateTime _strollLast, _nextStroll = DateTime.Now.AddSeconds(2);
+    private double _stepClock;
+
     public PetWidget()
     {
         Background = Brushes.Transparent;
@@ -386,6 +398,7 @@ public sealed class PetWidget : WidgetBase
             Pet();
         };
         _life.Tick += (_, _) => Live();
+        _stroll.Tick += (_, _) => Stroll();
     }
 
     protected override void OnAttached()
@@ -399,6 +412,7 @@ public sealed class PetWidget : WidgetBase
         _nextWalk = DateTime.Now.AddMinutes(_random.Next(2, 6));
         _life.Start();
         PauseWhileAway(_life);
+        PauseWhileAway(_stroll);
         Apply();
     }
 
@@ -406,6 +420,7 @@ public sealed class PetWidget : WidgetBase
     {
         _settings.PropertyChanged -= OnSettingsChanged;
         _life.Stop();
+        _stroll.Stop();
         EndWalk();
     }
 
@@ -431,6 +446,12 @@ public sealed class PetWidget : WidgetBase
             _walker.Sprite.ColorName = _settings.Color;
         }
         _name.Text = _settings.DisplayName;
+        if (_yardPet is not null)
+        {
+            _yardPet.Kind = _settings.Kind;
+            _yardPet.ColorName = _settings.Color;
+        }
+        if (_yardName is not null) _yardName.Text = _settings.DisplayName;
         ToolTip = L.T("{0} · click to pet, double-click for more", _settings.DisplayName);
         if (_popup.IsOpen) BuildPanel();
         RefreshCompact();
@@ -444,16 +465,20 @@ public sealed class PetWidget : WidgetBase
         {
             _sprite.Blink = true;
             if (_walker is not null) _walker.Sprite.Blink = true;
+            bool yardAwake = _yardPet is not null && !Asleep(now);
+            if (yardAwake) _yardPet!.Blink = true;
             var open = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(160) };
             open.Tick += (_, _) =>
             {
                 open.Stop();
                 _sprite.Blink = false;
                 if (_walker is not null) _walker.Sprite.Blink = false;
+                if (yardAwake) _yardPet!.Blink = false;
             };
             open.Start();
             _nextBlink = now.AddSeconds(_random.Next(3, 9));
         }
+        if (IsLarge) YardLive(now);
         if (now >= _nextWalk)
         {
             _nextWalk = now.AddMinutes(_random.Next(6, 15));
@@ -676,6 +701,115 @@ public sealed class PetWidget : WidgetBase
         }
         Wag(walker?.Sprite ?? _sprite);
         if (_popup.IsOpen) BuildPanel();
+    }
+
+    // ------------------------------------------------------------------ The yard (large on the desktop)
+
+    public override bool HasLargeView => true;
+
+    public override FrameworkElement CreateLargeView()
+    {
+        _yardPet = new PetSprite { Width = YardPetWidth, Height = YardPetHeight, Kind = _settings.Kind, ColorName = _settings.Color, Cursor = System.Windows.Input.Cursors.Hand };
+        _yardPet.MouseLeftButtonUp += (_, e) =>
+        {
+            if (DockDragHelper.JustDragged) return;
+            e.Handled = true;
+            Pet();
+            if (_yardHearts is not null) Heart(_yardHearts, YardPetWidth);
+        };
+        _yardHearts = new Canvas { IsHitTestVisible = false, Width = YardPetWidth };
+        _zzz = WidgetUi.Text("TitleText", "z z z", 13);
+        _zzz.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+        _zzz.Visibility = Visibility.Collapsed;
+        _yard = new Canvas { ClipToBounds = true, Background = Brushes.Transparent, Children = { _yardPet, _yardHearts, _zzz } };
+        _yard.SizeChanged += (_, _) => PlaceYardPet();
+        var ground = new Border { Height = 22, VerticalAlignment = VerticalAlignment.Bottom, CornerRadius = new CornerRadius(8) };
+        ground.SetResourceReference(Border.BackgroundProperty, "SubtleFillBrush");
+        _yardName = WidgetUi.Text("TitleText", _settings.DisplayName, 14);
+        _yardName.Margin = new Thickness(6, 4, 6, 0);
+        return new Grid { Children = { ground, _yardName, _yard } };
+    }
+
+    protected override void OnDesktopSizeChanged(DesktopSize size)
+    {
+        base.OnDesktopSizeChanged(size);
+        if (size != DesktopSize.Large) _stroll.Stop();
+    }
+
+    /// <summary>Asleep at night (22:00 to 07:00), like the clock on the wall says.</summary>
+    private static bool Asleep(DateTime now) => now.Hour >= 22 || now.Hour < 7;
+
+    private double YardGround => (_yard?.ActualHeight ?? 0) - YardPetHeight - 14;
+
+    private void PlaceYardPet()
+    {
+        if (_yard is null || _yardPet is null || _yard.ActualWidth <= 0) return;
+        double max = Math.Max(0, _yard.ActualWidth - YardPetWidth);
+        if (_yardX < 0 || _yardX > max) _yardX = max / 2;
+        Canvas.SetLeft(_yardPet, _yardX);
+        Canvas.SetTop(_yardPet, YardGround);
+        Canvas.SetLeft(_yardHearts!, _yardX);
+        Canvas.SetTop(_yardHearts!, YardGround);
+        Canvas.SetLeft(_zzz!, _yardX + YardPetWidth * 0.7);
+        Canvas.SetTop(_zzz!, YardGround - 18);
+    }
+
+    /// <summary>Once a second: sleeps at night, otherwise now and then strolls to another spot and sits a while.</summary>
+    private void YardLive(DateTime now)
+    {
+        if (_yardPet is null || _yard is null || _yard.ActualWidth <= 0) return;
+        bool asleep = Asleep(now);
+        _zzz!.Visibility = asleep ? Visibility.Visible : Visibility.Collapsed;
+        if (asleep)
+        {
+            _stroll.Stop();
+            _yardPet.Step = false;
+            _yardPet.Sit = true;
+            _yardPet.Blink = true;
+            return;
+        }
+        if (_stroll.IsEnabled || now < _nextStroll) return;
+        if (Motion.IsReduced)
+        {
+            _yardPet.Sit = _random.Next(2) == 0;
+            _nextStroll = now.AddSeconds(_random.Next(6, 14));
+            return;
+        }
+        double max = Math.Max(0, _yard.ActualWidth - YardPetWidth);
+        _yardTarget = _random.NextDouble() * max;
+        if (Math.Abs(_yardTarget - _yardX) < 30) _yardTarget = _yardX > max / 2 ? _yardX - max / 3 : _yardX + max / 3;
+        _yardPet.Sit = false;
+        _yardPet.FaceLeft = _yardTarget < _yardX;
+        _strollLast = now;
+        _stepClock = 0;
+        _stroll.Start();
+    }
+
+    /// <summary>A frame of the stroll (only runs while the pet is walking).</summary>
+    private void Stroll()
+    {
+        if (_yardPet is null || !IsLarge)
+        {
+            _stroll.Stop();
+            return;
+        }
+        var now = DateTime.Now;
+        double dt = Math.Min(0.1, (now - _strollLast).TotalSeconds);
+        _strollLast = now;
+        const double speed = 42;
+        double step = speed * dt;
+        _stepClock += dt;
+        _yardPet.Step = (int)(_stepClock / 0.18) % 2 == 0;
+        if (Math.Abs(_yardTarget - _yardX) <= step)
+        {
+            _yardX = _yardTarget;
+            _yardPet.Step = false;
+            _yardPet.Sit = _random.Next(3) > 0;
+            _stroll.Stop();
+            _nextStroll = now.AddSeconds(_random.Next(4, 12));
+        }
+        else _yardX += Math.Sign(_yardTarget - _yardX) * step;
+        PlaceYardPet();
     }
 
     private static void Heart(Canvas canvas, double width)

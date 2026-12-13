@@ -2454,5 +2454,9 @@
   "Up all day (midnight sun)": "Sobre el horizonte todo el día (sol de medianoche)",
   "Updated {0} · Open-Meteo": "Actualizado {0} · Open-Meteo",
   "Wind": "Viento",
-  "click for the forecast": "haz clic para ver el pronóstico"
+  "click for the forecast": "haz clic para ver el pronóstico",
+
+  // ---------------------------------------------------------------- 1.5
+  "As on the dock": "Como en el dock",
+  "Tomorrow: {0} events": "Mañana: {0} eventos"
 }

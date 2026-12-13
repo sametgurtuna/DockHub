@@ -380,6 +380,8 @@ public abstract class WidgetBase : UserControl
             root.Children.Add(footer);
         }
         root.Children.Add(scroll);
+        // Made when the card turns large, after the size was set: fill it now, not at the next update.
+        RefreshLarge();
         return root;
     }
 

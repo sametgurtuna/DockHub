@@ -40,6 +40,11 @@ struct WidgetHost: View {
         case "todo":           TodoWidget(item: item, style: style, model: model)
         case "screenshot":     ScreenshotWidget(item: item, style: style, model: model)
         case "ping":           PingWidget(item: item, style: style, model: model)
+        case "disk":           DiskSpaceWidget(item: item, style: style, model: model)
+        case "temperatures":   TemperatureWidget(item: item, style: style)
+        case "uptime":         UptimeWidget(item: item, style: style)
+        case "network-info":   NetworkInfoWidget(item: item, style: style)
+        case "speed-test":     SpeedTestWidget(item: item, style: style)
         default:
             if let w = item.widget, w.hasPrefix("web.") {
                 WebWidgetView(item: item, style: style, model: model)

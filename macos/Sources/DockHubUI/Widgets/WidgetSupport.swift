@@ -1,0 +1,221 @@
+import AppKit
+import SwiftUI
+import Combine
+import DockHubCore
+import DockHubPlatform
+
+// 1.5 widget'larinin ortak parcalari: renkler, halka, sureler, kalici veri, yer secimi.
+
+/// Windows'taki firca adindan renk (AccentGreenBrush...).
+func brushColor(_ key: String) -> Color { Color(nsColor: DockStyle.groupAccent(key)) }
+
+/// Ortasi bos ilerleme halkasi; ortaya istenen gorunum konur.
+struct ProgressRing<Center: View>: View {
+    let value: Double
+    var color: Color = .accentColor
+    var lineWidth: CGFloat = 3
+    @ViewBuilder var center: () -> Center
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Color.primary.opacity(0.14), lineWidth: lineWidth)
+            Circle().trim(from: 0, to: CGFloat(min(max(value, 0), 1)))
+                .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            center()
+        }
+    }
+}
+
+extension ProgressRing where Center == EmptyView {
+    init(value: Double, color: Color = .accentColor, lineWidth: CGFloat = 3) {
+        self.init(value: value, color: color, lineWidth: lineWidth) { EmptyView() }
+    }
+}
+
+/// Dock kutucugunun simge + iki satir duzeni.
+struct IconTile: View {
+    let symbol: String
+    var color: Color = .accentColor
+    let value: String
+    var detail: String?
+    let style: DockStyle
+    var width: CGFloat?
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: symbol)
+                .font(.system(size: style.iconSize * 0.48))
+                .foregroundStyle(color)
+            TileText(value: value, detail: detail, style: style, width: width)
+        }
+    }
+}
+
+enum DurationText {
+    /// "2 d 4 h", "3 h 12 min", "8 min" (Windows'la ayni anahtarlar).
+    static func long(_ seconds: TimeInterval) -> String {
+        let p = UptimeMath.parts(seconds)
+        if p.days > 0 { return L.t("{0} d {1} h", p.days, p.hours) }
+        if p.hours > 0 { return L.t("{0} h {1} min", p.hours, p.minutes) }
+        return L.t("{0} min", p.minutes)
+    }
+
+    /// "3d", "5h", "12 min".
+    static func short(_ seconds: TimeInterval) -> String {
+        let p = UptimeMath.parts(seconds)
+        if p.days > 0 { return L.t("{0}d", p.days) }
+        if p.hours > 0 { return L.t("{0}h", p.hours) }
+        return L.t("{0} min", p.minutes)
+    }
+
+    static func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
+    static func day(_ date: Date) -> String { date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) }
+}
+
+/// Bir widget kopyasinin kalici verisi: data/<widget>-<oge>.json (Windows'la ayni yer ve bicim).
+@MainActor
+final class ItemFile<Value: Codable & Equatable>: ObservableObject {
+    @Published var value: Value {
+        didSet { if value != oldValue { save() } }
+    }
+    private let url: URL
+
+    init(widget: String, itemId: String, empty: Value) {
+        url = AppPaths.widgetData(widget, itemId)
+        value = JSONStore.load(Value.self, from: url) ?? empty
+    }
+
+    private func save() {
+        do { try JSONStore.save(value, to: url) } catch { Log.error("Widget verisi kaydedilemedi: \(url.lastPathComponent)", error) }
+    }
+}
+
+extension JSONValue {
+    subscript(key: String) -> JSONValue? {
+        if case .object(let d) = self { return d[key] }
+        return nil
+    }
+    var doubleValue: Double? { if case .number(let v) = self { v } else { nil } }
+    var stringValue: String? { if case .string(let v) = self { v } else { nil } }
+    var boolValue: Bool? { if case .bool(let v) = self { v } else { nil } }
+}
+
+// MARK: - Yer
+
+/// Yer isteyen widget'lar (hava kalitesi, ay ve gunes): dock'taki Hava durumu widget'inin yeri, yoksa kendi sehri.
+/// Windows karsiligi: Widgets/Info/WidgetPlace.cs (ayni anahtarlar: fromWeather, place{cityName, latitude, longitude}).
+enum PlaceResolver {
+    static func resolve(_ item: DockItem, items: [DockItem]) -> GeoPlace? {
+        if item.boolSetting("fromWeather", default: true), let weather = items.first(where: { $0.widget == "weather" }),
+           let place = fromWeather(weather) {
+            return place
+        }
+        return own(item)
+    }
+
+    static func own(_ item: DockItem) -> GeoPlace? {
+        guard let place = item.setting("place"), let lat = place["latitude"]?.doubleValue, let lon = place["longitude"]?.doubleValue,
+              lat != 0 || lon != 0 else { return nil }
+        return GeoPlace(name: place["cityName"]?.stringValue ?? "", latitude: lat, longitude: lon)
+    }
+
+    private static func fromWeather(_ weather: DockItem) -> GeoPlace? {
+        guard let lat = weather.setting("latitude")?.doubleValue, let lon = weather.setting("longitude")?.doubleValue,
+              lat != 0 || lon != 0 else { return nil }
+        let name = weather.setting("place")?.stringValue ?? weather.setting("cityName")?.stringValue ?? ""
+        return GeoPlace(name: name, latitude: lat, longitude: lon)
+    }
+}
+
+/// Panelin altinda sehir secimi.
+struct PlacePicker: View {
+    let item: DockItem
+    @ObservedObject var model: DockModel
+    @State private var query = ""
+    @State private var results: [GeoPlace] = []
+    @State private var searching = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(L.t("Use the Weather widget's place"), isOn: Binding(
+                get: { item.boolSetting("fromWeather", default: true) },
+                set: { model.setSetting(item.id, "fromWeather", .bool($0)) }))
+                .help(L.t("When a Weather widget is on the dock; otherwise the place below."))
+            HStack {
+                TextField(L.t("City"), text: $query, prompt: Text(PlaceResolver.own(item)?.name ?? L.t("City")))
+                    .onSubmit(search)
+                if searching { ProgressView().controlSize(.small) }
+            }
+            ForEach(results) { place in
+                Button {
+                    model.setSetting(item.id, "place", .object(["cityName": .string(place.name), "latitude": .number(place.latitude),
+                                                               "longitude": .number(place.longitude)]))
+                    results = []
+                    query = ""
+                } label: {
+                    HStack {
+                        Text(place.name)
+                        Text(place.detail).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .font(.callout)
+    }
+
+    private func search() {
+        let text = query.trimmingCharacters(in: .whitespaces)
+        guard text.count >= 2 else { return }
+        searching = true
+        Task { @MainActor in
+            results = (try? await Geocoding.search(text, language: L.code)) ?? []
+            searching = false
+        }
+    }
+}
+
+/// Bir widget kopyasinin periyodik yukleyicisi; kopya kalkinca zamanlayici kendini durdurur.
+@MainActor
+final class Poller<Value>: ObservableObject {
+    @Published var value: Value?
+    @Published var failed = false
+    @Published var loading = false
+    private var timer: Timer?
+    private var key = ""
+    private var fetch: (@MainActor () async throws -> Value)?
+
+    func start(key: String, every interval: TimeInterval, _ fetch: @escaping @MainActor () async throws -> Value) {
+        self.fetch = fetch
+        if key != self.key {
+            self.key = key
+            value = nil
+            refresh()
+        }
+        if timer == nil {
+            timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] t in
+                MainActor.assumeIsolated {
+                    guard let self else { t.invalidate(); return }
+                    self.refresh()
+                }
+            }
+        }
+    }
+
+    func refresh() {
+        guard fetch != nil, !loading else { return }
+        loading = true
+        Task { @MainActor [weak self] in
+            guard let self, let fetch = self.fetch else { return }
+            do {
+                self.value = try await fetch()
+                self.failed = false
+            } catch {
+                self.failed = true
+            }
+            self.loading = false
+        }
+    }
+}

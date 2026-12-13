@@ -16,6 +16,16 @@ public struct WidgetDefinition: Sendable, Identifiable {
     public let name: String
     public let category: String
     public let variants: [WidgetVariant]
+    /// Mac'e geldigi surum (galerinin "Yeni" rafi icin); eski widget'larda nil.
+    public let since: String?
+
+    public init(id: String, name: String, category: String, variants: [WidgetVariant], since: String? = nil) {
+        self.id = id
+        self.name = name
+        self.category = category
+        self.variants = variants
+        self.since = since
+    }
 
     public var defaultVariant: String { variants.first?.id ?? "" }
 
@@ -112,6 +122,23 @@ public enum WidgetRegistry {
         WidgetDefinition(id: "ping", name: "Ping", category: "System",
                          variants: [WidgetVariant("number", "Number"),
                                     WidgetVariant("chart", "Chart")]),
+        // ---- 1.5: Windows 1.4.2 sistem widget'lari
+        WidgetDefinition(id: "disk", name: "Disk space", category: "System",
+                         variants: [WidgetVariant("ring", "Ring"),
+                                    WidgetVariant("bar", "Bar"),
+                                    WidgetVariant("all", "All drives")], since: "1.5.0"),
+        WidgetDefinition(id: "temperatures", name: "Temperatures", category: "System",
+                         variants: [WidgetVariant("number", "Number"),
+                                    WidgetVariant("chart", "Chart")], since: "1.5.0"),
+        WidgetDefinition(id: "uptime", name: "Uptime", category: "System",
+                         variants: [WidgetVariant("text", "Text"),
+                                    WidgetVariant("details", "Detailed")], since: "1.5.0"),
+        WidgetDefinition(id: "network-info", name: "Wi-Fi and IP", category: "System",
+                         variants: [WidgetVariant("signal", "Signal"),
+                                    WidgetVariant("details", "Detailed")], since: "1.5.0"),
+        WidgetDefinition(id: "speed-test", name: "Internet speed", category: "System",
+                         variants: [WidgetVariant("number", "Number"),
+                                    WidgetVariant("details", "Detailed")], since: "1.5.0"),
         // ---- Weather
         WidgetDefinition(id: "weather", name: "Weather", category: "Weather",
                          variants: [WidgetVariant("current", "Current"),

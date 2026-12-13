@@ -39,10 +39,10 @@ public final class Updater: ObservableObject {
         guard timer == nil, !CommandLine.arguments.dropFirst().contains(where: { $0.hasPrefix("--") && $0 != "--settings" }) else { return }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(20))
-            await self.check(announce: true)
+            _ = await self.check(announce: true)
         }
         timer = Timer.scheduledTimer(withTimeInterval: 12 * 3600, repeats: true) { _ in
-            MainActor.assumeIsolated { Task { @MainActor in await Updater.shared.check(announce: true) } }
+            Task { @MainActor in _ = await Updater.shared.check(announce: true) }
         }
     }
 

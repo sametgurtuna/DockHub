@@ -764,6 +764,23 @@
                                     Description="Widget cards use a few standard widths and round up to a common grid, so the dock keeps an even rhythm.">
                         <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AlignWidgetWidths}" />
                     </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE7F4;" Header="Desktop widgets"
+                                    Description="How widgets on the desktop look: glass like the dock, solid cards, or no card with the text straight on the wallpaper.">
+                        <Border Style="{StaticResource SegmentedHost}">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource SegmentedItem}" GroupName="DesktopWidgetLook" Content="Glass"
+                                             IsChecked="{Binding DesktopWidgetLook, Converter={StaticResource EnumEq}, ConverterParameter=Glass}" />
+                                <RadioButton Style="{StaticResource SegmentedItem}" GroupName="DesktopWidgetLook" Content="Solid"
+                                             IsChecked="{Binding DesktopWidgetLook, Converter={StaticResource EnumEq}, ConverterParameter=Solid}" />
+                                <RadioButton Style="{StaticResource SegmentedItem}" GroupName="DesktopWidgetLook" Content="No card"
+                                             IsChecked="{Binding DesktopWidgetLook, Converter={StaticResource EnumEq}, ConverterParameter=Clear}" />
+                            </StackPanel>
+                        </Border>
+                    </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE71A;" Header="Desktop widget corners" Description="How round the corners of desktop widget cards are.">
+                        <Slider Width="160" Minimum="0" Maximum="32" TickFrequency="2" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                Value="{Binding DesktopWidgetCorner}" />
+                    </ctl:SettingRow>
                     <ctl:SettingRow Glyph="&#xE8D2;" Header="Text size" x:Name="TextSizeRow"
                                     Description="Text in settings, widget panels and menus. System follows the Windows text size setting.">
                         <ComboBox x:Name="TextScaleCombo" Width="160" SelectionChanged="OnTextScaleChanged" />

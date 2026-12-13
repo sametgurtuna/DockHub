@@ -29,11 +29,30 @@ public static class DesktopWidgets
 
     public static bool IsRaised => s_raised;
 
+    private static bool s_editing;
+
+    /// <summary>Edit mode: the widgets come over the windows and wiggle; each has a remove button and a size handle.</summary>
+    public static bool IsEditing => s_editing;
+
+    public static void SetEditing(bool editing)
+    {
+        if (s_editing == editing || (editing && s_windows.Count == 0)) return;
+        s_editing = editing;
+        if (editing && !s_raised) ToggleRaised();
+        foreach (var window in s_windows.Values) window.SetEditing(editing);
+        if (!editing && s_raised) ToggleRaised();
+    }
+
     public static void Start()
     {
         if (s_started) return;
         s_started = true;
         AppServices.Config.ItemsChanged += (_, _) => Refresh();
+        AppServices.Config.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(AppConfig.DesktopWidgetLook) or nameof(AppConfig.DesktopWidgetCorner))
+                foreach (var window in s_windows.Values) window.RefreshLooks();
+        };
         SystemEvents.DisplaySettingsChanged += (_, _) => Application.Current?.Dispatcher.BeginInvoke(DispatcherPriority.Background, Refresh);
         DockDragHelper.DraggingChanged += dragging =>
         {
@@ -58,6 +77,11 @@ public static class DesktopWidgets
 
     internal static void Lower()
     {
+        if (s_editing)
+        {
+            SetEditing(false);
+            return;
+        }
         if (!s_raised) return;
         ToggleRaised();
     }
@@ -91,11 +115,12 @@ public static class DesktopWidgets
                 s_windows[device] = window;
                 window.Show();
                 if (s_raised) window.SetRaised(true);
+                if (s_editing) window.SetEditing(true);
             }
             window.Place(monitor);
             window.Sync(items);
         }
-        if (s_windows.Count == 0) s_raised = false;
+        if (s_windows.Count == 0) s_raised = s_editing = false;
     }
 }
 
@@ -128,7 +153,15 @@ internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
         UseLayoutRounding = true;
         SetResourceReference(FontFamilyProperty, "UiFont");
         SetResourceReference(ForegroundProperty, "TextPrimaryBrush");
-        Content = new Grid { Children = { _dim, _canvas } };
+        Content = new Grid { Children = { _dim, _canvas, _editLayer } };
+        _dim.MouseRightButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            var menu = new ContextMenu();
+            menu.Items.Add(DockMenu.Check("Edit widgets", _editing, () => DesktopWidgets.SetEditing(!_editing)));
+            menu.Items.Add(DockMenu.Item("Add widgets…", "\uE710", () => App.Instance.ShowSettings("gallery")));
+            menu.IsOpen = true;
+        };
         AllowDrop = true;
         DragOver += OnDragOver;
         Drop += OnDrop;
@@ -193,6 +226,9 @@ internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
     }
 
     private readonly Dictionary<string, DesktopStackView> _stacks = new();
+    private readonly Canvas _editLayer = new() { Visibility = Visibility.Collapsed };
+    private Border? _editBar;
+    private bool _editing;
     private DispatcherTimer? _smartClock;
 
     /// <summary>Shows exactly these widgets, each where it was put (new ones in the first free spot), stacks as one card.</summary>
@@ -265,6 +301,155 @@ internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
             PlaceView(stack, members.FirstOrDefault(m => m.DesktopX is not null) ?? members[0]);
         }
         UpdateSmartClock();
+        if (_editing) Dispatcher.BeginInvoke(DispatcherPriority.Loaded, BuildEditLayer);
+    }
+
+    public void RefreshLooks()
+    {
+        foreach (var view in _views.Values) view.RefreshLook();
+    }
+
+    // ------------------------------------------------------------------ Edit mode
+
+    public void SetEditing(bool editing)
+    {
+        _editing = editing;
+        foreach (var view in _views.Values) view.SetEditing(editing);
+        foreach (var holder in Holders()) Wiggle(holder, editing);
+        _editLayer.Visibility = editing ? Visibility.Visible : Visibility.Collapsed;
+        if (editing) BuildEditLayer();
+        else _editLayer.Children.Clear();
+    }
+
+    private IEnumerable<FrameworkElement> Holders() =>
+        _canvas.Children.OfType<FrameworkElement>().Where(e => e is WidgetItemView or DesktopStackView).ToList();
+
+    private static DockItem? ItemOf(FrameworkElement holder) =>
+        holder is WidgetItemView card ? card.Item : (holder as DesktopStackView)?.Cards.ElementAtOrDefault(((DesktopStackView)holder).Front)?.Item;
+
+    /// <summary>A gentle wiggle, out of step from card to card; a still outline when motion is reduced.</summary>
+    private static void Wiggle(FrameworkElement holder, bool on)
+    {
+        if (!on || Motion.IsReduced)
+        {
+            holder.RenderTransform = Transform.Identity;
+            return;
+        }
+        if (holder.RenderTransform is RotateTransform) return;
+        var turn = new RotateTransform();
+        holder.RenderTransformOrigin = new Point(0.5, 0.5);
+        holder.RenderTransform = turn;
+        var wiggle = new DoubleAnimation(-0.8, 0.8, TimeSpan.FromMilliseconds(130 + Random.Shared.Next(40)))
+        {
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever,
+            BeginTime = TimeSpan.FromMilliseconds(Random.Shared.Next(120)),
+        };
+        turn.BeginAnimation(RotateTransform.AngleProperty, wiggle);
+    }
+
+    /// <summary>The bar at the top (add, done) and, at each card, a remove button and a size handle.</summary>
+    private void BuildEditLayer()
+    {
+        _editLayer.Children.Clear();
+        if (!_editing) return;
+        _editBar ??= EditBar();
+        _editLayer.Children.Add(_editBar);
+        _editBar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Canvas.SetLeft(_editBar, Math.Max(0, (ActualWidth - _editBar.DesiredSize.Width) / 2));
+        Canvas.SetTop(_editBar, 12);
+
+        foreach (var view in _views.Values) view.SetEditing(true);
+        foreach (var holder in Holders())
+        {
+            Wiggle(holder, true);
+            if (ItemOf(holder) is not { } item || holder.ActualWidth <= 0) continue;
+            double left = Canvas.GetLeft(holder), top = Canvas.GetTop(holder);
+            if (double.IsNaN(left) || double.IsNaN(top)) continue;
+
+            var remove = Badge("\uE711", L.T("Remove"));
+            remove.MouseLeftButtonUp += (_, e) =>
+            {
+                e.Handled = true;
+                // A stack goes as a whole; take one widget out of it from its menu.
+                var members = item.StackId is null ? new List<DockItem> { item } : DesktopStacks.Members(item.StackId);
+                foreach (var member in members) AppServices.ConfigService.RemoveItem(member.Id);
+            };
+            Canvas.SetLeft(remove, left - 9);
+            Canvas.SetTop(remove, top - 9);
+            _editLayer.Children.Add(remove);
+
+            var card = holder as WidgetItemView ?? (holder as DesktopStackView)?.Cards.ElementAtOrDefault(((DesktopStackView)holder).Front);
+            if (card is null) continue;
+            var handle = Badge("\uE740", L.T("Drag to resize"));
+            handle.Cursor = Cursors.SizeNWSE;
+            Canvas.SetLeft(handle, left + holder.ActualWidth - 11);
+            Canvas.SetTop(handle, top + holder.ActualHeight - 11);
+            handle.MouseLeftButtonDown += (_, e) =>
+            {
+                e.Handled = true;
+                handle.CaptureMouse();
+            };
+            handle.MouseMove += (_, e) =>
+            {
+                if (!handle.IsMouseCaptured) return;
+                var p = e.GetPosition(_canvas);
+                var size = DesktopCells.Nearest(p.X - left, p.Y - top, card.Widget.HasLargeView);
+                if (DesktopCells.Parse(item.DesktopSize) == size) return;
+                foreach (var member in item.StackId is null ? new List<DockItem> { item } : DesktopStacks.Members(item.StackId))
+                    member.DesktopSize = DesktopCells.Format(size);
+                Canvas.SetLeft(handle, left + DesktopCells.SizeOf(size).Width - 11);
+                Canvas.SetTop(handle, top + DesktopCells.SizeOf(size).Height - 11);
+            };
+            handle.MouseLeftButtonUp += (_, e) =>
+            {
+                e.Handled = true;
+                handle.ReleaseMouseCapture();
+                AppServices.ConfigService.ScheduleSave();
+                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, BuildEditLayer);
+            };
+            _editLayer.Children.Add(handle);
+        }
+    }
+
+    private static Border Badge(string glyph, string tip)
+    {
+        var badge = new Border
+        {
+            Width = 22,
+            Height = 22,
+            CornerRadius = new CornerRadius(11),
+            Cursor = Cursors.Hand,
+            ToolTip = tip,
+            Child = WidgetUi.Glyph(glyph, 10),
+            BorderThickness = new Thickness(1),
+        };
+        ((FrameworkElement)badge.Child).HorizontalAlignment = HorizontalAlignment.Center;
+        ((FrameworkElement)badge.Child).VerticalAlignment = VerticalAlignment.Center;
+        badge.SetResourceReference(Border.BackgroundProperty, "DockSolidBrush");
+        badge.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
+        return badge;
+    }
+
+    private Border EditBar()
+    {
+        var add = new Button { Content = L.T("Add widgets…"), Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 0, 8, 0) };
+        add.Click += (_, _) => App.Instance.ShowSettings("gallery");
+        var done = new Button { Content = L.T("Done"), Padding = new Thickness(14, 4, 14, 4) };
+        done.Click += (_, _) => DesktopWidgets.SetEditing(false);
+        var hint = WidgetUi.Text("CaptionText", L.T("Drag widgets to move them, onto each other to stack them."));
+        hint.VerticalAlignment = VerticalAlignment.Center;
+        hint.Margin = new Thickness(0, 0, 14, 0);
+        var bar = new Border
+        {
+            CornerRadius = new CornerRadius(14),
+            Padding = new Thickness(14, 8, 10, 8),
+            BorderThickness = new Thickness(1),
+            Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { hint, add, done } },
+        };
+        bar.SetResourceReference(Border.BackgroundProperty, "DockSolidBrush");
+        bar.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
+        return bar;
     }
 
     /// <summary>Smart stacks look again once a minute (only while there is one).</summary>
@@ -314,6 +499,7 @@ internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
             var size = view.DesiredSize;
             var taken = _canvas.Children.OfType<FrameworkElement>().Where(v => !ReferenceEquals(v, view) && !double.IsNaN(Canvas.GetLeft(v)))
                 .Select(v => (Canvas.GetLeft(v), Canvas.GetTop(v), v.ActualWidth, v.ActualHeight)).ToList();
+            taken.AddRange(IconAreas());
             var (fx, fy) = DesktopLayout.FirstFree(size.Width, size.Height, ActualWidth, ActualHeight, taken);
             foreach (var member in item.StackId is null ? new List<DockItem> { item } : DesktopStacks.Members(item.StackId))
             {
@@ -392,6 +578,8 @@ internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
         double height = view?.ActualHeight ?? (double.IsNaN(sizedHeight) ? 120 : sizedHeight);
         // The pointer holds the widget near its top middle.
         var (x, y) = DesktopLayout.Clamp(point.X - width / 2, point.Y - 16, width, height, ActualWidth, ActualHeight);
+        // Not over the desktop's icons: the nearest free spot instead.
+        (x, y) = DesktopLayout.NearestFree(x, y, width, height, ActualWidth, ActualHeight, IconAreas());
         // New on the desktop: a medium card (widgets placed before 1.5 keep their dock size until changed).
         if (!WidgetDisplays.IsOnDesktop(item)) item.DesktopSize ??= DesktopCells.Format(DesktopSize.Medium);
         item.Surface = DockItem.DesktopSurface;
@@ -408,6 +596,22 @@ internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
         if (added) AppServices.Config.Items.Add(item);
         AppServices.ConfigService.ScheduleSave();
         AppServices.Config.NotifyItemsChanged();
+        if (_editing) Dispatcher.BeginInvoke(DispatcherPriority.Loaded, BuildEditLayer);
+    }
+
+    /// <summary>The desktop icons on this display, in this window's coordinates (DIP), with a little room around them.</summary>
+    private List<(double X, double Y, double W, double H)> IconAreas()
+    {
+        var areas = new List<(double, double, double, double)>();
+        if (_monitor is not { } monitor) return areas;
+        double scale = monitor.DpiScale;
+        var work = monitor.WorkArea;
+        foreach (var r in DesktopIcons.Rects())
+        {
+            if (r.Right <= work.Left || r.Left >= work.Right || r.Bottom <= work.Top || r.Top >= work.Bottom) continue;
+            areas.Add(((r.Left - work.Left) / scale - 4, (r.Top - work.Top) / scale - 4, r.Width / scale + 8, r.Height / scale + 8));
+        }
+        return areas;
     }
 
     /// <summary>The card (or stack) whose middle is under the pointer, if it isn't the dragged widget's own.</summary>

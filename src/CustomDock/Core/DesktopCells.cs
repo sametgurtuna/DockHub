@@ -25,6 +25,17 @@ public static class DesktopCells
 
     private static double Span(int cells) => cells * Cell + (cells - 1) * Gap;
 
+    /// <summary>The size a corner drag to this width and height means: the closest one, Large only if offered.</summary>
+    public static DesktopSize Nearest(double width, double height, bool largeOffered)
+    {
+        var sizes = largeOffered ? new[] { DesktopSize.Small, DesktopSize.Medium, DesktopSize.Large } : new[] { DesktopSize.Small, DesktopSize.Medium };
+        return sizes.MinBy(size =>
+        {
+            var (w, h) = SizeOf(size);
+            return (w - width) * (w - width) + (h - height) * (h - height);
+        });
+    }
+
     public static DesktopSize Parse(string? value) => value?.ToLowerInvariant() switch
     {
         "small" => DesktopSize.Small,

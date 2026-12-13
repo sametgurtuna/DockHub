@@ -41,4 +41,28 @@ public static class DesktopLayout
         }
         return (Math.Max(0, Snap(areaWidth - Margin - width)), Margin);
     }
+
+    /// <summary>
+    /// The free spot closest to where a widget was dropped: the drop itself when nothing is in the way (a desktop icon),
+    /// otherwise the nearest grid position that is free; the drop when no spot is.
+    /// </summary>
+    public static (double X, double Y) NearestFree(double x, double y, double width, double height, double areaWidth, double areaHeight,
+        IReadOnlyList<(double X, double Y, double W, double H)> taken)
+    {
+        bool Free(double cx, double cy) => taken.All(t => cx + width <= t.X || t.X + t.W <= cx || cy + height <= t.Y || t.Y + t.H <= cy);
+        if (Free(x, y)) return (x, y);
+        (double X, double Y)? best = null;
+        double bestDistance = double.MaxValue;
+        for (double cy = 0; cy + height <= areaHeight + 0.01; cy += Grid)
+        {
+            for (double cx = 0; cx + width <= areaWidth + 0.01; cx += Grid)
+            {
+                double d = (cx - x) * (cx - x) + (cy - y) * (cy - y);
+                if (d >= bestDistance || !Free(cx, cy)) continue;
+                best = (cx, cy);
+                bestDistance = d;
+            }
+        }
+        return best ?? (x, y);
+    }
 }

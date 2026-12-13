@@ -37,6 +37,9 @@ public enum RunningIndicatorStyle { Line, Dots, Off }
 /// <summary>Widgets on the dock: each on its own card, or straight on the dock with a thin line between them.</summary>
 public enum WidgetStyle { Cards, Seamless }
 
+/// <summary>How desktop widget cards look: see-through like the dock (default), solid, or no card at all.</summary>
+public enum DesktopWidgetLook { Glass, Solid, Clear }
+
 /// <summary>Size of the media notch. Medium is first so that the default is not written to the settings file.</summary>
 public enum NotchSize { Medium, Small, Large }
 
@@ -331,6 +334,15 @@ public sealed class AppConfig : ObservableObject
 
     /// <summary>Cards (each widget on its own card, as before) or Seamless (no card; a thin line between widgets).</summary>
     public WidgetStyle WidgetStyle { get => _widgetStyle; set => Set(ref _widgetStyle, value); }
+
+    private DesktopWidgetLook _desktopWidgetLook = DesktopWidgetLook.Glass;
+    private double _desktopWidgetCorner = 18;
+
+    /// <summary>Desktop widgets: glass cards (like the dock), solid cards, or none (text straight on the wallpaper).</summary>
+    public DesktopWidgetLook DesktopWidgetLook { get => _desktopWidgetLook; set => Set(ref _desktopWidgetLook, value); }
+
+    /// <summary>Desktop widgets: how round the cards' corners are (DIP, 0-32).</summary>
+    public double DesktopWidgetCorner { get => _desktopWidgetCorner; set => Set(ref _desktopWidgetCorner, Math.Clamp(value, 0, 32)); }
 
     private TopBarSettings _topBar = new();
 

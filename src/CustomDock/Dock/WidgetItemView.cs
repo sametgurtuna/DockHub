@@ -264,6 +264,12 @@ public sealed class WidgetItemView : WidgetCard
     {
         // Seamless style: no card on the dock (the panel of a tile keeps its card). A widget with a color of its own
         // (sticky note, water) keeps it, a little fainter.
+        if (OnDesktop && !ReferenceEquals(card, _flyoutCard))
+        {
+            ApplyDesktopLook(card);
+            card.Padding = compact ? new Thickness(0) : Widget.CardPadding;
+            return;
+        }
         bool seamless = AppServices.Config.WidgetStyle == WidgetStyle.Seamless && !ReferenceEquals(card, _flyoutCard);
         if (Widget.CardBackground is { } background)
         {
@@ -282,6 +288,37 @@ public sealed class WidgetItemView : WidgetCard
             card.SetResourceReference(BorderBrushProperty, "CardBorderBrush");
         }
         card.Padding = compact ? new Thickness(0) : Widget.CardPadding;
+    }
+
+    /// <summary>The desktop look (Settings › Widgets): glass or solid cards, or none with a shadow under the text.</summary>
+    private void ApplyDesktopLook(WidgetCard card)
+    {
+        var config = AppServices.Config;
+        card.CornerRadius = new CornerRadius(config.DesktopWidgetCorner);
+        card.ClearValue(EffectProperty);
+        if (Widget.CardBackground is { } own && config.DesktopWidgetLook != DesktopWidgetLook.Clear)
+        {
+            card.Background = own;
+            card.BorderBrush = new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
+            return;
+        }
+        switch (config.DesktopWidgetLook)
+        {
+            case DesktopWidgetLook.Solid:
+                card.SetResourceReference(BackgroundProperty, "DockSolidBrush");
+                card.SetResourceReference(BorderBrushProperty, "CardBorderBrush");
+                break;
+            case DesktopWidgetLook.Clear:
+                // Transparent, not null: the card still takes the mouse. A soft shadow keeps text readable on any wallpaper.
+                card.Background = Brushes.Transparent;
+                card.BorderBrush = Brushes.Transparent;
+                card.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 6, ShadowDepth = 0, Opacity = 0.65, Color = Colors.Black };
+                break;
+            default:
+                card.SetResourceReference(BackgroundProperty, "CardBrush");
+                card.SetResourceReference(BorderBrushProperty, "CardBorderBrush");
+                break;
+        }
     }
 
     /// <summary>A little fainter, so the colored card sits on the dock; its dark text keeps enough contrast. Contrast themes keep their colors.</summary>
@@ -429,6 +466,7 @@ public sealed class WidgetItemView : WidgetCard
             var sizes = OfferedSizes().Select(s => DockMenu.Check(SizeName(s), s == size, () => SetSize(s))).ToList();
             sizes.Add(DockMenu.Check("As on the dock", size == DesktopSize.Natural, () => SetSize(DesktopSize.Natural)));
             menu.Items.Add(DockMenu.Submenu("Size", "\uE740", sizes));
+            menu.Items.Add(DockMenu.Check("Edit widgets", DesktopWidgets.IsEditing, () => DesktopWidgets.SetEditing(!DesktopWidgets.IsEditing)));
             if (Item.StackId is { } stackId)
             {
                 menu.Items.Add(DockMenu.Check("Smart stack", Item.StackSmart, () => DesktopStacks.SetSmart(stackId, !Item.StackSmart)));

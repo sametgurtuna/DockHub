@@ -62,9 +62,34 @@ public sealed class Scene
 
     public SceneOthers Others { get; set; } = SceneOthers.Leave;
 
+    /// <summary>The desktop widgets as they were when the scene was saved (1.5); null in older scenes: left as they are.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<SceneWidget>? Widgets { get; set; }
+
     /// <summary>The shortcut that opens the scene, as <see cref="HotkeyGesture"/> text; null for none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Hotkey { get; set; }
+}
+
+/// <summary>A desktop widget's place in a scene: which display, where, how big, and its stack.</summary>
+public sealed class SceneWidget
+{
+    public string ItemId { get; set; } = "";
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Display { get; set; }
+
+    public double X { get; set; }
+    public double Y { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Size { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? StackId { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool StackFront { get; set; }
 }
 
 /// <summary>Scene arithmetic: places to rectangles and back, and which open window belongs to which app.</summary>
@@ -162,5 +187,45 @@ public static class SceneMath
         foreach (var scene in scenes)
             if (query.Length == 0 || scene.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase))
                 yield return scene;
+    }
+
+    /// <summary>The placed desktop widgets of these items, for a scene.</summary>
+    public static List<SceneWidget> CaptureWidgets(IEnumerable<DockItem> items) => items
+        .Where(i => i.Kind == DockItemKind.Widget && string.Equals(i.Surface, DockItem.DesktopSurface, StringComparison.OrdinalIgnoreCase)
+                    && i.DesktopX is not null && i.DesktopY is not null)
+        .Select(i => new SceneWidget
+        {
+            ItemId = i.Id,
+            Display = i.Display,
+            X = i.DesktopX!.Value,
+            Y = i.DesktopY!.Value,
+            Size = i.DesktopSize,
+            StackId = i.StackId,
+            StackFront = i.StackFront,
+        })
+        .ToList();
+
+    /// <summary>
+    /// Puts the desktop widgets back where the scene had them. Widgets removed since are skipped; widgets added since stay
+    /// where they are. True when anything moved.
+    /// </summary>
+    public static bool ApplyWidgets(IReadOnlyList<SceneWidget> widgets, IEnumerable<DockItem> items)
+    {
+        var byId = items.Where(i => i.Kind == DockItemKind.Widget).ToDictionary(i => i.Id);
+        bool changed = false;
+        foreach (var w in widgets)
+        {
+            if (!byId.TryGetValue(w.ItemId, out var item)) continue;
+            changed |= item.Surface != DockItem.DesktopSurface || item.Display != w.Display || item.DesktopX != w.X || item.DesktopY != w.Y
+                       || item.DesktopSize != w.Size || item.StackId != w.StackId || item.StackFront != w.StackFront;
+            item.Surface = DockItem.DesktopSurface;
+            item.Display = w.Display;
+            item.DesktopX = w.X;
+            item.DesktopY = w.Y;
+            item.DesktopSize = w.Size;
+            item.StackId = w.StackId;
+            item.StackFront = w.StackFront;
+        }
+        return changed;
     }
 }

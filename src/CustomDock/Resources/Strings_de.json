@@ -2425,7 +2425,7 @@
   "Teams to follow": "Verfolgte Teams",
   "Separated by commas, e.g. Galatasaray, Real Madrid. Empty: every match of the league.": "Durch Kommas getrennt, z. B. Galatasaray, Real Madrid. Leer: alle Spiele der Liga.",
   "Goal alerts in the notch": "Tor-Hinweise in der Notch",
-  "When a team you follow scores, and at full time.": "Wenn ein verfolgtes Team trifft, und beim Abpfiff.",
+  "When a team you follow scores, and at full time. Only for the teams you follow, so add at least one above.": "Wenn ein verfolgtes Team trifft, und beim Abpfiff. Nur für die Teams, denen du folgst; füge oben mindestens eins hinzu.",
   "Score": "Spielstand",
   "Headlines from the news sites and blogs you choose (RSS and Atom, or just the site's address), taking turns on the dock; the last 20 in the panel.": "Schlagzeilen der Nachrichtenseiten und Blogs deiner Wahl (RSS und Atom oder nur die Adresse der Seite), abwechselnd im Dock; die letzten 20 im Panel.",
   "The air quality index, PM2.5, ozone and pollen where you are, with the next day's trend (Open-Meteo, no key).": "Luftqualitätsindex, PM2,5, Ozon und Pollen an deinem Ort, mit dem Trend des nächsten Tages (Open-Meteo, ohne Schlüssel).",
@@ -2438,5 +2438,21 @@
   "Live scores and the next match of the teams you follow (football and the NBA, from ESPN's public scoreboards) or the next Formula 1 race, with a notch alert for goals.": "Live-Ergebnisse und das nächste Spiel deiner Teams (Fußball und NBA, von den öffentlichen Anzeigetafeln von ESPN) oder das nächste Formel-1-Rennen, mit Tor-Hinweis in der Notch.",
   "A small board to sketch on with colors, a highlighter, an eraser and undo; copy or save it as a PNG, or draw over the whole screen (Esc to finish).": "Ein kleines Brett zum Skizzieren mit Farben, Textmarker, Radierer und Rückgängig; kopiere oder speichere es als PNG, oder zeichne über den ganzen Bildschirm (Esc zum Beenden).",
   "New widgets": "Neue Widgets",
-  "Came with version {0}.": "Mit Version {0} gekommen."
+  "Came with version {0}.": "Mit Version {0} gekommen.",
+
+  // ---------------------------------------------------------------- 1.4.4
+  "Below the horizon all day (polar night)": "Den ganzen Tag unter dem Horizont (Polarnacht)",
+  "CoinGecko is busy right now. Trying again in a minute.": "CoinGecko ist gerade ausgelastet. Neuer Versuch in einer Minute.",
+  "Feels like": "Gefühlt",
+  "High and low": "Höchst- und Tiefstwert",
+  "Humidity": "Luftfeuchtigkeit",
+  "Next days": "Nächste Tage",
+  "Next hours": "Nächste Stunden",
+  "None in the air now": "Gerade keine in der Luft",
+  "Prices from {0}. CoinGecko is busy, so they'll be updated in a minute.": "Preise von {0}. CoinGecko ist ausgelastet, sie werden in einer Minute aktualisiert.",
+  "Twilight": "Dämmerung",
+  "Up all day (midnight sun)": "Den ganzen Tag am Himmel (Mitternachtssonne)",
+  "Updated {0} · Open-Meteo": "Aktualisiert {0} · Open-Meteo",
+  "Wind": "Wind",
+  "click for the forecast": "klicken für die Vorhersage"
 }

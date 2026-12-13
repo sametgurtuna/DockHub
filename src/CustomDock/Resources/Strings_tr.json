@@ -1832,7 +1832,7 @@
   "This PC's battery": "Bu bilgisayarın pili",
   "Health": "Sağlık",
   "Good": "İyi",
-  "Fair": "Orta",
+  "Fair": "Makul",
   "Worn": "Yıpranmış",
   "Full charge": "Tam şarj",
   "Designed for {0}": "Tasarım kapasitesi {0}",
@@ -2425,7 +2425,7 @@
   "Teams to follow": "Takip edilen takımlar",
   "Separated by commas, e.g. Galatasaray, Real Madrid. Empty: every match of the league.": "Virgülle ayır, ör. Galatasaray, Real Madrid. Boşsa: ligin tüm maçları.",
   "Goal alerts in the notch": "Çentikte gol bildirimleri",
-  "When a team you follow scores, and at full time.": "Takip ettiğin bir takım gol attığında ve maç bittiğinde.",
+  "When a team you follow scores, and at full time. Only for the teams you follow, so add at least one above.": "Takip ettiğin bir takım gol attığında ve maç bittiğinde. Yalnızca takip ettiğin takımlar için, o yüzden yukarıya en az bir takım ekle.",
   "Score": "Skor",
   "Headlines from the news sites and blogs you choose (RSS and Atom, or just the site's address), taking turns on the dock; the last 20 in the panel.": "Seçtiğin haber sitelerinden ve bloglardan manşetler (RSS ve Atom ya da sadece sitenin adresi), dock'ta sırayla; son 20 tanesi panelde.",
   "The air quality index, PM2.5, ozone and pollen where you are, with the next day's trend (Open-Meteo, no key).": "Bulunduğun yerde hava kalitesi endeksi, PM2.5, ozon ve polen, sonraki günün eğilimiyle (Open-Meteo, anahtarsız).",
@@ -2438,5 +2438,21 @@
   "Live scores and the next match of the teams you follow (football and the NBA, from ESPN's public scoreboards) or the next Formula 1 race, with a notch alert for goals.": "Takip ettiğin takımların canlı skorları ve sonraki maçı (futbol ve NBA, ESPN'in herkese açık skor tablolarından) ya da sonraki Formula 1 yarışı; gollerde çentik bildirimi.",
   "A small board to sketch on with colors, a highlighter, an eraser and undo; copy or save it as a PNG, or draw over the whole screen (Esc to finish).": "Renkler, fosforlu kalem, silgi ve geri alma ile karalama yapabileceğin küçük bir tahta; PNG olarak kopyala ya da kaydet veya tüm ekranın üzerine çiz (bitirmek için Esc).",
   "New widgets": "Yeni widget'lar",
-  "Came with version {0}.": "{0} sürümüyle geldi."
+  "Came with version {0}.": "{0} sürümüyle geldi.",
+
+  // ---------------------------------------------------------------- 1.4.4
+  "Below the horizon all day (polar night)": "Gün boyu ufkun altında (kutup gecesi)",
+  "CoinGecko is busy right now. Trying again in a minute.": "CoinGecko şu an yoğun. Bir dakika sonra yeniden denenecek.",
+  "Feels like": "Hissedilen",
+  "High and low": "En yüksek ve en düşük",
+  "Humidity": "Nem",
+  "Next days": "Sonraki günler",
+  "Next hours": "Sonraki saatler",
+  "None in the air now": "Şu an havada yok",
+  "Prices from {0}. CoinGecko is busy, so they'll be updated in a minute.": "Fiyatlar {0} itibarıyla. CoinGecko yoğun, bir dakika içinde güncellenecek.",
+  "Twilight": "Alacakaranlık",
+  "Up all day (midnight sun)": "Gün boyu gökyüzünde (gece yarısı güneşi)",
+  "Updated {0} · Open-Meteo": "{0} itibarıyla güncel · Open-Meteo",
+  "Wind": "Rüzgâr",
+  "click for the forecast": "tahmin için tıkla"
 }

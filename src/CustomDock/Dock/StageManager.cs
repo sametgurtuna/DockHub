@@ -109,7 +109,7 @@ public static class StageManager
 
     private static bool FullScreenAppRunning()
     {
-        try { return AppServices.Shell?.Manager.FullScreenHelper.FullScreenApps.Count > 0; }
+        try { return AppServices.Shell?.Fullscreen.Any == true; }
         catch { return false; }
     }
 

@@ -53,6 +53,7 @@ public sealed class ShellHost : IDisposable
         Taskbar = new TaskbarController(() => Manager.NotificationArea?.Handle ?? IntPtr.Zero, () => _launcherVisible);
         RunningApps = new RunningAppsService(Manager);
         VisibilityWatcher = new WindowVisibilityWatcher(Manager);
+        Fullscreen = new FullscreenWatch(Manager.FullScreenHelper);
 
         _launcherTickHandler = (_, _) => PollLauncher();
         _launcherPoller = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(200) };
@@ -69,6 +70,9 @@ public sealed class ShellHost : IDisposable
     public RunningAppsService RunningApps { get; }
 
     public WindowVisibilityWatcher VisibilityWatcher { get; }
+
+    /// <summary>Real full-screen windows (games, videos, presentations), not ordinary maximized ones.</summary>
+    public FullscreenWatch Fullscreen { get; }
 
     public NotificationArea? Tray => Manager.NotificationArea;
 
@@ -220,6 +224,7 @@ public sealed class ShellHost : IDisposable
         _launcherPoller.Tick -= _launcherTickHandler;
         Taskbar.Dispose();
         VisibilityWatcher.Dispose();
+        Fullscreen.Dispose();
         RunningApps.Dispose();
         try
         {

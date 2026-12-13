@@ -745,7 +745,7 @@ public partial class App : Application
     private void OnUpdateAvailable(ReleaseInfo release)
     {
         if (_updateCardDismissed == release.Tag || UpdatePromptWindow.IsOpen) return;
-        if (_shell?.Manager.FullScreenHelper.FullScreenApps.Count > 0) return;
+        if (_shell?.Fullscreen.Any == true) return;
         UpdatePromptWindow.Show(release, () => _updateCardDismissed = release.Tag);
     }
 

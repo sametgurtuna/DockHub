@@ -144,7 +144,7 @@ public partial class DockWindow : Window, IWidgetHost
         _config.ItemsChanged += OnItemsChanged;
         _shell.RunningApps.GroupsChanged += RefreshRunningApps;
         _shell.RunningApps.WindowsChanged += OnRunningWindowsChanged;
-        _shell.Manager.FullScreenHelper.FullScreenApps.CollectionChanged += OnFullScreenAppsChanged;
+        _shell.Fullscreen.Changed += OnFullScreenAppsChanged;
         _shell.LauncherVisibilityChanged += OnLauncherVisibilityChanged;
         if (IsMain) TrayIconView.Interacting += UpdateTrayHost;
         DockDragHelper.DraggingChanged += OnDraggingChanged;
@@ -438,6 +438,7 @@ public partial class DockWindow : Window, IWidgetHost
     {
         if (_closing) return;
         _closing = true;
+        _overFullscreenRelease?.Stop();
         // First, so that nothing below can keep the closed dock listening to the settings.
         _surface.Changed -= OnSurfaceChanged;
         Services.FocusMode.Changed -= OnFocusModeChanged;
@@ -473,7 +474,7 @@ public partial class DockWindow : Window, IWidgetHost
         _config.ItemsChanged -= OnItemsChanged;
         _shell.RunningApps.GroupsChanged -= RefreshRunningApps;
         _shell.RunningApps.WindowsChanged -= OnRunningWindowsChanged;
-        _shell.Manager.FullScreenHelper.FullScreenApps.CollectionChanged -= OnFullScreenAppsChanged;
+        _shell.Fullscreen.Changed -= OnFullScreenAppsChanged;
         _shell.LauncherVisibilityChanged -= OnLauncherVisibilityChanged;
         TrayIconView.Interacting -= UpdateTrayHost;
         DockDragHelper.DraggingChanged -= OnDraggingChanged;

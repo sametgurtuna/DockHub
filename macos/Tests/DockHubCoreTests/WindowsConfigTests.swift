@@ -25,6 +25,8 @@ final class WindowsConfigTests: XCTestCase {
         XCTAssertEqual(c.edge, .left)
         XCTAssertEqual(c.backdrop, .transparent)
         XCTAssertEqual(c.widgetStyle, .seamless)
+        XCTAssertEqual(c.desktopWidgetLook, .solid)
+        XCTAssertEqual(c.desktopWidgetCorner, 12)
         XCTAssertEqual(c.combineButtons, .never)
         XCTAssertEqual(c.runningIndicator, .dots)
         XCTAssertEqual(c.microphoneIcon, .always)

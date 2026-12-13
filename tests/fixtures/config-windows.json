@@ -52,6 +52,8 @@
   "runningIndicator": "Dots",
   "alignWidgetWidths": false,
   "widgetStyle": "Seamless",
+  "desktopWidgetLook": "Solid",
+  "desktopWidgetCorner": 12,
   "topBar": {
     "enabled": true,
     "edge": "Right",

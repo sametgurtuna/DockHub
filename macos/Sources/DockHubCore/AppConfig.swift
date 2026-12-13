@@ -84,6 +84,9 @@ public struct AppConfig: Codable, Sendable, Equatable {
     public var runningIndicator: RunningIndicatorStyle = .line
     public var alignWidgetWidths: Bool = true
     public var widgetStyle: WidgetStyle = .cards
+    /// Masaustu widget'larinin gorunumu ve kose yuvarlakligi (0-32). Mac'te masaustu widget'i yok; Windows'tan gelen deger korunur.
+    public var desktopWidgetLook: DesktopWidgetLook = .glass
+    public var desktopWidgetCorner: Double = 18
     public var topBar = TopBarSettings()
     /// Ayarlar, paneller ve menulerin yazi boyutu; 0 sistemi izler, aksi 1...2.
     public var textScale: Double = 0
@@ -204,6 +207,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
         runningIndicator = r("runningIndicator", d.runningIndicator)
         alignWidgetWidths = r("alignWidgetWidths", d.alignWidgetWidths)
         widgetStyle = r("widgetStyle", d.widgetStyle)
+        desktopWidgetLook = r("desktopWidgetLook", d.desktopWidgetLook)
+        desktopWidgetCorner = min(max(r("desktopWidgetCorner", d.desktopWidgetCorner), 0), 32)
         topBar = r("topBar", d.topBar)
         textScale = r("textScale", d.textScale)
         customPresets = r("customPresets", d.customPresets)
@@ -282,6 +287,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
         try w("runningIndicator", runningIndicator)
         try w("alignWidgetWidths", alignWidgetWidths)
         try w("widgetStyle", widgetStyle)
+        try w("desktopWidgetLook", desktopWidgetLook)
+        try w("desktopWidgetCorner", desktopWidgetCorner)
         try w("topBar", topBar)
         try w("textScale", textScale)
         try w("customPresets", customPresets)

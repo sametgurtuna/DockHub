@@ -74,6 +74,11 @@ public enum WidgetStyle: String, Codable, Sendable, CaseIterable {
     case cards = "Cards", seamless = "Seamless"
 }
 
+/// Masaustu widget'lari: cam kart, duz kart ya da kartsiz. Windows karsiligi: DesktopWidgetLook.
+public enum DesktopWidgetLook: String, Codable, Sendable, CaseIterable {
+    case glass = "Glass", solid = "Solid", clear = "Clear"
+}
+
 /// Uygulamanin pencereleri tek dugmede (Always) ya da her pencere basligiyla kendi dugmesinde (Never).
 public enum CombineButtons: String, Codable, Sendable, CaseIterable {
     case always = "Always", never = "Never"

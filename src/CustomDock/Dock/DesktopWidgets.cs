@@ -215,6 +215,7 @@ internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
                     widget.Attach(this);
                     _views[item.Id] = view;
                     _canvas.Children.Add(view);
+                    view.SizeChanged += (_, e) => { if (e.PreviousSize.Width > 0) KeepInside(view); };
                 }
                 catch (Exception ex)
                 {
@@ -248,6 +249,19 @@ internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
             Canvas.SetTop(view, fy);
             AppServices.ConfigService.ScheduleSave();
         });
+    }
+
+    /// <summary>A card that grew (a new size) past the edge of the display moves back inside it.</summary>
+    private void KeepInside(WidgetItemView view)
+    {
+        if (view.Item.DesktopX is not { } x || view.Item.DesktopY is not { } y || ActualWidth <= 0) return;
+        var (nx, ny) = DesktopLayout.Clamp(x, y, view.ActualWidth, view.ActualHeight, ActualWidth, ActualHeight);
+        if (nx == x && ny == y) return;
+        view.Item.DesktopX = nx;
+        view.Item.DesktopY = ny;
+        Canvas.SetLeft(view, nx);
+        Canvas.SetTop(view, ny);
+        AppServices.ConfigService.ScheduleSave();
     }
 
     // ------------------------------------------------------------------ Dragging
@@ -286,10 +300,13 @@ internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
         e.Handled = true;
 
         var point = e.GetPosition(_canvas);
-        double width = _views.TryGetValue(item.Id, out var view) ? view.ActualWidth : 200;
-        double height = view?.ActualHeight ?? 120;
+        var (sizedWidth, sizedHeight) = DesktopCells.SizeOf(DesktopCells.Parse(item.DesktopSize));
+        double width = _views.TryGetValue(item.Id, out var view) ? view.ActualWidth : double.IsNaN(sizedWidth) ? 200 : sizedWidth;
+        double height = view?.ActualHeight ?? (double.IsNaN(sizedHeight) ? 120 : sizedHeight);
         // The pointer holds the widget near its top middle.
         var (x, y) = DesktopLayout.Clamp(point.X - width / 2, point.Y - 16, width, height, ActualWidth, ActualHeight);
+        // New on the desktop: a medium card (widgets placed before 1.5 keep their dock size until changed).
+        if (!WidgetDisplays.IsOnDesktop(item)) item.DesktopSize ??= DesktopCells.Format(DesktopSize.Medium);
         item.Surface = DockItem.DesktopSurface;
         item.Display = _device;
         item.DesktopX = x;

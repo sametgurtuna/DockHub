@@ -298,6 +298,39 @@ public abstract class WidgetBase : UserControl
     {
     }
 
+    // ------------------------------------------------------------------ Desktop sizes
+
+    /// <summary>The widget's size on the desktop (Natural on the dock and the top bar).</summary>
+    public DesktopSize DesktopSize { get; private set; }
+
+    /// <summary>
+    /// The large desktop layout: used directly, without opening a panel (a list of headlines, the drawing board
+    /// itself). Built once, when the widget is first made large; null when the widget has none.
+    /// </summary>
+    public virtual FrameworkElement? CreateLargeView() => null;
+
+    /// <summary>Does the widget have a large desktop layout? Only those offer the Large size.</summary>
+    public virtual bool HasLargeView => false;
+
+    internal void SetDesktopSize(DesktopSize size)
+    {
+        if (DesktopSize == size) return;
+        DesktopSize = size;
+        try
+        {
+            OnDesktopSizeChanged(size);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, $"Widget failed to change its desktop size: {Descriptor.Id}");
+        }
+    }
+
+    /// <summary>The desktop size changed (the large view, if any, is on screen when this is Large).</summary>
+    protected virtual void OnDesktopSizeChanged(DesktopSize size)
+    {
+    }
+
     // ------------------------------------------------------------------ Vertical dock (compact tile)
 
     /// <summary>Summary tile shown in vertical dock (created on first access).</summary>

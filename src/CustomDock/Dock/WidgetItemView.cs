@@ -23,6 +23,8 @@ public sealed class WidgetItemView : WidgetCard
     private bool _flyoutInteraction;
     private bool _flyoutFromKeyboard;
     private DateTime _flyoutClosedAt;
+    private ScaledHost? _scaled;
+    private FrameworkElement? _large;
 
     public WidgetItemView(DockItem item, WidgetBase widget, IWidgetHost host)
     {
@@ -45,6 +47,7 @@ public sealed class WidgetItemView : WidgetCard
             .FromProperty(VisibilityProperty, typeof(UIElement))
             .AddValueChanged(widget, OnWidgetVisibilityChanged);
         Visibility = widget.Visibility;
+        widget.SetDesktopSize(DesktopSize);
         ApplyCardHeight();
         ApplyAppearance();
         if (widget.AllowDrop)
@@ -102,7 +105,8 @@ public sealed class WidgetItemView : WidgetCard
     /// <summary>In edit mode a widget that hides itself (nothing playing) shows as its tile, so it can be moved or removed.</summary>
     private bool ShownForEditing => _editing && Widget.Visibility != Visibility.Visible;
 
-    private void UpdateCompactMode() => SetCompactCore(_verticalDock || CollapsedWhileIdle || ShownForEditing);
+    /// <summary>A sized desktop card always shows the widget: it has room, and its size is the point.</summary>
+    private void UpdateCompactMode() => SetCompactCore(!IsSized && (_verticalDock || CollapsedWhileIdle || ShownForEditing));
 
     private void OnWidgetIdleChanged() => Dispatcher.BeginInvoke(UpdateCompactMode);
 
@@ -110,6 +114,7 @@ public sealed class WidgetItemView : WidgetCard
     {
         if (e.PropertyName == nameof(DockItem.CollapseWhenIdle)) UpdateCompactMode();
         else if (e.PropertyName == nameof(DockItem.Variant)) ApplyWidthClass();
+        else if (e.PropertyName == nameof(DockItem.DesktopSize)) ApplyDesktopSize();
     }
 
     private void SetCompactCore(bool compact)
@@ -122,6 +127,7 @@ public sealed class WidgetItemView : WidgetCard
         if (compact)
         {
             if (_flyoutCard is not null) _flyoutCard.Content = null;
+            ReleaseWidget();
             Content = Widget.Compact;
             HorizontalAlignment = HorizontalAlignment.Stretch;
             Width = double.NaN;
@@ -131,7 +137,7 @@ public sealed class WidgetItemView : WidgetCard
         else
         {
             if (_flyoutCard is not null) _flyoutCard.Content = null;
-            Content = Widget;
+            Content = FullContent();
             ApplyCardHeight();
         }
         ApplyAppearance();
@@ -143,12 +149,83 @@ public sealed class WidgetItemView : WidgetCard
     /// </summary>
     private void ApplyCardHeight()
     {
-        if (_host is DesktopWidgetsWindow)
+        if (IsSized)
         {
+            var (width, height) = DesktopCells.SizeOf(DesktopSize);
+            Width = width;
+            Height = height;
+            ClearValue(MinHeightProperty);
+        }
+        else if (OnDesktop)
+        {
+            Width = double.NaN;
             Height = double.NaN;
             MinHeight = 46;
         }
         else ClearValue(HeightProperty);
+    }
+
+    // ------------------------------------------------------------------ Desktop sizes
+
+    private bool OnDesktop => _host is DesktopWidgetsWindow;
+
+    private DesktopSize DesktopSize => OnDesktop ? DesktopCells.Parse(Item.DesktopSize) : DesktopSize.Natural;
+
+    /// <summary>A small, medium or large desktop card (not a widget from before 1.5, which keeps its dock size).</summary>
+    private bool IsSized => DesktopSize != DesktopSize.Natural;
+
+    /// <summary>The widget as the card shows it: itself, scaled to fill a small or medium card, or its large layout.</summary>
+    private object FullContent()
+    {
+        ReleaseWidget();
+        switch (DesktopSize)
+        {
+            case DesktopSize.Natural:
+                return Widget;
+            case DesktopSize.Large when Widget.HasLargeView:
+                if (_large is null)
+                {
+                    try { _large = Widget.CreateLargeView(); }
+                    catch (Exception ex) { Log.Error(ex, $"Large desktop layout failed: {Widget.Descriptor.Id}"); }
+                }
+                if (_large is not null) return _large;
+                goto default;
+            default:
+                _scaled ??= new ScaledHost();
+                _scaled.Child = Widget;
+                return _scaled;
+        }
+    }
+
+    /// <summary>Takes the widget out of wherever the card put it, so it can go somewhere else.</summary>
+    private void ReleaseWidget()
+    {
+        if (_scaled is not null && ReferenceEquals(_scaled.Child, Widget)) _scaled.Child = null;
+        if (ReferenceEquals(Content, Widget)) Content = null;
+    }
+
+    private void ApplyDesktopSize()
+    {
+        Widget.SetDesktopSize(DesktopSize);
+        CloseFlyout();
+        if (!_compact) Content = FullContent();
+        UpdateCompactMode();
+        ApplyCardHeight();
+        ApplyAppearance();
+    }
+
+    /// <summary>The sizes this widget offers on the desktop: Large only with a large layout.</summary>
+    private IEnumerable<DesktopSize> OfferedSizes()
+    {
+        yield return DesktopSize.Small;
+        yield return DesktopSize.Medium;
+        if (Widget.HasLargeView) yield return DesktopSize.Large;
+    }
+
+    private void SetSize(DesktopSize size)
+    {
+        Item.DesktopSize = DesktopCells.Format(size);
+        AppServices.ConfigService.ScheduleSave();
     }
 
     private void OnWidgetVisibilityChanged(object? sender, EventArgs e) => UpdateVisibility();
@@ -165,7 +242,7 @@ public sealed class WidgetItemView : WidgetCard
     /// </summary>
     private void ApplyWidthClass()
     {
-        SnapToGrid = AlignWidths && !_compact;
+        SnapToGrid = AlignWidths && !_compact && !OnDesktop;
         var width = Widget.Descriptor.Variants.FirstOrDefault(v => v.Id == Widget.Variant)?.Width ?? WidgetWidth.Auto;
         MinWidth = SnapToGrid ? WidgetWidths.MinCardWidth(width) : 0;
     }
@@ -264,6 +341,7 @@ public sealed class WidgetItemView : WidgetCard
 
         if (_flyoutCard!.Content is null)
         {
+            ReleaseWidget();
             Content = Widget.Compact;
             _flyoutCard.Content = Widget;
             Apply(_flyoutCard, compact: false);
@@ -338,6 +416,13 @@ public sealed class WidgetItemView : WidgetCard
                     AppServices.ConfigService.ScheduleSave();
                 }))));
         }
+        if (OnDesktop)
+        {
+            var size = DesktopSize;
+            var sizes = OfferedSizes().Select(s => DockMenu.Check(SizeName(s), s == size, () => SetSize(s))).ToList();
+            sizes.Add(DockMenu.Check("As on the dock", size == DesktopSize.Natural, () => SetSize(DesktopSize.Natural)));
+            menu.Items.Add(DockMenu.Submenu("Size", "\uE740", sizes));
+        }
         menu.Items.Add(DockMenu.Item("Widget settings…", "\uE713", () => SettingsRequested?.Invoke(Item)));
         if (Widget.SupportsIdle)
             menu.Items.Add(DockMenu.Check("Collapse when idle", Item.CollapseWhenIdle, () =>
@@ -360,6 +445,13 @@ public sealed class WidgetItemView : WidgetCard
         menu.Items.Add(DockMenu.Item("Edit dock", "\uE70F", () => (Window.GetWindow(this) as DockWindow)?.EnterEditMode()));
         menu.Items.Add(DockMenu.Item("Remove from dock", "\uE77A", () => AppServices.ConfigService.RemoveItem(Item.Id)));
     }
+
+    private static string SizeName(DesktopSize size) => size switch
+    {
+        DesktopSize.Small => "Small",
+        DesktopSize.Medium => "Medium",
+        _ => "Large",
+    };
 
     public void Detach()
     {

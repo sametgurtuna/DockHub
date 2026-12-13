@@ -760,6 +760,12 @@ public sealed class DockItem : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? DesktopY { get => _desktopY; set => Set(ref _desktopY, value); }
 
+    private string? _desktopSize;
+
+    /// <summary>Desktop widgets: "small", "medium" or "large" (see <see cref="DesktopCells"/>). Null: as on the dock.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DesktopSize { get => _desktopSize; set => Set(ref _desktopSize, value); }
+
     private string? _surface;
 
     /// <summary>

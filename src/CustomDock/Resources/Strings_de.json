@@ -2492,5 +2492,15 @@
   "Warm": "Warm",
   "Worked out on this Mac. Eclipses can't be seen from everywhere, and meteors are best after midnight away from city lights.": "Auf diesem Mac berechnet. Finsternisse sind nicht überall sichtbar, und Meteore sieht man am besten nach Mitternacht abseits der Stadtlichter.",
   "Your drawing is kept until you clear it. Cmd+Z undoes.": "Deine Zeichnung bleibt erhalten, bis du sie löschst. Cmd+Z macht rückgängig.",
-  "Your habits are kept only on this Mac.": "Deine Gewohnheiten bleiben nur auf diesem Mac."
+  "Your habits are kept only on this Mac.": "Deine Gewohnheiten bleiben nur auf diesem Mac.",
+  "DockHub {0} is out": "DockHub {0} ist da",
+  "Install it now; DockHub restarts in a few seconds.": "Jetzt installieren; DockHub startet in wenigen Sekunden neu.",
+  "Music and timers in the notch": "Musik und Timer in der Notch",
+  "Notch": "Notch",
+  "Open DockHub's settings, About, to update.": "Öffne in den DockHub-Einstellungen „Über“, um zu aktualisieren.",
+  "The download failed.": "Der Download ist fehlgeschlagen.",
+  "The download is damaged. Try again.": "Der Download ist beschädigt. Versuche es erneut.",
+  "What's playing and running timers show around the notch, or in a small pill at the top of a screen without one. Alerts from widgets (goals, price alarms, special days, meetings) show there either way. It hides in full screen apps.": "Was gerade läuft und laufende Timer erscheinen rund um die Notch oder auf Bildschirmen ohne Notch in einer kleinen Kapsel oben. Hinweise von Widgets (Tore, Preisalarme, besondere Tage, Meetings) erscheinen dort in jedem Fall. In Vollbild-Apps wird sie ausgeblendet.",
+  "When DockHub starts and twice a day, it asks GitHub for the latest release. Nothing else is sent. A new version shows in the notch with an Update button, and installs and restarts DockHub by itself.": "Beim Start und zweimal täglich fragt DockHub GitHub nach der neuesten Version. Sonst wird nichts gesendet. Eine neue Version erscheint in der Notch mit einer Aktualisieren-Taste, installiert sich selbst und startet DockHub neu.",
+  "All": "Alle"
 }

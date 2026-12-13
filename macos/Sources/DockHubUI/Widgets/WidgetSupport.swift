@@ -196,10 +196,8 @@ final class Poller<Value>: ObservableObject {
         }
         if timer == nil {
             timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] t in
-                MainActor.assumeIsolated {
-                    guard let self else { t.invalidate(); return }
-                    self.refresh()
-                }
+                guard let self else { t.invalidate(); return }
+                MainActor.assumeIsolated { self.refresh() }
             }
         }
     }

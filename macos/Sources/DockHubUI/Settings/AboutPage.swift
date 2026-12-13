@@ -4,6 +4,8 @@ import DockHubCore
 
 /// Windows karsiligi: SettingsWindow.xaml "About" sayfasi.
 struct AboutPage: View {
+    @ObservedObject var store: SettingsStore
+    @ObservedObject private var updater = Updater.shared
     @State private var checking = false
     @State private var statusMessage: String?
     @State private var availableUpdate: MacRelease?
@@ -32,6 +34,10 @@ struct AboutPage: View {
             }
 
             Section(L.t("Updates")) {
+                Toggle(isOn: store.binding(\.checkForUpdates)) {
+                    Text(L.t("Check automatically"))
+                    Text(L.t("When DockHub starts and twice a day, it asks GitHub for the latest release. Nothing else is sent. A new version shows in the notch with an Update button, and installs and restarts DockHub by itself."))
+                }
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 10) {
                         Button(L.t("Check for updates")) {
@@ -48,10 +54,17 @@ struct AboutPage: View {
                     }
                     if let update = availableUpdate {
                         HStack(spacing: 8) {
-                            if let dmgUrl = update.dmgUrl {
+                            if update.hasDmg {
                                 Button(L.t("Download and install")) {
-                                    NSWorkspace.shared.open(dmgUrl)
+                                    updater.install(update)
                                 }
+                                .disabled(updater.busy)
+                            }
+                            switch updater.state {
+                            case .downloading: ProgressView().controlSize(.small); Text(L.t("Downloading…")).font(.caption)
+                            case .installing: ProgressView().controlSize(.small); Text(L.t("Installing…")).font(.caption)
+                            case .failed(let message): Text(message).font(.caption).foregroundStyle(.red)
+                            case .idle: EmptyView()
                             }
                             Link(L.t("Project"), destination: update.pageUrl)
                         }

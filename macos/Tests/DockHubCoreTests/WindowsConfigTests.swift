@@ -164,7 +164,7 @@ final class WindowsConfigTests: XCTestCase {
         for key in ["syncFolder", "syncDeviceId", "syncAppliedAt"] {
             XCTAssertTrue(o[key] is NSNull, "\(key) null yazilmali")
         }
-        for key in ["welcomeShown", "debugLogging", "activeProfileId"] {
+        for key in ["welcomeShown", "debugLogging", "activeProfileId", "mediaNotch"] {
             XCTAssertNil(o[key], "\(key) yazilmamali")
         }
         let bar = try XCTUnwrap(o["topBar"] as? [String: Any])

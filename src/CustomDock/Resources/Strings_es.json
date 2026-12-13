@@ -2492,5 +2492,15 @@
   "Warm": "Templado",
   "Worked out on this Mac. Eclipses can't be seen from everywhere, and meteors are best after midnight away from city lights.": "Calculado en este Mac. Los eclipses no se ven desde todas partes, y los meteoros se ven mejor después de medianoche, lejos de las luces de la ciudad.",
   "Your drawing is kept until you clear it. Cmd+Z undoes.": "Tu dibujo se guarda hasta que lo borres. Cmd+Z deshace.",
-  "Your habits are kept only on this Mac.": "Tus hábitos se guardan solo en este Mac."
+  "Your habits are kept only on this Mac.": "Tus hábitos se guardan solo en este Mac.",
+  "DockHub {0} is out": "Ya está aquí DockHub {0}",
+  "Install it now; DockHub restarts in a few seconds.": "Instálalo ahora; DockHub se reinicia en unos segundos.",
+  "Music and timers in the notch": "Música y temporizadores en el notch",
+  "Notch": "Notch",
+  "Open DockHub's settings, About, to update.": "Abre Acerca de en los ajustes de DockHub para actualizar.",
+  "The download failed.": "La descarga ha fallado.",
+  "The download is damaged. Try again.": "La descarga está dañada. Inténtalo de nuevo.",
+  "What's playing and running timers show around the notch, or in a small pill at the top of a screen without one. Alerts from widgets (goals, price alarms, special days, meetings) show there either way. It hides in full screen apps.": "Lo que suena y los temporizadores en marcha aparecen alrededor del notch, o en una pequeña píldora arriba en pantallas sin notch. Los avisos de los widgets (goles, alarmas de precio, días especiales, reuniones) aparecen ahí de todos modos. Se oculta en apps a pantalla completa.",
+  "When DockHub starts and twice a day, it asks GitHub for the latest release. Nothing else is sent. A new version shows in the notch with an Update button, and installs and restarts DockHub by itself.": "Al iniciarse y dos veces al día, DockHub pregunta a GitHub por la última versión. No se envía nada más. Una nueva versión aparece en el notch con un botón Actualizar, y se instala y reinicia DockHub sola.",
+  "All": "Todos"
 }

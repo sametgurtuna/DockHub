@@ -11,6 +11,9 @@ struct GalleryPage: View {
     @State private var justAdded: String?
     @State private var query = ""
     @State private var refreshTrigger = 0
+    /// Secili kategori cipi; nil: hepsi. "new": yeni gelenler.
+    @State private var category: String?
+    static let newIn = "1.5.0"
 
     private var allWidgets: [WidgetDefinition] {
         var list = WidgetRegistry.all
@@ -28,10 +31,32 @@ struct GalleryPage: View {
         }
     }
 
+    private var categories: [String] {
+        let present = Set(allWidgets.map(\.category))
+        return WidgetCatalog.categoryOrder.filter(present.contains) + present.filter { !WidgetCatalog.categoryOrder.contains($0) }.sorted()
+    }
+
+    private var newWidgets: [WidgetDefinition] { visible.filter { $0.since == Self.newIn } }
+
     private var groups: [(String, [WidgetDefinition])] {
-        let byCategory = Dictionary(grouping: visible, by: \.category)
+        if category == "new" { return newWidgets.isEmpty ? [] : [("New widgets", newWidgets)] }
+        let byCategory = Dictionary(grouping: visible.filter { category == nil || $0.category == category }, by: \.category)
         let order = WidgetCatalog.categoryOrder + byCategory.keys.filter { !WidgetCatalog.categoryOrder.contains($0) }.sorted()
-        return order.compactMap { cat in byCategory[cat].map { (cat, $0) } }
+        var list = order.compactMap { cat in byCategory[cat].map { (cat, $0) } }
+        // Yeni gelenler rafi: arama ve kategori secili degilken en ustte (Windows: GalleryFilter.New).
+        if category == nil, query.isEmpty, !newWidgets.isEmpty { list.insert(("New widgets", newWidgets), at: 0) }
+        return list
+    }
+
+    private func chip(_ title: String, _ value: String?) -> some View {
+        let on = category == value
+        return Button { category = value } label: {
+            Text(title).font(.caption.weight(on ? .semibold : .regular))
+                .padding(.horizontal, 10).padding(.vertical, 4)
+                .background(Capsule().fill(on ? Color.accentColor.opacity(0.22) : Color.primary.opacity(0.06)))
+                .overlay(Capsule().strokeBorder(on ? Color.accentColor.opacity(0.6) : .clear))
+        }
+        .buttonStyle(.plain)
     }
 
     var body: some View {
@@ -55,6 +80,13 @@ struct GalleryPage: View {
                         }
                     }
                     RowNote(L.t("Press + or drag a card onto the dock. To change a widget's layout later, edit the dock."))
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            chip(L.t("All"), nil)
+                            chip(L.t("New"), "new")
+                            ForEach(categories, id: \.self) { chip(L.t($0), $0) }
+                        }
+                    }
                 }
                 if groups.isEmpty {
                     Text(L.t("No widgets match “{0}”.", query)).foregroundStyle(.secondary)
@@ -62,6 +94,9 @@ struct GalleryPage: View {
                 ForEach(groups, id: \.0) { category, defs in
                     VStack(alignment: .leading, spacing: 10) {
                         Text(L.t(category)).font(.headline)
+                        if category == "New widgets" {
+                            Text(L.t("Came with version {0}.", Self.newIn)).font(.caption).foregroundStyle(.secondary)
+                        }
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: 12, alignment: .top)],
                                   alignment: .leading, spacing: 12) {
                             ForEach(defs) { def in card(def) }

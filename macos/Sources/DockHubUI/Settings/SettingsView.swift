@@ -77,7 +77,7 @@ struct SettingsView: View {
         case .gallery: GalleryPage(store: store)
         case .profiles: ProfilesPage(store: store)
         case .keyboard: KeyboardPage(store: store)
-        case .about: AboutPage()
+        case .about: AboutPage(store: store)
         }
     }
 }

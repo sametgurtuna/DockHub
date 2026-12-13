@@ -32,6 +32,11 @@ struct GeneralPage: View {
                 RowNote(L.t("The display the dock appears on."))
             }
 
+            Section(L.t("Notch")) {
+                Toggle(L.t("Music and timers in the notch"), isOn: store.binding(\.mediaNotch))
+                RowNote(L.t("What's playing and running timers show around the notch, or in a small pill at the top of a screen without one. Alerts from widgets (goals, price alarms, special days, meetings) show there either way. It hides in full screen apps."))
+            }
+
             Section(L.t("Language")) {
                 Picker(L.t("Interface language"), selection: store.binding(\.language)) {
                     Text(L.t("System")).tag(UiLanguage.system)

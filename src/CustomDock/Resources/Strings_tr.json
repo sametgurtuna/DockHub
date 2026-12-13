@@ -2492,5 +2492,15 @@
   "Warm": "Ilık",
   "Worked out on this Mac. Eclipses can't be seen from everywhere, and meteors are best after midnight away from city lights.": "Bu Mac'te hesaplanır. Tutulmalar her yerden görünmez; meteorlar gece yarısından sonra, şehir ışıklarından uzakta en iyi görünür.",
   "Your drawing is kept until you clear it. Cmd+Z undoes.": "Çizimin sen temizleyene kadar saklanır. Cmd+Z geri alır.",
-  "Your habits are kept only on this Mac.": "Alışkanlıkların yalnızca bu Mac'te tutulur."
+  "Your habits are kept only on this Mac.": "Alışkanlıkların yalnızca bu Mac'te tutulur.",
+  "DockHub {0} is out": "DockHub {0} çıktı",
+  "Install it now; DockHub restarts in a few seconds.": "Şimdi yükle; DockHub birkaç saniye içinde yeniden başlar.",
+  "Music and timers in the notch": "Çentikte müzik ve zamanlayıcılar",
+  "Notch": "Çentik",
+  "Open DockHub's settings, About, to update.": "Güncellemek için DockHub ayarlarında Hakkında'yı aç.",
+  "The download failed.": "İndirme başarısız oldu.",
+  "The download is damaged. Try again.": "İndirilen dosya bozuk. Yeniden dene.",
+  "What's playing and running timers show around the notch, or in a small pill at the top of a screen without one. Alerts from widgets (goals, price alarms, special days, meetings) show there either way. It hides in full screen apps.": "Çalan şarkı ve çalışan zamanlayıcılar çentiğin çevresinde, çentiksiz ekranda ise üstte küçük bir hapta görünür. Widget uyarıları (goller, fiyat alarmları, özel günler, toplantılar) her durumda orada çıkar. Tam ekran uygulamalarda gizlenir.",
+  "When DockHub starts and twice a day, it asks GitHub for the latest release. Nothing else is sent. A new version shows in the notch with an Update button, and installs and restarts DockHub by itself.": "DockHub açılırken ve günde iki kez GitHub'a en son sürümü sorar. Başka hiçbir şey gönderilmez. Yeni sürüm çentikte Güncelle düğmesiyle görünür; kendi kendine yüklenir ve DockHub'ı yeniden başlatır.",
+  "All": "Tümü"
 }

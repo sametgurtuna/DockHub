@@ -115,6 +115,9 @@ public struct AppConfig: Codable, Sendable, Equatable {
 
     /// Ilk calistirma karsilamasi tamamlandi (false ise yazilmaz).
     public var welcomeShown: Bool = false
+    /// Centik: calan muzik ve zamanlayicilar (Windows: MediaNotch). Bildirimler kapaliyken de gelir.
+    /// Windows gibi yalniz acikken yazilir.
+    public var mediaNotch: Bool = false
     /// Yalniz config.json'dan acilir (false ise yazilmaz).
     public var debugLogging: Bool = false
 
@@ -225,6 +228,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         syncDeviceId = r.optional("syncDeviceId")
         syncAppliedAt = r.optional("syncAppliedAt")
         welcomeShown = r("welcomeShown", d.welcomeShown)
+        mediaNotch = r("mediaNotch", d.mediaNotch)
         debugLogging = r("debugLogging", d.debugLogging)
 
         profiles = r("profiles", d.profiles)
@@ -305,6 +309,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         try w("syncDeviceId", syncDeviceId)                    // nil -> null
         try w("syncAppliedAt", syncAppliedAt)                  // nil -> null
         try w.unlessFalse("welcomeShown", welcomeShown)
+        try w.unlessFalse("mediaNotch", mediaNotch)
         try w.unlessFalse("debugLogging", debugLogging)
 
         try w("profiles", profiles)

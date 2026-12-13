@@ -58,6 +58,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let panel = buildDock(service)
         settingsStore = SettingsStore(service: service)
+        // Centik: bildirimler hep, muzik ve zamanlayicilar ayar aciksa (Windows: SyncMediaNotch).
+        NotchCenter.shared.liveEnabled = service.config.mediaNotch
+        Updater.shared.start(config: { [weak self] in self?.configService?.config })
         registerHotkeys()
 
         // Ekran duzeni degisimi: Dock gizlenmesi, cozunurluk, monitor takma/cikarma
@@ -132,6 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let service = configService else { return }
         let cfg = service.config
         registerHotkeys()
+        NotchCenter.shared.liveEnabled = cfg.mediaNotch
         if cfg.taskbarMode != appliedMode {
             DockLifecycle.apply(cfg.taskbarMode)
             appliedMode = cfg.taskbarMode

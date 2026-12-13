@@ -2460,5 +2460,14 @@
   "As on the dock": "Dock'taki gibi",
   "Tomorrow: {0} events": "Yarın: {0} etkinlik",
   "Smart stack": "Akıllı yığın",
-  "Take out of the stack": "Yığından çıkar"
+  "Take out of the stack": "Yığından çıkar",
+  "Add widgets…": "Widget ekle…",
+  "Drag widgets to move them, onto each other to stack them.": "Taşımak için sürükle, yığmak için birinin üstüne bırak.",
+  "Edit widgets": "Widget'ları düzenle",
+  "Desktop widgets": "Masaüstü widget'ları",
+  "Glass": "Cam",
+  "No card": "Kartsız",
+  "Desktop widget corners": "Masaüstü widget köşeleri",
+  "How round the corners of desktop widget cards are.": "Masaüstü widget kartlarının köşeleri ne kadar yuvarlak olsun.",
+  "How widgets on the desktop look: glass like the dock, solid cards, or no card with the text straight on the wallpaper.": "Masaüstündeki widget'ların görünümü: dock gibi cam, düz kart ya da kartsız, yazılar doğrudan duvar kağıdının üstünde."
 }

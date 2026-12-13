@@ -2460,5 +2460,14 @@
   "As on the dock": "Wie im Dock",
   "Tomorrow: {0} events": "Morgen: {0} Termine",
   "Smart stack": "Intelligenter Stapel",
-  "Take out of the stack": "Aus dem Stapel nehmen"
+  "Take out of the stack": "Aus dem Stapel nehmen",
+  "Add widgets…": "Widgets hinzufügen…",
+  "Drag widgets to move them, onto each other to stack them.": "Zum Verschieben ziehen, zum Stapeln aufeinander ziehen.",
+  "Edit widgets": "Widgets bearbeiten",
+  "Desktop widgets": "Desktop-Widgets",
+  "Glass": "Glas",
+  "No card": "Ohne Karte",
+  "Desktop widget corners": "Ecken der Desktop-Widgets",
+  "How round the corners of desktop widget cards are.": "Wie rund die Ecken der Desktop-Widget-Karten sind.",
+  "How widgets on the desktop look: glass like the dock, solid cards, or no card with the text straight on the wallpaper.": "So sehen Widgets auf dem Desktop aus: Glas wie das Dock, deckende Karten oder ohne Karte, der Text direkt auf dem Hintergrundbild."
 }

@@ -2460,5 +2460,14 @@
   "As on the dock": "Como en el dock",
   "Tomorrow: {0} events": "Mañana: {0} eventos",
   "Smart stack": "Pila inteligente",
-  "Take out of the stack": "Sacar de la pila"
+  "Take out of the stack": "Sacar de la pila",
+  "Add widgets…": "Añadir widgets…",
+  "Drag widgets to move them, onto each other to stack them.": "Arrastra para mover; suelta uno sobre otro para apilarlos.",
+  "Edit widgets": "Editar widgets",
+  "Desktop widgets": "Widgets del escritorio",
+  "Glass": "Cristal",
+  "No card": "Sin tarjeta",
+  "Desktop widget corners": "Esquinas de los widgets del escritorio",
+  "How round the corners of desktop widget cards are.": "Lo redondeadas que son las esquinas de las tarjetas de los widgets del escritorio.",
+  "How widgets on the desktop look: glass like the dock, solid cards, or no card with the text straight on the wallpaper.": "Cómo se ven los widgets del escritorio: cristal como el dock, tarjetas opacas o sin tarjeta, con el texto directamente sobre el fondo."
 }

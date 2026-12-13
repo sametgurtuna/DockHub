@@ -29,6 +29,7 @@ Start menu, running apps, tray and 50 live widgets in one floating dock. No admi
 - **Volume and brightness indicator** *(new in 1.1)*. A pill in the notch's style grows out of the right edge of the screen when the volume, the brightness or the microphone changes; scroll or drag on it to adjust, and open the mixer for the volume of every app and the audio output.
 - **Liquid Glass** *(new in 1.2)*. A clear, lit glass material for the dock, the top bar, the notch and popups, that moves like liquid: a drop of glass flows under the icons on springs with a trailing drop, light glides along the rim with the pointer, presses ripple and popups well up like jelly; optionally real refraction that bends the desktop behind the dock at its edges. *Settings › Appearance*.
 - **Desktop widgets, control center and stage manager** *(new in 1.2)*. Put any widget on the desktop (Win+Alt+W brings them over your windows), open the quick settings in one panel (Win+Alt+C), and let stage manager keep the app you use in front while the others wait in a strip with live previews.
+- **Desktop widgets 2.0** *(new in 1.5)*. Small, medium and large widgets on the desktop, large ones with their whole panel; stacks and smart stacks that bring forward what matters now; an edit mode that wiggles, resizes and adds; glass, solid or card-less looks; and widgets that keep clear of your desktop icons. [More →](docs/features.md#desktop-widgets)
 - **Windows, scenes and themes** *(new in 1.4)*. Ctrl+Alt shortcuts and Shift-drag zones that put windows in place, scenes that bring back a whole desktop, lyrics in the notch, tasks and notes typed in plain words in the launcher, a theme store, and windows that wear the dock's glass.
 - **Automations, focus and plugins** *(new in 1.3)*. Rules that react to apps, devices, Wi-Fi, the battery or the time; a focus mode that pauses distracting apps and sites and holds notifications, with screen time; launcher plugins from a store (GitHub, Color picker, Translate, Developer tools); and live activities in the notch from your own scripts and apps.
 - **Live app buttons.** Window thumbnails, Jump Lists, badges, progress, and folders by drag and drop.
@@ -53,7 +54,7 @@ Start menu, running apps, tray and 50 live widgets in one floating dock. No admi
 
 **Windows 10 (1809+) or 11**, x64 or ARM64
 
-Download `DockHub-Setup-1.2.2-x64.exe` (or `-arm64.exe`) from the [latest release](https://github.com/sametgurtuna/DockHub/releases/latest), or:
+Download `DockHub-Setup-1.5.0-x64.exe` (or `-arm64.exe`) from the [latest release](https://github.com/sametgurtuna/DockHub/releases/latest), or:
 
 ```powershell
 winget install SametGurtuna.DockHub
@@ -63,7 +64,7 @@ The installer is per-user, bundles the .NET 10 runtime and starts DockHub with W
 
 **macOS 15 Sequoia or newer**, Apple Silicon or Intel
 
-Download `DockHub-1.2.2.dmg`, drag **DockHub.app** to Applications and launch it. DockHub can hide the native Dock while it runs (*Settings › General*).
+Download `DockHub-1.5.0.dmg`, drag **DockHub.app** to Applications and launch it. DockHub can hide the native Dock while it runs (*Settings › General*). Since 1.5 the Mac app has the widgets of 1.4.2 and 1.4.3, a notch for alerts, music and timers, and updates itself.
 
 DockHub updates itself from *Settings › About*. Turn on *Get beta versions* there to try the next version's previews before they are final.
 

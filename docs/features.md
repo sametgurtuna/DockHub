@@ -74,6 +74,17 @@ A tall pill in the notch's style slides out of the right edge of the screen, ver
 - Windows are placed to the pixel, the invisible border of Windows 10 and 11 windows included, also on displays with different scaling.
 - **Scenes:** *Save this desktop as a scene* keeps the open apps and where their windows are. Opening a scene starts the apps that are missing, puts every window on its display and in its place and brings them forward in order; the other windows stay, are minimized or are closed, as each scene says. Each app of a scene can go to its saved place, maximized, a half, a third, two thirds, a corner or the center. Open scenes from the quick launcher or a shortcut of their own.
 
+## Desktop widgets
+
+*New in 1.5.* Any widget can live on the desktop: drag it there from the gallery or choose *Show on › Desktop* in its right-click menu. Win+Alt+W brings the desktop widgets over your windows and back.
+
+- **Sizes:** small, medium and large, on a grid of cells so cards line up (2x2, 4x2 and 4x4 cells). Small and medium show the widget itself, scaled to the card. Large shows what the widget's panel shows, right on the desktop, and refreshes with it: News, Moon and sun, Scores, Crypto, Stocks, Weather, Calendar, Meetings, To do, Habits, the Drawing board (the board itself with its tools) and the Pet, who gets a yard to stroll in. Change the size from the right-click menu or the corner handle in edit mode; it is part of undo. Widgets put on the desktop before 1.5 keep their size until you change it.
+- **Stacks:** drop a widget on the middle of another card to stack them. The wheel or the dots turn to the next one, and the stack moves and resizes as one card. A **smart stack** brings forward what matters now: the calendar on a workday morning or before a meeting, the scores while a team you follow plays, the moon and sun in the evening. Turning it by hand holds your choice for an hour.
+- **Edit mode:** choose *Edit widgets* in a desktop widget's right-click menu or on the dimmed desktop. The widgets come over your windows and wiggle (a still outline with reduced motion); each has a remove button and a corner handle that snaps to small, medium or large, and a bar at the top adds widgets from the gallery. Esc or *Done* finishes.
+- **Looks:** cards can be **glass**, **solid** or have **no card**, with rounder or squarer corners (*Settings › Appearance › Desktop widgets*).
+- **Your icons stay visible:** new and dropped widgets keep off the desktop's icons.
+- **Scenes** save and bring back where your desktop widgets are, how big they are and their stacks.
+
 ## The dock
 
 - **Look:** blurred glass, Acrylic, transparent or solid background with adjustable tint; dark, light or system theme; Windows accent color.

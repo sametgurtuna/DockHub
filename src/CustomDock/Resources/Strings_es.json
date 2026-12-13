@@ -2502,5 +2502,17 @@
   "The download is damaged. Try again.": "La descarga está dañada. Inténtalo de nuevo.",
   "What's playing and running timers show around the notch, or in a small pill at the top of a screen without one. Alerts from widgets (goals, price alarms, special days, meetings) show there either way. It hides in full screen apps.": "Lo que suena y los temporizadores en marcha aparecen alrededor del notch, o en una pequeña píldora arriba en pantallas sin notch. Los avisos de los widgets (goles, alarmas de precio, días especiales, reuniones) aparecen ahí de todos modos. Se oculta en apps a pantalla completa.",
   "When DockHub starts and twice a day, it asks GitHub for the latest release. Nothing else is sent. A new version shows in the notch with an Update button, and installs and restarts DockHub by itself.": "Al iniciarse y dos veces al día, DockHub pregunta a GitHub por la última versión. No se envía nada más. Una nueva versión aparece en el notch con un botón Actualizar, y se instala y reinicia DockHub sola.",
-  "All": "Todos"
+  "All": "Todos",
+  "Desktop widgets in three sizes": "Widgets de escritorio en tres tamaños",
+  "Right-click a desktop widget to make it small, medium or large. Large widgets show what their panel shows, right on the desktop: the news, the week's matches, today's meetings, your habits, the drawing board and more.": "Haz clic derecho en un widget de escritorio para hacerlo pequeño, mediano o grande. Los widgets grandes muestran lo mismo que su panel, directamente en el escritorio: las noticias, los partidos de la semana, las reuniones de hoy, tus hábitos, la pizarra y más.",
+  "Stacks": "Pilas",
+  "Drop a desktop widget on the middle of another to stack them; scroll or click the dots to turn. A smart stack brings forward what matters now, like your calendar before a meeting or the scores while your team plays.": "Suelta un widget de escritorio en el centro de otro para apilarlos; usa la rueda o haz clic en los puntos para pasar. Una pila inteligente pone delante lo que importa ahora, como tu calendario antes de una reunión o los resultados mientras juega tu equipo.",
+  "Edit the desktop": "Editar el escritorio",
+  "In edit mode the desktop widgets come over your windows: drag them, pull a corner to resize, remove them or add new ones from the bar. New widgets keep clear of your desktop icons.": "En el modo de edición, los widgets del escritorio pasan por encima de tus ventanas: arrástralos, tira de una esquina para cambiar el tamaño, quítalos o añade otros desde la barra. Los widgets nuevos no tapan los iconos del escritorio.",
+  "Edit the desktop widgets": "Editar los widgets del escritorio",
+  "Your look for desktop widgets": "Tu estilo para los widgets del escritorio",
+  "Desktop widgets can be glass, solid or have no card at all, with rounder or squarer corners.": "Los widgets del escritorio pueden ser de cristal, opacos o sin tarjeta, con esquinas más redondeadas o más rectas.",
+  "Open Appearance": "Abrir Apariencia",
+  "DockHub for Mac caught up": "DockHub para Mac se ha puesto al día",
+  "The Mac app now has every widget of 1.4.2 and 1.4.3, a notch for alerts, music and timers, and updates itself like DockHub for Windows.": "La app para Mac ya tiene todos los widgets de 1.4.2 y 1.4.3, un notch para avisos, música y temporizadores, y se actualiza sola como DockHub para Windows."
 }

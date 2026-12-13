@@ -15,7 +15,7 @@ namespace CustomDock.Dock;
 public sealed class WhatsNewTour : GlassWindow
 {
     /// <summary>The release whose tour this is.</summary>
-    public static readonly ReleaseVersion Release = new(new Version(1, 4, 0), "");
+    public static readonly ReleaseVersion Release = new(new Version(1, 5, 0), "");
 
     private sealed record Step(string Glyph, string Title, string Text, string? Action, Action? Run, Color From, Color To);
 
@@ -32,7 +32,7 @@ public sealed class WhatsNewTour : GlassWindow
 
     public WhatsNewTour()
     {
-        Title = L.T("What's new in DockHub {0}", "1.4");
+        Title = L.T("What's new in DockHub {0}", "1.5");
         Width = 640;
         Height = 560;
         ResizeMode = ResizeMode.NoResize;
@@ -41,32 +41,26 @@ public sealed class WhatsNewTour : GlassWindow
         FontFamily = (FontFamily)FindResource("UiFont");
         FontSize = 13;
 
-        var config = AppServices.Config;
-        string Shortcut(string action) => config.GetHotkey(action)?.ToString() ?? L.T("not set");
         _steps = new List<Step>
         {
-            new("", L.T("Window management"),
-                L.T("Ctrl+Alt and an arrow key puts the front window on a half; press again for a third or two thirds. U, I, J and K are the corners, Enter maximizes, and Ctrl+Alt+Shift moves it to the next display. Hold Shift while dragging a window to drop it into a zone."),
-                L.T("See the shortcuts"), () => App.Instance.ShowSettings("windows"),
+            new("\uE80A", L.T("Desktop widgets in three sizes"),
+                L.T("Right-click a desktop widget to make it small, medium or large. Large widgets show what their panel shows, right on the desktop: the news, the week's matches, today's meetings, your habits, the drawing board and more."),
+                null, null,
                 Color.FromRgb(0x1D, 0x6F, 0xFF), Color.FromRgb(0x5A, 0xC8, 0xFA)),
-            new("", L.T("Scenes"),
-                L.T("Save the apps and windows of your desktop as a scene, such as Work or Gaming. Opening it starts what is missing, puts every window back in its place and, if you like, minimizes or closes the rest. Open one from the launcher or give it a shortcut."),
-                L.T("Save this desktop as a scene"), () => App.Instance.ShowSettings("windows"),
+            new("\uE81E", L.T("Stacks"),
+                L.T("Drop a desktop widget on the middle of another to stack them; scroll or click the dots to turn. A smart stack brings forward what matters now, like your calendar before a meeting or the scores while your team plays."),
+                null, null,
                 Color.FromRgb(0x8E, 0x6C, 0xEF), Color.FromRgb(0xD5, 0x5C, 0xF5)),
-            new("", L.T("Lyrics in the notch"),
-                L.T("Open the notch while a song plays and its words scroll by in time with the music, with the line being sung in the middle."),
-                config.MediaNotch ? null : L.T("Turn on the notch"), config.MediaNotch ? null : () => config.MediaNotch = true,
-                Color.FromRgb(0xFF, 0x45, 0x3A), Color.FromRgb(0xFF, 0x9F, 0x0A)),
-            new("", L.T("Quick tasks and notes"),
-                L.T("In the launcher ({0}), type todo and a task to add it to your to do list, with a time in plain words: \"todo call mom tomorrow 18:00\". Type not and a line to add it to your sticky note.", Shortcut(HotkeyActions.OpenLauncher)),
-                L.T("Open the launcher"), () => { Close(); LauncherWindow.Toggle(); },
+            new("\uE70F", L.T("Edit the desktop"),
+                L.T("In edit mode the desktop widgets come over your windows: drag them, pull a corner to resize, remove them or add new ones from the bar. New widgets keep clear of your desktop icons."),
+                L.T("Edit the desktop widgets"), () => { Close(); DesktopWidgets.SetEditing(true); },
                 Color.FromRgb(0x28, 0xB4, 0x46), Color.FromRgb(0x3D, 0xDC, 0x97)),
-            new("", L.T("Theme store"),
-                L.T("Put on a look made by others in one click, from Settings › Appearance › Theme store, and share your own as a file."),
-                L.T("Open the theme store"), () => App.Instance.ShowSettings("appearance"),
+            new("\uE790", L.T("Your look for desktop widgets"),
+                L.T("Desktop widgets can be glass, solid or have no card at all, with rounder or squarer corners."),
+                L.T("Open Appearance"), () => App.Instance.ShowSettings("appearance"),
                 Color.FromRgb(0xE0, 0x56, 0x7F), Color.FromRgb(0xFF, 0x8A, 0x5B)),
-            new("", L.T("Windows that match your dock"),
-                L.T("Settings and every other DockHub window now wear the same glass as your dock and follow its theme, Liquid Glass included."),
+            new("\uE7F8", L.T("DockHub for Mac caught up"),
+                L.T("The Mac app now has every widget of 1.4.2 and 1.4.3, a notch for alerts, music and timers, and updates itself like DockHub for Windows."),
                 null, null,
                 Color.FromRgb(0x0B, 0x2A, 0x4A), Color.FromRgb(0x1D, 0x6F, 0xFF)),
         };

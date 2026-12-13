@@ -64,3 +64,15 @@ To add a widget, open *Settings › Widget gallery* and press **Add** on its car
 <p align="center">
   <img src="images/widget-menu.jpg" alt="Right-click menu of the hydration widget with drink a glass, reset today, appearance and widget settings" width="62%">
 </p>
+
+## On the Mac
+
+*Since 1.5* DockHub for Mac has 47 widgets: every widget of 1.4.2 and 1.4.3 (Meetings, Habits, News, Air quality, Moon and sun, Crypto, Holidays, Event countdown, Pet, Dice and wheel, Scores, Drawing board, Disk space, Temperatures, Uptime, Wi-Fi and IP, Internet speed) and the older ones, plus three of its own: **Battery**, **Shortcut** (runs one of your Shortcuts) and **AirDrop**. They use the same settings and data files as on Windows, so a synced or copied `config.json` brings them along.
+
+What differs on the Mac:
+
+- **Temperatures** shows how warm macOS says the system is (normal, warm, hot or critical); exact sensor readings need administrator rights on a Mac.
+- **Meetings** reads the calendar links (.ics) of the widget or of your Calendar widgets.
+- **Drawing board** keeps its drawing in a file of its own, as Windows ink can't be read on a Mac.
+- Notch alerts (goals, price alarms, special days, meetings, updates) show around the real notch, or in a small pill at the top of a screen without one. Music and timers there are a setting in *Settings › General › Notch*.
+- *Do not disturb*, *Control center*, *GPU*, *Brightness*, *Wi-Fi and Bluetooth* and *Power mode* are Windows only.

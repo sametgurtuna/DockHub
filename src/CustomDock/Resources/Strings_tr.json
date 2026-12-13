@@ -2502,5 +2502,17 @@
   "The download is damaged. Try again.": "İndirilen dosya bozuk. Yeniden dene.",
   "What's playing and running timers show around the notch, or in a small pill at the top of a screen without one. Alerts from widgets (goals, price alarms, special days, meetings) show there either way. It hides in full screen apps.": "Çalan şarkı ve çalışan zamanlayıcılar çentiğin çevresinde, çentiksiz ekranda ise üstte küçük bir hapta görünür. Widget uyarıları (goller, fiyat alarmları, özel günler, toplantılar) her durumda orada çıkar. Tam ekran uygulamalarda gizlenir.",
   "When DockHub starts and twice a day, it asks GitHub for the latest release. Nothing else is sent. A new version shows in the notch with an Update button, and installs and restarts DockHub by itself.": "DockHub açılırken ve günde iki kez GitHub'a en son sürümü sorar. Başka hiçbir şey gönderilmez. Yeni sürüm çentikte Güncelle düğmesiyle görünür; kendi kendine yüklenir ve DockHub'ı yeniden başlatır.",
-  "All": "Tümü"
+  "All": "Tümü",
+  "Desktop widgets in three sizes": "Masaüstü widget'ları üç boyutta",
+  "Right-click a desktop widget to make it small, medium or large. Large widgets show what their panel shows, right on the desktop: the news, the week's matches, today's meetings, your habits, the drawing board and more.": "Bir masaüstü widget'ına sağ tıklayıp küçük, orta ya da büyük yap. Büyük widget'lar panellerinde olanı doğrudan masaüstünde gösterir: haberler, haftanın maçları, bugünkü toplantılar, alışkanlıkların, çizim tahtası ve daha fazlası.",
+  "Stacks": "Yığınlar",
+  "Drop a desktop widget on the middle of another to stack them; scroll or click the dots to turn. A smart stack brings forward what matters now, like your calendar before a meeting or the scores while your team plays.": "Bir masaüstü widget'ını başka birinin ortasına bırakıp yığ; çevirmek için tekerleği kullan ya da noktalara tıkla. Akıllı yığın o an önemli olanı öne getirir: toplantıdan önce takvimini, takımın oynarken skorları.",
+  "Edit the desktop": "Masaüstünü düzenle",
+  "In edit mode the desktop widgets come over your windows: drag them, pull a corner to resize, remove them or add new ones from the bar. New widgets keep clear of your desktop icons.": "Düzenleme modunda masaüstü widget'ları pencerelerin üstüne gelir: sürükle, boyutlandırmak için köşesinden çek, kaldır ya da çubuktan yenilerini ekle. Yeni widget'lar masaüstü simgelerinin üstüne binmez.",
+  "Edit the desktop widgets": "Masaüstü widget'larını düzenle",
+  "Your look for desktop widgets": "Masaüstü widget'ları için görünümün",
+  "Desktop widgets can be glass, solid or have no card at all, with rounder or squarer corners.": "Masaüstü widget'ları cam, opak ya da kartsız olabilir; köşeleri daha yuvarlak ya da daha köşeli.",
+  "Open Appearance": "Görünüm'ü aç",
+  "DockHub for Mac caught up": "Mac için DockHub yetişti",
+  "The Mac app now has every widget of 1.4.2 and 1.4.3, a notch for alerts, music and timers, and updates itself like DockHub for Windows.": "Mac uygulamasında artık 1.4.2 ve 1.4.3'ün tüm widget'ları, uyarılar, müzik ve zamanlayıcılar için bir çentik var; Windows için DockHub gibi kendini güncelliyor."
 }

@@ -174,6 +174,7 @@ public sealed class SkyWidget : WidgetBase
         _settings = GetSettings<SkySettings>();
         _settings.PropertyChanged += OnSettingsChanged;
         _timer.Start();
+        PauseWhileAway(_timer, Render);
         _ = LoadAsync();
     }
 
@@ -300,14 +301,28 @@ public sealed class SkyWidget : WidgetBase
         var day = Astronomy.SunDay(today, place.Latitude, place.Longitude);
         var yesterday = Astronomy.SunDay(today.AddDays(-1), place.Latitude, place.Longitude);
         _panel.Children.Add(Header(L.T("Sun in {0}", place.Name)));
-        var arc = new SunArc { Height = 46, Margin = new Thickness(4, 2, 4, 4), Day = day, Now = now };
-        _panel.Children.Add(arc);
-        _panel.Children.Add(WidgetUi.InfoRow(L.T("Dawn"), Time(day.Dawn), "TextSecondaryBrush"));
-        _panel.Children.Add(WidgetUi.InfoRow(L.T("Sunrise"), Time(day.Sunrise)));
-        _panel.Children.Add(WidgetUi.InfoRow(L.T("Golden hour"), $"{Time(day.Sunrise)} - {Time(day.GoldenMorningEnd)} · {Time(day.GoldenEveningStart)} - {Time(day.Sunset)}", "AccentOrangeBrush"));
-        _panel.Children.Add(WidgetUi.InfoRow(L.T("Highest"), $"{Time(day.Noon)} · {Math.Round(day.NoonAltitude)}°"));
-        _panel.Children.Add(WidgetUi.InfoRow(L.T("Sunset"), Time(day.Sunset)));
-        _panel.Children.Add(WidgetUi.InfoRow(L.T("Dusk"), Time(day.Dusk), "TextSecondaryBrush"));
+        if (day.Sunrise is null && day.Sunset is null)
+        {
+            // Polar day or night (Tromsø in June and December): no arc and no rows of dashes, one line says why.
+            bool midnightSun = day.NoonAltitude > 0;
+            _panel.Children.Add(WidgetUi.InfoRow(L.T("Sun"), midnightSun ? L.T("Up all day (midnight sun)") : L.T("Below the horizon all day (polar night)"),
+                midnightSun ? "AccentOrangeBrush" : "TextPrimaryBrush"));
+            if (!midnightSun && day.Dawn is not null)
+                _panel.Children.Add(WidgetUi.InfoRow(L.T("Twilight"), $"{Time(day.Dawn)} - {Time(day.Dusk)}", "TextSecondaryBrush"));
+            _panel.Children.Add(WidgetUi.InfoRow(L.T("Highest"), $"{Time(day.Noon)} · {Math.Round(day.NoonAltitude)}°"));
+        }
+        else
+        {
+            var arc = new SunArc { Height = 46, Margin = new Thickness(4, 2, 4, 4), Day = day, Now = now };
+            _panel.Children.Add(arc);
+            if (day.Dawn is not null) _panel.Children.Add(WidgetUi.InfoRow(L.T("Dawn"), Time(day.Dawn), "TextSecondaryBrush"));
+            _panel.Children.Add(WidgetUi.InfoRow(L.T("Sunrise"), Time(day.Sunrise)));
+            if (day.Sunrise is not null && day.Sunset is not null)
+                _panel.Children.Add(WidgetUi.InfoRow(L.T("Golden hour"), $"{Time(day.Sunrise)} - {Time(day.GoldenMorningEnd)} · {Time(day.GoldenEveningStart)} - {Time(day.Sunset)}", "AccentOrangeBrush"));
+            _panel.Children.Add(WidgetUi.InfoRow(L.T("Highest"), $"{Time(day.Noon)} · {Math.Round(day.NoonAltitude)}°"));
+            _panel.Children.Add(WidgetUi.InfoRow(L.T("Sunset"), Time(day.Sunset)));
+            if (day.Dusk is not null) _panel.Children.Add(WidgetUi.InfoRow(L.T("Dusk"), Time(day.Dusk), "TextSecondaryBrush"));
+        }
         var change = day.DayLength - yesterday.DayLength;
         string sign = change >= TimeSpan.Zero ? "+" : "-";
         var abs = change.Duration();

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
@@ -51,10 +52,11 @@ public static class SportsService
 {
     private static readonly HttpClient Http = CreateClient();
     private static readonly Dictionary<string, (DateTime At, string Json)> Cache = new();
+    private static readonly Dictionary<string, (DateTime At, List<MatchInfo> Matches)> Days = new();
 
     private static HttpClient CreateClient()
     {
-        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        var client = new HttpClient(new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(15) };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("DockHub (+https://github.com/sametgurtuna/DockHub)");
         return client;
     }
@@ -67,21 +69,37 @@ public static class SportsService
         return json;
     }
 
-    /// <summary>The league's matches from three days ago to a week ahead.</summary>
+    /// <summary>
+    /// The league's matches from three days ago to a week ahead. ESPN's scoreboards refuse a range of days, so each day
+    /// is asked for on its own; see <see cref="SportsParser.DayKeep"/> for how often.
+    /// </summary>
     public static async Task<List<MatchInfo>> MatchesAsync(string league, TimeSpan keep)
     {
-        string from = DateTime.Today.AddDays(-3).ToString("yyyyMMdd", CultureInfo.InvariantCulture);
-        string to = DateTime.Today.AddDays(7).ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+        var today = DateTime.Today;
         string baseUrl = $"https://site.api.espn.com/apis/site/v2/sports/{league}/scoreboard";
-        try
+        var days = Enumerable.Range(-3, 11).Select(i => today.AddDays(i)).ToList();
+        var results = await Task.WhenAll(days.Select(async day =>
         {
-            return SportsParser.Scoreboard(await GetAsync($"{baseUrl}?dates={from}-{to}&limit=200", keep), league);
-        }
-        catch (HttpRequestException)
-        {
-            // Some scoreboards don't take a range: today's then.
-            return SportsParser.Scoreboard(await GetAsync(baseUrl, keep), league);
-        }
+            string key = $"{league}:{day:yyyyMMdd}";
+            Days.TryGetValue(key, out var cached);
+            if (cached.Matches is not null && DateTime.Now - cached.At < SportsParser.DayKeep(day, today, cached.Matches, DateTime.UtcNow, keep))
+                return (Ok: true, cached.Matches);
+            try
+            {
+                string json = await Http.GetStringAsync($"{baseUrl}?dates={day.ToString("yyyyMMdd", CultureInfo.InvariantCulture)}");
+                var matches = SportsParser.Scoreboard(json, league);
+                Days[key] = (DateTime.Now, matches);
+                return (Ok: true, matches);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+            {
+                // A day that fails keeps what it had; the others still show.
+                Log.Debug($"Scores for {key} failed: {ex.Message}");
+                return (Ok: cached.Matches is not null, cached.Matches ?? new List<MatchInfo>());
+            }
+        }));
+        if (!results.Any(r => r.Ok)) throw new HttpRequestException("No scoreboard could be loaded.");
+        return results.SelectMany(r => r.Item2).GroupBy(m => m.Id).Select(g => g.First()).OrderBy(m => m.Start).ToList();
     }
 
     public static async Task<(RaceInfo? Next, RaceResult? Last, List<DriverStanding> Standings)> FormulaOneAsync()
@@ -165,8 +183,17 @@ public sealed class SportsWidget : WidgetBase
         _settings = GetSettings<SportsSettings>();
         _settings.PropertyChanged += OnSettingsChanged;
         _timer.Start();
+        PauseWhileAway(_timer, () => _ = LoadAsync());
         _ = LoadAsync();
     }
+
+    /// <summary>
+    /// With the dock hidden the scores still come in on match days of a followed team when goal alerts are on (the notch
+    /// shows them); otherwise nothing is asked for until the dock is back.
+    /// </summary>
+    protected override bool KeepRunningWhileHidden =>
+        !IsPreview && _settings.Notify && !_settings.IsF1 && _settings.TeamList.Count > 0
+        && Followed.Any(m => m.State == MatchState.Live || m.State == MatchState.Scheduled && m.Start - DateTime.UtcNow < TimeSpan.FromHours(12));
 
     protected override void OnDetached()
     {
@@ -234,6 +261,7 @@ public sealed class SportsWidget : WidgetBase
             _loading = false;
         }
         Render();
+        RefreshAway();
     }
 
     /// <summary>A goal (or basket) for a followed match, and the final whistle.</summary>
@@ -410,7 +438,7 @@ public sealed class SportsWidget : WidgetBase
             Description = L.T("Separated by commas, e.g. Galatasaray, Real Madrid. Empty: every match of the league."),
             Content = teams,
         });
-        panel.Children.Add(PetWidget.Toggle(L.T("Goal alerts in the notch"), L.T("When a team you follow scores, and at full time."), nameof(SportsSettings.Notify), settings));
+        panel.Children.Add(PetWidget.Toggle(L.T("Goal alerts in the notch"), L.T("When a team you follow scores, and at full time. Only for the teams you follow, so add at least one above."), nameof(SportsSettings.Notify), settings));
         return panel;
     }
 }

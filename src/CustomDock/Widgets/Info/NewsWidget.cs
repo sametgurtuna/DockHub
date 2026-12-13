@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
@@ -37,10 +38,23 @@ public static class NewsService
 
     private static HttpClient CreateClient()
     {
-        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 4 * 1024 * 1024 };
+        var client = new HttpClient(new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All })
+        {
+            Timeout = TimeSpan.FromSeconds(15),
+            MaxResponseContentBufferSize = 4 * 1024 * 1024,
+        };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("DockHub (+https://github.com/sametgurtuna/DockHub)");
         client.DefaultRequestHeaders.Accept.ParseAdd("application/rss+xml, application/atom+xml, application/xml;q=0.9, text/html;q=0.8");
         return client;
+    }
+
+    /// <summary>The text of a feed or page, in the encoding the feed itself declares (see <see cref="FeedParser.Decode"/>).</summary>
+    private static async Task<string> GetTextAsync(Uri uri)
+    {
+        using var response = await Http.GetAsync(uri);
+        response.EnsureSuccessStatusCode();
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        return FeedParser.Decode(bytes, response.Content.Headers.ContentType?.CharSet, uri.Host);
     }
 
     /// <summary>The items of one address and, when it was a site, the feed address found there.</summary>
@@ -49,12 +63,12 @@ public static class NewsService
         if (!force && Cache.TryGetValue(url, out var cached) && DateTime.Now - cached.At < CacheFor) return (cached.Items, null);
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
             throw new InvalidOperationException(L.T("Not a web address: {0}", url));
-        string text = await Http.GetStringAsync(uri);
+        string text = await GetTextAsync(uri);
         string? found = null;
         if (!FeedParser.LooksLikeFeed(text))
         {
             found = FeedParser.Discover(text, uri).FirstOrDefault() ?? throw new InvalidOperationException(L.T("No feed found on {0}", uri.Host));
-            text = await Http.GetStringAsync(found);
+            text = await GetTextAsync(new Uri(found));
         }
         var parsed = FeedParser.Parse(text, uri.Host) ?? throw new InvalidOperationException(L.T("{0} isn't a feed", uri.Host));
         var items = parsed.Items.Select(i => string.IsNullOrEmpty(i.Source) ? i with { Source = uri.Host } : i).Take(30).ToList();
@@ -127,6 +141,8 @@ public sealed class NewsWidget : WidgetBase
         _settings.PropertyChanged += OnSettingsChanged;
         _rotate.Start();
         _reload.Start();
+        PauseWhileAway(_rotate);
+        PauseWhileAway(_reload, () => _ = LoadAsync(false));
         _ = LoadAsync(false);
     }
 

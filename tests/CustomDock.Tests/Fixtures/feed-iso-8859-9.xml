@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="ISO-8859-9"?>
+<rss version="2.0">
+ <channel>
+  <title>Örnek Haber</title>
+  <link>https://ornek.com.tr/</link>
+  <item>
+   <title>Doğu Karadeniz'de şiddetli yağış uyarısı</title>
+   <link>https://ornek.com.tr/haber/1</link>
+   <pubDate>Sun, 13 Dec 2026 18:30:00 +0300</pubDate>
+   <description>Işık, ğ, ü, ş, ı, ö, ç ve İ harfleri doğru görünmeli.</description>
+  </item>
+ </channel>
+</rss>

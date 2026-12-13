@@ -154,6 +154,7 @@ public sealed class AirQualityWidget : WidgetBase
         _settings = GetSettings<AirQualitySettings>();
         _settings.PropertyChanged += OnSettingsChanged;
         _timer.Start();
+        PauseWhileAway(_timer, () => _ = LoadAsync());
         _ = LoadAsync();
     }
 
@@ -238,12 +239,19 @@ public sealed class AirQualityWidget : WidgetBase
         _panel.Children.Add(WidgetUi.InfoRow("PM10", Number(_data.Pm10, "µg/m³")));
         _panel.Children.Add(WidgetUi.InfoRow(L.T("Ozone"), Number(_data.Ozone, "µg/m³")));
         _panel.Children.Add(WidgetUi.InfoRow(L.T("Nitrogen dioxide"), Number(_data.NitrogenDioxide, "µg/m³")));
-        if (_data.Pollen.Count > 0)
+        // Pollen is forecast for Europe only (elsewhere the list is empty and there's no section). In winter every
+        // count is zero: one line says so instead of six rows of "None".
+        var present = _data.Pollen.Where(p => AirMath.PollenBand(p.Value) > 0).OrderByDescending(p => p.Value).ToList();
+        if (_data.Pollen.Count > 0 && present.Count == 0)
+        {
+            _panel.Children.Add(WidgetUi.InfoRow(L.T("Pollen"), L.T("None in the air now")));
+        }
+        else if (present.Count > 0)
         {
             var header = WidgetUi.Text("CaptionText", L.T("Pollen"));
             header.Margin = new Thickness(4, 10, 0, 2);
             _panel.Children.Add(header);
-            foreach (var (name, grains) in _data.Pollen.OrderByDescending(p => p.Value))
+            foreach (var (name, grains) in present)
             {
                 int pollenBand = AirMath.PollenBand(grains);
                 _panel.Children.Add(WidgetUi.InfoRow(L.T(name), L.T(AirMath.PollenName(pollenBand)),

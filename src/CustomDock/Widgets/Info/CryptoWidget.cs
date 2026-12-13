@@ -50,32 +50,61 @@ public sealed class CryptoSettings : ObservableObject
 
 public sealed record CoinMarket(string Symbol, string Name, double Price, double? Change24h, IReadOnlyList<double> Week);
 
+/// <summary>Prices and when they were fetched. <paramref name="Busy"/>: CoinGecko asked to wait, so these are older.</summary>
+public sealed record CryptoPrices(List<CoinMarket> Coins, DateTime FetchedAt, bool Busy);
+
 /// <summary>Prices from CoinGecko's markets list (no key): every coin in one request, with a seven-day line.</summary>
 public static class CryptoMarkets
 {
     private static readonly HttpClient Http = CreateClient();
     private static readonly Dictionary<string, (DateTime At, List<CoinMarket> Coins)> Cache = new();
+    private static readonly Dictionary<string, Task<CryptoPrices>> InFlight = new();
+
+    /// <summary>After CoinGecko says "too many requests", no widget asks again before this time.</summary>
+    private static DateTime s_busyUntil = DateTime.MinValue;
 
     private static HttpClient CreateClient()
     {
-        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        var client = new HttpClient(new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(15) };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("DockHub (+https://github.com/sametgurtuna/DockHub)");
         return client;
     }
 
-    public static async Task<List<CoinMarket>> GetAsync(IReadOnlyList<string> coins, string currency)
+    /// <summary>
+    /// The prices, shared by every crypto widget that shows the same coins in the same currency: one request at a time
+    /// and kept for four minutes. CoinGecko's free list allows only a few requests a minute; when it is busy the last
+    /// prices are given back marked <see cref="CryptoPrices.Busy"/>, and nobody asks again for a minute.
+    /// </summary>
+    public static Task<CryptoPrices> GetAsync(IReadOnlyList<string> coins, string currency)
     {
         string key = currency + ":" + string.Join(",", coins);
         Cache.TryGetValue(key, out var cached);
-        if (cached.Coins is not null && DateTime.Now - cached.At < TimeSpan.FromMinutes(4)) return cached.Coins;
+        if (cached.Coins is not null && DateTime.Now - cached.At < TimeSpan.FromMinutes(4)) return Task.FromResult(new CryptoPrices(cached.Coins, cached.At, false));
+        if (DateTime.Now < s_busyUntil)
+            return cached.Coins is not null ? Task.FromResult(new CryptoPrices(cached.Coins, cached.At, true)) : Task.FromResult(new CryptoPrices(new(), DateTime.MinValue, true));
+        if (InFlight.TryGetValue(key, out var running)) return running;
+        var task = FetchAsync(key, coins, currency, cached);
+        InFlight[key] = task;
+        task.ContinueWith(_ => InFlight.Remove(key), TaskScheduler.FromCurrentSynchronizationContext());
+        return task;
+    }
+
+    private static async Task<CryptoPrices> FetchAsync(string key, IReadOnlyList<string> coins, string currency, (DateTime At, List<CoinMarket>? Coins) cached)
+    {
         string ids = string.Join(",", coins.Select(c => CurrencyService.CryptoIds[c]));
         string url = $"https://api.coingecko.com/api/v3/coins/markets?vs_currency={currency.ToLowerInvariant()}&ids={ids}&sparkline=true&price_change_percentage=24h";
         using var response = await Http.GetAsync(url);
-        if (response.StatusCode == HttpStatusCode.TooManyRequests && cached.Coins is not null) return cached.Coins;
+        if (response.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            var wait = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromMinutes(1);
+            s_busyUntil = DateTime.Now + (wait < TimeSpan.FromSeconds(30) ? TimeSpan.FromSeconds(30) : wait > TimeSpan.FromMinutes(5) ? TimeSpan.FromMinutes(5) : wait);
+            return new CryptoPrices(cached.Coins ?? new(), cached.Coins is null ? DateTime.MinValue : cached.At, true);
+        }
         response.EnsureSuccessStatusCode();
         var list = Parse(await response.Content.ReadAsStringAsync(), coins);
-        Cache[key] = (DateTime.Now, list);
-        return list;
+        var now = DateTime.Now;
+        Cache[key] = (now, list);
+        return new CryptoPrices(list, now, false);
     }
 
     internal static List<CoinMarket> Parse(string json, IReadOnlyList<string> order)
@@ -126,6 +155,8 @@ public sealed class CryptoWidget : WidgetBase
     private List<CoinMarket> _coins = new();
     private readonly Dictionary<string, double> _last = new();
     private string? _error;
+    private DateTime _fetchedAt;
+    private bool _busy;
 
     public CryptoWidget()
     {
@@ -178,8 +209,12 @@ public sealed class CryptoWidget : WidgetBase
         _settings = GetSettings<CryptoSettings>();
         _settings.PropertyChanged += OnSettingsChanged;
         _timer.Start();
+        // Price alarms ring in the notch, so the prices keep coming while the dock is hidden when there are alarms.
+        PauseWhileAway(_timer, () => _ = LoadAsync());
         _ = LoadAsync();
     }
+
+    protected override bool KeepRunningWhileHidden => !IsPreview && _settings.Alarms.Count > 0;
 
     protected override void OnDetached()
     {
@@ -189,6 +224,7 @@ public sealed class CryptoWidget : WidgetBase
 
     private void OnSettingsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        RefreshAway();
         if (e.PropertyName == nameof(CryptoSettings.Alarms)) return;
         _last.Clear();
         _ = LoadAsync();
@@ -214,9 +250,18 @@ public sealed class CryptoWidget : WidgetBase
         }
         try
         {
-            _coins = await CryptoMarkets.GetAsync(coins, Currency);
-            _error = null;
-            CheckAlarms();
+            var prices = await CryptoMarkets.GetAsync(coins, Currency);
+            _busy = prices.Busy;
+            if (prices.Coins.Count > 0)
+            {
+                bool fresh = prices.FetchedAt != _fetchedAt;
+                _coins = prices.Coins;
+                _fetchedAt = prices.FetchedAt;
+                if (fresh) CheckAlarms();
+            }
+            _error = _coins.Count == 0 && _busy ? L.T("CoinGecko is busy right now. Trying again in a minute.") : null;
+            // While CoinGecko is busy, try again in a minute rather than in five.
+            _timer.Interval = _busy ? TimeSpan.FromMinutes(1) : TimeSpan.FromMinutes(5);
         }
         catch (Exception ex)
         {
@@ -315,6 +360,8 @@ public sealed class CryptoWidget : WidgetBase
             _panel.Children.Add(grid);
         }
 
+        if (_busy && _coins.Count > 0)
+            _panel.Children.Add(WidgetUi.Note(L.T("Prices from {0}. CoinGecko is busy, so they'll be updated in a minute.", _fetchedAt.ToString("t", CultureInfo.CurrentCulture))));
         if (!IsPreview && _coins.Count > 0) _panel.Children.Add(AlarmEditor());
         _panel.Children.Add(WidgetUi.Note(L.T("Prices from CoinGecko, every 5 minutes. The line shows the last seven days.")));
     }

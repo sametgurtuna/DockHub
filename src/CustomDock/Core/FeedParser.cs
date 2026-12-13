@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
@@ -17,6 +18,74 @@ public static partial class FeedParser
     private static readonly XNamespace Rss1 = "http://purl.org/rss/1.0/";
     private static readonly XNamespace Dc = "http://purl.org/dc/elements/1.1/";
     private static readonly XNamespace Content = "http://purl.org/rss/1.0/modules/content/";
+
+    static FeedParser() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
+    /// <summary>
+    /// Turns a downloaded feed into text. Many Turkish sites give their feeds as ISO-8859-9 or windows-1254 and say so
+    /// only in the XML declaration, not in the HTTP header; reading them as UTF-8 breaks "ğ, ş, ı". The order is: a byte
+    /// order mark, the XML declaration, the header's charset, then UTF-8 if the bytes are valid UTF-8 and windows-1254
+    /// for a Turkish site (windows-1252 for others) if they are not.
+    /// </summary>
+    public static string Decode(byte[] bytes, string? headerCharset, string? host = null)
+    {
+        var encoding = BomEncoding(bytes, out int skip) ?? DeclaredEncoding(bytes) ?? Named(headerCharset);
+        if (encoding is null)
+        {
+            try
+            {
+                return new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes);
+            }
+            catch (DecoderFallbackException)
+            {
+                bool turkish = host is not null && host.EndsWith(".tr", StringComparison.OrdinalIgnoreCase);
+                encoding = Named(turkish ? "windows-1254" : "windows-1252")!;
+            }
+        }
+        return encoding.GetString(bytes, skip, bytes.Length - skip);
+    }
+
+    private static Encoding? BomEncoding(byte[] bytes, out int skip)
+    {
+        skip = 0;
+        if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
+        {
+            skip = 3;
+            return new UTF8Encoding(false);
+        }
+        if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE)
+        {
+            skip = 2;
+            return Encoding.Unicode;
+        }
+        if (bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF)
+        {
+            skip = 2;
+            return Encoding.BigEndianUnicode;
+        }
+        return null;
+    }
+
+    /// <summary>The encoding named in <c>&lt;?xml … encoding="…"?&gt;</c> at the start of the bytes.</summary>
+    private static Encoding? DeclaredEncoding(byte[] bytes)
+    {
+        string head = Encoding.ASCII.GetString(bytes, 0, Math.Min(bytes.Length, 256));
+        var match = Declaration().Match(head);
+        return match.Success ? Named(match.Groups[1].Value) : null;
+    }
+
+    private static Encoding? Named(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        try
+        {
+            return Encoding.GetEncoding(name.Trim().Trim('"', '\''));
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>The feed's title and its items, newest first; null when the text isn't a feed.</summary>
     public static (string Title, List<FeedItem> Items)? Parse(string xml, string? fallbackTitle = null)
@@ -178,7 +247,6 @@ public static partial class FeedParser
         new("heise online", "https://www.heise.de/rss/heise-atom.xml", "Technology", "de"),
         new("Golem.de", "https://rss.golem.de/rss.php?feed=RSS2.0", "Technology", "de"),
         new("tagesschau", "https://www.tagesschau.de/xml/rss2", "News", "de"),
-        new("GameStar", "https://www.gamestar.de/news/rss/news.rss", "Games", "de"),
         new("Xataka", "https://www.xataka.com/feedburner.xml", "Technology", "es"),
         new("BBC Mundo", "https://feeds.bbci.co.uk/mundo/rss.xml", "News", "es"),
         new("El País", "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada", "News", "es"),
@@ -207,6 +275,9 @@ public static partial class FeedParser
 
     [GeneratedRegex(@"\s([A-Z]{1,4}|[+-]\d{4})\s*$")]
     private static partial Regex Zone();
+
+    [GeneratedRegex("""^\s*<\?xml[^>]*?\bencoding\s*=\s*["']([A-Za-z0-9._:-]+)["']""")]
+    private static partial Regex Declaration();
 
     [GeneratedRegex("<link\\b[^>]*>", RegexOptions.IgnoreCase)]
     private static partial Regex LinkTag();

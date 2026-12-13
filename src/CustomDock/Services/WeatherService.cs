@@ -24,7 +24,10 @@ public sealed class WeatherData
     public DateTime FetchedAt { get; set; }
     public List<HourlyForecast> Hours { get; set; } = new();
 
-    /// <summary>Sunrise and sunset for today and tomorrow at the location (UTC).</summary>
+    /// <summary>Today and the next six days (empty in a forecast cached by an older version).</summary>
+    public List<DailyForecast> Days { get; set; } = new();
+
+    /// <summary>Sunrise and sunset for each forecast day at the location (UTC), today first.</summary>
     public List<SunDay> Sun { get; set; } = new();
 
     /// <summary>Rain in 15-minute slots from now to two hours ahead (UTC).</summary>
@@ -43,6 +46,20 @@ public sealed class HourlyForecast
     public double Temperature { get; set; }
     public int WeatherCode { get; set; }
     public bool IsDay { get; set; } = true;
+
+    [JsonIgnore]
+    public WeatherKind Kind => WeatherService.KindFromCode(WeatherCode);
+}
+
+public sealed class DailyForecast
+{
+    public DateTime Date { get; set; }
+    public double High { get; set; }
+    public double Low { get; set; }
+    public int WeatherCode { get; set; }
+
+    /// <summary>The highest chance of rain or snow in the day, 0 to 100; null when not given.</summary>
+    public int? PrecipitationChance { get; set; }
 
     [JsonIgnore]
     public WeatherKind Kind => WeatherService.KindFromCode(WeatherCode);
@@ -72,9 +89,9 @@ public sealed class WeatherService
         var url = "https://api.open-meteo.com/v1/forecast" +
                   $"?latitude={latitude.ToString("0.####", inv)}&longitude={longitude.ToString("0.####", inv)}" +
                   "&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m" +
-                  "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=2&timezone=auto" +
+                  "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,weather_code,precipitation_probability_max&forecast_days=7&timezone=auto" +
                   "&minutely_15=precipitation&forecast_minutely_15=9&past_minutely_15=1" +
-                  "&hourly=temperature_2m,weather_code,is_day&forecast_hours=7" +
+                  "&hourly=temperature_2m,weather_code,is_day&forecast_hours=13" +
                   (fahrenheit ? "&temperature_unit=fahrenheit" : "");
 
         using var doc = JsonDocument.Parse(await Http.GetStringAsync(url, ct));
@@ -113,6 +130,27 @@ public sealed class WeatherService
             for (int i = 0; i < Math.Min(rises.GetArrayLength(), sets.GetArrayLength()); i++)
                 if (Utc(rises[i]) is { } rise && Utc(sets[i]) is { } set) sun.Add(new SunDay(rise, set));
 
+        var forecastDays = new List<DailyForecast>();
+        if (daily.TryGetProperty("time", out var dayTimes) && daily.TryGetProperty("temperature_2m_max", out var highs)
+            && daily.TryGetProperty("temperature_2m_min", out var lows))
+        {
+            daily.TryGetProperty("weather_code", out var dayCodes);
+            daily.TryGetProperty("precipitation_probability_max", out var chances);
+            for (int i = 0; i < dayTimes.GetArrayLength(); i++)
+            {
+                if (!DateTime.TryParse(dayTimes[i].GetString(), inv, DateTimeStyles.None, out var date)) continue;
+                if (i >= highs.GetArrayLength() || i >= lows.GetArrayLength() || highs[i].ValueKind != JsonValueKind.Number || lows[i].ValueKind != JsonValueKind.Number) continue;
+                forecastDays.Add(new DailyForecast
+                {
+                    Date = date.Date,
+                    High = highs[i].GetDouble(),
+                    Low = lows[i].GetDouble(),
+                    WeatherCode = dayCodes.ValueKind == JsonValueKind.Array && i < dayCodes.GetArrayLength() && dayCodes[i].ValueKind == JsonValueKind.Number ? dayCodes[i].GetInt32() : 3,
+                    PrecipitationChance = chances.ValueKind == JsonValueKind.Array && i < chances.GetArrayLength() && chances[i].ValueKind == JsonValueKind.Number ? chances[i].GetInt32() : null,
+                });
+            }
+        }
+
         var rain = new List<RainSlot>();
         if (doc.RootElement.TryGetProperty("minutely_15", out var minutely) &&
             minutely.TryGetProperty("time", out var slotTimes) && minutely.TryGetProperty("precipitation", out var amounts))
@@ -123,6 +161,7 @@ public sealed class WeatherService
         return new WeatherData
         {
             Hours = hours,
+            Days = forecastDays,
             Sun = sun,
             Rain = rain,
             Temperature = current.GetProperty("temperature_2m").GetDouble(),

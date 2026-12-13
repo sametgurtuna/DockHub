@@ -21,50 +21,57 @@ public sealed class DrawingData
     public string? Ink { get; set; }
 }
 
-/// <summary>Undo for an ink canvas: every added and erased stroke, in order.</summary>
+/// <summary>Undo for one or more ink canvases (one per screen when drawing on the screen): every added and erased stroke, in order.</summary>
 internal sealed class InkHistory
 {
-    private readonly Stack<(StrokeCollection Added, StrokeCollection Removed)> _steps = new();
-    private readonly InkCanvas _ink;
-    private StrokeCollection _strokes;
+    private readonly Stack<(InkCanvas Ink, StrokeCollection Added, StrokeCollection Removed)> _steps = new();
+    private readonly InkCanvas[] _inks;
+    private readonly Dictionary<InkCanvas, (StrokeCollection Strokes, StrokeCollectionChangedEventHandler Handler)> _watched = new();
     private bool _undoing;
 
-    public InkHistory(InkCanvas ink)
+    public InkHistory(params InkCanvas[] inks)
     {
-        _ink = ink;
-        _strokes = ink.Strokes;
-        _strokes.StrokesChanged += Record;
+        _inks = inks;
+        foreach (var ink in inks) Watch(ink);
     }
 
     public event Action? Changed;
 
+    public IReadOnlyList<InkCanvas> Inks => _inks;
+
     public bool CanUndo => _steps.Count > 0;
 
-    /// <summary>Call after replacing the canvas' strokes.</summary>
+    public bool HasStrokes => _inks.Any(i => i.Strokes.Count > 0);
+
+    /// <summary>Call after replacing a canvas' strokes.</summary>
     public void Reset()
     {
         _steps.Clear();
-        _strokes.StrokesChanged -= Record;
-        _strokes = _ink.Strokes;
-        _strokes.StrokesChanged += Record;
+        foreach (var ink in _inks) Watch(ink);
         Changed?.Invoke();
     }
 
-    private void Record(object? sender, StrokeCollectionChangedEventArgs e)
+    private void Watch(InkCanvas ink)
     {
-        if (!_undoing) _steps.Push((new StrokeCollection(e.Added), new StrokeCollection(e.Removed)));
-        Changed?.Invoke();
+        if (_watched.TryGetValue(ink, out var old)) old.Strokes.StrokesChanged -= old.Handler;
+        StrokeCollectionChangedEventHandler handler = (_, e) =>
+        {
+            if (!_undoing) _steps.Push((ink, new StrokeCollection(e.Added), new StrokeCollection(e.Removed)));
+            Changed?.Invoke();
+        };
+        ink.Strokes.StrokesChanged += handler;
+        _watched[ink] = (ink.Strokes, handler);
     }
 
     public void Undo()
     {
         if (_steps.Count == 0) return;
-        var (added, removed) = _steps.Pop();
+        var (ink, added, removed) = _steps.Pop();
         _undoing = true;
         try
         {
-            foreach (var stroke in added) _ink.Strokes.Remove(stroke);
-            _ink.Strokes.Add(removed);
+            foreach (var stroke in added) ink.Strokes.Remove(stroke);
+            ink.Strokes.Add(removed);
         }
         finally
         {
@@ -75,12 +82,11 @@ internal sealed class InkHistory
 
     public void Clear()
     {
-        if (_ink.Strokes.Count == 0) return;
-        _ink.Strokes.Clear();
+        foreach (var ink in _inks)
+            if (ink.Strokes.Count > 0) ink.Strokes.Clear();
     }
 }
 
-/// <summary>The pen tools shared by the drawing board and the screen drawing: colors, sizes, highlighter, eraser, undo.</summary>
 internal static class DrawTools
 {
     public static readonly Color[] Colors =
@@ -91,23 +97,27 @@ internal static class DrawTools
 
     private static readonly double[] Sizes = { 2.5, 5, 10 };
 
-    public static void Pen(InkCanvas ink, Color color, double size, bool highlighter)
+    public static void Pen(IEnumerable<InkCanvas> inks, Color color, double size, bool highlighter)
     {
-        ink.EditingMode = InkCanvasEditingMode.Ink;
-        ink.DefaultDrawingAttributes = new DrawingAttributes
+        foreach (var ink in inks)
         {
-            Color = highlighter ? Color.FromArgb(0x80, color.R, color.G, color.B) : color,
-            Width = highlighter ? size * 3 : size,
-            Height = highlighter ? size * 3 : size,
-            IsHighlighter = highlighter,
-            FitToCurve = true,
-            StylusTip = highlighter ? StylusTip.Rectangle : StylusTip.Ellipse,
-        };
+            ink.EditingMode = InkCanvasEditingMode.Ink;
+            ink.DefaultDrawingAttributes = new DrawingAttributes
+            {
+                Color = highlighter ? Color.FromArgb(0x80, color.R, color.G, color.B) : color,
+                Width = highlighter ? size * 3 : size,
+                Height = highlighter ? size * 3 : size,
+                IsHighlighter = highlighter,
+                FitToCurve = true,
+                StylusTip = highlighter ? StylusTip.Rectangle : StylusTip.Ellipse,
+            };
+        }
     }
 
-    /// <summary>Builds the toolbar; <paramref name="extra"/> buttons go at the end.</summary>
-    public static Panel Toolbar(InkCanvas ink, InkHistory history, Color start, params FrameworkElement[] extra)
+    /// <summary>Builds the toolbar for every canvas of <paramref name="history"/>; <paramref name="extra"/> buttons go at the end.</summary>
+    public static Panel Toolbar(InkHistory history, Color start, params FrameworkElement[] extra)
     {
+        var ink = history.Inks;
         var color = start;
         double size = Sizes[1];
         bool highlighter = false;
@@ -169,8 +179,11 @@ internal static class DrawTools
             erasing = !erasing;
             if (erasing)
             {
-                ink.EditingMode = InkCanvasEditingMode.EraseByPoint;
-                ink.EraserShape = new EllipseStylusShape(14, 14);
+                foreach (var canvas in ink)
+                {
+                    canvas.EditingMode = InkCanvasEditingMode.EraseByPoint;
+                    canvas.EraserShape = new EllipseStylusShape(14, 14);
+                }
             }
             else
             {
@@ -195,7 +208,7 @@ internal static class DrawTools
         void Update()
         {
             undo.IsEnabled = history.CanUndo;
-            clear.IsEnabled = ink.Strokes.Count > 0;
+            clear.IsEnabled = history.HasStrokes;
         }
         history.Changed += Update;
         Update();
@@ -321,46 +334,102 @@ internal static class DrawTools
 }
 
 /// <summary>
-/// Draw over everything: a see-through window on every screen with the pen tools at the top.
-/// Esc (or the close button) ends it; nothing is kept.
+/// Draw over everything: a see-through window on each screen, at that screen's own scale, with the pen tools at the
+/// top of the screen the pointer is on. One window per screen rather than one across all of them keeps the memory of
+/// three 4K screens in check and the ink under the pen on screens with different scales. Esc (or the close button)
+/// ends it; nothing is kept.
 /// </summary>
 public sealed class ScreenDrawWindow : Window
 {
-    private static ScreenDrawWindow? s_open;
+    private static List<ScreenDrawWindow>? s_open;
+    private readonly MonitorInfo _monitor;
+    private bool _closed;
     private readonly InkCanvas _ink = new() { Background = new SolidColorBrush(Color.FromArgb(0x01, 0, 0, 0)), UseCustomCursor = false };
-    private readonly InkHistory _history;
 
     public static void Toggle()
     {
         if (s_open is not null)
         {
-            s_open.Close();
+            CloseAll();
             return;
         }
-        s_open = new ScreenDrawWindow();
-        s_open.Closed += (_, _) => s_open = null;
-        s_open.Show();
-        s_open.Activate();
+        var monitors = MonitorHelper.GetAll();
+        if (monitors.Count == 0) return;
+        NativeMethods.GetCursorPos(out var cursor);
+        var pointerScreen = monitors.FirstOrDefault(m => cursor.X >= m.Bounds.Left && cursor.X < m.Bounds.Right && cursor.Y >= m.Bounds.Top && cursor.Y < m.Bounds.Bottom)
+                            ?? monitors.FirstOrDefault(m => m.IsPrimary) ?? monitors[0];
+        var windows = monitors.Select(m => new ScreenDrawWindow(m)).ToList();
+        var history = new InkHistory(windows.Select(w => w._ink).ToArray());
+        s_open = windows;
+        foreach (var window in windows)
+        {
+            window.Closed += (_, _) => CloseAll();
+            window.PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key == Key.Escape)
+                {
+                    e.Handled = true;
+                    CloseAll();
+                }
+                else if (e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control)
+                {
+                    e.Handled = true;
+                    history.Undo();
+                }
+            };
+        }
+        var owner = windows.First(w => w._monitor == pointerScreen);
+        owner.AddToolbar(history);
+        foreach (var window in windows) window.Show();
+        owner.Activate();
+        Log.Info($"Screen drawing started on {windows.Count} screen(s)");
     }
 
-    private ScreenDrawWindow()
+    private static void CloseAll()
     {
+        var windows = s_open;
+        s_open = null;
+        if (windows is null) return;
+        foreach (var window in windows)
+            if (!window._closed) window.Close();
+    }
+
+    private ScreenDrawWindow(MonitorInfo monitor)
+    {
+        _monitor = monitor;
+        Closed += (_, _) => _closed = true;
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         Background = Brushes.Transparent;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
         Topmost = true;
-        Left = SystemParameters.VirtualScreenLeft;
-        Top = SystemParameters.VirtualScreenTop;
-        Width = SystemParameters.VirtualScreenWidth;
-        Height = SystemParameters.VirtualScreenHeight;
+        // Placed in pixels once the window exists (below); this only keeps it off screen until then.
+        Left = -32000;
+        Top = -32000;
+        Width = 100;
+        Height = 100;
         Title = L.T("Draw on the screen");
-        _history = new InkHistory(_ink);
+        Content = new Canvas { Children = { _ink } };
+        SizeChanged += (_, _) =>
+        {
+            _ink.Width = ActualWidth;
+            _ink.Height = ActualHeight;
+        };
+        SourceInitialized += (_, _) =>
+        {
+            var handle = new WindowInteropHelper(this).Handle;
+            WindowEffects.MakeToolWindow(handle);
+            var b = _monitor.Bounds;
+            NativeMethods.SetWindowPos(handle, IntPtr.Zero, b.Left, b.Top, b.Width, b.Height, NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+        };
+    }
 
-        var close = WidgetUi.IconButton("", L.T("Close (Esc)"), 28, 12);
-        close.Click += (_, _) => Close();
-        var tools = DrawTools.Toolbar(_ink, _history, DrawTools.Colors[2], close);
+    private void AddToolbar(InkHistory history)
+    {
+        var close = WidgetUi.IconButton("", L.T("Close (Esc)"), 28, 12);
+        close.Click += (_, _) => CloseAll();
+        var tools = DrawTools.Toolbar(history, DrawTools.Colors[2], close);
         var hint = WidgetUi.Text("CaptionText", L.T("Draw anywhere. Esc to finish."));
         hint.Margin = new Thickness(4, 4, 0, 0);
         hint.HorizontalAlignment = HorizontalAlignment.Center;
@@ -372,39 +441,19 @@ public sealed class ScreenDrawWindow : Window
             Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 2, Opacity = 0.3 },
         };
         bar.SetResourceReference(Border.BackgroundProperty, "DockSolidBrush");
+        ((Canvas)Content).Children.Add(bar);
 
-        // The toolbar sits at the top middle of the screen the pointer is on.
-        var root = new Canvas();
-        root.Children.Add(_ink);
-        root.Children.Add(bar);
-        SizeChanged += (_, _) =>
+        // The top middle of this screen's work area (above the taskbar or dock), in this screen's own scale.
+        void Place()
         {
-            _ink.Width = ActualWidth;
-            _ink.Height = ActualHeight;
-        };
-        bar.Loaded += (_, _) =>
-        {
-            var work = SystemParameters.WorkArea;
-            Canvas.SetLeft(bar, work.Left - Left + (work.Width - bar.ActualWidth) / 2);
-            Canvas.SetTop(bar, work.Top - Top + 18);
-        };
-        Content = root;
-
-        SourceInitialized += (_, _) => WindowEffects.MakeToolWindow(new WindowInteropHelper(this).Handle);
-        PreviewKeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Escape)
-            {
-                e.Handled = true;
-                Close();
-            }
-            else if (e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control)
-            {
-                e.Handled = true;
-                _history.Undo();
-            }
-        };
-        Log.Info("Screen drawing started");
+            double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+            var work = _monitor.WorkArea;
+            var bounds = _monitor.Bounds;
+            Canvas.SetLeft(bar, Math.Max(0, ((work.Left - bounds.Left) + work.Width / 2.0) / scale - bar.ActualWidth / 2));
+            Canvas.SetTop(bar, (work.Top - bounds.Top) / scale + 18);
+        }
+        bar.SizeChanged += (_, _) => Place();
+        DpiChanged += (_, _) => Place();
     }
 }
 
@@ -452,6 +501,15 @@ public sealed class DrawingWidget : WidgetBase
         _thumbLayout = new StackPanel { Name = "Layout_thumb", VerticalAlignment = VerticalAlignment.Center, Children = { _thumb } };
         (_popup, _, _panel) = WidgetUi.Flyout(FlyoutSize.Wide, L.T("Drawing board"), null);
         _popup.Closed += (_, _) => Save();
+        // The dock never takes the keyboard by itself (it doesn't activate), so Ctrl+Z would go to the app in front.
+        _panel.Focusable = true;
+        _panel.FocusVisualStyle = null;
+        _popup.Opened += (_, _) =>
+        {
+            if (IsPreview) return;
+            Host.ActivateForInput();
+            Dispatcher.BeginInvoke(() => Keyboard.Focus(_panel), DispatcherPriority.Input);
+        };
         Content = new Grid { Background = Brushes.Transparent, Children = { _thumbLayout, _popup } };
         Cursor = Cursors.Hand;
         MouseLeftButtonUp += (_, e) =>
@@ -522,7 +580,7 @@ public sealed class DrawingWidget : WidgetBase
             ClosePopup(_popup);
             ScreenDrawWindow.Toggle();
         };
-        var tools = DrawTools.Toolbar(_ink, _history, DrawTools.Colors[6], copy, save, screen);
+        var tools = DrawTools.Toolbar(_history, DrawTools.Colors[6], copy, save, screen);
         tools.Margin = new Thickness(0, 0, 0, 8);
         _panel.Children.Add(tools);
         var paper = new Border { CornerRadius = new CornerRadius(10), ClipToBounds = true, Child = _ink, HorizontalAlignment = HorizontalAlignment.Center };

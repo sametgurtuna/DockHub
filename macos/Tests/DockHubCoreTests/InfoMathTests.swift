@@ -464,3 +464,27 @@ final class AirQualityParseTests: XCTestCase {
         XCTAssertEqual(r.hours.count, 2)
     }
 }
+
+final class AirQualityEmptyTests: XCTestCase {
+    // Windows: An_answer_with_every_value_zero_is_no_reading
+    func testEveryValueZeroIsNoReading() throws {
+        let zeros = #"{"current":{"european_aqi":0,"us_aqi":0,"pm2_5":0.0,"pm10":0.0,"ozone":0.0,"nitrogen_dioxide":0.0}}"#
+        XCTAssertTrue(try AirQualityService.parse(Data(zeros.utf8), now: Date()).isEmpty)
+        XCTAssertTrue(try AirQualityService.parse(Data(#"{"current":{}}"#.utf8), now: Date()).isEmpty)
+        let clean = #"{"current":{"european_aqi":3,"pm2_5":0.0,"ozone":5.0}}"#
+        XCTAssertFalse(try AirQualityService.parse(Data(clean.utf8), now: Date()).isEmpty)
+    }
+}
+
+final class HolidayNameTests: XCTestCase {
+    // Windows: Holiday_names_follow_the_interface_language
+    func testNamesFollowTheInterfaceLanguage() {
+        let day = PublicHoliday(day: LocalDay(2026, 1, 1), name: "New Year's Day", localName: "Yılbaşı")
+        XCTAssertEqual(day.name(country: "TR", uiLanguage: "tr"), "Yılbaşı")
+        XCTAssertEqual(day.name(country: "TR", uiLanguage: "en"), "New Year's Day")
+        XCTAssertEqual(day.name(country: "TR", uiLanguage: "de"), "New Year's Day")
+        XCTAssertEqual(PublicHoliday(day: LocalDay(2026, 7, 14), name: "Bastille Day", localName: "Fête nationale").name(country: "FR", uiLanguage: "en"), "Bastille Day")
+        XCTAssertEqual(PublicHoliday(day: LocalDay(2026, 7, 14), name: "", localName: "Fête nationale").name(country: "FR", uiLanguage: "en"), "Fête nationale")
+        XCTAssertEqual(PublicHoliday(day: LocalDay(2026, 1, 1), name: "New Year's Day", localName: "Neujahr").name(country: "AT", uiLanguage: "de"), "Neujahr")
+    }
+}

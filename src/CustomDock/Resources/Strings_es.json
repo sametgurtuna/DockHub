@@ -2514,5 +2514,19 @@
   "Desktop widgets can be glass, solid or have no card at all, with rounder or squarer corners.": "Los widgets del escritorio pueden ser de cristal, opacos o sin tarjeta, con esquinas más redondeadas o más rectas.",
   "Open Appearance": "Abrir Apariencia",
   "DockHub for Mac caught up": "DockHub para Mac se ha puesto al día",
-  "The Mac app now has every widget of 1.4.2 and 1.4.3, a notch for alerts, music and timers, and updates itself like DockHub for Windows.": "La app para Mac ya tiene todos los widgets de 1.4.2 y 1.4.3, un notch para avisos, música y temporizadores, y se actualiza sola como DockHub para Windows."
+  "The Mac app now has every widget of 1.4.2 and 1.4.3, a notch for alerts, music and timers, and updates itself like DockHub for Windows.": "La app para Mac ya tiene todos los widgets de 1.4.2 y 1.4.3, un notch para avisos, música y temporizadores, y se actualiza sola como DockHub para Windows.",
+  "Stack with": "Apilar con",
+  "Drag widgets to move them; hold Alt to place one freely. Arrow keys move the selected widget.": "Arrastra los widgets para moverlos; mantén Alt para colocarlos libremente. Las flechas mueven el widget seleccionado.",
+  "Clock format": "Formato de hora",
+  "24-hour": "24 horas",
+  "12-hour": "12 horas",
+  "How times are written in the dock and in widgets. System follows Windows' region settings.": "Cómo se escriben las horas en el dock y en los widgets. Sistema sigue la configuración regional de Windows.",
+  "How times are written in the dock and in widgets. System follows your Mac's region settings.": "Cómo se escriben las horas en el dock y en los widgets. Sistema sigue la configuración regional de tu Mac.",
+  "No data": "Sin datos",
+  "No current data": "Sin datos actuales",
+  "The air quality service has no measurements for this place right now.": "El servicio de calidad del aire no tiene mediciones para este lugar ahora mismo.",
+  "No current measurements. Last measured at {0}.": "Sin mediciones actuales. Última medición a las {0}.",
+  "Support DockHub": "Apoyar DockHub",
+  "Support…": "Apoyar…",
+  "DockHub is free and stays free. If it helps you every day, you can support its development on GitHub Sponsors.": "DockHub es gratis y seguirá siéndolo. Si te ayuda cada día, puedes apoyar su desarrollo en GitHub Sponsors."
 }

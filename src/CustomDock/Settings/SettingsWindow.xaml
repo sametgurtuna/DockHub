@@ -275,6 +275,19 @@
                     <ctl:SettingRow Glyph="&#xF2B7;" Header="Interface language" Description="System follows your Windows display language. DockHub restarts to switch.">
                         <ComboBox x:Name="LanguageCombo" Width="160" SelectionChanged="OnLanguageChanged" />
                     </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE823;" Header="Clock format"
+                                    Description="How times are written in the dock and in widgets. System follows Windows' region settings.">
+                        <Border Style="{StaticResource SegmentedHost}">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource SegmentedItem}" GroupName="TimeFormat" Content="System"
+                                             IsChecked="{Binding TimeFormat, Converter={StaticResource EnumEq}, ConverterParameter=System}" />
+                                <RadioButton Style="{StaticResource SegmentedItem}" GroupName="TimeFormat" Content="24-hour"
+                                             IsChecked="{Binding TimeFormat, Converter={StaticResource EnumEq}, ConverterParameter=TwentyFourHour}" />
+                                <RadioButton Style="{StaticResource SegmentedItem}" GroupName="TimeFormat" Content="12-hour"
+                                             IsChecked="{Binding TimeFormat, Converter={StaticResource EnumEq}, ConverterParameter=TwelveHour}" />
+                            </StackPanel>
+                        </Border>
+                    </ctl:SettingRow>
 
                 </StackPanel>
 
@@ -1281,6 +1294,12 @@
                     </ctl:SettingRow>
                     <ctl:SettingRow Glyph="&#xE9D9;" Header="Get beta versions" Description="Also offer preview builds with new features before they are final. Turning it off waits for the next stable version; DockHub never goes back to an older one.">
                         <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IncludePrereleases}" />
+                    </ctl:SettingRow>
+
+                    <TextBlock Text="Support DockHub" Style="{StaticResource SectionHeader}" />
+                    <ctl:SettingRow Glyph="&#xEB51;" Header="Support DockHub"
+                                    Description="DockHub is free and stays free. If it helps you every day, you can support its development on GitHub Sponsors.">
+                        <Button Content="Support…" Tag="https://github.com/sponsors/sametgurtuna" Click="OnOpenLinkClick" />
                     </ctl:SettingRow>
 
                     <TextBlock Text="Open source software &amp; data used" Style="{StaticResource SectionHeader}" />

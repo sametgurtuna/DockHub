@@ -25,6 +25,12 @@ public sealed record AirData(DateTime FetchedAt, double? European, double? Us, d
 {
     public double? Index(bool us) => us ? Us : European;
 
+    /// <summary>
+    /// Nothing measured: the service sometimes answers with every value empty or zero (no index, no ozone), which is
+    /// no reading at all rather than perfectly clean air.
+    /// </summary>
+    public bool IsEmpty => new[] { European, Us, Pm25, Pm10, Ozone, NitrogenDioxide }.All(v => v is null or 0);
+
     public int? Band(bool us) => Index(us) is { } value ? (us ? AirMath.UsBand(value) : AirMath.EuropeanBand(value)) : null;
 
     public string? BandName(bool us) => Band(us) is { } band ? L.T(us ? AirMath.UsName(band) : AirMath.EuropeanName(band)) : null;
@@ -39,6 +45,12 @@ public static class AirQualityService
 {
     private static readonly HttpClient Http = CreateClient();
     private static readonly Dictionary<string, AirData> Cache = new();
+    private static readonly Dictionary<string, AirData> LastGood = new();
+
+    private static string Key(double latitude, double longitude) => string.Create(CultureInfo.InvariantCulture, $"{latitude:F2},{longitude:F2}");
+
+    /// <summary>The last reading with values for this place (this session), shown faded while the service has none.</summary>
+    public static AirData? LastGoodFor(double latitude, double longitude) => LastGood.GetValueOrDefault(Key(latitude, longitude));
 
     public static readonly (string Key, string Name)[] PollenKinds =
     {
@@ -55,13 +67,14 @@ public static class AirQualityService
 
     public static async Task<AirData> GetAsync(double latitude, double longitude)
     {
-        string key = $"{latitude:F2},{longitude:F2}";
+        string key = Key(latitude, longitude);
         if (Cache.TryGetValue(key, out var cached) && DateTime.Now - cached.FetchedAt < TimeSpan.FromMinutes(30)) return cached;
         string pollen = string.Join(",", PollenKinds.Select(p => p.Key));
         string url = string.Create(CultureInfo.InvariantCulture,
             $"https://air-quality-api.open-meteo.com/v1/air-quality?latitude={latitude:F4}&longitude={longitude:F4}&current=european_aqi,us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide,{pollen}&hourly=european_aqi,us_aqi&forecast_days=2&timezone=auto");
         var data = Parse(await Http.GetStringAsync(url), DateTime.Now);
         Cache[key] = data;
+        if (!data.IsEmpty) LastGood[key] = data;
         return data;
     }
 
@@ -107,7 +120,14 @@ public sealed class AirQualityWidget : WidgetBase
     private readonly StackPanel _panel;
     private AirQualitySettings _settings = new();
     private AirData? _data;
+    private AirData? _lastGood;
     private ResolvedPlace? _place;
+
+    /// <summary>The service answered with nothing measured.</summary>
+    private bool NoData => _data is { IsEmpty: true };
+
+    /// <summary>What the widget shows: the reading, or while it is empty the last one that had values (faded).</summary>
+    private AirData? Shown => NoData ? _lastGood : _data;
     private string? _error;
 
     public AirQualityWidget()
@@ -188,6 +208,7 @@ public sealed class AirQualityWidget : WidgetBase
                 return;
             }
             _data = await AirQualityService.GetAsync(_place.Latitude, _place.Longitude);
+            _lastGood = AirQualityService.LastGoodFor(_place.Latitude, _place.Longitude);
             _error = null;
         }
         catch (Exception ex)
@@ -202,23 +223,25 @@ public sealed class AirQualityWidget : WidgetBase
 
     private void Render()
     {
-        var band = _data?.Band(Us);
+        var band = Shown?.Band(Us);
         string fill = band is { } b ? AirMath.BrushFor(b) : "TextSecondaryBrush";
         _ring.SetResourceReference(RingGauge.FillProperty, fill);
         _ring.SetResourceReference(RingGauge.TrackProperty, WidgetUi.TrackFor(fill));
-        double index = _data?.Index(Us) ?? 0;
+        double index = Shown?.Index(Us) ?? 0;
         _ring.Maximum = Us ? 300 : 100;
         _ring.Value = Math.Min(index, _ring.Maximum);
-        _ringValue.Text = _data?.Index(Us) is { } v ? Math.Round(v).ToString(CultureInfo.CurrentCulture) : "-";
+        _ringValue.Text = Shown?.Index(Us) is { } v ? Math.Round(v).ToString(CultureInfo.CurrentCulture) : "-";
         _ringCaption.Text = "AQI";
         _detailsValue.Text = _ringValue.Text;
         _detailsValue.SetResourceReference(TextBlock.ForegroundProperty, band is null ? "TextPrimaryBrush" : fill);
-        _detailsBand.Text = _data?.BandName(Us) ?? _error ?? "";
-        _detailsPollen.Text = _data?.TopPollen is { } pollen
+        _detailsBand.Text = NoData ? (Shown is null ? L.T("No data") : L.T("No current data")) : Shown?.BandName(Us) ?? _error ?? "";
+        _ringLayout.Opacity = _detailsLayout.Opacity = NoData ? 0.5 : 1;
+        _detailsPollen.Text = Shown?.TopPollen is { } pollen
             ? L.T("{0} pollen: {1}", L.T(pollen.Name), L.T(AirMath.PollenName(AirMath.PollenBand(pollen.Grains))))
-            : _data?.Pm25 is { } pm ? $"PM2.5 {Math.Round(pm, 1).ToString(CultureInfo.CurrentCulture)} µg/m³" : "";
-        ToolTip = _data is null ? _error ?? L.T("Air quality")
-            : $"{L.T("Air quality")}: {_ringValue.Text} ({_data.BandName(Us)})" + (_place is { } p ? $"\n{p.Name}" : "");
+            : Shown?.Pm25 is { } pm ? $"PM2.5 {Math.Round(pm, 1).ToString(CultureInfo.CurrentCulture)} µg/m³" : "";
+        ToolTip = Shown is null ? (NoData ? L.T("No data") : _error ?? L.T("Air quality"))
+            : $"{L.T("Air quality")}: {_ringValue.Text} ({Shown.BandName(Us)})" + (_place is { } p ? $"\n{p.Name}" : "")
+              + (NoData ? "\n" + StaleNote(Shown) : "");
         if (_popup.IsOpen) BuildPanel();
         RefreshCompact();
     }
@@ -231,18 +254,25 @@ public sealed class AirQualityWidget : WidgetBase
             _panel.Children.Add(WidgetUi.EmptyState("", _error ?? L.T("Loading…")));
             return;
         }
+        if (Shown is null)
+        {
+            _panel.Children.Add(WidgetUi.EmptyState("", L.T("The air quality service has no measurements for this place right now.")));
+            return;
+        }
+        if (NoData) _panel.Children.Add(WidgetUi.Note(StaleNote(Shown)));
+        var data = Shown;
         string Number(double? value, string unit) => value is { } v ? $"{Math.Round(v, 1).ToString(CultureInfo.CurrentCulture)} {unit}" : "-";
-        var band = _data.Band(Us);
+        var band = data.Band(Us);
         _panel.Children.Add(WidgetUi.InfoRow(Us ? L.T("US AQI") : L.T("European AQI"),
-            $"{_ringValue.Text} · {_data.BandName(Us)}", band is { } b ? AirMath.BrushFor(b) : "TextPrimaryBrush"));
-        _panel.Children.Add(WidgetUi.InfoRow("PM2.5", Number(_data.Pm25, "µg/m³")));
-        _panel.Children.Add(WidgetUi.InfoRow("PM10", Number(_data.Pm10, "µg/m³")));
-        _panel.Children.Add(WidgetUi.InfoRow(L.T("Ozone"), Number(_data.Ozone, "µg/m³")));
-        _panel.Children.Add(WidgetUi.InfoRow(L.T("Nitrogen dioxide"), Number(_data.NitrogenDioxide, "µg/m³")));
+            $"{_ringValue.Text} · {data.BandName(Us)}", band is { } b ? AirMath.BrushFor(b) : "TextPrimaryBrush"));
+        _panel.Children.Add(WidgetUi.InfoRow("PM2.5", Number(data.Pm25, "µg/m³")));
+        _panel.Children.Add(WidgetUi.InfoRow("PM10", Number(data.Pm10, "µg/m³")));
+        _panel.Children.Add(WidgetUi.InfoRow(L.T("Ozone"), Number(data.Ozone, "µg/m³")));
+        _panel.Children.Add(WidgetUi.InfoRow(L.T("Nitrogen dioxide"), Number(data.NitrogenDioxide, "µg/m³")));
         // Pollen is forecast for Europe only (elsewhere the list is empty and there's no section). In winter every
         // count is zero: one line says so instead of six rows of "None".
-        var present = _data.Pollen.Where(p => AirMath.PollenBand(p.Value) > 0).OrderByDescending(p => p.Value).ToList();
-        if (_data.Pollen.Count > 0 && present.Count == 0)
+        var present = data.Pollen.Where(p => AirMath.PollenBand(p.Value) > 0).OrderByDescending(p => p.Value).ToList();
+        if (data.Pollen.Count > 0 && present.Count == 0)
         {
             _panel.Children.Add(WidgetUi.InfoRow(L.T("Pollen"), L.T("None in the air now")));
         }
@@ -258,28 +288,31 @@ public sealed class AirQualityWidget : WidgetBase
                     pollenBand >= 3 ? "AccentRedBrush" : pollenBand == 2 ? "AccentOrangeBrush" : "TextPrimaryBrush"));
             }
         }
-        if (_data.NextHours.Count > 2)
+        if (data.NextHours.Count > 2)
         {
             var header = WidgetUi.Text("CaptionText", L.T("Next 24 hours (European AQI)"));
             header.Margin = new Thickness(4, 10, 0, 2);
             _panel.Children.Add(header);
             var chart = new Sparkline { Height = 36, Margin = new Thickness(4, 2, 4, 0), SecondaryStroke = Brushes.Transparent };
             chart.SetResourceReference(Sparkline.PrimaryStrokeProperty, band is { } bb ? AirMath.BrushFor(bb) : "AccentGreenBrush");
-            chart.SetData(_data.NextHours, Array.Empty<double>());
+            chart.SetData(data.NextHours, Array.Empty<double>());
             _panel.Children.Add(chart);
         }
         _panel.Children.Add(WidgetUi.Note(L.T("{0} · Open-Meteo, Copernicus CAMS. Pollen is forecast for Europe only.", _place?.Name ?? "")));
     }
 
+    private static string StaleNote(AirData last) =>
+        L.T("No current measurements. Last measured at {0}.", last.FetchedAt.ToString("t", CultureInfo.CurrentCulture));
+
     protected override void UpdateCompact(CompactTile tile)
     {
-        if (_data?.Index(Us) is not { } value)
+        if (Shown?.Index(Us) is not { } value)
         {
             tile.ShowGlyph(Descriptor.Icon, "TextSecondaryBrush");
             tile.Text = null;
             return;
         }
-        string fill = AirMath.BrushFor(_data.Band(Us) ?? 0);
+        string fill = AirMath.BrushFor(Shown!.Band(Us) ?? 0);
         tile.ShowRing(Math.Min(value, Us ? 300 : 100), Us ? 300 : 100, fill, WidgetUi.TrackFor(fill), Math.Round(value).ToString(CultureInfo.CurrentCulture));
         tile.Text = "AQI";
     }

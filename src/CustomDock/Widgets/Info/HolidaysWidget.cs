@@ -72,7 +72,15 @@ public sealed class SpecialDayData
     public string? Celebrated { get; set; }
 }
 
-public sealed record Holiday(DateOnly Date, string LocalName, string Name);
+public sealed record Holiday(DateOnly Date, string LocalName, string Name)
+{
+    /// <summary>
+    /// The name to show: the country's own when the interface is in the country's language (Turkish holidays in
+    /// Turkish), otherwise the English one; a holiday without an English name keeps its own.
+    /// </summary>
+    public string NameFor(string country, string uiLanguage) =>
+        HolidayService.LanguagesOf(country).Contains(uiLanguage, StringComparer.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(Name) ? LocalName : Name;
+}
 
 /// <summary>Public holidays from Nager.Date (no key), kept for half a day.</summary>
 public static class HolidayService
@@ -107,6 +115,16 @@ public static class HolidayService
         }
         return all.Where(h => h.Date >= today).GroupBy(h => h.Date).Select(g => g.First()).OrderBy(h => h.Date).ToList();
     }
+
+    /// <summary>The interface language(s) a country's own holiday names are in ("tr" for TR); none when DockHub has no such language.</summary>
+    public static IReadOnlyList<string> LanguagesOf(string country) => country.ToUpperInvariant() switch
+    {
+        "TR" => new[] { "tr" },
+        "DE" or "AT" or "CH" => new[] { "de" },
+        "ES" or "MX" or "AR" => new[] { "es" },
+        "US" or "GB" or "IE" or "CA" or "AU" or "NZ" or "ZA" => new[] { "en" },
+        _ => Array.Empty<string>(),
+    };
 
     internal static List<Holiday> Parse(string json)
     {
@@ -229,7 +247,7 @@ public sealed class HolidaysWidget : WidgetBase
     /// <summary>Everything coming, the holidays and the special days together, soonest first.</summary>
     private List<(DateOnly Date, string Name, string Emoji, bool Special, SpecialDay? Day)> Upcoming()
     {
-        var list = _holidays.Select(h => (h.Date, h.LocalName, "🏖️", false, (SpecialDay?)null)).ToList();
+        var list = _holidays.Select(h => (h.Date, h.NameFor(_settings.Country, L.Code), "🏖️", false, (SpecialDay?)null)).ToList();
         foreach (var day in _data.Days)
         {
             var next = DayMath.NextYearly(Today, day.Month, day.Day);

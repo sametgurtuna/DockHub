@@ -98,6 +98,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
     // ---------------- Erisilebilirlik, dil, guncelleme
     public var motion: MotionPreference = .system
     public var language: UiLanguage = .system
+    /// Saatlerin yazimi: sistem, 24 ya da 12 saat (Windows: AppConfig.TimeFormat).
+    public var timeFormat: TimeFormat = .system
     public var checkForUpdates: Bool = true
     public var includePrereleases: Bool = false
 
@@ -220,6 +222,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
 
         motion = r("motion", d.motion)
         language = r("language", d.language)
+        timeFormat = r("timeFormat", d.timeFormat)
         checkForUpdates = r("checkForUpdates", d.checkForUpdates)
         includePrereleases = r("includePrereleases", d.includePrereleases)
         winNumberHotkeys = r("winNumberHotkeys", d.winNumberHotkeys)
@@ -301,6 +304,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
 
         try w("motion", motion)
         try w("language", language)
+        try w("timeFormat", timeFormat)
         try w("checkForUpdates", checkForUpdates)
         try w("includePrereleases", includePrereleases)
         try w("winNumberHotkeys", winNumberHotkeys)

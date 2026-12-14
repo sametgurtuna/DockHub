@@ -78,6 +78,33 @@ public class InfoServicesTests
     }
 
     [Fact]
+    public void An_answer_with_every_value_zero_is_no_reading()
+    {
+        var zeros = AirQualityService.Parse("""
+            {"current":{"european_aqi":0,"us_aqi":0,"pm2_5":0.0,"pm10":0.0,"ozone":0.0,"nitrogen_dioxide":0.0}}
+            """, new DateTime(2026, 12, 14, 12, 0, 0));
+        Assert.True(zeros.IsEmpty);
+        Assert.True(AirQualityService.Parse("""{"current":{}}""", DateTime.Now).IsEmpty);
+        var clean = AirQualityService.Parse("""
+            {"current":{"european_aqi":3,"pm2_5":0.0,"ozone":5.0}}
+            """, DateTime.Now);
+        Assert.False(clean.IsEmpty);
+    }
+
+    [Fact]
+    public void Holiday_names_follow_the_interface_language()
+    {
+        var day = new Holiday(new DateOnly(2026, 1, 1), "Yılbaşı", "New Year's Day");
+        Assert.Equal("Yılbaşı", day.NameFor("TR", "tr"));
+        Assert.Equal("New Year's Day", day.NameFor("TR", "en"));
+        Assert.Equal("New Year's Day", day.NameFor("TR", "de"));
+        var french = new Holiday(new DateOnly(2026, 7, 14), "Fête nationale", "Bastille Day");
+        Assert.Equal("Bastille Day", french.NameFor("FR", "en"));
+        Assert.Equal("Fête nationale", new Holiday(new DateOnly(2026, 7, 14), "Fête nationale", "").NameFor("FR", "en"));
+        Assert.Equal("Neujahr", new Holiday(new DateOnly(2026, 1, 1), "Neujahr", "New Year's Day").NameFor("AT", "de"));
+    }
+
+    [Fact]
     public void Ink_survives_a_round_trip_and_bad_data_is_empty()
     {
         Assert.Null(DrawTools.Serialize(new System.Windows.Ink.StrokeCollection()));

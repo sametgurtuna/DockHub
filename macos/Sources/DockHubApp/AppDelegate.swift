@@ -66,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsStore = SettingsStore(service: service)
         // Centik: bildirimler hep, muzik ve zamanlayicilar ayar aciksa (Windows: SyncMediaNotch).
         NotchCenter.shared.liveEnabled = service.config.mediaNotch
+        DurationText.format = service.config.timeFormat
         Updater.shared.start(config: { [weak self] in self?.configService?.config })
         registerHotkeys()
 
@@ -142,6 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let cfg = service.config
         registerHotkeys()
         NotchCenter.shared.liveEnabled = cfg.mediaNotch
+        DurationText.format = cfg.timeFormat
         if cfg.taskbarMode != appliedMode {
             DockLifecycle.apply(cfg.taskbarMode)
             appliedMode = cfg.taskbarMode

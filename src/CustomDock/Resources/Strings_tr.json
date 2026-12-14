@@ -2514,5 +2514,19 @@
   "Desktop widgets can be glass, solid or have no card at all, with rounder or squarer corners.": "Masaüstü widget'ları cam, opak ya da kartsız olabilir; köşeleri daha yuvarlak ya da daha köşeli.",
   "Open Appearance": "Görünüm'ü aç",
   "DockHub for Mac caught up": "Mac için DockHub yetişti",
-  "The Mac app now has every widget of 1.4.2 and 1.4.3, a notch for alerts, music and timers, and updates itself like DockHub for Windows.": "Mac uygulamasında artık 1.4.2 ve 1.4.3'ün tüm widget'ları, uyarılar, müzik ve zamanlayıcılar için bir çentik var; Windows için DockHub gibi kendini güncelliyor."
+  "The Mac app now has every widget of 1.4.2 and 1.4.3, a notch for alerts, music and timers, and updates itself like DockHub for Windows.": "Mac uygulamasında artık 1.4.2 ve 1.4.3'ün tüm widget'ları, uyarılar, müzik ve zamanlayıcılar için bir çentik var; Windows için DockHub gibi kendini güncelliyor.",
+  "Stack with": "Şununla yığ",
+  "Drag widgets to move them; hold Alt to place one freely. Arrow keys move the selected widget.": "Taşımak için sürükle; hizalamadan bırakmak için Alt'a basılı tut. Seçili widget'ı ok tuşlarıyla kaydır.",
+  "Clock format": "Saat biçimi",
+  "24-hour": "24 saat",
+  "12-hour": "12 saat",
+  "How times are written in the dock and in widgets. System follows Windows' region settings.": "Dock'ta ve widget'larda saatlerin yazılışı. Sistem, Windows'un bölge ayarlarını izler.",
+  "How times are written in the dock and in widgets. System follows your Mac's region settings.": "Dock'ta ve widget'larda saatlerin yazılışı. Sistem, Mac'inin bölge ayarlarını izler.",
+  "No data": "Veri yok",
+  "No current data": "Güncel veri yok",
+  "The air quality service has no measurements for this place right now.": "Hava kalitesi servisinde şu an bu yer için ölçüm yok.",
+  "No current measurements. Last measured at {0}.": "Güncel ölçüm yok. Son ölçüm: {0}.",
+  "Support DockHub": "DockHub'ı destekle",
+  "Support…": "Destek ol…",
+  "DockHub is free and stays free. If it helps you every day, you can support its development on GitHub Sponsors.": "DockHub ücretsiz ve ücretsiz kalacak. İşine yarıyorsa geliştirilmesini GitHub Sponsors'tan destekleyebilirsin."
 }

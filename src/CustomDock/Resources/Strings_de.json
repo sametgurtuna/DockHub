@@ -2514,5 +2514,19 @@
   "Desktop widgets can be glass, solid or have no card at all, with rounder or squarer corners.": "Desktop-Widgets können aus Glas, deckend oder ganz ohne Karte sein, mit runderen oder eckigeren Ecken.",
   "Open Appearance": "Darstellung öffnen",
   "DockHub for Mac caught up": "DockHub für Mac hat aufgeholt",
-  "The Mac app now has every widget of 1.4.2 and 1.4.3, a notch for alerts, music and timers, and updates itself like DockHub for Windows.": "Die Mac-App hat jetzt alle Widgets von 1.4.2 und 1.4.3, eine Notch für Hinweise, Musik und Timer und aktualisiert sich selbst wie DockHub für Windows."
+  "The Mac app now has every widget of 1.4.2 and 1.4.3, a notch for alerts, music and timers, and updates itself like DockHub for Windows.": "Die Mac-App hat jetzt alle Widgets von 1.4.2 und 1.4.3, eine Notch für Hinweise, Musik und Timer und aktualisiert sich selbst wie DockHub für Windows.",
+  "Stack with": "Stapeln mit",
+  "Drag widgets to move them; hold Alt to place one freely. Arrow keys move the selected widget.": "Zum Verschieben ziehen; mit gedrückter Alt-Taste frei platzieren. Pfeiltasten verschieben das ausgewählte Widget.",
+  "Clock format": "Uhrzeitformat",
+  "24-hour": "24 Stunden",
+  "12-hour": "12 Stunden",
+  "How times are written in the dock and in widgets. System follows Windows' region settings.": "Wie Uhrzeiten im Dock und in Widgets geschrieben werden. System folgt den Regionseinstellungen von Windows.",
+  "How times are written in the dock and in widgets. System follows your Mac's region settings.": "Wie Uhrzeiten im Dock und in Widgets geschrieben werden. System folgt den Regionseinstellungen deines Mac.",
+  "No data": "Keine Daten",
+  "No current data": "Keine aktuellen Daten",
+  "The air quality service has no measurements for this place right now.": "Der Luftqualitätsdienst hat für diesen Ort gerade keine Messwerte.",
+  "No current measurements. Last measured at {0}.": "Keine aktuellen Messwerte. Zuletzt gemessen um {0}.",
+  "Support DockHub": "DockHub unterstützen",
+  "Support…": "Unterstützen…",
+  "DockHub is free and stays free. If it helps you every day, you can support its development on GitHub Sponsors.": "DockHub ist kostenlos und bleibt es. Wenn es dir täglich hilft, kannst du die Entwicklung über GitHub Sponsors unterstützen."
 }

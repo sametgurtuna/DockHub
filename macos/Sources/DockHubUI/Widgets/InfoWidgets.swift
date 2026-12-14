@@ -145,6 +145,12 @@ private struct NewsPanel: View {
 
 // MARK: - Hava kalitesi
 
+/// Yer basina son dolu olcum (bu oturum); servis bos dondugunde soluk gosterilir.
+@MainActor
+enum AirMemory {
+    static var last: [String: AirReading] = [:]
+}
+
 struct AirQualityWidget: View {
     let item: DockItem
     let style: DockStyle
@@ -153,6 +159,12 @@ struct AirQualityWidget: View {
     @State private var open = false
 
     private var place: GeoPlace? { PlaceResolver.resolve(item, items: model.items) }
+
+    /// Servis olcum dondurmedi (her deger bos ya da sifir).
+    private var noData: Bool { air.value?.isEmpty == true }
+
+    /// Gosterilen: olcum, bossa bu oturumda bu yer icin son dolu olcum (soluk).
+    private var shown: AirReading? { noData ? place.flatMap { AirMemory.last[$0.id] } : air.value }
     private var us: Bool { item.boolSetting("usScale", default: false) }
 
     private func band(_ value: Double) -> Int { us ? AirMath.usBand(value) : AirMath.europeanBand(value) }
@@ -161,10 +173,14 @@ struct AirQualityWidget: View {
 
     var body: some View {
         tile
+            .opacity(noData ? 0.5 : 1)
             .contentShape(Rectangle())
             .onTapGesture { open = true }
             .onAppear { start() }
             .onChange(of: place) { start() }
+            .onChange(of: air.value?.fetchedAt) {
+                if let r = air.value, !r.isEmpty, let place { AirMemory.last[place.id] = r }
+            }
             .showcaseOpens($open).dockPopover(isPresented: $open) { panel }
     }
 
@@ -174,7 +190,10 @@ struct AirQualityWidget: View {
     }
 
     @ViewBuilder private var tile: some View {
-        if let r = air.value, let index = r.index(us: us) {
+        if noData, shown == nil {
+            IconTile(symbol: "aqi.medium", color: .secondary, value: L.t("No data"), style: style)
+                .help(L.t("The air quality service has no measurements for this place right now."))
+        } else if let r = shown, let index = r.index(us: us) {
             let b = band(index)
             if item.effectiveVariant == "details" {
                 HStack(spacing: 6) {
@@ -199,7 +218,13 @@ struct AirQualityWidget: View {
 
     private var panel: some View {
         WidgetPanel(title: L.t("Air quality"), symbol: "aqi.medium", width: .standard) {
-            if let r = air.value {
+            if noData, shown == nil {
+                Text(L.t("The air quality service has no measurements for this place right now.")).font(.caption).foregroundStyle(.secondary)
+            } else if let r = shown {
+                if noData {
+                    Text(L.t("No current measurements. Last measured at {0}.", DurationText.time(r.fetchedAt)))
+                        .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                }
                 if let index = r.index(us: us) {
                     HStack {
                         Text("\(Int(index.rounded()))").font(.system(size: 30, weight: .semibold)).monospacedDigit()
@@ -661,7 +686,7 @@ struct HolidaysWidget: View {
 
     private var upcoming: [Upcoming] {
         let today = LocalDay(now)
-        var list = (holidays.value ?? []).map { Upcoming(day: $0.day, name: $0.localName, emoji: "🏖️", special: false) }
+        var list = (holidays.value ?? []).map { Upcoming(day: $0.day, name: $0.name(country: country, uiLanguage: L.code), emoji: "🏖️", special: false) }
         for d in file.value.days {
             let next = DayMath.nextYearly(today, month: d.month, day: d.day)
             let name = DayMath.turns(d.year, next).map { L.t("{0} ({1})", d.name, $0) } ?? d.name

@@ -96,3 +96,8 @@ public enum SearchButtonAction: String, Codable, Sendable, CaseIterable {
 public enum UiLanguage: String, Codable, Sendable, CaseIterable {
     case system = "System", english = "English", turkish = "Turkish", german = "German", spanish = "Spanish"
 }
+
+/// Saatlerin yazimi (Windows: Core/TimeFormats.cs).
+public enum TimeFormat: String, Codable, Sendable, CaseIterable {
+    case system = "System", twentyFourHour = "TwentyFourHour", twelveHour = "TwelveHour"
+}

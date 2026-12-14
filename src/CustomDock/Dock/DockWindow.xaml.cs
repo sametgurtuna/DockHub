@@ -427,7 +427,7 @@ public partial class DockWindow : Window, IWidgetHost
     private void UpdateClock(DateTime now)
     {
         var culture = CultureInfo.CurrentCulture;
-        ClockTime.Text = now.ToString(_config.ClockShowSeconds ? "HH:mm:ss" : "HH:mm", culture);
+        ClockTime.Text = now.ToString(TimeFormats.Pattern(_config.TimeFormat, culture, _config.ClockShowSeconds), culture);
         ClockDate.Text = now.ToString(culture.DateTimeFormat.ShortDatePattern, culture);
         ClockButton.ToolTip = ClockToolTip(now);
     }

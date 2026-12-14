@@ -615,6 +615,11 @@ public sealed class AppConfig : ObservableObject
     /// <summary>Interface language; System follows the Windows display language. Applies after a restart.</summary>
     public UiLanguage Language { get => _language; set => Set(ref _language, value); }
 
+    private TimeFormat _timeFormat = TimeFormat.System;
+
+    /// <summary>How times are written everywhere (the dock's clock, widgets): as Windows does, or 24 / 12 hour.</summary>
+    public TimeFormat TimeFormat { get => _timeFormat; set => Set(ref _timeFormat, value); }
+
     // ---------------- Updates
 
     private bool _checkForUpdates = true;

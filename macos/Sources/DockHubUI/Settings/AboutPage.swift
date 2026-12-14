@@ -77,6 +77,10 @@ struct AboutPage: View {
                     Link("github.com/sametgurtuna/DockHub",
                          destination: URL(string: "https://github.com/sametgurtuna/DockHub")!)
                 }
+                LabeledContent(L.t("Support DockHub")) {
+                    Link(L.t("Support…"), destination: URL(string: "https://github.com/sponsors/sametgurtuna")!)
+                }
+                RowNote(L.t("DockHub is free and stays free. If it helps you every day, you can support its development on GitHub Sponsors."))
                 LabeledContent(L.t("Settings file")) {
                     HStack {
                         Text((AppPaths.config.path as NSString).abbreviatingWithTildeInPath)

@@ -50,6 +50,13 @@ struct GeneralPage: View {
                         Button(L.t("Restart now")) { Self.restart() }
                     }
                 }
+                Picker(L.t("Clock format"), selection: store.binding(\.timeFormat)) {
+                    Text(L.t("System")).tag(TimeFormat.system)
+                    Text(L.t("24-hour")).tag(TimeFormat.twentyFourHour)
+                    Text(L.t("12-hour")).tag(TimeFormat.twelveHour)
+                }
+                .pickerStyle(.segmented)
+                RowNote(L.t("How times are written in the dock and in widgets. System follows your Mac's region settings."))
             }
 
             Section(L.t("Maintenance")) {

@@ -63,7 +63,7 @@ struct IconTile: View {
     }
 }
 
-enum DurationText {
+public enum DurationText {
     /// "2 d 4 h", "3 h 12 min", "8 min" (Windows'la ayni anahtarlar).
     static func long(_ seconds: TimeInterval) -> String {
         let p = UptimeMath.parts(seconds)
@@ -80,7 +80,28 @@ enum DurationText {
         return L.t("{0} min", p.minutes)
     }
 
-    static func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
+    /// Ayarlardaki saat bicimi (AppDelegate kurar; Windows: TimeFormats.Apply).
+    nonisolated(unsafe) public static var format: TimeFormat = .system
+
+    static func time(_ date: Date) -> String {
+        switch format {
+        case .system: return date.formatted(date: .omitted, time: .shortened)
+        case .twentyFourHour: return fixed("HH:mm", date)
+        case .twelveHour: return fixed("h:mm a", date)
+        }
+    }
+
+    /// Tarihli saat: "12.05 14:30" (tarih sistem bicimiyle, saat ayardaki gibi).
+    static func dayAndTime(_ date: Date) -> String {
+        date.formatted(date: .numeric, time: .omitted) + " " + time(date)
+    }
+
+    private static func fixed(_ pattern: String, _ date: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = pattern
+        return f.string(from: date)
+    }
     static func day(_ date: Date) -> String { date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) }
 }
 

@@ -91,6 +91,10 @@ public struct AirReading: Sendable {
     public let fetchedAt: Date
 
     public func index(us useUs: Bool) -> Double? { useUs ? us : european }
+
+    /// Hicbir sey olculmemis: servis bazen her degeri bos ya da sifir dondurur; bu temiz hava degil, olcum yok
+    /// (Windows: AirData.IsEmpty).
+    public var isEmpty: Bool { [european, us, pm25, pm10, ozone, nitrogenDioxide].allSatisfy { $0 == nil || $0 == 0 } }
 }
 
 public enum AirQualityService {
@@ -171,11 +175,31 @@ public struct PublicHoliday: Sendable, Equatable {
     public let day: LocalDay
     public let name: String
     public let localName: String
+
+    public init(day: LocalDay, name: String, localName: String) {
+        self.day = day; self.name = name; self.localName = localName
+    }
+
+    /// Arayuz ulkenin dilindeyse ulkenin kendi adi, degilse Ingilizce ad (Windows: Holiday.NameFor).
+    public func name(country: String, uiLanguage: String) -> String {
+        HolidayService.languages(of: country).contains(uiLanguage.lowercased()) || name.trimmingCharacters(in: .whitespaces).isEmpty ? localName : name
+    }
 }
 
 public enum HolidayService {
     public static let countries = ["TR", "US", "GB", "DE", "FR", "ES", "IT", "NL", "BE", "AT", "CH", "PL", "PT", "SE", "NO", "DK", "FI",
                                    "IE", "CZ", "GR", "RO", "HU", "BG", "UA", "CA", "MX", "BR", "AR", "AU", "NZ", "JP", "KR", "ZA"]
+
+    /// Ulkenin kendi tatil adlarinin dili (TR -> tr); DockHub'da o dil yoksa bos.
+    public static func languages(of country: String) -> [String] {
+        switch country.uppercased() {
+        case "TR": ["tr"]
+        case "DE", "AT", "CH": ["de"]
+        case "ES", "MX", "AR": ["es"]
+        case "US", "GB", "IE", "CA", "AU", "NZ", "ZA": ["en"]
+        default: []
+        }
+    }
 
     public static func holidays(year: Int, country: String) async throws -> [PublicHoliday] {
         let url = URL(string: "https://date.nager.at/api/v3/PublicHolidays/\(year)/\(country)")!

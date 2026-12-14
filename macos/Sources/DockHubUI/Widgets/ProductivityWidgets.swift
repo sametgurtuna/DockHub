@@ -136,10 +136,7 @@ struct CalendarWidget: View {
     static func when(_ e: CalendarEntry, now: Date) -> String {
         if e.allDay { return L.t("All day") }
         if e.start <= now { return L.t("Now") }
-        let f = DateFormatter()
-        f.dateStyle = Calendar.current.isDate(e.start, inSameDayAs: now) ? .none : .short
-        f.timeStyle = .short
-        return f.string(from: e.start)
+        return Calendar.current.isDate(e.start, inSameDayAs: now) ? DurationText.time(e.start) : DurationText.dayAndTime(e.start)
     }
 }
 

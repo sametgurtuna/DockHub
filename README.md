@@ -14,6 +14,7 @@ Start menu, running apps, tray and 50 live widgets in one floating dock. No admi
 [![macOS 15+](https://img.shields.io/badge/macOS-15%2B-000000?style=flat-square&logo=apple&logoColor=white)](#install)
 [![Windows CI](https://img.shields.io/github/actions/workflow/status/sametgurtuna/DockHub/ci.yml?branch=master&style=flat-square&label=Windows%20CI)](https://github.com/sametgurtuna/DockHub/actions/workflows/ci.yml)
 [![macOS CI](https://img.shields.io/github/actions/workflow/status/sametgurtuna/DockHub/macos.yml?branch=master&style=flat-square&label=macOS%20CI)](https://github.com/sametgurtuna/DockHub/actions/workflows/macos.yml)
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/sametgurtuna)
 
 [**Download**](https://github.com/sametgurtuna/DockHub/releases/latest) · [**Live demo**](https://sametgurtuna.github.io/dockhub-website/) · [**Widgets**](docs/widgets.md) · [**Docs**](#documentation)
 
@@ -54,7 +55,7 @@ Start menu, running apps, tray and 50 live widgets in one floating dock. No admi
 
 **Windows 10 (1809+) or 11**, x64 or ARM64
 
-Download `DockHub-Setup-1.5.0-x64.exe` (or `-arm64.exe`) from the [latest release](https://github.com/sametgurtuna/DockHub/releases/latest), or:
+Download `DockHub-Setup-1.5.1-x64.exe` (or `-arm64.exe`) from the [latest release](https://github.com/sametgurtuna/DockHub/releases/latest), or:
 
 ```powershell
 winget install SametGurtuna.DockHub
@@ -64,7 +65,7 @@ The installer is per-user, bundles the .NET 10 runtime and starts DockHub with W
 
 **macOS 15 Sequoia or newer**, Apple Silicon or Intel
 
-Download `DockHub-1.5.0.dmg`, drag **DockHub.app** to Applications and launch it. DockHub can hide the native Dock while it runs (*Settings › General*). Since 1.5 the Mac app has the widgets of 1.4.2 and 1.4.3, a notch for alerts, music and timers, and updates itself.
+Download `DockHub-1.5.1.dmg`, drag **DockHub.app** to Applications and launch it. DockHub can hide the native Dock while it runs (*Settings › General*). Since 1.5 the Mac app has the widgets of 1.4.2 and 1.4.3, a notch for alerts, music and timers, and updates itself.
 
 DockHub updates itself from *Settings › About*. Turn on *Get beta versions* there to try the next version's previews before they are final.
 

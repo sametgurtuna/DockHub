@@ -27,7 +27,7 @@ struct DiskSpaceWidget: View {
             .onTapGesture { open = true }
             .onReceive(tick) { _ in volumes = Volumes.all() }
             .onAppear { volumes = Volumes.all() }
-            .popover(isPresented: $open, arrowEdge: .top) { panel }
+            .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) { panel }
             .help(shown.map { L.t("{0}: {1} free of {2}", $0.name, size($0.free), size($0.total)) } ?? L.t("No drives can be read."))
     }
 
@@ -124,7 +124,7 @@ struct UptimeWidget: View {
         .onTapGesture { open = true }
         .onReceive(tick) { now = $0 }
         .help(L.t("On for {0}, since {1}", DurationText.long(uptime), boot.map { DurationText.day($0) + " " + DurationText.time($0) } ?? "?"))
-        .popover(isPresented: $open, arrowEdge: .top) {
+        .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) {
             WidgetPanel(title: L.t("Uptime"), symbol: "power", width: .narrow) {
                 Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 4) {
                     GridRow { Text(L.t("On for")).foregroundStyle(.secondary); Text(DurationText.long(uptime)) }
@@ -165,7 +165,7 @@ struct NetworkInfoWidget: View {
             .onReceive(tick) { _ in info = NetworkInfoReader.read() }
             .onAppear { info = NetworkInfoReader.read() }
             .help(info.localAddress.map { L.t("Local address: {0}", $0) } ?? L.t("Not connected"))
-            .popover(isPresented: $open, arrowEdge: .top) { panel }
+            .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) { panel }
     }
 
     @ViewBuilder private var tile: some View {
@@ -273,7 +273,7 @@ struct SpeedTestWidget: View {
             .help(runner.last.map { L.t("Download {0} Mbps, upload {1} Mbps, ping {2} ms ({3})", Int($0.download.rounded()),
                                          Int($0.upload.rounded()), Int($0.ping.rounded()), DurationText.day($0.date)) }
                   ?? L.t("Click to test your internet speed."))
-            .popover(isPresented: $open, arrowEdge: .top) { panel }
+            .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) { panel }
     }
 
     @ViewBuilder private var tile: some View {
@@ -386,7 +386,7 @@ struct TemperatureWidget: View {
             state = ProcessInfo.processInfo.thermalState
         }
         .help(L.t("System {0}", name))
-        .popover(isPresented: $open, arrowEdge: .top) {
+        .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) {
             WidgetPanel(title: L.t("Temperatures"), symbol: "thermometer.medium", width: .narrow) {
                 HStack {
                     Text(L.t("System")).foregroundStyle(.secondary)

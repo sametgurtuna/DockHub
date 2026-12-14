@@ -33,7 +33,7 @@ struct NewsWidget: View {
             .onAppear { start() }
             .onChange(of: addresses) { start() }
             .onReceive(turn) { _ in if !items.isEmpty { index = (index + 1) % min(items.count, 10) } }
-            .popover(isPresented: $open, arrowEdge: .top) { panel }
+            .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) { panel }
     }
 
     private func start() {
@@ -165,7 +165,7 @@ struct AirQualityWidget: View {
             .onTapGesture { open = true }
             .onAppear { start() }
             .onChange(of: place) { start() }
-            .popover(isPresented: $open, arrowEdge: .top) { panel }
+            .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) { panel }
     }
 
     private func start() {
@@ -316,7 +316,7 @@ struct SkyWidget: View {
             .contentShape(Rectangle())
             .onTapGesture { open = true }
             .onReceive(tick) { now = $0 }
-            .popover(isPresented: $open, arrowEdge: .top) { SkyPanel(item: item, model: model, place: place, now: now) }
+            .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) { SkyPanel(item: item, model: model, place: place, now: now) }
     }
 
     @ViewBuilder private var tile: some View {
@@ -462,7 +462,7 @@ struct CryptoWidget: View {
             .onChange(of: coins) { start() }
             .onChange(of: currency) { start() }
             .onReceive(quotes.$value) { checkAlarms($0 ?? []) }
-            .popover(isPresented: $open, arrowEdge: .top) { panel }
+            .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) { panel }
     }
 
     private func start() {
@@ -677,7 +677,7 @@ struct HolidaysWidget: View {
             .onAppear { start(); celebrate() }
             .onChange(of: country) { start() }
             .onReceive(tick) { now = $0; celebrate() }
-            .popover(isPresented: $open, arrowEdge: .top) { panel }
+            .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) { panel }
     }
 
     private func start() {

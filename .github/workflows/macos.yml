@@ -9,6 +9,8 @@ on:
       - 'src/CustomDock/Resources/Strings_*.json'
       - 'tests/fixtures/config-windows.json'
       - '.github/workflows/macos.yml'
+  # Run by hand (Actions > macOS > Run workflow) to get fresh screenshots without a change.
+  workflow_dispatch:
   pull_request:
     paths:
       - 'macos/**'
@@ -55,3 +57,34 @@ jobs:
           ./Scripts/package-dmg.sh debug
           test -f .build/DockHub.dmg
 
+      # A look at the real app on a real Mac: the dock, the notch (as a pill: the runner has no notch), every layout
+      # of every widget, the panels and the settings, light and dark, in English and Turkish, plus a video.
+      # The app takes the screenshots itself (DockHub --showcase); bash, which starts it, may record the screen
+      # on GitHub's runners. Download them from the run's page: Artifacts > mac-screenshots.
+      - name: Screenshots and video
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          OUT="$RUNNER_TEMP/showcase"
+          mkdir -p "$OUT"
+          APP=.build/DockHub.app/Contents/MacOS/DockHub
+          screencapture -v -V 150 -x "$OUT/showcase.mov" </dev/null >"$OUT/video.log" 2>&1 &
+          VIDEO=$!
+          "$APP" --showcase "$OUT/English" --lang English
+          "$APP" --showcase "$OUT/Turkish" --lang Turkish
+          wait $VIDEO || true
+          ls -la "$OUT" "$OUT/English" "$OUT/Turkish"
+          {
+            echo "### Mac screenshots"
+            echo
+            echo "$(ls "$OUT"/English/*.png 2>/dev/null | wc -l | tr -d ' ') English and $(ls "$OUT"/Turkish/*.png 2>/dev/null | wc -l | tr -d ' ') Turkish screenshots. Download **mac-screenshots** under Artifacts."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-screenshots
+          path: ${{ runner.temp }}/showcase
+          retention-days: 14
+          if-no-files-found: ignore

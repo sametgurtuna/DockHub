@@ -66,7 +66,7 @@ struct EventCountdownWidget: View {
             .onTapGesture { open = true }
             .onAppear { celebrate() }
             .onReceive(tick) { now = $0; celebrate() }
-            .popover(isPresented: $open, arrowEdge: .top) { EventCountdownPanel(file: file, today: today) }
+            .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) { EventCountdownPanel(file: file, today: today) }
     }
 
     @ViewBuilder private var tile: some View {
@@ -281,7 +281,7 @@ struct PetWidget: View {
             maybeWalk()
         }
         .help(L.t("{0} · click to pet, double-click for more", name))
-        .popover(isPresented: $open, arrowEdge: .top) { panel }
+        .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) { panel }
     }
 
     private func pet() {
@@ -484,7 +484,7 @@ struct ChanceWidget: View {
         .contentShape(Rectangle())
         .onTapGesture { open = true }
         .help(L.t("Click to roll the dice, flip a coin or spin the wheel."))
-        .popover(isPresented: $open, arrowEdge: .top) { ChancePanel(item: item, model: model, memory: memory) }
+        .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) { ChancePanel(item: item, model: model, memory: memory) }
     }
 }
 
@@ -662,7 +662,7 @@ struct SportsWidget: View {
             .onAppear { start() }
             .onChange(of: league) { start() }
             .onReceive(matches.$value) { checkGoals($0 ?? []) }
-            .popover(isPresented: $open, arrowEdge: .top) { panel }
+            .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) { panel }
     }
 
     private func start() {

@@ -37,6 +37,7 @@ enum SelfTests {
     ///   --test-settings              ayarlar penceresinin yazma yollarini (SettingsStore)
     ///                                calistirip dock'a canli yansimayi olcer
     ///   --snapshot-settings <klasor> her ayar sayfasini PNG olarak yazar
+    ///   --showcase <klasor>          dock, centik, her widget, paneller ve ayarlarin ekran goruntuleri (CI)
     static func startSettingsTests(store: SettingsStore,
                                    dock: @escaping @MainActor () -> DockPanel?,
                                    settings: @escaping @MainActor () -> SettingsWindowController?) {
@@ -45,6 +46,8 @@ enum SelfTests {
             Task { await settingsTest(store: store, dock: dock, settings: settings) }
         } else if let i = args.firstIndex(of: "--snapshot-settings"), i + 1 < args.count {
             Task { await snapshots(dir: args[i + 1], settings: settings) }
+        } else if let i = args.firstIndex(of: "--showcase"), i + 1 < args.count, let model = dock()?.model {
+            Task { await Showcase.run(dir: args[i + 1], store: store, model: model, settings: settings) }
         }
     }
 

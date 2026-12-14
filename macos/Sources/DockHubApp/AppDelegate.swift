@@ -37,6 +37,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Arayuz dili: arayuz kurulmadan once, bir kez (Windows: L.Initialize).
         L.load(service.config.language)
+        // Vitrin ve testler icin dil secimi: --lang Turkish
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--lang"), i + 1 < args.count, let language = UiLanguage(rawValue: args[i + 1]) {
+            L.load(language)
+        }
         Log.info("Arayuz dili: \(L.code)")
 
         // Web widget'larini yukle (Windows: WebWidgetCatalog.LoadAll).
@@ -54,7 +59,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DockLifecycle.apply(service.config.taskbarMode)
         appliedMode = service.config.taskbarMode
         DockLifecycle.installSignalHandlers()
-        Task { @MainActor in await Notifier.setup() }
+        // Vitrinde bildirim izni sorusu ekrani kapatmasin.
+        if !args.contains("--showcase") { Task { @MainActor in await Notifier.setup() } }
 
         let panel = buildDock(service)
         settingsStore = SettingsStore(service: service)

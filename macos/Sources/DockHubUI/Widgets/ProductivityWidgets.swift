@@ -113,7 +113,7 @@ struct CalendarWidget: View {
         .onTapGesture { open = true }
         .onAppear { loader.start(links: links, remindMinutes: remind) }
         .onChange(of: item.settings) { _, _ in loader.start(links: links, remindMinutes: remind) }
-        .popover(isPresented: $open, arrowEdge: .top) {
+        .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) {
             CalendarPanel(item: item, model: model, loader: loader)
         }
     }
@@ -218,7 +218,7 @@ struct ClipboardWidget: View {
         .contentShape(Rectangle())
         .onTapGesture { open = true }
         .onAppear { monitor.start() }
-        .popover(isPresented: $open, arrowEdge: .top) { ClipboardPanel(close: { open = false }) }
+        .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) { ClipboardPanel(close: { open = false }) }
     }
 
     static func label(_ e: ClipboardEntry) -> String {
@@ -296,7 +296,7 @@ struct StackWidget: View {
         .onTapGesture { reload(); open = true }
         .onAppear(perform: reload)
         .onChange(of: item.settings) { _, _ in reload() }
-        .popover(isPresented: $open, arrowEdge: .top) {
+        .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) {
             StackPanel(item: item, model: model, folder: folder, files: files, reload: reload)
         }
     }
@@ -462,7 +462,7 @@ struct TodoWidget: View {
         .onTapGesture { open = true }
         .onAppear { loader.start(itemId: item.id, todoist: usesTodoist) }
         .onChange(of: item.settings) { _, _ in loader.start(itemId: item.id, todoist: usesTodoist) }
-        .popover(isPresented: $open, arrowEdge: .top) { TodoPanel(item: item, model: model, loader: loader) }
+        .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) { TodoPanel(item: item, model: model, loader: loader) }
     }
 }
 

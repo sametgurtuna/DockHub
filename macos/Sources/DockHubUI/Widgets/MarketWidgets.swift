@@ -124,7 +124,7 @@ struct CurrencyWidget: View {
         .onTapGesture { open = true }
         .onAppear(perform: start)
         .onChange(of: item.settings) { _, _ in start() }
-        .popover(isPresented: $open, arrowEdge: .top) {
+        .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) {
             WidgetPanel(title: L.t("Exchange rates"), symbol: "dollarsign.arrow.circlepath") {
                 QuoteList(rows: loader.quotes.map { ($0.symbol, Self.pair($0), $0.rate, $0.changePercent, $0.history) })
             } footer: {
@@ -185,7 +185,7 @@ struct StocksWidget: View {
         .onTapGesture { open = true }
         .onAppear(perform: start)
         .onChange(of: item.settings) { _, _ in start() }
-        .popover(isPresented: $open, arrowEdge: .top) {
+        .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) {
             WidgetPanel(title: L.t("Stocks"), symbol: "chart.line.uptrend.xyaxis") {
                 QuoteList(rows: loader.quotes.map { ($0.symbol, $0.symbol, $0.close, $0.changePercent, $0.history) })
             } footer: {
@@ -313,7 +313,7 @@ struct PingWidget: View {
         PingTile(monitor: PingMonitor.shared(target), item: item, style: style)
             .contentShape(Rectangle())
             .onTapGesture { open = true }
-            .popover(isPresented: $open, arrowEdge: .top) {
+            .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) {
                 PingPanel(monitor: PingMonitor.shared(target), item: item, model: model)
             }
     }

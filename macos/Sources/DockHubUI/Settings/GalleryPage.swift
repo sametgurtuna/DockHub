@@ -80,12 +80,11 @@ struct GalleryPage: View {
                         }
                     }
                     RowNote(L.t("Press + or drag a card onto the dock. To change a widget's layout later, edit the dock."))
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            chip(L.t("All"), nil)
-                            chip(L.t("New"), "new")
-                            ForEach(categories, id: \.self) { chip(L.t($0), $0) }
-                        }
+                    // Dar pencerede ciplerin son kismi kesilmesin: alt satira gecer.
+                    ChipFlow(spacing: 6) {
+                        chip(L.t("All"), nil)
+                        chip(L.t("New"), "new")
+                        ForEach(categories, id: \.self) { chip(L.t($0), $0) }
                     }
                 }
                 if groups.isEmpty {
@@ -236,5 +235,48 @@ struct GalleryPage: View {
         let dir = AppPaths.widgetsDir
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         NSWorkspace.shared.open(dir)
+    }
+}
+
+/// Cipleri satir satir dizer; sigmayan alt satira gecer.
+struct ChipFlow: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(width: proposal.width ?? .infinity, subviews)
+        let width = rows.map { $0.width }.max() ?? 0
+        let height = rows.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(rows.count - 1, 0))
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(width: bounds.width, subviews) {
+            var x = bounds.minX
+            for index in row.items {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y + (row.height - size.height) / 2), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row { var items: [Int] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
+
+    private func arrange(width: CGFloat, _ subviews: Subviews) -> [Row] {
+        var rows: [Row] = [Row()]
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let extra = rows[rows.count - 1].items.isEmpty ? size.width : rows[rows.count - 1].width + spacing + size.width
+            if extra > width, !rows[rows.count - 1].items.isEmpty {
+                rows.append(Row(items: [index], width: size.width, height: size.height))
+            } else {
+                rows[rows.count - 1].items.append(index)
+                rows[rows.count - 1].width = extra
+                rows[rows.count - 1].height = max(rows[rows.count - 1].height, size.height)
+            }
+        }
+        return rows
     }
 }

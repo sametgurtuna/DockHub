@@ -101,13 +101,17 @@ public enum AirQualityService {
         let pollen = pollenKinds.map(\.0).joined(separator: ",")
         let url = URL(string: String(format: "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.4f&longitude=%.4f", latitude, longitude)
             + "&current=european_aqi,us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide,\(pollen)&hourly=european_aqi,us_aqi&forecast_days=2&timezone=GMT")!
-        let data = try await cachedGet(url, maxAge: 1800)
+        return try parse(try await cachedGet(url, maxAge: 1800), now: Date())
+    }
+
+    /// Open-Meteo yaniti; `time` alanlari GMT. Windows: AirQualityService.Parse.
+    public static func parse(_ data: Data, now: Date) throws -> AirReading {
         guard let root = json(data), let current = root["current"] as? [String: Any] else { throw WidgetHTTP.StatusError(status: 0) }
         var hours: [AirHour] = []
         if let hourly = root["hourly"] as? [String: Any], let times = hourly["time"] as? [String] {
             let eu = hourly["european_aqi"] as? [Any] ?? [], us = hourly["us_aqi"] as? [Any] ?? []
             for (i, t) in times.enumerated() {
-                guard let date = DateText.iso(t + "Z") ?? DateText.iso(t), date > Date().addingTimeInterval(-3600) else { continue }
+                guard let date = DateText.iso(t + "Z") ?? DateText.iso(t), date > now.addingTimeInterval(-3600) else { continue }
                 hours.append(AirHour(time: date, european: i < eu.count ? number(eu[i]) : nil, us: i < us.count ? number(us[i]) : nil))
                 if hours.count >= 24 { break }
             }
@@ -115,7 +119,7 @@ public enum AirQualityService {
         let pollenNow = pollenKinds.compactMap { key, name in number(current[key]).map { PollenCount(name: name, grains: $0) } }
         return AirReading(european: number(current["european_aqi"]), us: number(current["us_aqi"]), pm25: number(current["pm2_5"]),
                           pm10: number(current["pm10"]), ozone: number(current["ozone"]), nitrogenDioxide: number(current["nitrogen_dioxide"]),
-                          pollen: pollenNow, hours: hours, fetchedAt: Date())
+                          pollen: pollenNow, hours: hours, fetchedAt: now)
     }
 }
 

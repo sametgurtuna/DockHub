@@ -1,6 +1,7 @@
 import Foundation
 import XCTest
 @testable import DockHubCore
+import DockHubPlatform
 
 // Windows tarafindaki AstronomyTests, PolarSkyTests, FeedParserTests, FeedEncodingTests, InfoMathTests, SportsTests ve
 // WidgetMathTests'in aynasi: ayni girdiler, ayni beklenen degerler.
@@ -439,5 +440,27 @@ final class WidgetMathTests: XCTestCase {
         XCTAssertEqual(DateText.iso("2026-12-01"), at(2026, 12, 1))
         XCTAssertNil(DateText.iso("2026-13-01"))
         XCTAssertNil(DateText.iso("yesterday"))
+    }
+}
+
+final class AirQualityParseTests: XCTestCase {
+    // Windows: Air_quality_reads_the_current_values_pollen_and_the_next_hours
+    func testReadsCurrentValuesPollenAndNextHours() throws {
+        let json = """
+            {"current":{"time":"2026-05-10T14:00","european_aqi":34,"us_aqi":61,"pm2_5":9.5,"pm10":17.2,"ozone":88,"nitrogen_dioxide":12.1,
+                        "grass_pollen":24.5,"birch_pollen":0.4,"olive_pollen":null},
+             "hourly":{"time":["2026-05-10T12:00","2026-05-10T13:00","2026-05-10T14:00","2026-05-10T15:00"],
+                       "european_aqi":[30,31,34,null],"us_aqi":[55,58,61,63]}}
+            """
+        let r = try AirQualityService.parse(Data(json.utf8), now: at(2026, 5, 10, 14))
+        XCTAssertEqual(r.european, 34)
+        XCTAssertEqual(r.us, 61)
+        XCTAssertEqual(r.pm25, 9.5)
+        XCTAssertEqual(r.ozone, 88)
+        XCTAssertEqual(r.pollen.first { $0.name == "Grass" }?.grains, 24.5)
+        XCTAssertNil(r.pollen.first { $0.name == "Olive" })
+        // Bir saat oncesinden itibaren; bos deger nil kalir.
+        XCTAssertEqual(r.hours.map(\.european), [34, nil])
+        XCTAssertEqual(r.hours.count, 2)
     }
 }

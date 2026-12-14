@@ -95,6 +95,7 @@
   "smartAutoHide": true,
   "motion": "Reduced",
   "language": "Turkish",
+  "timeFormat": "TwentyFourHour",
   "checkForUpdates": false,
   "includePrereleases": true,
   "winNumberHotkeys": false,

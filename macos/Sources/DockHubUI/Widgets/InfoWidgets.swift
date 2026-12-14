@@ -469,6 +469,7 @@ struct CryptoWidget: View {
     @StateObject private var quotes = Poller<[CoinQuote]>()
     @State private var open = false
     @State private var lastPrices: [String: Double] = [:]
+    @Environment(\.dockEdge) private var edge
 
     private var coins: [String] {
         let list = CryptoService.symbols(item.stringSetting("coins", default: "BTC, ETH"))
@@ -504,6 +505,13 @@ struct CryptoWidget: View {
         let list = quotes.value ?? []
         if list.isEmpty {
             IconTile(symbol: "bitcoinsign.circle", color: .secondary, value: quotes.failed ? L.t("Crypto") : L.t("Loading…"), style: style)
+        } else if edge.isVertical, let q = list.first {
+            // Dikey dock: ilk coin, kisaltmasi ve degisimi; grafik yok.
+            VStack(spacing: 1) {
+                Text(q.symbol).font(.system(size: style.height * 0.17, weight: .semibold))
+                ChangeText(percent: q.change24h, size: style.height * 0.13)
+            }
+            .help("\(q.symbol) \(price(q.price))")
         } else if item.effectiveVariant == "list" {
             HStack(spacing: 10) {
                 ForEach(list.prefix(3)) { q in

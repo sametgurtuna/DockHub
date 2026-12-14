@@ -237,6 +237,12 @@ internal static partial class NativeMethods
     [DllImport("user32.dll")]
     public static extern bool GetCursorPos(out POINT point);
 
+    /// <summary>The key's state now, whichever window has the keyboard (high bit: down).</summary>
+    [DllImport("user32.dll")]
+    public static extern short GetAsyncKeyState(int key);
+
+    public const int VK_MENU = 0x12;
+
     [DllImport("user32.dll")]
     public static extern uint GetDpiForWindow(IntPtr hWnd);
 

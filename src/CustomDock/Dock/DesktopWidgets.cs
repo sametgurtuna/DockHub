@@ -17,9 +17,9 @@ namespace CustomDock.Dock;
 /// <summary>
 /// Widgets on the desktop: under every window, on the display they were put on. A shortcut (or "Show on › Desktop" in
 /// a widget's menu) brings them over the windows, with the rest of the screen dimmed; a click on the dimmed part or
-/// the shortcut again sends them back. They move by dragging (also from the dock to the desktop and back) and snap to
-/// an invisible grid. One transparent window per display holds them; where it shows nothing, clicks go through to the
-/// desktop's icons.
+/// the shortcut again sends them back. They follow the pointer when dragged, anywhere on the display, lining up with
+/// each other (see DesktopWidgets.Move.cs); from the dock to the desktop and back they are dragged and dropped. One
+/// transparent window per display holds them; where it shows nothing, clicks go through to the desktop's icons.
 /// </summary>
 public static class DesktopWidgets
 {
@@ -125,7 +125,7 @@ public static class DesktopWidgets
 }
 
 /// <summary>One display's desktop widgets (see <see cref="DesktopWidgets"/>).</summary>
-internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
+internal sealed partial class DesktopWidgetsWindow : Window, IWidgetHost
 {
     private const int WM_WINDOWPOSCHANGING = 0x0046;
     private static readonly Brush Clear = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));
@@ -153,7 +153,7 @@ internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
         UseLayoutRounding = true;
         SetResourceReference(FontFamilyProperty, "UiFont");
         SetResourceReference(ForegroundProperty, "TextPrimaryBrush");
-        Content = new Grid { Children = { _dim, _canvas, _editLayer } };
+        Content = new Grid { Children = { _dim, _canvas, _guides, _editLayer } };
         _dim.MouseRightButtonUp += (_, e) =>
         {
             e.Handled = true;
@@ -173,8 +173,11 @@ internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
         };
         KeyDown += (_, e) =>
         {
-            if (e.Key == Key.Escape) DesktopWidgets.Lower();
+            if (e.Key != Key.Escape) return;
+            if (_move is not null) EndMove(commit: false);
+            else DesktopWidgets.Lower();
         };
+        HookMoving();
         SourceInitialized += (_, _) =>
         {
             _hwnd = new WindowInteropHelper(this).Handle;
@@ -314,6 +317,7 @@ internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
     public void SetEditing(bool editing)
     {
         _editing = editing;
+        if (!editing) _selected = null;
         foreach (var view in _views.Values) view.SetEditing(editing);
         foreach (var holder in Holders()) Wiggle(holder, editing);
         _editLayer.Visibility = editing ? Visibility.Visible : Visibility.Collapsed;
@@ -362,10 +366,11 @@ internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
         foreach (var view in _views.Values) view.SetEditing(true);
         foreach (var holder in Holders())
         {
-            Wiggle(holder, true);
+            if (!ReferenceEquals(holder, _move?.Holder)) Wiggle(holder, true);
             if (ItemOf(holder) is not { } item || holder.ActualWidth <= 0) continue;
             double left = Canvas.GetLeft(holder), top = Canvas.GetTop(holder);
             if (double.IsNaN(left) || double.IsNaN(top)) continue;
+            if (ReferenceEquals(holder, _selected)) _editLayer.Children.Add(SelectionFrame(left, top, holder.ActualWidth, holder.ActualHeight));
 
             var remove = Badge("\uE711", L.T("Remove"));
             remove.MouseLeftButtonUp += (_, e) =>
@@ -437,7 +442,7 @@ internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
         add.Click += (_, _) => App.Instance.ShowSettings("gallery");
         var done = new Button { Content = L.T("Done"), Padding = new Thickness(14, 4, 14, 4) };
         done.Click += (_, _) => DesktopWidgets.SetEditing(false);
-        var hint = WidgetUi.Text("CaptionText", L.T("Drag widgets to move them, onto each other to stack them."));
+        var hint = WidgetUi.Text("CaptionText", L.T("Drag widgets to move them; hold Alt to place one freely. Arrow keys move the selected widget."));
         hint.VerticalAlignment = VerticalAlignment.Center;
         hint.Margin = new Thickness(0, 0, 14, 0);
         var bar = new Border
@@ -562,24 +567,16 @@ internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
 
         var point = e.GetPosition(_canvas);
 
-        // Dropped on the middle of another card: the two share it (a stack).
-        if (CardAt(point, item) is { } target)
-        {
-            if (added) AppServices.Config.Items.Add(item);
-            DesktopStacks.Join(item, target);
-            AppServices.ConfigService.ScheduleSave();
-            AppServices.Config.NotifyItemsChanged();
-            return;
-        }
-
         var (sizedWidth, sizedHeight) = DesktopCells.SizeOf(DesktopCells.Parse(item.DesktopSize));
         var view = Holder(item);
         double width = view is not null ? view.ActualWidth : double.IsNaN(sizedWidth) ? 200 : sizedWidth;
         double height = view?.ActualHeight ?? (double.IsNaN(sizedHeight) ? 120 : sizedHeight);
         // The pointer holds the widget near its top middle.
         var (x, y) = DesktopLayout.Clamp(point.X - width / 2, point.Y - 16, width, height, ActualWidth, ActualHeight);
-        // Not over the desktop's icons: the nearest free spot instead.
-        (x, y) = DesktopLayout.NearestFree(x, y, width, height, ActualWidth, ActualHeight, IconAreas());
+        // Not over the desktop's icons or another widget (stacks are made from the menu): the nearest free spot instead.
+        var taken = IconAreas();
+        taken.AddRange(OtherRects(view));
+        (x, y) = DesktopLayout.NearestFree(x, y, width, height, ActualWidth, ActualHeight, taken);
         // New on the desktop: a medium card (widgets placed before 1.5 keep their dock size until changed).
         if (!WidgetDisplays.IsOnDesktop(item)) item.DesktopSize ??= DesktopCells.Format(DesktopSize.Medium);
         item.Surface = DockItem.DesktopSurface;
@@ -612,23 +609,6 @@ internal sealed class DesktopWidgetsWindow : Window, IWidgetHost
             areas.Add(((r.Left - work.Left) / scale - 4, (r.Top - work.Top) / scale - 4, r.Width / scale + 8, r.Height / scale + 8));
         }
         return areas;
-    }
-
-    /// <summary>The card (or stack) whose middle is under the pointer, if it isn't the dragged widget's own.</summary>
-    private DockItem? CardAt(Point point, DockItem dragged)
-    {
-        foreach (var element in _canvas.Children.OfType<FrameworkElement>().Reverse())
-        {
-            if (element.Visibility != Visibility.Visible || element.ActualWidth <= 0) continue;
-            var card = element as WidgetItemView ?? (element as DesktopStackView)?.Cards.ElementAtOrDefault(((DesktopStackView)element).Front);
-            if (card is null || card.Item.Id == dragged.Id || dragged.StackId is not null && card.Item.StackId == dragged.StackId) continue;
-            double left = Canvas.GetLeft(element), top = Canvas.GetTop(element);
-            double w = element.ActualWidth, h = element.ActualHeight;
-            // The middle 60%: a drop near the edge only puts the widget next to it.
-            if (point.X > left + w * 0.2 && point.X < left + w * 0.8 && point.Y > top + h * 0.2 && point.Y < top + h * 0.8)
-                return card.Item;
-        }
-        return null;
     }
 
     // ------------------------------------------------------------------ Under or over the windows

@@ -56,7 +56,7 @@ struct MeetingsWidget: View {
             .onReceive(tick) { now = $0; updateNotch() }
             .onReceive(events.$value) { _ in updateNotch() }
             .help(meeting.map { "\($0.title) · \(when($0))" } ?? message)
-            .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) { panel }
+            .showcaseOpens($open).dockPopover(isPresented: $open) { panel }
     }
 
     private var message: String {
@@ -227,7 +227,7 @@ struct HabitsWidget: View {
             .help(file.value.habits.isEmpty ? L.t("Click to add a habit.")
                   : file.value.habits.map { "\($0.days.contains(today) ? "✓" : "○") \($0.name)  ·  " + L.t("{0}-day streak", HabitMath.streak($0.days, today: today)) }
                     .joined(separator: "\n"))
-            .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) { HabitsPanel(file: file, today: today) }
+            .showcaseOpens($open).dockPopover(isPresented: $open) { HabitsPanel(file: file, today: today) }
     }
 
     @ViewBuilder private var tile: some View {

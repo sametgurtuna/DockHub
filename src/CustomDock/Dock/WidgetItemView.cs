@@ -70,7 +70,9 @@ public sealed class WidgetItemView : WidgetCard
                 }
             };
         }
-        DockDragHelper.Attach(this, () => DockDragHelper.StringData(DockDragHelper.ItemFormat, item.Id));
+        // On the desktop the widget follows the pointer (see DesktopWidgetsWindow.BeginMove); on the dock it is dragged and dropped.
+        DockDragHelper.Attach(this, () => DockDragHelper.StringData(DockDragHelper.ItemFormat, item.Id),
+            e => _host is DesktopWidgetsWindow desktop && desktop.BeginMove(this, e));
         MouseEnter += (_, _) => WindowPreviewWindow.Instance.HidePreview();
         Loaded += OnFirstLoaded;
     }
@@ -467,6 +469,16 @@ public sealed class WidgetItemView : WidgetCard
             sizes.Add(DockMenu.Check("As on the dock", size == DesktopSize.Natural, () => SetSize(DesktopSize.Natural)));
             menu.Items.Add(DockMenu.Submenu("Size", "\uE740", sizes));
             menu.Items.Add(DockMenu.Check("Edit widgets", DesktopWidgets.IsEditing, () => DesktopWidgets.SetEditing(!DesktopWidgets.IsEditing)));
+            if (StackPartners() is { Count: > 0 } partners)
+            {
+                menu.Items.Add(DockMenu.Submenu("Stack with", "\uE8A4", partners.Select(target =>
+                    DockMenu.Item(WidgetRegistry.Find(target.Widget)?.Name ?? target.Widget ?? "", null, () =>
+                    {
+                        DesktopStacks.Join(Item, target);
+                        AppServices.ConfigService.ScheduleSave();
+                        AppServices.Config.NotifyItemsChanged();
+                    }))));
+            }
             if (Item.StackId is { } stackId)
             {
                 menu.Items.Add(DockMenu.Check("Smart stack", Item.StackSmart, () => DesktopStacks.SetSmart(stackId, !Item.StackSmart)));
@@ -494,6 +506,22 @@ public sealed class WidgetItemView : WidgetCard
         }));
         menu.Items.Add(DockMenu.Item("Edit dock", "\uE70F", () => (Window.GetWindow(this) as DockWindow)?.EnterEditMode()));
         menu.Items.Add(DockMenu.Item("Remove from dock", "\uE77A", () => AppServices.ConfigService.RemoveItem(Item.Id)));
+    }
+
+    /// <summary>
+    /// The other cards on this widget's display it can share a card with: one entry per stack (its front widget),
+    /// not this widget's own stack.
+    /// </summary>
+    private List<DockItem> StackPartners()
+    {
+        var others = AppServices.Config.Items
+            .Where(i => i.Kind == DockItemKind.Widget && WidgetDisplays.IsOnDesktop(i) && i.Id != Item.Id
+                        && string.Equals(i.Display, Item.Display, StringComparison.OrdinalIgnoreCase)
+                        && (Item.StackId is null || i.StackId != Item.StackId))
+            .ToList();
+        return others.Where(i => i.StackId is null)
+            .Concat(others.Where(i => i.StackId is not null).GroupBy(i => i.StackId).Select(g => g.FirstOrDefault(m => m.StackFront) ?? g.First()))
+            .ToList();
     }
 
     private static string SizeName(DesktopSize size) => size switch

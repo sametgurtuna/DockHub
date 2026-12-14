@@ -41,13 +41,24 @@ struct IconTile: View {
     var detail: String?
     let style: DockStyle
     var width: CGFloat?
+    @Environment(\.dockEdge) private var edge
 
     var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: symbol)
-                .font(.system(size: style.iconSize * 0.48))
-                .foregroundStyle(color)
-            TileText(value: value, detail: detail, style: style, width: width)
+        if edge.isVertical {
+            // Dikey dock: simge ustte, deger altta.
+            VStack(spacing: 1) {
+                Image(systemName: symbol)
+                    .font(.system(size: style.iconSize * 0.4))
+                    .foregroundStyle(color)
+                TileText(value: value, detail: nil, style: style)
+            }
+        } else {
+            HStack(spacing: 5) {
+                Image(systemName: symbol)
+                    .font(.system(size: style.iconSize * 0.48))
+                    .foregroundStyle(color)
+                TileText(value: value, detail: detail, style: style, width: width)
+            }
         }
     }
 }
@@ -215,5 +226,60 @@ final class Poller<Value>: ObservableObject {
             }
             self.loading = false
         }
+    }
+}
+
+// MARK: - Dock kenari
+
+extension EnvironmentValues {
+    /// Widget'in durdugu dock'un kenari: dikey dockta kutucuklar karelesir, paneller yandan acilir.
+    @Entry var dockEdge: DockEdge = .bottom
+}
+
+extension DockEdge {
+    /// Panelin oku: dock'tan ekranin icine dogru acilir.
+    var popoverArrow: Edge {
+        switch self {
+        case .bottom: .top
+        case .top: .bottom
+        case .left: .trailing
+        case .right: .leading
+        }
+    }
+}
+
+/// Dock kenarina gore acilan panel (Windows: dikey dockta acilir pencere dock'un yanindan cikar).
+private struct DockPopover<Panel: View>: ViewModifier {
+    @Environment(\.dockEdge) private var edge
+    @Binding var isPresented: Bool
+    let panel: () -> Panel
+
+    func body(content: Content) -> some View {
+        content.popover(isPresented: $isPresented, arrowEdge: edge.popoverArrow) { panel() }
+    }
+}
+
+extension View {
+    func dockPopover<Panel: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Panel) -> some View {
+        modifier(DockPopover(isPresented: isPresented, panel: content))
+    }
+}
+
+/// Dikey dockta widget'i kare kutucuga sigdirir: dogal boyutunda olculur, sigmazsa orantili kuculur.
+struct SquareFit: ViewModifier {
+    let side: CGFloat
+    @State private var size: CGSize = .zero
+
+    func body(content: Content) -> some View {
+        let scale = size.width > 0 && size.height > 0 ? min(1, side / size.width, side / size.height) : 1
+        content
+            .fixedSize()
+            .background(GeometryReader { g in
+                Color.clear
+                    .onAppear { size = g.size }
+                    .onChange(of: g.size) { _, new in size = new }
+            })
+            .scaleEffect(scale)
+            .frame(width: side, height: side)
     }
 }

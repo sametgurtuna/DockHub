@@ -108,6 +108,14 @@ public enum Showcase {
             let band = NSRect(x: screen.frame.minX, y: screen.frame.minY, width: screen.frame.width, height: 190)
             capture(region: band, name: "01-dock-\(dark ? "dark" : "light")")
         }
+        // Dikey dock (1.5.1): sola alinir, sol serit cekilir, sonra yerine doner.
+        store.update { $0.edge = .left }
+        try? await Task.sleep(for: .seconds(4))
+        if let screen = NSScreen.main {
+            capture(region: NSRect(x: screen.frame.minX, y: screen.frame.minY, width: 160, height: screen.frame.height), name: "01-dock-left-dark")
+        }
+        store.update { $0.edge = .bottom }
+        try? await Task.sleep(for: .seconds(4))
     }
 
     private static func setPlace(_ store: SettingsStore, _ itemId: String, weather: Bool) {

@@ -42,7 +42,11 @@ public static class DockDragHelper
     public static string? ReadString(IDataObject data, string format) =>
         data.GetDataPresent(format) ? data.GetData(format) as string : null;
 
-    public static void Attach(FrameworkElement element, Func<DataObject?> dataFactory)
+    /// <param name="takeOver">
+    /// Asked when the drag starts, with the mouse event: true when the element moves the item itself (a desktop widget
+    /// follows the pointer live) and no drag and drop is needed.
+    /// </param>
+    public static void Attach(FrameworkElement element, Func<DataObject?> dataFactory, Func<MouseEventArgs, bool>? takeOver = null)
     {
         element.PreviewMouseLeftButtonDown += (_, e) =>
         {
@@ -66,21 +70,38 @@ public static class DockDragHelper
                 return;
 
             _source = null;
+            if (takeOver?.Invoke(e) == true)
+            {
+                e.Handled = true;
+                return;
+            }
             var data = dataFactory();
             if (data is null) return;
-
-            JustDragged = true;
-            DraggingChanged?.Invoke(true);
-            try
-            {
-                DragDrop.DoDragDrop(element, data, DragDropEffects.Move);
-            }
-            finally
-            {
-                DraggingChanged?.Invoke(false);
-                element.Dispatcher.BeginInvoke(DispatcherPriority.Input, () => JustDragged = false);
-            }
+            Run(element, data);
         };
+    }
+
+    /// <summary>A drag and drop of <paramref name="data"/> from <paramref name="element"/>, as from the dock (it returns when dropped).</summary>
+    public static void Run(FrameworkElement element, DataObject data)
+    {
+        JustDragged = true;
+        DraggingChanged?.Invoke(true);
+        try
+        {
+            DragDrop.DoDragDrop(element, data, DragDropEffects.Move);
+        }
+        finally
+        {
+            DraggingChanged?.Invoke(false);
+            element.Dispatcher.BeginInvoke(DispatcherPriority.Input, () => JustDragged = false);
+        }
+    }
+
+    /// <summary>A move that wasn't a drag and drop (a desktop widget moved live): the click that ends it opens nothing.</summary>
+    public static void MarkDragged(Dispatcher dispatcher)
+    {
+        JustDragged = true;
+        dispatcher.BeginInvoke(DispatcherPriority.Input, () => JustDragged = false);
     }
 
     private static bool IsInsideInteractive(DependencyObject? source, FrameworkElement root)

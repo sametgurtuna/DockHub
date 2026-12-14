@@ -231,7 +231,7 @@ struct DrawingWidget: View {
             .onTapGesture { open = true }
             .onAppear { connect() }
             .help(file.value.strokes.isEmpty ? L.t("Drawing board · click to draw") : L.t("Drawing board · {0} strokes", file.value.strokes.count))
-            .showcaseOpens($open).popover(isPresented: $open, arrowEdge: .top) { panel }
+            .showcaseOpens($open).dockPopover(isPresented: $open) { panel }
     }
 
     private func connect() {

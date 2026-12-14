@@ -326,10 +326,12 @@ private struct WallView: View {
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            LinearGradient(colors: [Color(red: 0.25, green: 0.42, blue: 0.75), Color(red: 0.55, green: 0.35, blue: 0.7)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-                .opacity(0.35)
-                .background(Color(nsColor: .windowBackgroundColor)),
-            in: RoundedRectangle(cornerRadius: 16))
+            ZStack {
+                Color(nsColor: .windowBackgroundColor)
+                LinearGradient(colors: [Color(red: 0.25, green: 0.42, blue: 0.75), Color(red: 0.55, green: 0.35, blue: 0.7)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                    .opacity(0.35)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 16)))
     }
 }

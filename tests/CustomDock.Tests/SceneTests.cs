@@ -91,3 +91,42 @@ public class SceneTests
         Assert.Equal(scene.Id, back.Id);
     }
 }
+
+public class SceneWidgetTests
+{
+    private static DockItem Desktop(string id, double x, double y, string? size = "medium") => new()
+    {
+        Id = id, Kind = DockItemKind.Widget, Widget = "clock", Surface = DockItem.DesktopSurface, DesktopX = x, DesktopY = y, DesktopSize = size,
+    };
+
+    [Fact]
+    public void Captures_only_placed_desktop_widgets()
+    {
+        var items = new List<DockItem> { Desktop("a", 10, 20), DockItem.ForWidget("clock"), new() { Id = "b", Kind = DockItemKind.Widget, Widget = "clock", Surface = DockItem.DesktopSurface } };
+        var captured = SceneMath.CaptureWidgets(items);
+        Assert.Single(captured);
+        Assert.Equal("a", captured[0].ItemId);
+        Assert.Equal("medium", captured[0].Size);
+    }
+
+    [Fact]
+    public void Applying_puts_widgets_back_and_skips_removed_ones()
+    {
+        var item = Desktop("a", 10, 20);
+        var saved = SceneMath.CaptureWidgets(new[] { item });
+        item.DesktopX = 500;
+        item.DesktopSize = "large";
+        saved.Add(new SceneWidget { ItemId = "gone", X = 1, Y = 1 });
+        Assert.True(SceneMath.ApplyWidgets(saved, new[] { item }));
+        Assert.Equal(10, item.DesktopX);
+        Assert.Equal("medium", item.DesktopSize);
+        Assert.False(SceneMath.ApplyWidgets(saved, new[] { item }));
+    }
+
+    [Fact]
+    public void Old_scenes_have_no_widgets()
+    {
+        var scene = JsonSerializer.Deserialize<Scene>("{\"Name\":\"Work\",\"Apps\":[]}")!;
+        Assert.Null(scene.Widgets);
+    }
+}

@@ -202,7 +202,8 @@ public class GalleryRegistryTests
     public void This_releases_widgets_are_marked_new()
     {
         var fresh = WidgetRegistry.All.Where(d => d.IsNew).Select(d => d.Id).ToList();
-        foreach (var id in new[] { "disk", "temperatures", "uptime", "network-info", "speed-test", "meetings", "habits" })
+        foreach (var id in new[] { "disk", "temperatures", "uptime", "network-info", "speed-test", "meetings", "habits", "news", "air-quality", "sky", "crypto", "holidays",
+                             "event-countdown", "pet", "chance", "sports", "drawing" })
             Assert.Contains(id, fresh);
         Assert.True(GalleryEntry.From(WidgetRegistry.Find("disk")!).IsNew);
         Assert.False(GalleryEntry.From(WidgetRegistry.Find("clock")!).IsNew);

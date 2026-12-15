@@ -84,6 +84,9 @@ public struct AppConfig: Codable, Sendable, Equatable {
     public var runningIndicator: RunningIndicatorStyle = .line
     public var alignWidgetWidths: Bool = true
     public var widgetStyle: WidgetStyle = .cards
+    /// Masaustu widget'larinin gorunumu ve kose yuvarlakligi (0-32). Mac'te masaustu widget'i yok; Windows'tan gelen deger korunur.
+    public var desktopWidgetLook: DesktopWidgetLook = .glass
+    public var desktopWidgetCorner: Double = 18
     public var topBar = TopBarSettings()
     /// Ayarlar, paneller ve menulerin yazi boyutu; 0 sistemi izler, aksi 1...2.
     public var textScale: Double = 0
@@ -95,6 +98,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
     // ---------------- Erisilebilirlik, dil, guncelleme
     public var motion: MotionPreference = .system
     public var language: UiLanguage = .system
+    /// Saatlerin yazimi: sistem, 24 ya da 12 saat (Windows: AppConfig.TimeFormat).
+    public var timeFormat: TimeFormat = .system
     public var checkForUpdates: Bool = true
     public var includePrereleases: Bool = false
 
@@ -112,6 +117,9 @@ public struct AppConfig: Codable, Sendable, Equatable {
 
     /// Ilk calistirma karsilamasi tamamlandi (false ise yazilmaz).
     public var welcomeShown: Bool = false
+    /// Centik: calan muzik ve zamanlayicilar (Windows: MediaNotch). Bildirimler kapaliyken de gelir.
+    /// Windows gibi yalniz acikken yazilir.
+    public var mediaNotch: Bool = false
     /// Yalniz config.json'dan acilir (false ise yazilmaz).
     public var debugLogging: Bool = false
 
@@ -204,6 +212,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
         runningIndicator = r("runningIndicator", d.runningIndicator)
         alignWidgetWidths = r("alignWidgetWidths", d.alignWidgetWidths)
         widgetStyle = r("widgetStyle", d.widgetStyle)
+        desktopWidgetLook = r("desktopWidgetLook", d.desktopWidgetLook)
+        desktopWidgetCorner = min(max(r("desktopWidgetCorner", d.desktopWidgetCorner), 0), 32)
         topBar = r("topBar", d.topBar)
         textScale = r("textScale", d.textScale)
         customPresets = r("customPresets", d.customPresets)
@@ -212,6 +222,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
 
         motion = r("motion", d.motion)
         language = r("language", d.language)
+        timeFormat = r("timeFormat", d.timeFormat)
         checkForUpdates = r("checkForUpdates", d.checkForUpdates)
         includePrereleases = r("includePrereleases", d.includePrereleases)
         winNumberHotkeys = r("winNumberHotkeys", d.winNumberHotkeys)
@@ -220,6 +231,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         syncDeviceId = r.optional("syncDeviceId")
         syncAppliedAt = r.optional("syncAppliedAt")
         welcomeShown = r("welcomeShown", d.welcomeShown)
+        mediaNotch = r("mediaNotch", d.mediaNotch)
         debugLogging = r("debugLogging", d.debugLogging)
 
         profiles = r("profiles", d.profiles)
@@ -282,6 +294,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
         try w("runningIndicator", runningIndicator)
         try w("alignWidgetWidths", alignWidgetWidths)
         try w("widgetStyle", widgetStyle)
+        try w("desktopWidgetLook", desktopWidgetLook)
+        try w("desktopWidgetCorner", desktopWidgetCorner)
         try w("topBar", topBar)
         try w("textScale", textScale)
         try w("customPresets", customPresets)
@@ -290,6 +304,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
 
         try w("motion", motion)
         try w("language", language)
+        try w("timeFormat", timeFormat)
         try w("checkForUpdates", checkForUpdates)
         try w("includePrereleases", includePrereleases)
         try w("winNumberHotkeys", winNumberHotkeys)
@@ -298,6 +313,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         try w("syncDeviceId", syncDeviceId)                    // nil -> null
         try w("syncAppliedAt", syncAppliedAt)                  // nil -> null
         try w.unlessFalse("welcomeShown", welcomeShown)
+        try w.unlessFalse("mediaNotch", mediaNotch)
         try w.unlessFalse("debugLogging", debugLogging)
 
         try w("profiles", profiles)

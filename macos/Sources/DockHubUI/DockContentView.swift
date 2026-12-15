@@ -20,6 +20,7 @@ public struct DockContentView: View {
             }
         }
         .padding(style.padding)
+        .environment(\.dockEdge, model.config.edge)
         .frame(maxWidth: .infinity, maxHeight: .infinity,
                alignment: alignment)
         .contentShape(Rectangle())

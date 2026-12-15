@@ -15,15 +15,23 @@ struct TileText: View {
     var detail: String?
     let style: DockStyle
     var width: CGFloat?
+    @Environment(\.dockEdge) private var edge
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(value).font(.system(size: style.height * 0.2, weight: .semibold)).lineLimit(1)
-            if let detail {
-                Text(detail).font(.system(size: style.height * 0.14)).foregroundStyle(.secondary).lineLimit(1)
+        if edge.isVertical {
+            // Dikey dock: kare kutucukta yalniz deger, ortali (Windows'taki ozet kutucugu gibi).
+            Text(value).font(.system(size: style.height * 0.17, weight: .semibold)).lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: style.itemHeight * 1.1)
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(value).font(.system(size: style.height * 0.2, weight: .semibold)).lineLimit(1)
+                if let detail {
+                    Text(detail).font(.system(size: style.height * 0.14)).foregroundStyle(.secondary).lineLimit(1)
+                }
             }
+            .frame(maxWidth: width, alignment: .leading)
         }
-        .frame(maxWidth: width, alignment: .leading)
     }
 }
 
@@ -113,7 +121,7 @@ struct CalendarWidget: View {
         .onTapGesture { open = true }
         .onAppear { loader.start(links: links, remindMinutes: remind) }
         .onChange(of: item.settings) { _, _ in loader.start(links: links, remindMinutes: remind) }
-        .popover(isPresented: $open, arrowEdge: .top) {
+        .showcaseOpens($open).dockPopover(isPresented: $open) {
             CalendarPanel(item: item, model: model, loader: loader)
         }
     }
@@ -128,10 +136,7 @@ struct CalendarWidget: View {
     static func when(_ e: CalendarEntry, now: Date) -> String {
         if e.allDay { return L.t("All day") }
         if e.start <= now { return L.t("Now") }
-        let f = DateFormatter()
-        f.dateStyle = Calendar.current.isDate(e.start, inSameDayAs: now) ? .none : .short
-        f.timeStyle = .short
-        return f.string(from: e.start)
+        return Calendar.current.isDate(e.start, inSameDayAs: now) ? DurationText.time(e.start) : DurationText.dayAndTime(e.start)
     }
 }
 
@@ -218,7 +223,7 @@ struct ClipboardWidget: View {
         .contentShape(Rectangle())
         .onTapGesture { open = true }
         .onAppear { monitor.start() }
-        .popover(isPresented: $open, arrowEdge: .top) { ClipboardPanel(close: { open = false }) }
+        .showcaseOpens($open).dockPopover(isPresented: $open) { ClipboardPanel(close: { open = false }) }
     }
 
     static func label(_ e: ClipboardEntry) -> String {
@@ -296,7 +301,7 @@ struct StackWidget: View {
         .onTapGesture { reload(); open = true }
         .onAppear(perform: reload)
         .onChange(of: item.settings) { _, _ in reload() }
-        .popover(isPresented: $open, arrowEdge: .top) {
+        .showcaseOpens($open).dockPopover(isPresented: $open) {
             StackPanel(item: item, model: model, folder: folder, files: files, reload: reload)
         }
     }
@@ -462,7 +467,7 @@ struct TodoWidget: View {
         .onTapGesture { open = true }
         .onAppear { loader.start(itemId: item.id, todoist: usesTodoist) }
         .onChange(of: item.settings) { _, _ in loader.start(itemId: item.id, todoist: usesTodoist) }
-        .popover(isPresented: $open, arrowEdge: .top) { TodoPanel(item: item, model: model, loader: loader) }
+        .showcaseOpens($open).dockPopover(isPresented: $open) { TodoPanel(item: item, model: model, loader: loader) }
     }
 }
 

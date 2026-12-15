@@ -25,12 +25,15 @@ final class WindowsConfigTests: XCTestCase {
         XCTAssertEqual(c.edge, .left)
         XCTAssertEqual(c.backdrop, .transparent)
         XCTAssertEqual(c.widgetStyle, .seamless)
+        XCTAssertEqual(c.desktopWidgetLook, .solid)
+        XCTAssertEqual(c.desktopWidgetCorner, 12)
         XCTAssertEqual(c.combineButtons, .never)
         XCTAssertEqual(c.runningIndicator, .dots)
         XCTAssertEqual(c.microphoneIcon, .always)
         XCTAssertEqual(c.searchButtonAction, .launcher)
         XCTAssertEqual(c.motion, .reduced)
         XCTAssertEqual(c.language, .turkish)
+        XCTAssertEqual(c.timeFormat, .twentyFourHour)
         XCTAssertEqual(c.textScale, 1.25)
         XCTAssertEqual(c.hotkeys["launcher"], "Alt+Space")
         XCTAssertEqual(c.hotkeys["edit-dock"], "")
@@ -139,6 +142,7 @@ final class WindowsConfigTests: XCTestCase {
         XCTAssertEqual(c.searchButtonAction, .windowsSearch)
         XCTAssertEqual(c.motion, .system)
         XCTAssertEqual(c.language, .system)
+        XCTAssertEqual(c.timeFormat, .system)
         XCTAssertEqual(c.textScale, 0)
         XCTAssertTrue(c.alignWidgetWidths)
         XCTAssertTrue(c.previewPeek)
@@ -162,7 +166,7 @@ final class WindowsConfigTests: XCTestCase {
         for key in ["syncFolder", "syncDeviceId", "syncAppliedAt"] {
             XCTAssertTrue(o[key] is NSNull, "\(key) null yazilmali")
         }
-        for key in ["welcomeShown", "debugLogging", "activeProfileId"] {
+        for key in ["welcomeShown", "debugLogging", "activeProfileId", "mediaNotch"] {
             XCTAssertNil(o[key], "\(key) yazilmamali")
         }
         let bar = try XCTUnwrap(o["topBar"] as? [String: Any])

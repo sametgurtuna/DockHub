@@ -23,6 +23,8 @@ public sealed class WidgetItemView : WidgetCard
     private bool _flyoutInteraction;
     private bool _flyoutFromKeyboard;
     private DateTime _flyoutClosedAt;
+    private ScaledHost? _scaled;
+    private FrameworkElement? _large;
 
     public WidgetItemView(DockItem item, WidgetBase widget, IWidgetHost host)
     {
@@ -45,6 +47,7 @@ public sealed class WidgetItemView : WidgetCard
             .FromProperty(VisibilityProperty, typeof(UIElement))
             .AddValueChanged(widget, OnWidgetVisibilityChanged);
         Visibility = widget.Visibility;
+        widget.SetDesktopSize(DesktopSize);
         ApplyCardHeight();
         ApplyAppearance();
         if (widget.AllowDrop)
@@ -67,7 +70,9 @@ public sealed class WidgetItemView : WidgetCard
                 }
             };
         }
-        DockDragHelper.Attach(this, () => DockDragHelper.StringData(DockDragHelper.ItemFormat, item.Id));
+        // On the desktop the widget follows the pointer (see DesktopWidgetsWindow.BeginMove); on the dock it is dragged and dropped.
+        DockDragHelper.Attach(this, () => DockDragHelper.StringData(DockDragHelper.ItemFormat, item.Id),
+            e => _host is DesktopWidgetsWindow desktop && desktop.BeginMove(this, e));
         MouseEnter += (_, _) => WindowPreviewWindow.Instance.HidePreview();
         Loaded += OnFirstLoaded;
     }
@@ -102,7 +107,8 @@ public sealed class WidgetItemView : WidgetCard
     /// <summary>In edit mode a widget that hides itself (nothing playing) shows as its tile, so it can be moved or removed.</summary>
     private bool ShownForEditing => _editing && Widget.Visibility != Visibility.Visible;
 
-    private void UpdateCompactMode() => SetCompactCore(_verticalDock || CollapsedWhileIdle || ShownForEditing);
+    /// <summary>A sized desktop card always shows the widget: it has room, and its size is the point.</summary>
+    private void UpdateCompactMode() => SetCompactCore(!IsSized && (_verticalDock || CollapsedWhileIdle || ShownForEditing));
 
     private void OnWidgetIdleChanged() => Dispatcher.BeginInvoke(UpdateCompactMode);
 
@@ -110,6 +116,7 @@ public sealed class WidgetItemView : WidgetCard
     {
         if (e.PropertyName == nameof(DockItem.CollapseWhenIdle)) UpdateCompactMode();
         else if (e.PropertyName == nameof(DockItem.Variant)) ApplyWidthClass();
+        else if (e.PropertyName == nameof(DockItem.DesktopSize)) ApplyDesktopSize();
     }
 
     private void SetCompactCore(bool compact)
@@ -122,6 +129,7 @@ public sealed class WidgetItemView : WidgetCard
         if (compact)
         {
             if (_flyoutCard is not null) _flyoutCard.Content = null;
+            ReleaseWidget();
             Content = Widget.Compact;
             HorizontalAlignment = HorizontalAlignment.Stretch;
             Width = double.NaN;
@@ -131,7 +139,7 @@ public sealed class WidgetItemView : WidgetCard
         else
         {
             if (_flyoutCard is not null) _flyoutCard.Content = null;
-            Content = Widget;
+            Content = FullContent();
             ApplyCardHeight();
         }
         ApplyAppearance();
@@ -143,12 +151,89 @@ public sealed class WidgetItemView : WidgetCard
     /// </summary>
     private void ApplyCardHeight()
     {
-        if (_host is DesktopWidgetsWindow)
+        if (IsSized)
         {
+            var (width, height) = DesktopCells.SizeOf(DesktopSize);
+            Width = width;
+            Height = height;
+            ClearValue(MinHeightProperty);
+        }
+        else if (OnDesktop)
+        {
+            Width = double.NaN;
             Height = double.NaN;
             MinHeight = 46;
         }
         else ClearValue(HeightProperty);
+    }
+
+    // ------------------------------------------------------------------ Desktop sizes
+
+    private bool OnDesktop => _host is DesktopWidgetsWindow;
+
+    private DesktopSize DesktopSize => OnDesktop ? DesktopCells.Parse(Item.DesktopSize) : DesktopSize.Natural;
+
+    /// <summary>A small, medium or large desktop card (not a widget from before 1.5, which keeps its dock size).</summary>
+    private bool IsSized => DesktopSize != DesktopSize.Natural;
+
+    /// <summary>The widget as the card shows it: itself, scaled to fill a small or medium card, or its large layout.</summary>
+    private object FullContent()
+    {
+        ReleaseWidget();
+        switch (DesktopSize)
+        {
+            case DesktopSize.Natural:
+                return Widget;
+            case DesktopSize.Large when Widget.HasLargeView:
+                if (_large is null)
+                {
+                    try { _large = Widget.CreateLargeView(); }
+                    catch (Exception ex) { Log.Error(ex, $"Large desktop layout failed: {Widget.Descriptor.Id}"); }
+                }
+                if (_large is not null)
+                {
+                    _large.IsHitTestVisible = !_editing;
+                    return _large;
+                }
+                goto default;
+            default:
+                _scaled ??= new ScaledHost();
+                _scaled.Child = Widget;
+                return _scaled;
+        }
+    }
+
+    /// <summary>Takes the widget out of wherever the card put it, so it can go somewhere else.</summary>
+    private void ReleaseWidget()
+    {
+        if (_scaled is not null && ReferenceEquals(_scaled.Child, Widget)) _scaled.Child = null;
+        if (ReferenceEquals(Content, Widget)) Content = null;
+    }
+
+    private void ApplyDesktopSize()
+    {
+        Widget.SetDesktopSize(DesktopSize);
+        CloseFlyout();
+        if (!_compact) Content = FullContent();
+        UpdateCompactMode();
+        ApplyCardHeight();
+        ApplyAppearance();
+    }
+
+    /// <summary>The sizes this widget offers on the desktop: Large only with a large layout.</summary>
+    private IEnumerable<DesktopSize> OfferedSizes()
+    {
+        yield return DesktopSize.Small;
+        yield return DesktopSize.Medium;
+        if (Widget.HasLargeView) yield return DesktopSize.Large;
+    }
+
+    private void SetSize(DesktopSize size)
+    {
+        // A stack is one card: all its widgets take the size.
+        foreach (var member in DesktopStacks.Members(Item.StackId)) member.DesktopSize = DesktopCells.Format(size);
+        Item.DesktopSize = DesktopCells.Format(size);
+        AppServices.ConfigService.ScheduleSave();
     }
 
     private void OnWidgetVisibilityChanged(object? sender, EventArgs e) => UpdateVisibility();
@@ -165,7 +250,7 @@ public sealed class WidgetItemView : WidgetCard
     /// </summary>
     private void ApplyWidthClass()
     {
-        SnapToGrid = AlignWidths && !_compact;
+        SnapToGrid = AlignWidths && !_compact && !OnDesktop;
         var width = Widget.Descriptor.Variants.FirstOrDefault(v => v.Id == Widget.Variant)?.Width ?? WidgetWidth.Auto;
         MinWidth = SnapToGrid ? WidgetWidths.MinCardWidth(width) : 0;
     }
@@ -181,6 +266,12 @@ public sealed class WidgetItemView : WidgetCard
     {
         // Seamless style: no card on the dock (the panel of a tile keeps its card). A widget with a color of its own
         // (sticky note, water) keeps it, a little fainter.
+        if (OnDesktop && !ReferenceEquals(card, _flyoutCard))
+        {
+            ApplyDesktopLook(card);
+            card.Padding = compact ? new Thickness(0) : Widget.CardPadding;
+            return;
+        }
         bool seamless = AppServices.Config.WidgetStyle == WidgetStyle.Seamless && !ReferenceEquals(card, _flyoutCard);
         if (Widget.CardBackground is { } background)
         {
@@ -199,6 +290,37 @@ public sealed class WidgetItemView : WidgetCard
             card.SetResourceReference(BorderBrushProperty, "CardBorderBrush");
         }
         card.Padding = compact ? new Thickness(0) : Widget.CardPadding;
+    }
+
+    /// <summary>The desktop look (Settings › Widgets): glass or solid cards, or none with a shadow under the text.</summary>
+    private void ApplyDesktopLook(WidgetCard card)
+    {
+        var config = AppServices.Config;
+        card.CornerRadius = new CornerRadius(config.DesktopWidgetCorner);
+        card.ClearValue(EffectProperty);
+        if (Widget.CardBackground is { } own && config.DesktopWidgetLook != DesktopWidgetLook.Clear)
+        {
+            card.Background = own;
+            card.BorderBrush = new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
+            return;
+        }
+        switch (config.DesktopWidgetLook)
+        {
+            case DesktopWidgetLook.Solid:
+                card.SetResourceReference(BackgroundProperty, "DockSolidBrush");
+                card.SetResourceReference(BorderBrushProperty, "CardBorderBrush");
+                break;
+            case DesktopWidgetLook.Clear:
+                // Transparent, not null: the card still takes the mouse. A soft shadow keeps text readable on any wallpaper.
+                card.Background = Brushes.Transparent;
+                card.BorderBrush = Brushes.Transparent;
+                card.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 6, ShadowDepth = 0, Opacity = 0.65, Color = Colors.Black };
+                break;
+            default:
+                card.SetResourceReference(BackgroundProperty, "CardBrush");
+                card.SetResourceReference(BorderBrushProperty, "CardBorderBrush");
+                break;
+        }
     }
 
     /// <summary>A little fainter, so the colored card sits on the dock; its dark text keeps enough contrast. Contrast themes keep their colors.</summary>
@@ -264,6 +386,7 @@ public sealed class WidgetItemView : WidgetCard
 
         if (_flyoutCard!.Content is null)
         {
+            ReleaseWidget();
             Content = Widget.Compact;
             _flyoutCard.Content = Widget;
             Apply(_flyoutCard, compact: false);
@@ -294,6 +417,7 @@ public sealed class WidgetItemView : WidgetCard
         _editing = editing;
         if (editing) CloseFlyout();
         Widget.SetEditing(editing);
+        if (_large is not null) _large.IsHitTestVisible = !editing;
         UpdateVisibility();
     }
 
@@ -338,6 +462,29 @@ public sealed class WidgetItemView : WidgetCard
                     AppServices.ConfigService.ScheduleSave();
                 }))));
         }
+        if (OnDesktop)
+        {
+            var size = DesktopSize;
+            var sizes = OfferedSizes().Select(s => DockMenu.Check(SizeName(s), s == size, () => SetSize(s))).ToList();
+            sizes.Add(DockMenu.Check("As on the dock", size == DesktopSize.Natural, () => SetSize(DesktopSize.Natural)));
+            menu.Items.Add(DockMenu.Submenu("Size", "\uE740", sizes));
+            menu.Items.Add(DockMenu.Check("Edit widgets", DesktopWidgets.IsEditing, () => DesktopWidgets.SetEditing(!DesktopWidgets.IsEditing)));
+            if (StackPartners() is { Count: > 0 } partners)
+            {
+                menu.Items.Add(DockMenu.Submenu("Stack with", "\uE8A4", partners.Select(target =>
+                    DockMenu.Item(WidgetRegistry.Find(target.Widget)?.Name ?? target.Widget ?? "", null, () =>
+                    {
+                        DesktopStacks.Join(Item, target);
+                        AppServices.ConfigService.ScheduleSave();
+                        AppServices.Config.NotifyItemsChanged();
+                    }))));
+            }
+            if (Item.StackId is { } stackId)
+            {
+                menu.Items.Add(DockMenu.Check("Smart stack", Item.StackSmart, () => DesktopStacks.SetSmart(stackId, !Item.StackSmart)));
+                menu.Items.Add(DockMenu.Item("Take out of the stack", "\uE8E6", () => DesktopStacks.Leave(Item)));
+            }
+        }
         menu.Items.Add(DockMenu.Item("Widget settings…", "\uE713", () => SettingsRequested?.Invoke(Item)));
         if (Widget.SupportsIdle)
             menu.Items.Add(DockMenu.Check("Collapse when idle", Item.CollapseWhenIdle, () =>
@@ -360,6 +507,29 @@ public sealed class WidgetItemView : WidgetCard
         menu.Items.Add(DockMenu.Item("Edit dock", "\uE70F", () => (Window.GetWindow(this) as DockWindow)?.EnterEditMode()));
         menu.Items.Add(DockMenu.Item("Remove from dock", "\uE77A", () => AppServices.ConfigService.RemoveItem(Item.Id)));
     }
+
+    /// <summary>
+    /// The other cards on this widget's display it can share a card with: one entry per stack (its front widget),
+    /// not this widget's own stack.
+    /// </summary>
+    private List<DockItem> StackPartners()
+    {
+        var others = AppServices.Config.Items
+            .Where(i => i.Kind == DockItemKind.Widget && WidgetDisplays.IsOnDesktop(i) && i.Id != Item.Id
+                        && string.Equals(i.Display, Item.Display, StringComparison.OrdinalIgnoreCase)
+                        && (Item.StackId is null || i.StackId != Item.StackId))
+            .ToList();
+        return others.Where(i => i.StackId is null)
+            .Concat(others.Where(i => i.StackId is not null).GroupBy(i => i.StackId).Select(g => g.FirstOrDefault(m => m.StackFront) ?? g.First()))
+            .ToList();
+    }
+
+    private static string SizeName(DesktopSize size) => size switch
+    {
+        DesktopSize.Small => "Small",
+        DesktopSize.Medium => "Medium",
+        _ => "Large",
+    };
 
     public void Detach()
     {

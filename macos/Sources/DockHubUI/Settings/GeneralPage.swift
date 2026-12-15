@@ -32,6 +32,11 @@ struct GeneralPage: View {
                 RowNote(L.t("The display the dock appears on."))
             }
 
+            Section(L.t("Notch")) {
+                Toggle(L.t("Music and timers in the notch"), isOn: store.binding(\.mediaNotch))
+                RowNote(L.t("What's playing and running timers show around the notch, or in a small pill at the top of a screen without one. Alerts from widgets (goals, price alarms, special days, meetings) show there either way. It hides in full screen apps."))
+            }
+
             Section(L.t("Language")) {
                 Picker(L.t("Interface language"), selection: store.binding(\.language)) {
                     Text(L.t("System")).tag(UiLanguage.system)
@@ -45,6 +50,13 @@ struct GeneralPage: View {
                         Button(L.t("Restart now")) { Self.restart() }
                     }
                 }
+                Picker(L.t("Clock format"), selection: store.binding(\.timeFormat)) {
+                    Text(L.t("System")).tag(TimeFormat.system)
+                    Text(L.t("24-hour")).tag(TimeFormat.twentyFourHour)
+                    Text(L.t("12-hour")).tag(TimeFormat.twelveHour)
+                }
+                .pickerStyle(.segmented)
+                RowNote(L.t("How times are written in the dock and in widgets. System follows your Mac's region settings."))
             }
 
             Section(L.t("Maintenance")) {

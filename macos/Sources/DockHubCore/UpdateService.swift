@@ -43,10 +43,12 @@ public struct MacRelease: Sendable {
     public let pageUrl: URL
     public let dmgUrl: URL?
     public let dmgSize: Int64
+    /// DMG'nin yanindaki .sha256 dosyasi (varsa indirme dogrulanir).
+    public let checksumUrl: URL?
 
     public var hasDmg: Bool { dmgUrl != nil }
 
-    public init(version: String, tagName: String, name: String, notes: String, pageUrl: URL, dmgUrl: URL?, dmgSize: Int64) {
+    public init(version: String, tagName: String, name: String, notes: String, pageUrl: URL, dmgUrl: URL?, dmgSize: Int64, checksumUrl: URL? = nil) {
         self.version = version
         self.tagName = tagName
         self.name = name
@@ -54,6 +56,7 @@ public struct MacRelease: Sendable {
         self.pageUrl = pageUrl
         self.dmgUrl = dmgUrl
         self.dmgSize = dmgSize
+        self.checksumUrl = checksumUrl
     }
 }
 
@@ -88,6 +91,7 @@ public final class UpdateService: @unchecked Sendable {
 
         let version = release.tagName.hasPrefix("v") ? String(release.tagName.dropFirst()) : release.tagName
         let dmgAsset = release.assets.first { $0.name.lowercased().hasSuffix(".dmg") }
+        let sumAsset = release.assets.first { $0.name.lowercased().hasSuffix(".dmg.sha256") }
 
         let macRelease = MacRelease(
             version: version,
@@ -96,10 +100,18 @@ public final class UpdateService: @unchecked Sendable {
             notes: release.body ?? "",
             pageUrl: URL(string: release.htmlUrl) ?? Self.latestReleaseURL,
             dmgUrl: dmgAsset.flatMap { URL(string: $0.browserDownloadUrl) },
-            dmgSize: dmgAsset?.size ?? 0
+            dmgSize: dmgAsset?.size ?? 0,
+            checksumUrl: sumAsset.flatMap { URL(string: $0.browserDownloadUrl) }
         )
 
         return macRelease
+    }
+
+    /// .sha256 dosyasindaki ozet ("<hex>  <ad>" ya da yalniz hex); bulunamazsa nil.
+    public static func checksum(from text: String) -> String? {
+        let first = text.split(whereSeparator: { $0 == " " || $0 == "\t" || $0 == "\n" || $0 == "\r" }).first.map(String.init) ?? ""
+        let hex = first.lowercased()
+        return hex.count == 64 && hex.allSatisfy({ $0.isHexDigit }) ? hex : nil
     }
 
     /// Iki surum numarasini karsilastirir (orn. "1.0.0" vs "0.10.0").

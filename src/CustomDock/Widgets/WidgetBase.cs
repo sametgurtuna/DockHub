@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Threading;
+using Microsoft.Win32;
 using CustomDock.Core;
 
 namespace CustomDock.Widgets;
@@ -29,6 +31,12 @@ public interface IWidgetHost
 
     /// <summary>The dock is used with the keyboard (keyboard mode): panels take the focus when they open.</summary>
     bool IsKeyboardNavigating => false;
+
+    /// <summary>A window of desktop widgets, not a dock.</summary>
+    bool IsDesktop => false;
+
+    /// <summary>A full-screen app (a game, a video) is on this host's display, whether or not the dock hides for it.</summary>
+    bool IsFullscreenActive => false;
 }
 
 /// <summary>
@@ -132,6 +140,7 @@ public abstract class WidgetBase : UserControl
         if (!IsAttached) return;
         IsAttached = false;
         Item.PropertyChanged -= OnItemPropertyChanged;
+        StopWatchingAway();
         try
         {
             OnDetached();
@@ -146,6 +155,102 @@ public abstract class WidgetBase : UserControl
     {
         if (e.PropertyName == nameof(DockItem.Variant))
             OnVariantChanged();
+    }
+
+    // ------------------------------------------------------------------ Hidden dock and sleep
+
+    private List<(DispatcherTimer Timer, Action? CatchUp)>? _awayTimers;
+    private readonly HashSet<DispatcherTimer> _pausedTimers = new();
+    private bool _sleeping;
+    private bool _away;
+
+    /// <summary>
+    /// True while this widget's dock is hidden (auto-hide, a full-screen app) or the PC is going to sleep. Always false
+    /// for desktop widgets and gallery previews.
+    /// </summary>
+    protected bool IsAway => _away;
+
+    /// <summary>
+    /// Stops <paramref name="timer"/> while the dock is hidden or the PC sleeps, and starts it again when the dock is back,
+    /// calling <paramref name="catchUp"/> then (a refresh that was missed). Only timers that were running are restarted.
+    /// Call it in <see cref="OnAttached"/>, after starting the timer.
+    /// </summary>
+    protected void PauseWhileAway(DispatcherTimer timer, Action? catchUp = null)
+    {
+        if (_awayTimers is null)
+        {
+            _awayTimers = new();
+            DockVisibility.Changed += OnDockVisibilityChanged;
+            SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        }
+        _awayTimers.Add((timer, catchUp));
+        UpdateAway();
+    }
+
+    private void StopWatchingAway()
+    {
+        if (_awayTimers is null) return;
+        DockVisibility.Changed -= OnDockVisibilityChanged;
+        SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        _awayTimers = null;
+        _pausedTimers.Clear();
+        _away = false;
+        _sleeping = false;
+    }
+
+    private void OnDockVisibilityChanged(object dock, bool shown)
+    {
+        if (_host is not null && ReferenceEquals(dock, _host.Window)) UpdateAway();
+    }
+
+    private void OnPowerModeChanged(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode is not (PowerModes.Suspend or PowerModes.Resume)) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            _sleeping = e.Mode == PowerModes.Suspend;
+            UpdateAway();
+        });
+    }
+
+    /// <summary>
+    /// True while the widget needs its timers even with the dock hidden, for an alert in the notch (a followed match is
+    /// on). Call <see cref="RefreshAway"/> when the answer changes. Sleep pauses the timers all the same.
+    /// </summary>
+    protected virtual bool KeepRunningWhileHidden => false;
+
+    /// <summary>Applies a change of <see cref="KeepRunningWhileHidden"/>.</summary>
+    protected void RefreshAway() => UpdateAway();
+
+    private void UpdateAway()
+    {
+        if (_awayTimers is null || _host is null) return;
+        bool away = !_host.IsPreview && (_sleeping || !DockVisibility.IsShown(_host.Window) && !KeepRunningWhileHidden);
+        if (away == _away) return;
+        _away = away;
+        if (away)
+        {
+            foreach (var (timer, _) in _awayTimers)
+            {
+                if (!timer.IsEnabled) continue;
+                timer.Stop();
+                _pausedTimers.Add(timer);
+            }
+            return;
+        }
+        foreach (var (timer, catchUp) in _awayTimers)
+        {
+            if (!_pausedTimers.Remove(timer)) continue;
+            timer.Start();
+            try
+            {
+                catchUp?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, $"Widget failed to catch up: {Descriptor.Id}");
+            }
+        }
     }
 
     protected virtual void OnAttached()
@@ -191,6 +296,114 @@ public abstract class WidgetBase : UserControl
     /// </summary>
     protected virtual void OnEditingChanged(bool editing)
     {
+    }
+
+    // ------------------------------------------------------------------ Desktop sizes
+
+    /// <summary>The widget's size on the desktop (Natural on the dock and the top bar).</summary>
+    public DesktopSize DesktopSize { get; private set; }
+
+    /// <summary>
+    /// The large desktop layout: used directly, without opening a panel (a list of headlines, the drawing board
+    /// itself). Built once, when the widget is first made large; null when the widget has none.
+    /// </summary>
+    public virtual FrameworkElement? CreateLargeView() => null;
+
+    /// <summary>Does the widget have a large desktop layout? Only those offer the Large size.</summary>
+    public virtual bool HasLargeView => false;
+
+    internal void SetDesktopSize(DesktopSize size)
+    {
+        if (DesktopSize == size) return;
+        DesktopSize = size;
+        try
+        {
+            OnDesktopSizeChanged(size);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, $"Widget failed to change its desktop size: {Descriptor.Id}");
+        }
+    }
+
+    /// <summary>The desktop size changed (the large view, if any, is on screen when this is Large).</summary>
+    protected virtual void OnDesktopSizeChanged(DesktopSize size)
+    {
+        if (size == DesktopSize.Large) RefreshLarge();
+    }
+
+    /// <summary>
+    /// How much the widget matters right now, 0-100, for a smart stack on the desktop: the time of day by default;
+    /// widgets that know more (a followed match is on, a meeting starts soon) say so.
+    /// </summary>
+    public virtual int Relevance(DateTime now) => StackRules.TimeScore(Descriptor.Id, now);
+
+    /// <summary>Is the large desktop layout on screen?</summary>
+    protected bool IsLarge => DesktopSize == DesktopSize.Large;
+
+    private StackPanel? _largePanel;
+    private Action<StackPanel>? _fillLarge;
+
+    /// <summary>
+    /// A large layout that shows what the widget's panel shows, right on the card: a title and the panel's content,
+    /// scrolling when it is long. <paramref name="fill"/> builds the content (usually the same code as the panel's);
+    /// the widget calls <see cref="RefreshLarge"/> when its data changes.
+    /// </summary>
+    protected FrameworkElement PanelLargeView(string title, Action<StackPanel> fill, FrameworkElement? footer = null)
+    {
+        _fillLarge = fill;
+        _largePanel = new StackPanel();
+        var heading = new DockPanel { Margin = new Thickness(4, 0, 4, 8) };
+        var icon = new System.Windows.Shapes.Path
+        {
+            Data = Descriptor.Icon,
+            Width = 16,
+            Height = 16,
+            Stretch = Stretch.Uniform,
+            StrokeThickness = 1.6,
+            Margin = new Thickness(0, 0, 8, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, Descriptor.AccentKey);
+        DockPanel.SetDock(icon, System.Windows.Controls.Dock.Left);
+        heading.Children.Add(icon);
+        heading.Children.Add(WidgetUi.Text("TitleText", title, 14));
+        var scroll = new ScrollViewer
+        {
+            Content = _largePanel,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            PanningMode = PanningMode.VerticalOnly,
+            Focusable = false,
+        };
+        var root = new DockPanel { LastChildFill = true, Margin = new Thickness(4, 6, 4, 4) };
+        DockPanel.SetDock(heading, System.Windows.Controls.Dock.Top);
+        root.Children.Add(heading);
+        if (footer is not null)
+        {
+            // Stays put under the list (a box to type into keeps its text and focus when the list is built again).
+            DockPanel.SetDock(footer, System.Windows.Controls.Dock.Bottom);
+            root.Children.Add(footer);
+        }
+        root.Children.Add(scroll);
+        // Made when the card turns large, after the size was set: fill it now, not at the next update.
+        RefreshLarge();
+        return root;
+    }
+
+    /// <summary>Builds the large layout again (only while it is on screen).</summary>
+    protected void RefreshLarge()
+    {
+        if (!IsLarge || _largePanel is null || _fillLarge is null) return;
+        try
+        {
+            _largePanel.Children.Clear();
+            _fillLarge(_largePanel);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, $"Large desktop layout failed to refresh: {Descriptor.Id}");
+        }
     }
 
     // ------------------------------------------------------------------ Vertical dock (compact tile)

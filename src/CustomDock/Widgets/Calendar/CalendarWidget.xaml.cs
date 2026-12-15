@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -128,6 +129,18 @@ public partial class CalendarWidget : WidgetBase
         return e.Start.ToString("ddd t", CultureInfo.CurrentCulture);
     }
 
+    /// <summary>A smart stack shows the calendar during an event and in the half hour before the next one.</summary>
+    public override int Relevance(DateTime now)
+    {
+        int score = base.Relevance(now);
+        foreach (var e in _events.Where(e => !e.AllDay))
+        {
+            if (e.Start <= now && e.End > now) score = Math.Max(score, 75);
+            else if (e.Start > now && e.Start - now <= TimeSpan.FromMinutes(30)) return 85;
+        }
+        return score;
+    }
+
     private void Render()
     {
         var next = Next;
@@ -144,6 +157,7 @@ public partial class CalendarWidget : WidgetBase
             : $"{next.Title}\n{next.Start:g} – {next.End:t}" + (next.Location is { } l ? $"\n{l}" : "");
         SetIdle(next is null);
         if (AgendaPopup.IsOpen) BuildAgenda();
+        RefreshLarge();
         RefreshCompact();
     }
 
@@ -205,6 +219,79 @@ public partial class CalendarWidget : WidgetBase
                 AgendaList.Children.Add(row);
             }
         }
+    }
+
+    public override bool HasLargeView => true;
+
+    /// <summary>Large on the desktop: the day as a timeline (an hour back, eight ahead), the present as a red line.</summary>
+    public override FrameworkElement CreateLargeView() => PanelLargeView(L.T("Calendar"), FillTimeline);
+
+    private const double HourHeight = 28;
+    private const int TimelineHours = 9;
+
+    private void FillTimeline(StackPanel panel)
+    {
+        var now = DateTime.Now;
+        var from = now.Date.AddHours(Math.Max(0, now.Hour - 1));
+        var to = from.AddHours(TimelineHours);
+        var allDay = _events.Where(e => e.AllDay && e.Start.Date <= now.Date && e.End > now.Date).ToList();
+        foreach (var e in allDay)
+            panel.Children.Add(WidgetUi.InfoRow(L.T("All day"), e.Title, "AccentRedBrush"));
+
+        var canvas = new Canvas { Height = TimelineHours * HourHeight, Margin = new Thickness(4, 6, 4, 4), ClipToBounds = true };
+        for (int h = 0; h <= TimelineHours; h++)
+        {
+            var at = from.AddHours(h);
+            double y = h * HourHeight;
+            var label = WidgetUi.Text("MicroText", at.ToString("t", CultureInfo.CurrentCulture));
+            label.SetResourceReference(TextBlock.ForegroundProperty, "TextTertiaryBrush");
+            Canvas.SetLeft(label, 0);
+            Canvas.SetTop(label, y - 1);
+            canvas.Children.Add(label);
+            var line = new Border { Height = 1, Opacity = 0.5 };
+            line.SetResourceReference(Border.BackgroundProperty, "SeparatorBrush");
+            Canvas.SetLeft(line, 48);
+            Canvas.SetTop(line, y);
+            canvas.Children.Add(line);
+            canvas.SizeChanged += (_, _) => line.Width = Math.Max(0, canvas.ActualWidth - 48);
+        }
+
+        foreach (var e in _events.Where(e => !e.AllDay && e.End > from && e.Start < to))
+        {
+            double top = Math.Max(0, (e.Start - from).TotalHours) * HourHeight;
+            double bottom = Math.Min(TimelineHours, (e.End - from).TotalHours) * HourHeight;
+            var text = new StackPanel();
+            text.Children.Add(new TextBlock { Text = e.Title, FontWeight = FontWeights.SemiBold, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis });
+            if (bottom - top > 30) text.Children.Add(new TextBlock { Text = $"{e.Start:t} - {e.End:t}" + (e.Location is { } loc ? " · " + loc : ""), FontSize = 11, Opacity = 0.8, TextTrimming = TextTrimming.CharacterEllipsis });
+            var block = new Border
+            {
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(6, 2, 6, 2),
+                Height = Math.Max(18, bottom - top - 2),
+                Child = text,
+                ToolTip = $"{e.Title}\n{e.Start:t} - {e.End:t}" + (e.Location is { } l ? $"\n{l}" : ""),
+                Cursor = e.JoinUrl is null ? null : Cursors.Hand,
+            };
+            block.SetResourceReference(Border.BackgroundProperty, e.End <= now ? "SubtleFillBrush" : "BlueTrackBrush");
+            block.SetResourceReference(TextElement.ForegroundProperty, "TextPrimaryBrush");
+            if (e.JoinUrl is { } url) block.MouseLeftButtonUp += (_, args) => { args.Handled = true; OpenUrl(url); };
+            Canvas.SetLeft(block, 52);
+            Canvas.SetTop(block, top + 1);
+            canvas.Children.Add(block);
+            canvas.SizeChanged += (_, _) => block.Width = Math.Max(0, canvas.ActualWidth - 52);
+        }
+
+        var nowLine = new Border { Height = 2, CornerRadius = new CornerRadius(1) };
+        nowLine.SetResourceReference(Border.BackgroundProperty, "AccentRedBrush");
+        Canvas.SetLeft(nowLine, 44);
+        Canvas.SetTop(nowLine, (now - from).TotalHours * HourHeight - 1);
+        canvas.Children.Add(nowLine);
+        canvas.SizeChanged += (_, _) => nowLine.Width = Math.Max(0, canvas.ActualWidth - 44);
+        panel.Children.Add(canvas);
+
+        int tomorrow = _events.Count(e => e.Start.Date == now.Date.AddDays(1));
+        if (_error is not null) panel.Children.Add(WidgetUi.Note(_error));
+        else if (tomorrow > 0) panel.Children.Add(WidgetUi.Note(L.T("Tomorrow: {0} events", tomorrow)));
     }
 
     private void OnJoinClick(object sender, RoutedEventArgs e)

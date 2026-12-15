@@ -124,6 +124,11 @@ public partial class App : Application
         var config = AppServices.Config;
         if (config.DebugLogging) Log.DebugEnabled = true;
         L.Initialize(config.Language);
+        TimeFormats.Apply(config.TimeFormat);
+        config.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AppConfig.TimeFormat)) TimeFormats.Apply(AppServices.Config.TimeFormat);
+        };
 
         // How the last session ended, and restart by Windows if this one crashes.
         if (!CrashRecovery.Begin(e.Args))
@@ -745,7 +750,7 @@ public partial class App : Application
     private void OnUpdateAvailable(ReleaseInfo release)
     {
         if (_updateCardDismissed == release.Tag || UpdatePromptWindow.IsOpen) return;
-        if (_shell?.Manager.FullScreenHelper.FullScreenApps.Count > 0) return;
+        if (_shell?.Fullscreen.Any == true) return;
         UpdatePromptWindow.Show(release, () => _updateCardDismissed = release.Tag);
     }
 

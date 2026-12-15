@@ -69,6 +69,11 @@ public static class SceneService
         try
         {
             Log.Info($"Opening scene {scene.Name} ({scene.Apps.Count} apps)");
+            if (scene.Widgets is { } widgets && SceneMath.ApplyWidgets(widgets, AppServices.Config.Items))
+            {
+                AppServices.ConfigService.ScheduleSave();
+                AppServices.Config.NotifyItemsChanged();
+            }
             var windows = AppWindows();
             var assigned = SceneMath.Assign(scene.Apps, windows.Select(w => w.Path).ToList());
             var used = new HashSet<IntPtr>();
@@ -162,7 +167,8 @@ public static class SceneService
     /// <summary>A scene of the open windows: their programs, displays and places, front window first.</summary>
     public static Scene Capture(string name)
     {
-        var scene = new Scene { Name = name };
+        var scene = new Scene { Name = name, Widgets = SceneMath.CaptureWidgets(AppServices.Config.Items) };
+        if (scene.Widgets.Count == 0) scene.Widgets = null;
         foreach (var window in AppWindows())
         {
             if (string.IsNullOrEmpty(window.Path) || IsHost(window.Path) || IsIconic(window.Handle)) continue;

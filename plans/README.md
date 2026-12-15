@@ -29,6 +29,17 @@ Her faz tek başına yapılabilir, test edilebilir ve commit'lenebilir bir iş p
 
 Boyut: S = birkaç saat, M = 1-2 gün, L = 3-5 gün, XL = 1 hafta ve üzeri.
 
+## Sürüm planları
+
+| Sürüm | Plan | Durum |
+|---|---|---|
+| 1.2, 1.3 | [v1.2-v1.3-yol-haritasi.md](v1.2-v1.3-yol-haritasi.md) | ✅ |
+| 1.3.4, 1.3.5, 1.4 | [v1.3.4-v1.4-yol-haritasi.md](v1.3.4-v1.4-yol-haritasi.md) | ✅ |
+| 1.4.2, 1.4.3 | [v1.4.2-v1.4.3-widgetlar.md](v1.4.2-v1.4.3-widgetlar.md) | ✅ |
+| 1.4.4 | [v1.4.4-cila-ve-duzeltmeler.md](v1.4.4-cila-ve-duzeltmeler.md) | ✅ |
+| 1.5 | [v1.5-yol-haritasi.md](v1.5-yol-haritasi.md) | ✅ |
+| 1.5.1, 1.6, 2.0 | [v1.5.1-v1.6-yol-haritasi.md](v1.5.1-v1.6-yol-haritasi.md) | ⬜ |
+
 ## Referans
 
 - [00-bildirilen-hatalar-analizi.md](00-bildirilen-hatalar-analizi.md): Kullanıcının bildirdiği üç sorunun kök neden analizi (Faz 0'ın dayanağı).

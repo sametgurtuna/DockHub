@@ -14,6 +14,7 @@ public enum WidgetHTTP {
 
     public struct StatusError: Error, Sendable {
         public let status: Int
+        public init(status: Int) { self.status = status }
     }
 
     public static func get(_ url: URL, headers: [String: String] = [:]) async throws -> Data {

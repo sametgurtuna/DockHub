@@ -37,6 +37,9 @@ public enum RunningIndicatorStyle { Line, Dots, Off }
 /// <summary>Widgets on the dock: each on its own card, or straight on the dock with a thin line between them.</summary>
 public enum WidgetStyle { Cards, Seamless }
 
+/// <summary>How desktop widget cards look: see-through like the dock (default), solid, or no card at all.</summary>
+public enum DesktopWidgetLook { Glass, Solid, Clear }
+
 /// <summary>Size of the media notch. Medium is first so that the default is not written to the settings file.</summary>
 public enum NotchSize { Medium, Small, Large }
 
@@ -332,6 +335,15 @@ public sealed class AppConfig : ObservableObject
     /// <summary>Cards (each widget on its own card, as before) or Seamless (no card; a thin line between widgets).</summary>
     public WidgetStyle WidgetStyle { get => _widgetStyle; set => Set(ref _widgetStyle, value); }
 
+    private DesktopWidgetLook _desktopWidgetLook = DesktopWidgetLook.Glass;
+    private double _desktopWidgetCorner = 18;
+
+    /// <summary>Desktop widgets: glass cards (like the dock), solid cards, or none (text straight on the wallpaper).</summary>
+    public DesktopWidgetLook DesktopWidgetLook { get => _desktopWidgetLook; set => Set(ref _desktopWidgetLook, value); }
+
+    /// <summary>Desktop widgets: how round the cards' corners are (DIP, 0-32).</summary>
+    public double DesktopWidgetCorner { get => _desktopWidgetCorner; set => Set(ref _desktopWidgetCorner, Math.Clamp(value, 0, 32)); }
+
     private TopBarSettings _topBar = new();
 
     /// <summary>The top bar (off by default; settings from before it existed load as off).</summary>
@@ -603,6 +615,11 @@ public sealed class AppConfig : ObservableObject
     /// <summary>Interface language; System follows the Windows display language. Applies after a restart.</summary>
     public UiLanguage Language { get => _language; set => Set(ref _language, value); }
 
+    private TimeFormat _timeFormat = TimeFormat.System;
+
+    /// <summary>How times are written everywhere (the dock's clock, widgets): as Windows does, or 24 / 12 hour.</summary>
+    public TimeFormat TimeFormat { get => _timeFormat; set => Set(ref _timeFormat, value); }
+
     // ---------------- Updates
 
     private bool _checkForUpdates = true;
@@ -759,6 +776,28 @@ public sealed class DockItem : ObservableObject
     /// <summary>Desktop widgets: top edge, DIP from the top of the display's work area. Null: not placed yet.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? DesktopY { get => _desktopY; set => Set(ref _desktopY, value); }
+
+    private string? _desktopSize;
+
+    /// <summary>Desktop widgets: "small", "medium" or "large" (see <see cref="DesktopCells"/>). Null: as on the dock.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DesktopSize { get => _desktopSize; set => Set(ref _desktopSize, value); }
+
+    private string? _stackId;
+    private bool _stackFront;
+    private bool _stackSmart;
+
+    /// <summary>Desktop widgets: the stack the widget is in (widgets dropped on the same card). Null: on its own.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? StackId { get => _stackId; set => Set(ref _stackId, value); }
+
+    /// <summary>Desktop widgets in a stack: the one in front.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool StackFront { get => _stackFront; set => Set(ref _stackFront, value); }
+
+    /// <summary>Desktop widgets in a stack: the stack turns by itself to what matters now (see StackRules).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool StackSmart { get => _stackSmart; set => Set(ref _stackSmart, value); }
 
     private string? _surface;
 

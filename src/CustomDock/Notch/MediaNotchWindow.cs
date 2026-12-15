@@ -220,7 +220,7 @@ public sealed partial class MediaNotchWindow : Window
         // WPF takes the new display's scale itself (the message is not swallowed); the window is then placed again.
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, Place);
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
-        _shell.Manager.FullScreenHelper.FullScreenApps.CollectionChanged += OnFullScreenAppsChanged;
+        _shell.Fullscreen.Changed += OnFullScreenAppsChanged;
         AppServices.Config.PropertyChanged += OnConfigChanged;
         ThemeManager.ThemeChanged += OnThemeChanged;
 
@@ -251,7 +251,7 @@ public sealed partial class MediaNotchWindow : Window
         StopDesktopWatch();
         NotchPalette.SetCover(null);
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
-        _shell.Manager.FullScreenHelper.FullScreenApps.CollectionChanged -= OnFullScreenAppsChanged;
+        _shell.Fullscreen.Changed -= OnFullScreenAppsChanged;
         AppServices.Config.PropertyChanged -= OnConfigChanged;
         ThemeManager.ThemeChanged -= OnThemeChanged;
         Close();
@@ -313,13 +313,12 @@ public sealed partial class MediaNotchWindow : Window
             _settleTimer.Start();
         });
 
-    private void OnFullScreenAppsChanged(object? sender, NotifyCollectionChangedEventArgs e) => UpdateFullscreen();
+    private void OnFullScreenAppsChanged() => UpdateFullscreen();
 
     private void UpdateFullscreen()
     {
         string device = MainMonitor().DeviceName;
-        bool fullscreen = _shell.Manager.FullScreenHelper.FullScreenApps.Any(app =>
-            app.screen.IsVirtualScreen || string.Equals(app.screen.DeviceName, device, StringComparison.OrdinalIgnoreCase));
+        bool fullscreen = _shell.Fullscreen.IsOn(device);
         if (fullscreen == _fullscreen) return;
         _fullscreen = fullscreen;
         if (fullscreen) EndActivity(animate: false);

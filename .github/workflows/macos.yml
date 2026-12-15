@@ -9,6 +9,8 @@ on:
       - 'src/CustomDock/Resources/Strings_*.json'
       - 'tests/fixtures/config-windows.json'
       - '.github/workflows/macos.yml'
+  # Run by hand (Actions > macOS > Run workflow) to get fresh screenshots without a change.
+  workflow_dispatch:
   pull_request:
     paths:
       - 'macos/**'
@@ -21,6 +23,9 @@ jobs:
   build:
     # The macOS version DockHub for Mac supports at least (Package.swift: .macOS(.v15)).
     runs-on: macos-15
+    # Write access only to publish the screenshots on the mac-screenshots branch (last step).
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: macos
@@ -55,3 +60,71 @@ jobs:
           ./Scripts/package-dmg.sh debug
           test -f .build/DockHub.dmg
 
+      # A look at the real app on a real Mac: the dock, the notch (as a pill: the runner has no notch), every layout
+      # of every widget, the panels and the settings, light and dark, in English and Turkish, plus a video.
+      # The app takes the screenshots itself (DockHub --showcase); bash, which starts it, may record the screen
+      # on GitHub's runners. Download them from the run's page: Artifacts > mac-screenshots.
+      - name: Screenshots and video
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          OUT="$RUNNER_TEMP/showcase"
+          mkdir -p "$OUT"
+          APP=.build/DockHub.app/Contents/MacOS/DockHub
+          screencapture -v -V 150 -x "$OUT/showcase.mov" </dev/null >"$OUT/video.log" 2>&1 &
+          VIDEO=$!
+          "$APP" --showcase "$OUT/English" --lang English
+          "$APP" --showcase "$OUT/Turkish" --lang Turkish
+          wait $VIDEO || true
+          ls -la "$OUT" "$OUT/English" "$OUT/Turkish"
+          {
+            echo "### Mac screenshots"
+            echo
+            echo "$(ls "$OUT"/English/*.png 2>/dev/null | wc -l | tr -d ' ') English and $(ls "$OUT"/Turkish/*.png 2>/dev/null | wc -l | tr -d ' ') Turkish screenshots. Download **mac-screenshots** under Artifacts."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-screenshots
+          path: ${{ runner.temp }}/showcase
+          retention-days: 14
+          if-no-files-found: ignore
+
+      # The same screenshots on the mac-screenshots branch, with a README that shows them all: easy to look at on
+      # GitHub, also from a phone. The branch holds only the latest set (one commit, replaced each time).
+      - name: Publish screenshots
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          OUT="$RUNNER_TEMP/showcase"
+          SITE="$RUNNER_TEMP/site"
+          ls "$OUT"/English/*.png >/dev/null 2>&1 || { echo "no screenshots"; exit 0; }
+          mkdir -p "$SITE"
+          cp -R "$OUT/English" "$OUT/Turkish" "$SITE/" 2>/dev/null || true
+          [ -f "$OUT/showcase.mov" ] && cp "$OUT/showcase.mov" "$SITE/"
+          {
+            echo "# DockHub for Mac: screenshots"
+            echo
+            echo "Taken on a GitHub macOS runner from \`${GITHUB_SHA::7}\` (\`${GITHUB_REF_NAME}\`), $(date -u '+%Y-%m-%d %H:%M UTC'). [The run]($RUN_URL)."
+            [ -f "$SITE/showcase.mov" ] && { echo; echo "Video: [showcase.mov](showcase.mov)"; }
+            for lang in English Turkish; do
+              [ -d "$SITE/$lang" ] || continue
+              echo; echo "## $lang"
+              for f in "$SITE/$lang"/*.png; do
+                n=$(basename "$f" .png)
+                echo; echo "**$n**"; echo; echo "![$n]($lang/$n.png)"
+              done
+            done
+          } > "$SITE/README.md"
+          cd "$SITE"
+          git init -q -b mac-screenshots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Mac screenshots of ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" mac-screenshots

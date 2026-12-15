@@ -195,6 +195,15 @@ public sealed class MeetingsWidget : WidgetBase
         : meeting.Start.Date == now.Date ? L.T("In {0} · {1}", Left(meeting.Start - now), meeting.Start.ToString("t", CultureInfo.CurrentCulture))
         : L.T("Tomorrow {0}", meeting.Start.ToString("t", CultureInfo.CurrentCulture));
 
+    /// <summary>A smart stack shows the meetings while one is on, and in the half hour before the next.</summary>
+    public override int Relevance(DateTime now)
+    {
+        int score = base.Relevance(now);
+        if (Current(now) is not null) score = Math.Max(score, 75);
+        if (_events.Any(e => !e.AllDay && e.Start > now && e.Start - now <= TimeSpan.FromMinutes(30))) return 85;
+        return score;
+    }
+
     private void Render()
     {
         var now = DateTime.Now;
@@ -216,6 +225,7 @@ public sealed class MeetingsWidget : WidgetBase
             : $"{meeting.Title}\n{meeting.Start:t} - {meeting.End:t} · {When(meeting, now)}" + (meeting.Location is { } l ? $"\n{l}" : "");
         if (!IsPreview) Announce(meeting, now);
         if (_popup.IsOpen) BuildPanel();
+        RefreshLarge();
         RefreshCompact();
     }
 
@@ -278,12 +288,22 @@ public sealed class MeetingsWidget : WidgetBase
     private void BuildPanel()
     {
         _panel.Children.Clear();
+        Fill(_panel);
+    }
+
+    public override bool HasLargeView => true;
+
+    /// <summary>Large on the desktop: what the panel shows, right on the card.</summary>
+    public override FrameworkElement CreateLargeView() => PanelLargeView(L.T("Today's meetings"), Fill);
+
+    private void Fill(StackPanel panel)
+    {
         var now = DateTime.Now;
         var current = Current(now);
         var today = _events.Where(e => e.Start.Date == now.Date || e.Start < now && e.End > now).ToList();
         if (today.Count == 0)
         {
-            _panel.Children.Add(WidgetUi.EmptyState("", _error ?? L.T("No more meetings today")));
+            panel.Children.Add(WidgetUi.EmptyState("", _error ?? L.T("No more meetings today")));
         }
         foreach (var e in today)
         {
@@ -321,14 +341,14 @@ public sealed class MeetingsWidget : WidgetBase
             }
             var row = new Border { Padding = new Thickness(8, 6, 8, 6), CornerRadius = new CornerRadius(7), Child = grid };
             if (ReferenceEquals(e, current)) row.SetResourceReference(Border.BackgroundProperty, "SubtleFillBrush");
-            _panel.Children.Add(row);
+            panel.Children.Add(row);
         }
         var tomorrow = _events.FirstOrDefault(e => e.Start.Date == now.Date.AddDays(1));
         if (tomorrow is not null)
-            _panel.Children.Add(WidgetUi.InfoRow(L.T("First tomorrow"), $"{tomorrow.Start:t} · {tomorrow.Title}", "TextSecondaryBrush"));
+            panel.Children.Add(WidgetUi.InfoRow(L.T("First tomorrow"), $"{tomorrow.Start:t} · {tomorrow.Title}", "TextSecondaryBrush"));
         if (!IsPreview && _settings.Notch)
-            _panel.Children.Add(WidgetUi.Note(L.T("Five minutes before a meeting, a countdown with Join appears in the notch.")));
-        _panel.Children.Add(WidgetUi.Buttons((L.T("Refresh"), () => _ = LoadAsync())));
+            panel.Children.Add(WidgetUi.Note(L.T("Five minutes before a meeting, a countdown with Join appears in the notch.")));
+        panel.Children.Add(WidgetUi.Buttons((L.T("Refresh"), () => _ = LoadAsync())));
     }
 
     protected override void UpdateCompact(CompactTile tile)

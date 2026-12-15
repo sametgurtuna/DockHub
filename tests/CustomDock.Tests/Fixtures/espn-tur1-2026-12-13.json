@@ -1,0 +1,162 @@
+{
+ "leagues": [
+  {
+   "id": "3946",
+   "name": "Turkish Super Lig",
+   "abbreviation": "Turkish Super Lig",
+   "slug": "tur.1"
+  }
+ ],
+ "events": [
+  {
+   "id": "401888222",
+   "date": "2026-12-13T10:30Z",
+   "name": "Genclerbirligi at Kocaelispor",
+   "shortName": "GEN @ KOC",
+   "season": {
+    "year": 2026,
+    "type": 14382,
+    "slug": "2026-27-turkish-super-lig"
+   },
+   "competitions": [
+    {
+     "id": "401888222",
+     "date": "2026-12-13T10:30Z",
+     "competitors": [
+      {
+       "id": "995",
+       "homeAway": "home",
+       "winner": true,
+       "score": "2",
+       "team": {
+        "id": "995",
+        "location": "Kocaelispor",
+        "name": "Kocaelispor",
+        "abbreviation": "KOC",
+        "displayName": "Kocaelispor",
+        "shortDisplayName": "Kocaelispor"
+       }
+      },
+      {
+       "id": "996",
+       "homeAway": "away",
+       "winner": false,
+       "score": "1",
+       "team": {
+        "id": "996",
+        "location": "Genclerbirligi",
+        "name": "Genclerbirligi",
+        "abbreviation": "GEN",
+        "displayName": "Genclerbirligi",
+        "shortDisplayName": "Genclerbirli"
+       }
+      }
+     ],
+     "status": {
+      "clock": 5400.0,
+      "displayClock": "90'+5'",
+      "period": 2,
+      "type": {
+       "id": "28",
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "description": "Full Time",
+       "detail": "FT",
+       "shortDetail": "FT"
+      }
+     }
+    }
+   ],
+   "status": {
+    "clock": 5400.0,
+    "displayClock": "90'+5'",
+    "period": 2,
+    "type": {
+     "id": "28",
+     "name": "STATUS_FULL_TIME",
+     "state": "post",
+     "completed": true,
+     "description": "Full Time",
+     "detail": "FT",
+     "shortDetail": "FT"
+    }
+   }
+  },
+  {
+   "id": "401888223",
+   "date": "2026-12-13T16:00Z",
+   "name": "Trabzonspor at Fenerbahce",
+   "shortName": "TRAB @ FEN",
+   "season": {
+    "year": 2026,
+    "type": 14382,
+    "slug": "2026-27-turkish-super-lig"
+   },
+   "competitions": [
+    {
+     "id": "401888223",
+     "date": "2026-12-13T16:00Z",
+     "competitors": [
+      {
+       "id": "436",
+       "homeAway": "home",
+       "winner": true,
+       "score": "3",
+       "team": {
+        "id": "436",
+        "location": "Fenerbahce",
+        "name": "Fenerbahce",
+        "abbreviation": "FEN",
+        "displayName": "Fenerbahce",
+        "shortDisplayName": "Fenerbahce"
+       }
+      },
+      {
+       "id": "997",
+       "homeAway": "away",
+       "winner": false,
+       "score": "1",
+       "team": {
+        "id": "997",
+        "location": "Trabzonspor",
+        "name": "Trabzonspor",
+        "abbreviation": "TRAB",
+        "displayName": "Trabzonspor",
+        "shortDisplayName": "Trabzonspor"
+       }
+      }
+     ],
+     "status": {
+      "clock": 5400.0,
+      "displayClock": "90'+6'",
+      "period": 2,
+      "type": {
+       "id": "28",
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "description": "Full Time",
+       "detail": "FT",
+       "shortDetail": "FT"
+      }
+     }
+    }
+   ],
+   "status": {
+    "clock": 5400.0,
+    "displayClock": "90'+6'",
+    "period": 2,
+    "type": {
+     "id": "28",
+     "name": "STATUS_FULL_TIME",
+     "state": "post",
+     "completed": true,
+     "description": "Full Time",
+     "detail": "FT",
+     "shortDetail": "FT"
+    }
+   }
+  }
+ ]
+}

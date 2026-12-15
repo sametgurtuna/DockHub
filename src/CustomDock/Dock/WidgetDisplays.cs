@@ -55,6 +55,7 @@ public static class WidgetDisplays
             item.Surface = DockItem.DesktopSurface;
             item.Display = null;
             item.DesktopX = item.DesktopY = null;
+            item.DesktopSize ??= DesktopCells.Format(DesktopSize.Medium);
             AppServices.ConfigService.ScheduleSave();
             AppServices.Config.NotifyItemsChanged();
             return;

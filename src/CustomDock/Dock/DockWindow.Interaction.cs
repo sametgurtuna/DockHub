@@ -15,10 +15,9 @@ namespace CustomDock.Dock;
 
 public partial class DockWindow
 {
-    private void OnFullScreenAppsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    private void OnFullScreenAppsChanged()
     {
-        bool fullscreen = _shell.Manager.FullScreenHelper.FullScreenApps.Any(app =>
-            app.screen.IsVirtualScreen || string.Equals(app.screen.DeviceName, _monitor.DeviceName, StringComparison.OrdinalIgnoreCase));
+        bool fullscreen = _shell.Fullscreen.IsOn(_monitor.DeviceName);
         if (fullscreen == _fullscreen) return;
         _fullscreen = fullscreen;
         UpdateVisibility(animate: false);
@@ -34,12 +33,63 @@ public partial class DockWindow
         if (!visible && owner && !IsMain)
             Dispatcher.BeginInvoke(() => s_docks.FirstOrDefault(d => d.IsMain)?.UpdateTrayHost());
 
+        // Over a game or a video the dock stays away, but Start and Search bring it along, as they do the taskbar.
+        if (visible && owner) SetOverFullscreen(true);
+        else ReleaseOverFullscreen();
+
         if (!AutoHides) return;
         if (!visible) ScheduleAutoHide();
         else if (owner) Reveal();
     }
 
-    private bool IsFullscreenBlocked => _config.HideOnFullscreen && _fullscreen;
+    /// <summary>Start or Search is open from this dock's display: it shows even over a full-screen window.</summary>
+    private bool _overFullscreen;
+
+    private bool IsFullscreenBlocked => _config.HideOnFullscreen && _fullscreen && !_overFullscreen;
+
+    private DispatcherTimer? _overFullscreenRelease;
+
+    private void SetOverFullscreen(bool over)
+    {
+        _overFullscreenRelease?.Stop();
+        if (over == _overFullscreen) return;
+        _overFullscreen = over;
+        if (!_fullscreen) return;
+        UpdateVisibility(animate: true);
+        if (over && _shown) BringOverFullscreen();
+        UpdateTrigger();
+    }
+
+    /// <summary>Start closed: the dock goes back once the pointer leaves it (a click on an icon closes Start first).</summary>
+    private void ReleaseOverFullscreen()
+    {
+        if (!_overFullscreen) return;
+        if (!_fullscreen || _closing || (!IsCursorOverDock() && _interactionCount == 0))
+        {
+            SetOverFullscreen(false);
+            return;
+        }
+        if (_overFullscreenRelease is null)
+        {
+            _overFullscreenRelease = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(300) };
+            _overFullscreenRelease.Tick += (_, _) =>
+            {
+                _overFullscreenRelease!.Stop();
+                if (!_shell.IsLauncherVisible) ReleaseOverFullscreen();
+            };
+        }
+        _overFullscreenRelease.Stop();
+        _overFullscreenRelease.Start();
+    }
+
+    /// <summary>A full-screen window can sit above the dock in the topmost band; put the dock back on top of it.</summary>
+    private void BringOverFullscreen()
+    {
+        if (_hwnd == IntPtr.Zero) return;
+        SetWindowPos(_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    }
+
+    bool Widgets.IWidgetHost.IsFullscreenActive => _fullscreen;
 
     private void UpdateVisibility(bool animate)
     {

@@ -123,7 +123,23 @@ struct DockItemView: View {
     }
 
     // ---- Widget: neredeyse gorunmez arka planli yuvarlak kutucuk
-    private var widgetPill: some View {
+    @ViewBuilder private var widgetPill: some View {
+        if model.config.edge.isVertical {
+            // Dikey dock: dock genisliginde kare kutucuk; sigmayan widget orantili kuculur.
+            WidgetHost(item: item, style: style, model: model)
+                .modifier(SquareFit(side: style.itemHeight - style.gap))
+                .padding(style.gap * 0.5)
+                .background(
+                    RoundedRectangle(cornerRadius: style.itemRadius, style: .continuous)
+                        .fill(Color(nsColor: seamless ? (hovering ? DockStyle.itemBackground : .clear) : DockStyle.itemBackground))
+                )
+                .onHover { hovering = $0 }
+        } else {
+            horizontalPill
+        }
+    }
+
+    private var horizontalPill: some View {
         WidgetHost(item: item, style: style, model: model)
         .padding(.horizontal, style.gap * 1.6)
         .frame(height: style.itemHeight)
@@ -135,9 +151,10 @@ struct DockItemView: View {
     }
 
     private var separator: some View {
-        Rectangle()
+        let vertical = model.config.edge.isVertical
+        return Rectangle()
             .fill(Color(nsColor: DockStyle.separatorColor))
-            .frame(width: 1, height: style.itemHeight * 0.55)
-            .padding(.horizontal, style.gap * 0.5)
+            .frame(width: vertical ? style.itemHeight * 0.55 : 1, height: vertical ? 1 : style.itemHeight * 0.55)
+            .padding(vertical ? .vertical : .horizontal, style.gap * 0.5)
     }
 }

@@ -16,6 +16,16 @@ public struct WidgetDefinition: Sendable, Identifiable {
     public let name: String
     public let category: String
     public let variants: [WidgetVariant]
+    /// Mac'e geldigi surum (galerinin "Yeni" rafi icin); eski widget'larda nil.
+    public let since: String?
+
+    public init(id: String, name: String, category: String, variants: [WidgetVariant], since: String? = nil) {
+        self.id = id
+        self.name = name
+        self.category = category
+        self.variants = variants
+        self.since = since
+    }
 
     public var defaultVariant: String { variants.first?.id ?? "" }
 
@@ -82,6 +92,12 @@ public enum WidgetRegistry {
         WidgetDefinition(id: "screenshot", name: "Screenshot", category: "Productivity",
                          variants: [WidgetVariant("icon", "Icon only"),
                                     WidgetVariant("buttons", "Buttons")]),
+        WidgetDefinition(id: "meetings", name: "Meetings", category: "Productivity",
+                         variants: [WidgetVariant("ring", "Ring"),
+                                    WidgetVariant("timeline", "Timeline")], since: "1.5.0"),
+        WidgetDefinition(id: "habits", name: "Habits", category: "Productivity",
+                         variants: [WidgetVariant("rings", "Rings"),
+                                    WidgetVariant("list", "List")], since: "1.5.0"),
         // ---- Sticky notes
         WidgetDefinition(id: "notes", name: "Sticky note", category: "Sticky notes",
                          variants: [WidgetVariant("sticky", "Sticky note")]),
@@ -112,10 +128,59 @@ public enum WidgetRegistry {
         WidgetDefinition(id: "ping", name: "Ping", category: "System",
                          variants: [WidgetVariant("number", "Number"),
                                     WidgetVariant("chart", "Chart")]),
+        // ---- 1.5: Windows 1.4.2 sistem widget'lari
+        WidgetDefinition(id: "disk", name: "Disk space", category: "System",
+                         variants: [WidgetVariant("ring", "Ring"),
+                                    WidgetVariant("bar", "Bar"),
+                                    WidgetVariant("all", "All drives")], since: "1.5.0"),
+        WidgetDefinition(id: "temperatures", name: "Temperatures", category: "System",
+                         variants: [WidgetVariant("number", "Number"),
+                                    WidgetVariant("chart", "Chart")], since: "1.5.0"),
+        WidgetDefinition(id: "uptime", name: "Uptime", category: "System",
+                         variants: [WidgetVariant("text", "Text"),
+                                    WidgetVariant("details", "Detailed")], since: "1.5.0"),
+        WidgetDefinition(id: "network-info", name: "Wi-Fi and IP", category: "System",
+                         variants: [WidgetVariant("signal", "Signal"),
+                                    WidgetVariant("details", "Detailed")], since: "1.5.0"),
+        WidgetDefinition(id: "speed-test", name: "Internet speed", category: "System",
+                         variants: [WidgetVariant("number", "Number"),
+                                    WidgetVariant("details", "Detailed")], since: "1.5.0"),
         // ---- Weather
         WidgetDefinition(id: "weather", name: "Weather", category: "Weather",
                          variants: [WidgetVariant("current", "Current"),
                                     WidgetVariant("conditions", "Conditions")]),
+        // ---- Info (Windows 1.4.3)
+        WidgetDefinition(id: "news", name: "News", category: "Info",
+                         variants: [WidgetVariant("ticker", "Headlines"),
+                                    WidgetVariant("icon", "Icon only")], since: "1.5.0"),
+        WidgetDefinition(id: "air-quality", name: "Air quality", category: "Info",
+                         variants: [WidgetVariant("ring", "Ring"),
+                                    WidgetVariant("details", "Detailed")], since: "1.5.0"),
+        WidgetDefinition(id: "sky", name: "Moon and sun", category: "Info",
+                         variants: [WidgetVariant("moon", "Moon"),
+                                    WidgetVariant("sun", "Sun"),
+                                    WidgetVariant("both", "Moon and sun")], since: "1.5.0"),
+        WidgetDefinition(id: "crypto", name: "Crypto", category: "Info",
+                         variants: [WidgetVariant("single", "Single coin"),
+                                    WidgetVariant("list", "Several coins")], since: "1.5.0"),
+        WidgetDefinition(id: "holidays", name: "Holidays", category: "Info",
+                         variants: [WidgetVariant("next", "Next day"),
+                                    WidgetVariant("compact", "Days only")], since: "1.5.0"),
+        // ---- Fun (Windows 1.4.3)
+        WidgetDefinition(id: "event-countdown", name: "Event countdown", category: "Fun",
+                         variants: [WidgetVariant("next", "Next event"),
+                                    WidgetVariant("ring", "Ring")], since: "1.5.0"),
+        WidgetDefinition(id: "pet", name: "Pet", category: "Fun",
+                         variants: [WidgetVariant("pet", "Pet"),
+                                    WidgetVariant("named", "With its name")], since: "1.5.0"),
+        WidgetDefinition(id: "chance", name: "Dice and wheel", category: "Fun",
+                         variants: [WidgetVariant("dice", "Dice"),
+                                    WidgetVariant("text", "Last result")], since: "1.5.0"),
+        WidgetDefinition(id: "sports", name: "Scores", category: "Fun",
+                         variants: [WidgetVariant("score", "Score"),
+                                    WidgetVariant("compact", "Compact")], since: "1.5.0"),
+        WidgetDefinition(id: "drawing", name: "Drawing board", category: "Fun",
+                         variants: [WidgetVariant("thumb", "Drawing")], since: "1.5.0"),
         // ---- AI
         WidgetDefinition(id: "ai-usage", name: "AI usage", category: "AI",
                          variants: [WidgetVariant("rings", "Rings"),

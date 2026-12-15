@@ -50,7 +50,7 @@ public sealed class WidgetDescriptor
     /// <summary>The release that brought the widget ("1.4.2"); the gallery marks those of <see cref="WidgetRegistry.NewIn"/> as new.</summary>
     public string? Since { get; init; }
 
-    public bool IsNew => Since is not null && Since == WidgetRegistry.NewIn;
+    public bool IsNew => Since is not null && WidgetRegistry.NewIn.Contains(Since);
 
     /// <summary>Custom settings view. If null, the DataTemplate in Settings/WidgetSettingsTemplates.xaml is used.</summary>
     public Func<object, FrameworkElement>? SettingsViewFactory { get; init; }
@@ -89,10 +89,12 @@ public static class WidgetCategories
     public const string Weather = "Weather";
     public const string AI = "AI";
     public const string Productivity = "Productivity";
+    public const string Info = "Info";
+    public const string Fun = "Fun";
 
     public const string Web = "Web widgets";
 
-    public static readonly string[] Ordered = { Clocks, Reminders, Productivity, Notes, Media, System, Weather, AI, Web };
+    public static readonly string[] Ordered = { Clocks, Reminders, Productivity, Notes, Media, System, Weather, Info, Fun, AI, Web };
 }
 
 /// <summary>
@@ -103,8 +105,8 @@ public static class WidgetCategories
 /// </summary>
 public static class WidgetRegistry
 {
-    /// <summary>The widgets with this <see cref="WidgetDescriptor.Since"/> get the gallery's New badge and shelf.</summary>
-    public const string NewIn = "1.4.2";
+    /// <summary>The widgets with one of these <see cref="WidgetDescriptor.Since"/> get the gallery's New badge and shelf.</summary>
+    public static readonly string[] NewIn = { "1.4.2", "1.4.3" };
 
     private const string ClockIcon = "M12,3 A9,9 0 1 1 11.99,3 Z M12,7 V12 L15,14";
 
@@ -450,6 +452,93 @@ public static class WidgetRegistry
             IconPath = SpeedTestWidget.Icon, AccentKey = "AccentGreenBrush",
             Variants = new[] { new WidgetVariant("number", "Number", WidgetWidth.Compact), new WidgetVariant("details", "Detailed", WidgetWidth.Standard) },
             Since = "1.4.2", Factory = () => new SpeedTestWidget(),
+        },
+        // ------------------------------------------------ Info
+        new()
+        {
+            Id = "news", Name = "News", Category = WidgetCategories.Info,
+            Description = "Headlines from the news sites and blogs you choose (RSS and Atom, or just the site's address), taking turns on the dock; the last 20 in the panel.",
+            IconPath = NewsWidget.Icon, AccentKey = "AccentOrangeBrush",
+            Variants = new[] { new WidgetVariant("ticker", "Headlines", WidgetWidth.Wide), new WidgetVariant("icon", "Icon only", WidgetWidth.Compact) },
+            Since = "1.4.3", Factory = () => new NewsWidget(), SettingsType = typeof(NewsSettings),
+            SettingsViewFactory = s => NewsWidget.SettingsView((NewsSettings)s),
+        },
+        new()
+        {
+            Id = "air-quality", Name = "Air quality", Category = WidgetCategories.Info,
+            Description = "The air quality index, PM2.5, ozone and pollen where you are, with the next day's trend (Open-Meteo, no key).",
+            IconPath = AirQualityWidget.Icon, AccentKey = "AccentGreenBrush",
+            Variants = new[] { new WidgetVariant("ring", "Ring", WidgetWidth.Compact), new WidgetVariant("details", "Detailed", WidgetWidth.Standard) },
+            Since = "1.4.3", Factory = () => new AirQualityWidget(), SettingsType = typeof(AirQualitySettings),
+            SettingsViewFactory = s => AirQualityWidget.SettingsView((AirQualitySettings)s),
+        },
+        new()
+        {
+            Id = "sky", Name = "Moon and sun", Category = WidgetCategories.Info,
+            Description = "The moon's phase and the next full moon, sunrise, sunset and the golden hour, the length of the day, the planets up tonight, meteor showers and eclipses. Worked out on this PC.",
+            IconPath = SkyWidget.Icon, AccentKey = "AccentYellowBrush",
+            Variants = new[] { new WidgetVariant("moon", "Moon", WidgetWidth.Compact), new WidgetVariant("sun", "Sun", WidgetWidth.Standard), new WidgetVariant("both", "Moon and sun", WidgetWidth.Standard) },
+            Since = "1.4.3", Factory = () => new SkyWidget(), SettingsType = typeof(SkySettings),
+            SettingsViewFactory = s => SkyWidget.SettingsView((SkySettings)s),
+        },
+        new()
+        {
+            Id = "crypto", Name = "Crypto", Category = WidgetCategories.Info,
+            Description = "Bitcoin, Ethereum and more in dollars, euros or lira with the 24-hour change and a seven-day line (CoinGecko), and price alarms that ring in the notch.",
+            IconPath = CryptoWidget.Icon, AccentKey = "AccentOrangeBrush",
+            Variants = new[] { new WidgetVariant("single", "Single coin", WidgetWidth.Standard), new WidgetVariant("list", "Several coins", WidgetWidth.Wide) },
+            Since = "1.4.3", Factory = () => new CryptoWidget(), SettingsType = typeof(CryptoSettings),
+        },
+        new()
+        {
+            Id = "holidays", Name = "Holidays", Category = WidgetCategories.Info,
+            Description = "A countdown to the next public holiday in your country (Nager.Date) and to your own special days, like birthdays and anniversaries, with confetti in the notch on the day.",
+            IconPath = HolidaysWidget.Icon, AccentKey = "AccentPinkBrush",
+            Variants = new[] { new WidgetVariant("next", "Next day", WidgetWidth.Standard), new WidgetVariant("compact", "Days only", WidgetWidth.Compact) },
+            Since = "1.4.3", Factory = () => new HolidaysWidget(), SettingsType = typeof(HolidaySettings),
+        },
+        // ------------------------------------------------ Fun
+        new()
+        {
+            Id = "event-countdown", Name = "Event countdown", Category = WidgetCategories.Fun,
+            Description = "Days left to the things you look forward to (a trip, a concert, an exam) with a progress ring, and a celebration in the notch on the day.",
+            IconPath = EventCountdownWidget.Icon, AccentKey = "AccentMagentaBrush",
+            Variants = new[] { new WidgetVariant("next", "Next event", WidgetWidth.Standard), new WidgetVariant("ring", "Ring", WidgetWidth.Compact) },
+            Since = "1.4.3", Factory = () => new EventCountdownWidget(),
+        },
+        new()
+        {
+            Id = "pet", Name = "Pet", Category = WidgetCategories.Fun,
+            Description = "A little pixel cat or dog that lives on your dock: pick its color and name, pet it for a heart, and now and then it takes a walk along the dock.",
+            IconPath = PetWidget.Icon, AccentKey = "AccentOrangeBrush",
+            Variants = new[] { new WidgetVariant("pet", "Pet", WidgetWidth.Compact), new WidgetVariant("named", "With its name", WidgetWidth.Compact) },
+            Since = "1.4.3", Factory = () => new PetWidget(), SettingsType = typeof(PetSettings),
+            SettingsViewFactory = s => PetWidget.SettingsView((PetSettings)s),
+        },
+        new()
+        {
+            Id = "chance", Name = "Dice and wheel", Category = WidgetCategories.Fun,
+            Description = "Roll dice, flip a coin or spin a wheel of your own options when you can't decide.",
+            IconPath = ChanceWidget.Icon, AccentKey = "AccentRedBrush",
+            Variants = new[] { new WidgetVariant("dice", "Dice", WidgetWidth.Compact), new WidgetVariant("text", "Last result", WidgetWidth.Standard) },
+            Since = "1.4.3", Factory = () => new ChanceWidget(), SettingsType = typeof(ChanceSettings),
+        },
+        new()
+        {
+            Id = "sports", Name = "Scores", Category = WidgetCategories.Fun,
+            Description = "Live scores and the next match of the teams you follow (football and the NBA, from ESPN's public scoreboards) or the next Formula 1 race, with a notch alert for goals.",
+            IconPath = SportsWidget.Icon, AccentKey = "AccentGreenBrush",
+            Variants = new[] { new WidgetVariant("score", "Score", WidgetWidth.Standard), new WidgetVariant("compact", "Compact", WidgetWidth.Compact) },
+            Since = "1.4.3", Factory = () => new SportsWidget(), SettingsType = typeof(SportsSettings),
+            SettingsViewFactory = s => SportsWidget.SettingsView((SportsSettings)s),
+        },
+        new()
+        {
+            Id = "drawing", Name = "Drawing board", Category = WidgetCategories.Fun,
+            Description = "A small board to sketch on with colors, a highlighter, an eraser and undo; copy or save it as a PNG, or draw over the whole screen (Esc to finish).",
+            IconPath = DrawingWidget.Icon, AccentKey = "AccentPurpleBrush",
+            Variants = new[] { new WidgetVariant("thumb", "Drawing", WidgetWidth.Compact) },
+            Since = "1.4.3", Factory = () => new DrawingWidget(),
         },
     };
 

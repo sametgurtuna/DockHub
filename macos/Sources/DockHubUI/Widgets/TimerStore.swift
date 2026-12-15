@@ -19,7 +19,13 @@ public final class TimerStore: ObservableObject {
         var running: Bool { startedAt != nil }
     }
 
-    @Published private var runs: [String: Run] = [:]
+    @Published private var runs: [String: Run] = [:] {
+        didSet {
+            // Centik: ilk calisan zamanlayici (biriken sure dahil etkin baslangic).
+            let start = runs.values.compactMap { r in r.startedAt.map { $0.addingTimeInterval(-r.accumulated) } }.min()
+            NotchCenter.shared.setTimer(startedAt: start)
+        }
+    }
     private init() {}
 
     public func isRunning(_ id: String) -> Bool { runs[id]?.running ?? false }

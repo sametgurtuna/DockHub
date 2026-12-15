@@ -7,13 +7,14 @@
 </picture>
 
 **A modern, glassy dock for Windows and macOS.**<br>
-Start menu, running apps, tray and 40 live widgets in one floating dock. No admin rights needed.
+Start menu, running apps, tray and 50 live widgets in one floating dock. No admin rights needed.
 
 [![Release](https://img.shields.io/github/v/release/sametgurtuna/DockHub?style=flat-square&color=2EA043)](https://github.com/sametgurtuna/DockHub/releases/latest)
 [![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows11&logoColor=white)](#install)
 [![macOS 15+](https://img.shields.io/badge/macOS-15%2B-000000?style=flat-square&logo=apple&logoColor=white)](#install)
 [![Windows CI](https://img.shields.io/github/actions/workflow/status/sametgurtuna/DockHub/ci.yml?branch=master&style=flat-square&label=Windows%20CI)](https://github.com/sametgurtuna/DockHub/actions/workflows/ci.yml)
 [![macOS CI](https://img.shields.io/github/actions/workflow/status/sametgurtuna/DockHub/macos.yml?branch=master&style=flat-square&label=macOS%20CI)](https://github.com/sametgurtuna/DockHub/actions/workflows/macos.yml)
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/sametgurtuna)
 
 [**Download**](https://github.com/sametgurtuna/DockHub/releases/latest) · [**Live demo**](https://sametgurtuna.github.io/dockhub-website/) · [**Widgets**](docs/widgets.md) · [**Docs**](#documentation)
 
@@ -24,11 +25,12 @@ Start menu, running apps, tray and 40 live widgets in one floating dock. No admi
 ## Why DockHub
 
 - **Replaces the taskbar, keeps Windows intact.** The Start button opens the real Start menu; the Windows key, search and notification center work as before, and the network, volume and battery icons open quick settings like Windows' own.
-- **40 widgets.** Clocks, calendar, meetings, habits, to-do, clipboard history, media, CPU/GPU/network, disk space, temperatures, Wi-Fi and IP, internet speed, device batteries, AI usage, weather and more. Add any widget as many times as you like. [Full list →](docs/widgets.md)
+- **50 widgets.** Clocks, calendar, meetings, habits, news, air quality, moon and sun, crypto, holidays, scores, a pixel pet, a drawing board, to-do, clipboard history, media, CPU/GPU/network, disk space, temperatures, Wi-Fi and IP, internet speed, device batteries, AI usage, weather and more. Add any widget as many times as you like. [Full list →](docs/widgets.md)
 - **Media notch** *(new in 1.1)*. A small pill at the top of the screen shows what is playing; point at it for the song, click for the cover, controls, app volume, shuffle and repeat. Level bars follow the music, colors come from the cover, running timers, alarms and reminders live there, and devices you plug in, the charger and a low battery show as short notices. Turn it on in *Settings › Appearance*.
 - **Volume and brightness indicator** *(new in 1.1)*. A pill in the notch's style grows out of the right edge of the screen when the volume, the brightness or the microphone changes; scroll or drag on it to adjust, and open the mixer for the volume of every app and the audio output.
 - **Liquid Glass** *(new in 1.2)*. A clear, lit glass material for the dock, the top bar, the notch and popups, that moves like liquid: a drop of glass flows under the icons on springs with a trailing drop, light glides along the rim with the pointer, presses ripple and popups well up like jelly; optionally real refraction that bends the desktop behind the dock at its edges. *Settings › Appearance*.
 - **Desktop widgets, control center and stage manager** *(new in 1.2)*. Put any widget on the desktop (Win+Alt+W brings them over your windows), open the quick settings in one panel (Win+Alt+C), and let stage manager keep the app you use in front while the others wait in a strip with live previews.
+- **Desktop widgets 2.0** *(new in 1.5)*. Small, medium and large widgets on the desktop, large ones with their whole panel; stacks and smart stacks that bring forward what matters now; an edit mode that wiggles, resizes and adds; glass, solid or card-less looks; and widgets that keep clear of your desktop icons. [More →](docs/features.md#desktop-widgets)
 - **Windows, scenes and themes** *(new in 1.4)*. Ctrl+Alt shortcuts and Shift-drag zones that put windows in place, scenes that bring back a whole desktop, lyrics in the notch, tasks and notes typed in plain words in the launcher, a theme store, and windows that wear the dock's glass.
 - **Automations, focus and plugins** *(new in 1.3)*. Rules that react to apps, devices, Wi-Fi, the battery or the time; a focus mode that pauses distracting apps and sites and holds notifications, with screen time; launcher plugins from a store (GitHub, Color picker, Translate, Developer tools); and live activities in the notch from your own scripts and apps.
 - **Live app buttons.** Window thumbnails, Jump Lists, badges, progress, and folders by drag and drop.
@@ -53,7 +55,7 @@ Start menu, running apps, tray and 40 live widgets in one floating dock. No admi
 
 **Windows 10 (1809+) or 11**, x64 or ARM64
 
-Download `DockHub-Setup-1.2.2-x64.exe` (or `-arm64.exe`) from the [latest release](https://github.com/sametgurtuna/DockHub/releases/latest), or:
+Download `DockHub-Setup-1.5.1-x64.exe` (or `-arm64.exe`) from the [latest release](https://github.com/sametgurtuna/DockHub/releases/latest), or:
 
 ```powershell
 winget install SametGurtuna.DockHub
@@ -63,7 +65,7 @@ The installer is per-user, bundles the .NET 10 runtime and starts DockHub with W
 
 **macOS 15 Sequoia or newer**, Apple Silicon or Intel
 
-Download `DockHub-1.2.2.dmg`, drag **DockHub.app** to Applications and launch it. DockHub can hide the native Dock while it runs (*Settings › General*).
+Download `DockHub-1.5.1.dmg`, drag **DockHub.app** to Applications and launch it. DockHub can hide the native Dock while it runs (*Settings › General*). Since 1.5 the Mac app has the widgets of 1.4.2 and 1.4.3, a notch for alerts, music and timers, and updates itself.
 
 DockHub updates itself from *Settings › About*. Turn on *Get beta versions* there to try the next version's previews before they are final.
 
@@ -101,7 +103,7 @@ No account and no telemetry. DockHub only goes online for the widgets you add (w
 ## Documentation
 
 - [Features](docs/features.md): everything the taskbar replacement and the dock can do
-- [Widgets](docs/widgets.md): all 40 widgets and their layouts
+- [Widgets](docs/widgets.md): all 50 widgets and their layouts
 - [How it works](docs/how-it-works.md): hiding and restoring the taskbar, crash recovery, performance, known limitations
 - [Configuration](docs/configuration.md): command line, data files, `config.json`, sync, permissions
 - [Development](docs/development.md): building, tests, project structure, native widgets

@@ -656,6 +656,7 @@ public sealed partial class LauncherWindow : Window
         yield return Command(AppServices.Audio.IsMuted ? "Unmute sound" : "Mute sound", "", "volume audio ses sessiz", AppServices.Audio.ToggleMute);
         yield return Command("Mute or unmute the microphone", "", "mic mikrofon", AppServices.Microphone.ToggleMute);
         yield return Command("New virtual desktop", "", "desktop masaüstü", AppServices.VirtualDesktops.CreateDesktop);
+        yield return Command("Draw on the screen", "\uE70F", "draw çiz annotate pen kalem zeichnen dibujar", Widgets.ScreenDrawWindow.Toggle);
         yield return Command("Task Manager", "", "processes görev yöneticisi", () => Open("taskmgr.exe"));
         yield return Command(Services.FocusMode.Manual ? "End focus" : "Start focus", "\uE71C", "focus odak concentration fokus blocking", Services.FocusMode.Toggle);
         yield return Command("Control center", "\uE9E9", "quick settings wifi bluetooth kontrol merkezi hızlı ayarlar", ControlCenterWindow.Toggle);

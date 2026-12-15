@@ -86,7 +86,8 @@ final class WidgetRegistryTests: XCTestCase {
             .appendingPathComponent("src/CustomDock/Widgets/WidgetRegistry.cs")
         let text = try String(contentsOf: source, encoding: .utf8)
         let categories = ["Clocks": "Clocks", "Reminders": "Reminders", "Notes": "Sticky notes", "Media": "Media",
-                          "System": "System", "Weather": "Weather", "AI": "AI", "Productivity": "Productivity"]
+                          "System": "System", "Weather": "Weather", "AI": "AI", "Productivity": "Productivity",
+                          "Info": "Info", "Fun": "Fun"]
         let blocks = text.components(separatedBy: "new()").dropFirst()
         var windowsIds = Set<String>()
         for block in blocks {

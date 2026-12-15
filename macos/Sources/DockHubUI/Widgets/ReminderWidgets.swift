@@ -199,7 +199,7 @@ struct StickyNoteWidget: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { taslak = metin; aciliyor = true }
-        .popover(isPresented: $aciliyor, arrowEdge: .top) { duzenleyici }
+        .showcaseOpens($aciliyor).dockPopover(isPresented: $aciliyor) { duzenleyici }
     }
 
     private var duzenleyici: some View {

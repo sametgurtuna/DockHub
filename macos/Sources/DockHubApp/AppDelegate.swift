@@ -37,6 +37,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Arayuz dili: arayuz kurulmadan once, bir kez (Windows: L.Initialize).
         L.load(service.config.language)
+        // Vitrin ve testler icin dil secimi: --lang Turkish
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--lang"), i + 1 < args.count, let language = UiLanguage(rawValue: args[i + 1]) {
+            L.load(language)
+        }
         Log.info("Arayuz dili: \(L.code)")
 
         // Web widget'larini yukle (Windows: WebWidgetCatalog.LoadAll).
@@ -54,10 +59,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DockLifecycle.apply(service.config.taskbarMode)
         appliedMode = service.config.taskbarMode
         DockLifecycle.installSignalHandlers()
-        Task { @MainActor in await Notifier.setup() }
+        // Vitrinde bildirim izni sorusu ekrani kapatmasin.
+        if !args.contains("--showcase") { Task { @MainActor in await Notifier.setup() } }
 
         let panel = buildDock(service)
         settingsStore = SettingsStore(service: service)
+        // Centik: bildirimler hep, muzik ve zamanlayicilar ayar aciksa (Windows: SyncMediaNotch).
+        NotchCenter.shared.liveEnabled = service.config.mediaNotch
+        DurationText.format = service.config.timeFormat
+        Updater.shared.start(config: { [weak self] in self?.configService?.config })
         registerHotkeys()
 
         // Ekran duzeni degisimi: Dock gizlenmesi, cozunurluk, monitor takma/cikarma
@@ -132,6 +142,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let service = configService else { return }
         let cfg = service.config
         registerHotkeys()
+        NotchCenter.shared.liveEnabled = cfg.mediaNotch
+        DurationText.format = cfg.timeFormat
         if cfg.taskbarMode != appliedMode {
             DockLifecycle.apply(cfg.taskbarMode)
             appliedMode = cfg.taskbarMode

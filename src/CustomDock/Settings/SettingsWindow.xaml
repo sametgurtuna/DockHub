@@ -275,6 +275,19 @@
                     <ctl:SettingRow Glyph="&#xF2B7;" Header="Interface language" Description="System follows your Windows display language. DockHub restarts to switch.">
                         <ComboBox x:Name="LanguageCombo" Width="160" SelectionChanged="OnLanguageChanged" />
                     </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE823;" Header="Clock format"
+                                    Description="How times are written in the dock and in widgets. System follows Windows' region settings.">
+                        <Border Style="{StaticResource SegmentedHost}">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource SegmentedItem}" GroupName="TimeFormat" Content="System"
+                                             IsChecked="{Binding TimeFormat, Converter={StaticResource EnumEq}, ConverterParameter=System}" />
+                                <RadioButton Style="{StaticResource SegmentedItem}" GroupName="TimeFormat" Content="24-hour"
+                                             IsChecked="{Binding TimeFormat, Converter={StaticResource EnumEq}, ConverterParameter=TwentyFourHour}" />
+                                <RadioButton Style="{StaticResource SegmentedItem}" GroupName="TimeFormat" Content="12-hour"
+                                             IsChecked="{Binding TimeFormat, Converter={StaticResource EnumEq}, ConverterParameter=TwelveHour}" />
+                            </StackPanel>
+                        </Border>
+                    </ctl:SettingRow>
 
                 </StackPanel>
 
@@ -763,6 +776,23 @@
                     <ctl:SettingRow Glyph="&#xE9A6;" Header="Even widget widths"
                                     Description="Widget cards use a few standard widths and round up to a common grid, so the dock keeps an even rhythm.">
                         <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AlignWidgetWidths}" />
+                    </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE7F4;" Header="Desktop widgets"
+                                    Description="How widgets on the desktop look: glass like the dock, solid cards, or no card with the text straight on the wallpaper.">
+                        <Border Style="{StaticResource SegmentedHost}">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource SegmentedItem}" GroupName="DesktopWidgetLook" Content="Glass"
+                                             IsChecked="{Binding DesktopWidgetLook, Converter={StaticResource EnumEq}, ConverterParameter=Glass}" />
+                                <RadioButton Style="{StaticResource SegmentedItem}" GroupName="DesktopWidgetLook" Content="Solid"
+                                             IsChecked="{Binding DesktopWidgetLook, Converter={StaticResource EnumEq}, ConverterParameter=Solid}" />
+                                <RadioButton Style="{StaticResource SegmentedItem}" GroupName="DesktopWidgetLook" Content="No card"
+                                             IsChecked="{Binding DesktopWidgetLook, Converter={StaticResource EnumEq}, ConverterParameter=Clear}" />
+                            </StackPanel>
+                        </Border>
+                    </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE71A;" Header="Desktop widget corners" Description="How round the corners of desktop widget cards are.">
+                        <Slider Width="160" Minimum="0" Maximum="32" TickFrequency="2" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                Value="{Binding DesktopWidgetCorner}" />
                     </ctl:SettingRow>
                     <ctl:SettingRow Glyph="&#xE8D2;" Header="Text size" x:Name="TextSizeRow"
                                     Description="Text in settings, widget panels and menus. System follows the Windows text size setting.">
@@ -1264,6 +1294,12 @@
                     </ctl:SettingRow>
                     <ctl:SettingRow Glyph="&#xE9D9;" Header="Get beta versions" Description="Also offer preview builds with new features before they are final. Turning it off waits for the next stable version; DockHub never goes back to an older one.">
                         <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IncludePrereleases}" />
+                    </ctl:SettingRow>
+
+                    <TextBlock Text="Support DockHub" Style="{StaticResource SectionHeader}" />
+                    <ctl:SettingRow Glyph="&#xEB51;" Header="Support DockHub"
+                                    Description="DockHub is free and stays free. If it helps you every day, you can support its development on GitHub Sponsors.">
+                        <Button Content="Support…" Tag="https://github.com/sponsors/sametgurtuna" Click="OnOpenLinkClick" />
                     </ctl:SettingRow>
 
                     <TextBlock Text="Open source software &amp; data used" Style="{StaticResource SectionHeader}" />

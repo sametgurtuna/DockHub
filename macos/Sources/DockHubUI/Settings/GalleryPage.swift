@@ -11,6 +11,9 @@ struct GalleryPage: View {
     @State private var justAdded: String?
     @State private var query = ""
     @State private var refreshTrigger = 0
+    /// Secili kategori cipi; nil: hepsi. "new": yeni gelenler.
+    @State private var category: String?
+    static let newIn = "1.5.0"
 
     private var allWidgets: [WidgetDefinition] {
         var list = WidgetRegistry.all
@@ -28,10 +31,32 @@ struct GalleryPage: View {
         }
     }
 
+    private var categories: [String] {
+        let present = Set(allWidgets.map(\.category))
+        return WidgetCatalog.categoryOrder.filter(present.contains) + present.filter { !WidgetCatalog.categoryOrder.contains($0) }.sorted()
+    }
+
+    private var newWidgets: [WidgetDefinition] { visible.filter { $0.since == Self.newIn } }
+
     private var groups: [(String, [WidgetDefinition])] {
-        let byCategory = Dictionary(grouping: visible, by: \.category)
+        if category == "new" { return newWidgets.isEmpty ? [] : [("New widgets", newWidgets)] }
+        let byCategory = Dictionary(grouping: visible.filter { category == nil || $0.category == category }, by: \.category)
         let order = WidgetCatalog.categoryOrder + byCategory.keys.filter { !WidgetCatalog.categoryOrder.contains($0) }.sorted()
-        return order.compactMap { cat in byCategory[cat].map { (cat, $0) } }
+        var list = order.compactMap { cat in byCategory[cat].map { (cat, $0) } }
+        // Yeni gelenler rafi: arama ve kategori secili degilken en ustte (Windows: GalleryFilter.New).
+        if category == nil, query.isEmpty, !newWidgets.isEmpty { list.insert(("New widgets", newWidgets), at: 0) }
+        return list
+    }
+
+    private func chip(_ title: String, _ value: String?) -> some View {
+        let on = category == value
+        return Button { category = value } label: {
+            Text(title).font(.caption.weight(on ? .semibold : .regular))
+                .padding(.horizontal, 10).padding(.vertical, 4)
+                .background(Capsule().fill(on ? Color.accentColor.opacity(0.22) : Color.primary.opacity(0.06)))
+                .overlay(Capsule().strokeBorder(on ? Color.accentColor.opacity(0.6) : .clear))
+        }
+        .buttonStyle(.plain)
     }
 
     var body: some View {
@@ -55,6 +80,12 @@ struct GalleryPage: View {
                         }
                     }
                     RowNote(L.t("Press + or drag a card onto the dock. To change a widget's layout later, edit the dock."))
+                    // Dar pencerede ciplerin son kismi kesilmesin: alt satira gecer.
+                    ChipFlow(spacing: 6) {
+                        chip(L.t("All"), nil)
+                        chip(L.t("New"), "new")
+                        ForEach(categories, id: \.self) { chip(L.t($0), $0) }
+                    }
                 }
                 if groups.isEmpty {
                     Text(L.t("No widgets match “{0}”.", query)).foregroundStyle(.secondary)
@@ -62,6 +93,9 @@ struct GalleryPage: View {
                 ForEach(groups, id: \.0) { category, defs in
                     VStack(alignment: .leading, spacing: 10) {
                         Text(L.t(category)).font(.headline)
+                        if category == "New widgets" {
+                            Text(L.t("Came with version {0}.", Self.newIn)).font(.caption).foregroundStyle(.secondary)
+                        }
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: 12, alignment: .top)],
                                   alignment: .leading, spacing: 12) {
                             ForEach(defs) { def in card(def) }
@@ -201,5 +235,48 @@ struct GalleryPage: View {
         let dir = AppPaths.widgetsDir
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         NSWorkspace.shared.open(dir)
+    }
+}
+
+/// Cipleri satir satir dizer; sigmayan alt satira gecer.
+struct ChipFlow: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(width: proposal.width ?? .infinity, subviews)
+        let width = rows.map { $0.width }.max() ?? 0
+        let height = rows.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(rows.count - 1, 0))
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(width: bounds.width, subviews) {
+            var x = bounds.minX
+            for index in row.items {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y + (row.height - size.height) / 2), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row { var items: [Int] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
+
+    private func arrange(width: CGFloat, _ subviews: Subviews) -> [Row] {
+        var rows: [Row] = [Row()]
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let extra = rows[rows.count - 1].items.isEmpty ? size.width : rows[rows.count - 1].width + spacing + size.width
+            if extra > width, !rows[rows.count - 1].items.isEmpty {
+                rows.append(Row(items: [index], width: size.width, height: size.height))
+            } else {
+                rows[rows.count - 1].items.append(index)
+                rows[rows.count - 1].width = extra
+                rows[rows.count - 1].height = max(rows[rows.count - 1].height, size.height)
+            }
+        }
+        return rows
     }
 }

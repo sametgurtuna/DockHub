@@ -52,6 +52,8 @@
   "runningIndicator": "Dots",
   "alignWidgetWidths": false,
   "widgetStyle": "Seamless",
+  "desktopWidgetLook": "Solid",
+  "desktopWidgetCorner": 12,
   "topBar": {
     "enabled": true,
     "edge": "Right",
@@ -93,6 +95,7 @@
   "smartAutoHide": true,
   "motion": "Reduced",
   "language": "Turkish",
+  "timeFormat": "TwentyFourHour",
   "checkForUpdates": false,
   "includePrereleases": true,
   "winNumberHotkeys": false,

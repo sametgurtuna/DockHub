@@ -285,7 +285,7 @@ public sealed class SideIndicatorWindow : Window
 
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, Place);
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
-        _shell.Manager.FullScreenHelper.FullScreenApps.CollectionChanged += OnFullScreenAppsChanged;
+        _shell.Fullscreen.Changed += OnFullScreenAppsChanged;
         AppServices.Config.PropertyChanged += OnConfigChanged;
         ThemeManager.ThemeChanged += OnThemeChanged;
         NotchPalette.CoverChanged += OnCoverChanged;
@@ -314,7 +314,7 @@ public sealed class SideIndicatorWindow : Window
         AppServices.Microphone.Changed -= OnMicrophoneChanged;
         StopBrightnessWatch();
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
-        _shell.Manager.FullScreenHelper.FullScreenApps.CollectionChanged -= OnFullScreenAppsChanged;
+        _shell.Fullscreen.Changed -= OnFullScreenAppsChanged;
         AppServices.Config.PropertyChanged -= OnConfigChanged;
         ThemeManager.ThemeChanged -= OnThemeChanged;
         NotchPalette.CoverChanged -= OnCoverChanged;
@@ -975,7 +975,7 @@ public sealed class SideIndicatorWindow : Window
             UpdateFullscreen();
         });
 
-    private void OnFullScreenAppsChanged(object? sender, NotifyCollectionChangedEventArgs e) => UpdateFullscreen();
+    private void OnFullScreenAppsChanged() => UpdateFullscreen();
 
     /// <summary>
     /// Over a full screen app the empty window is hidden (a window over a game can cost it frames); it shows again for a
@@ -985,8 +985,7 @@ public sealed class SideIndicatorWindow : Window
     {
         if (_closing) return;
         string device = MonitorHelper.GetPreferred(AppServices.Config.MonitorDevice).DeviceName;
-        _fullscreen = _shell.Manager.FullScreenHelper.FullScreenApps.Any(app =>
-            app.screen.IsVirtualScreen || string.Equals(app.screen.DeviceName, device, StringComparison.OrdinalIgnoreCase));
+        _fullscreen = _shell.Fullscreen.IsOn(device);
         if (_fullscreen && _mode == Mode.Hidden && IsVisible) Hide();
         else if (!_fullscreen && !IsVisible) ShowWindow();
     }

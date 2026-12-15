@@ -16,7 +16,7 @@ enum WidgetCatalog {
 
     /// Windows'taki kategori sirasi; macOS'a ozgu ekler en sonda.
     static let categoryOrder = ["Clocks", "Reminders", "Productivity", "Sticky notes", "Media",
-                                "System", "Weather", "AI", "Extras", "Web widgets"]
+                                "System", "Weather", "Info", "Fun", "AI", "Extras", "Web widgets"]
 
     /// Aciklama arayuz dilinde (tablodaki Ingilizce metin ceviri anahtari).
     static func info(_ id: String) -> Info {
@@ -69,6 +69,23 @@ enum WidgetCatalog {
         "todo": Info(summary: "Today's tasks: a simple list on this Mac or today's and overdue tasks from Todoist. Tick to complete, add new ones from the panel.", symbol: "checklist"),
         "screenshot": Info(summary: "One click takes a screenshot of an area or a window; the other button saves every screen to Pictures/Screenshots and copies it.", symbol: "camera.viewfinder"),
         "ping": Info(summary: "How long a reply from a server takes (1.1.1.1 or one you choose), every five seconds, with packet loss and a trend line.", symbol: "wifi"),
+        "disk": Info(summary: "How full your drives are. The ring turns orange at 75% and red at 90%; the panel lists every drive.", symbol: "internaldrive"),
+        "temperatures": Info(summary: "How warm macOS says the system is: normal, warm, hot or critical. Detailed temperatures aren't available on a Mac.", symbol: "thermometer.medium"),
+        "uptime": Info(summary: "How long the Mac has been on, and a nudge to restart after a week.", symbol: "power"),
+        "network-info": Info(summary: "The network you're on, Wi-Fi signal, local address, gateway, DNS and VPN. Your public address is looked up only when you open the panel.", symbol: "wifi"),
+        "speed-test": Info(summary: "Test download, upload, ping and jitter with speed.cloudflare.com, and keep your last results.", symbol: "speedometer"),
+        "meetings": Info(summary: "A countdown ring to your next meeting and the time left in the one you're in, today's timeline, and a notch countdown with Join five minutes before.", symbol: "person.2"),
+        "habits": Info(summary: "Up to five daily habits as rings that fill over the week, with streaks and a year grid. Kept only on this Mac.", symbol: "target"),
+        "news": Info(summary: "Headlines from the news sites and blogs you choose (RSS and Atom, or just the site's address), taking turns on the dock; the last 20 in the panel.", symbol: "newspaper"),
+        "air-quality": Info(summary: "The air quality index, PM2.5, ozone and pollen where you are, with the next day's trend (Open-Meteo, no key).", symbol: "aqi.medium"),
+        "sky": Info(summary: "The moon's phase and the next full moon, sunrise, sunset and the golden hour, the length of the day, the planets up tonight, meteor showers and eclipses. Worked out on this Mac.", symbol: "moon.stars"),
+        "crypto": Info(summary: "Bitcoin, Ethereum and more in dollars, euros or lira with the 24-hour change and a seven-day line (CoinGecko), and price alarms that ring in the notch.", symbol: "bitcoinsign.circle"),
+        "holidays": Info(summary: "A countdown to the next public holiday in your country (Nager.Date) and to your own special days, like birthdays and anniversaries, with confetti in the notch on the day.", symbol: "gift"),
+        "event-countdown": Info(summary: "Days left to the things you look forward to (a trip, a concert, an exam) with a progress ring, and a celebration in the notch on the day.", symbol: "star"),
+        "pet": Info(summary: "A little pixel cat or dog that lives on your dock: pick its color and name, pet it for a heart, and now and then it takes a walk along the dock.", symbol: "pawprint"),
+        "chance": Info(summary: "Roll dice, flip a coin or spin a wheel of your own options when you can't decide.", symbol: "dice"),
+        "sports": Info(summary: "Live scores and the next match of the teams you follow (football and the NBA, from ESPN's public scoreboards) or the next Formula 1 race, with a notch alert for goals.", symbol: "sportscourt"),
+        "drawing": Info(summary: "A small board to sketch on with colors, a highlighter, an eraser and undo; copy or save it as a PNG, or draw over the whole screen (Esc to finish).", symbol: "scribble.variable"),
         "battery": Info(summary: "Battery level and charging state of this Mac. macOS only.", symbol: "battery.75percent"),
         "shortcut": Info(summary: "Runs one of your Shortcuts with a click. macOS only.", symbol: "square.2.layers.3d"),
         "airdrop": Info(summary: "Drop files onto it to send them with AirDrop. macOS only.", symbol: "dot.radiowaves.up.forward"),

@@ -49,4 +49,21 @@ final class UpdateServiceTests: XCTestCase {
         XCTAssertEqual(dmgAsset?.name, "DockHub-1.0.0.dmg")
         XCTAssertEqual(dmgAsset?.size, 45000000)
     }
+
+    func testChecksumFile() {
+        let hex = String(repeating: "ab", count: 32)
+        XCTAssertEqual(UpdateService.checksum(from: "\(hex)  DockHub-1.5.0.dmg\n"), hex)
+        XCTAssertEqual(UpdateService.checksum(from: hex.uppercased()), hex)
+        XCTAssertNil(UpdateService.checksum(from: "not a checksum"))
+        XCTAssertNil(UpdateService.checksum(from: ""))
+    }
+
+    func testMediaNotchIsWrittenOnlyWhenOn() throws {
+        var config = AppConfig()
+        XCTAssertFalse(String(decoding: try JSONStore.encoder.encode(config), as: UTF8.self).contains("mediaNotch"))
+        config.mediaNotch = true
+        let data = try JSONStore.encoder.encode(config)
+        XCTAssertTrue(String(decoding: data, as: UTF8.self).contains("\"mediaNotch\""))
+        XCTAssertTrue(try JSONStore.decoder.decode(AppConfig.self, from: data).mediaNotch)
+    }
 }

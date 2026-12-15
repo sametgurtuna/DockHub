@@ -119,10 +119,51 @@ public class IconDiskCacheTests
 
 public class DesktopLayoutTests
 {
+    private static readonly List<(double, double, double, double)> One = new() { (100, 100, 200, 100) };
+
     [Fact]
-    public void Positions_snap_to_the_grid_and_stay_inside()
+    public void A_card_lines_up_with_a_near_edge()
     {
-        Assert.Equal((32.0, 48.0), DesktopLayout.Clamp(37, 41, 100, 100, 1000, 800));
+        // Left edge 4 DIP from the other card's left edge: onto it; top far from everything: as dragged.
+        var a = DesktopLayout.Align(104, 400, 160, 80, 1600, 900, One);
+        Assert.Equal(100, a.X);
+        Assert.Equal(100, a.GuideX);
+        Assert.Equal(400, a.Y);
+        Assert.Null(a.GuideY);
+    }
+
+    [Fact]
+    public void A_card_lines_up_its_right_edge_and_its_middle()
+    {
+        // Right edge (95 + 200 = 295) next to the other's right edge (300).
+        Assert.Equal(100, DesktopLayout.Align(95, 600, 200, 80, 1600, 900, One).X);
+        // Middle of the area: a 200 wide card at 698 has its middle at 798, two from 800.
+        var middle = DesktopLayout.Align(698, 600, 200, 80, 1600, 900, Array.Empty<(double, double, double, double)>());
+        Assert.Equal(700, middle.X);
+        Assert.Equal(800, middle.GuideX);
+    }
+
+    [Fact]
+    public void Nothing_lines_up_out_of_reach()
+    {
+        var a = DesktopLayout.Align(130, 260, 160, 80, 1600, 900, One);
+        Assert.Equal((130.0, 260.0), (a.X, a.Y));
+        Assert.Null(a.GuideX);
+        Assert.Null(a.GuideY);
+    }
+
+    [Fact]
+    public void Arrow_keys_move_one_or_ten()
+    {
+        Assert.Equal((51.0, 40.0), DesktopLayout.Nudge(50, 40, 1, 0, false, 100, 100, 1000, 800));
+        Assert.Equal((50.0, 30.0), DesktopLayout.Nudge(50, 40, 0, -1, true, 100, 100, 1000, 800));
+        Assert.Equal((0.0, 40.0), DesktopLayout.Nudge(5, 40, -1, 0, true, 100, 100, 1000, 800));
+    }
+
+    [Fact]
+    public void Positions_are_free_and_stay_inside()
+    {
+        Assert.Equal((37.0, 41.0), DesktopLayout.Clamp(37, 41, 100, 100, 1000, 800));
         Assert.Equal((900.0, 700.0), DesktopLayout.Clamp(990, 790, 100, 100, 1000, 800));
         Assert.Equal((0.0, 0.0), DesktopLayout.Clamp(-50, -50, 100, 100, 1000, 800));
     }

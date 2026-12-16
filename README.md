@@ -67,7 +67,7 @@ The installer is per-user, bundles the .NET 10 runtime and starts DockHub with W
 
 **macOS 15 Sequoia or newer**, Apple Silicon or Intel
 
-Download `DockHub-1.6.0.dmg`, drag **DockHub.app** to Applications and launch it. DockHub can hide the native Dock while it runs (*Settings › General*). Since 1.5 the Mac app has the widgets of 1.4.2 and 1.4.3, a notch for alerts, music and timers, and updates itself; 1.6 brings the assistant, the new widgets, magnification, icon packs and sounds to it too.
+Download `DockHub-1.6.0.dmg`, drag **DockHub.app** to Applications and launch it. DockHub can hide the native Dock while it runs (*Settings › General*). Since 1.5 the Mac app has the widgets of 1.4.2 and 1.4.3, a notch for alerts, music and timers, and updates itself; 1.6 brings the assistant, the new widgets, magnification, icon packs, sounds and a quick launcher (Option+Space) to it too.
 
 DockHub looks for a new version every hour and installs it when you click the notice, or from *Settings › About*. Turn on *Get beta versions* there to try the next version's previews before they are final.
 

@@ -2838,5 +2838,11 @@
   "A dock that feels like yours": "Ein Dock, das sich nach dir anfühlt",
   "Set how much the icons grow under the pointer, give your apps the icons of an icon pack and, if you like, turn on short, quiet sounds.": "Lege fest, wie stark die Symbole unter dem Zeiger wachsen, gib deinen Apps die Symbole eines Symbolpakets und schalte, wenn du magst, kurze, leise Töne ein.",
   "Updates within the hour": "Updates innerhalb einer Stunde",
-  "DockHub now looks for a new version every hour and when your PC wakes up, tells you when one is out and installs it when you click. The Mac app got everything in this release too.": "DockHub sucht jetzt jede Stunde und beim Aufwachen deines PCs nach einer neuen Version, sagt dir Bescheid, wenn eine da ist, und installiert sie auf Klick. Die Mac-App hat ebenfalls alles aus diesem Release bekommen."
+  "DockHub now looks for a new version every hour and when your PC wakes up, tells you when one is out and installs it when you click. The Mac app got everything in this release too.": "DockHub sucht jetzt jede Stunde und beim Aufwachen deines PCs nach einer neuen Version, sagt dir Bescheid, wenn eine da ist, und installiert sie auf Klick. Die Mac-App hat ebenfalls alles aus diesem Release bekommen.",
+
+  // ---------------------------------------------------------------- Quick launcher on the Mac (1.6)
+  "DockHub settings": "DockHub-Einstellungen",
+  "Search apps and settings, calculate, or type ? to ask": "Apps und Einstellungen suchen, rechnen oder ? tippen, um zu fragen",
+  "The assistant answers here · Enter": "Der Assistent antwortet hier · Enter",
+  "Type ? and another question": "Tippe ? und eine weitere Frage"
 }

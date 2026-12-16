@@ -71,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Asistan (1.6): ayarlar ve widget ayni yazma yolunu kullanir; sabah ozeti dakikada bir bakar.
         AssistantCenter.shared.store = settingsStore
         AssistantCenter.shared.openSettings = { [weak self] page in self?.openSettings(page) }
+        LauncherController.shared.openSettings = { [weak self] page in self?.openSettings(page) }
         AssistantSummary.start()
         registerHotkeys()
 
@@ -245,6 +246,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if dock.panel.isVisible { dock.panel.orderOut(nil) } else { dock.show() }
         case HotkeyActions.openSettings:
             openSettings(.general)
+        case HotkeyActions.openLauncher:
+            LauncherController.shared.toggle()
         case HotkeyActions.toggleMute:
             if let id = AudioDevices.defaultOutputID() {
                 AudioDevices.setMuted(!(AudioDevices.isMuted(id) ?? false), of: id)

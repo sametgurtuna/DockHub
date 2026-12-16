@@ -148,9 +148,13 @@ public enum HotkeyActions {
     public static let volumeDown = "volume-down"
     public static let nextProfile = "next-profile"
     public static let editDock = "edit-dock"
+    public static let openLauncher = "open-launcher"
 
     public static let all: [HotkeyAction] = [
         HotkeyAction(id: toggleDock, name: "Show or hide the dock", description: "", defaultGesture: "Ctrl+Alt+D"),
+        // Windows'ta Win+Alt+Space; Mac'te ⌘⌥Space Finder aramasi oldugu icin ⌥Space.
+        HotkeyAction(id: openLauncher, name: "Open the quick launcher", description: "Search apps, settings and commands, or calculate.",
+                     defaultGesture: "Alt+Space"),
         HotkeyAction(id: openSettings, name: "Open DockHub settings", description: "", defaultGesture: nil),
         HotkeyAction(id: toggleMute, name: "Mute or unmute", description: "Default audio output.", defaultGesture: nil),
         HotkeyAction(id: volumeUp, name: "Volume up", description: "", defaultGesture: nil),

@@ -90,8 +90,11 @@ public partial class DockWindow
         _secondaryDisplays = SecondaryDisplays();
 
         // Items that were removed, or widgets that moved to another display's dock.
+        bool hadViews = _itemViews.Count > 0;
+        var added = new List<FrameworkElement>();
         var kept = items.Where(ShowsHere).Select(i => i.Id).ToHashSet();
-        foreach (var id in _itemViews.Keys.Where(id => !kept.Contains(id)).ToList())
+        var removed = _itemViews.Keys.Where(id => !kept.Contains(id)).ToList();
+        foreach (var id in removed)
         {
             DisposeView(_itemViews[id]);
             _itemViews.Remove(id);
@@ -108,6 +111,7 @@ public partial class DockWindow
                 view = CreateView(item);
                 if (view is null) continue;
                 _itemViews[item.Id] = view;
+                if (hadViews) added.Add(view);
             }
 
             switch (view)
@@ -145,6 +149,10 @@ public partial class DockWindow
         if (_editing) ApplyEditDecorations();
         UpdateWidgetDividers();
         AnimateShifts(positionsBefore);
+        // An item added to a running dock grows in; neighbours slide aside (AnimateShifts) and a short sound plays if on.
+        foreach (var view in added) Controls.Motion.Appear(view);
+        if (added.Count > 0) Services.DockSounds.Play(DockSound.Add);
+        else if (removed.Count > 0 && hadViews) Services.DockSounds.Play(DockSound.Remove);
     }
 
     /// <summary>Records positions of existing items within ItemsPanel prior to reordering/adding/removing.</summary>

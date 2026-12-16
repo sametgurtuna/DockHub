@@ -80,6 +80,7 @@ public partial class SettingsWindow : GlassWindow
         LoadFocus();
         LoadUpdates();
         LoadTextScale();
+        LoadIconPack();
         LoadAutoThemeTimes();
         LoadTopBar();
         LoadLanguages();

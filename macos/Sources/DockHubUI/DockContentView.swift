@@ -5,6 +5,7 @@ import DockHubCore
 public struct DockContentView: View {
     @ObservedObject var model: DockModel
     let style: DockStyle
+    @StateObject private var pointer = DockPointer()
 
     public init(model: DockModel, style: DockStyle) {
         self.model = model
@@ -19,7 +20,19 @@ public struct DockContentView: View {
                 HStack(spacing: style.gap) { content }
             }
         }
+        // Eklenen oge buyuyerek gelir, kaldirilan kuculerek gider; komsular kayar (hareket azaltmada yok).
+        .animation(model.config.reducesMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: model.items.map(\.id))
         .padding(style.padding)
+        .coordinateSpace(.named(DockPointer.space))
+        // Buyutme dalgasi icin imlecin yeri (Windows: Dock/DockMagnifier.cs).
+        .onContinuousHover(coordinateSpace: .named(DockPointer.space)) { phase in
+            guard model.config.magnificationAmount > 0 else { return }
+            switch phase {
+            case .active(let location): pointer.location = location
+            case .ended: pointer.location = nil
+            }
+        }
+        .environmentObject(pointer)
         .environment(\.dockEdge, model.config.edge)
         .frame(maxWidth: .infinity, maxHeight: .infinity,
                alignment: alignment)
@@ -57,6 +70,7 @@ public struct DockContentView: View {
                 model.activate(item)
             }
             .dropDestination(for: String.self) { strings, _ in model.handleDrop(strings, before: item.id) }
+            .transition(.scale(scale: 0.6).combined(with: .opacity))
         }
         if model.isEditing {
             Button { model.onOpenGallery?() } label: {

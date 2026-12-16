@@ -651,6 +651,21 @@ public sealed class AppConfig : ObservableObject
     /// <summary>The daily summary also lists a few news headlines.</summary>
     public bool AssistantSummaryNews { get => _assistantSummaryNews; set => Set(ref _assistantSummaryNews, value); }
 
+    // ---------------- Dock effects (1.6)
+
+    private double _magnification = DockMagnification.DefaultPercent;
+    private bool _dockSounds;
+    private string _iconPack = "";
+
+    /// <summary>How much the icon under the pointer grows, in percent (0 = off). Off with reduced motion.</summary>
+    public double Magnification { get => _magnification; set => Set(ref _magnification, DockMagnification.Clamp(value)); }
+
+    /// <summary>Short sounds made in code when an app opens and items are added or removed. Off by default.</summary>
+    public bool DockSounds { get => _dockSounds; set => Set(ref _dockSounds, value); }
+
+    /// <summary>The icon pack's folder (a folder of the user's or an imported .dockicons file); empty for the apps' own icons.</summary>
+    public string IconPack { get => _iconPack; set => Set(ref _iconPack, value?.Trim() ?? ""); }
+
     // ---------------- Updates
 
     private bool _checkForUpdates = true;

@@ -20,6 +20,9 @@ public static class AppIcons
         var path = item.Path;
         if (string.IsNullOrWhiteSpace(path)) return null;
 
+        // An icon pack's picture for this app comes first (Settings › Dock › Icon pack).
+        if (Services.IconPackService.For(item, sizePx) is { } packed) return packed;
+
         if (path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
             return ForShortcut(path, sizePx);
 

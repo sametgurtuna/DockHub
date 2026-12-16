@@ -2791,5 +2791,30 @@
   "Opened": "Açık",
   "No motion": "Hareket yok",
   "Make one in Home Assistant under your profile › Security. Kept in your Mac's keychain, never in DockHub's settings file.": "Home Assistant'ta profilin › Güvenlik bölümünden oluştur. DockHub'ın ayar dosyasında değil, Mac'inin anahtar zincirinde saklanır.",
-  "One Home Assistant entity on the dock, a click on its icon toggles it, and a panel with the lights, switches, scenes and sensors you pick. With your address and a long-lived access token, kept in your Mac's keychain.": "Dock'ta bir Home Assistant varlığı, simgesine tıklayınca açılıp kapanır, ve seçtiğin ışıklar, anahtarlar, sahneler ve sensörlerle bir panel. Adresin ve Mac'inin anahtar zincirinde duran uzun ömürlü bir erişim jetonuyla."
+  "One Home Assistant entity on the dock, a click on its icon toggles it, and a panel with the lights, switches, scenes and sensors you pick. With your address and a long-lived access token, kept in your Mac's keychain.": "Dock'ta bir Home Assistant varlığı, simgesine tıklayınca açılıp kapanır, ve seçtiğin ışıklar, anahtarlar, sahneler ve sensörlerle bir panel. Adresin ve Mac'inin anahtar zincirinde duran uzun ömürlü bir erişim jetonuyla.",
+
+  // ---------------------------------------------------------------- Dock effects (1.6)
+  "Magnification": "Büyütme",
+  "The icon under the pointer grows, and its neighbours a little. 0 turns it off; it is also off with reduced animations.": "İmlecin altındaki simge büyür, komşuları da biraz. 0 kapatır; azaltılmış animasyonlarda da kapalıdır.",
+  "Dock sounds": "Dock sesleri",
+  "Short sounds when an app opens, a panel opens and something is added to or removed from the dock. Made by DockHub, quiet during focus.": "Bir uygulama açılınca, bir panel açılınca ve dock'a bir şey eklenip çıkarılınca kısa sesler. DockHub'ın kendi ürettiği sesler, odaklanırken susar.",
+  "Listen": "Dinle",
+  "Icon pack": "Simge paketi",
+  "Pictures named after apps (chrome.png, Visual Studio Code.ico) replace the icons of pinned apps. A folder of your own or a .dockicons file.": "Uygulamaların adını taşıyan resimler (chrome.png, Visual Studio Code.ico) sabitlenmiş uygulamaların simgelerinin yerine geçer. Kendi klasörün ya da bir .dockicons dosyası.",
+  "Choose folder": "Klasör seç",
+  "Import .dockicons": ".dockicons içe aktar",
+  "Use app icons": "Uygulama simgelerini kullan",
+  "The apps' own icons.": "Uygulamaların kendi simgeleri.",
+  "{0}: {1} pictures.": "{0}: {1} resim.",
+  "The folder {0} is missing.": "{0} klasörü bulunamadı.",
+  "Folder with the icon pack's pictures": "Simge paketinin resimlerinin olduğu klasör",
+  "Icon packs": "Simge paketleri",
+  "The icon pack has too many files.": "Simge paketinde çok fazla dosya var.",
+  "The icon pack is too big.": "Simge paketi çok büyük.",
+  "No pictures were found in the icon pack.": "Simge paketinde resim bulunamadı.",
+
+  // ---------------------------------------------------------------- Dock effects on the Mac (1.6)
+  "Effects": "Efektler",
+  "Pictures named after apps (Safari.png, com.apple.Notes.icns) replace the icons of apps on the dock. A folder of your own or a .dockicons file.": "Uygulamaların adını taşıyan resimler (Safari.png, com.apple.Notes.icns) dock'taki uygulamaların simgelerinin yerine geçer. Kendi klasörün ya da bir .dockicons dosyası.",
+  "Short sounds when an app opens, a panel opens and something is added to or removed from the dock. Made by DockHub.": "Bir uygulama açılınca, bir panel açılınca ve dock'a bir şey eklenip çıkarılınca kısa sesler. DockHub'ın kendi ürettiği sesler."
 }

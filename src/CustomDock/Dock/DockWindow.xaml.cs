@@ -403,12 +403,15 @@ public partial class DockWindow : Window, IWidgetHost
     }
 
     /// <summary>
-    /// Hover magnification: off while the dock is edited, and when every window has a button of its own (wide buttons
-    /// with titles).
+    /// Hover magnification: off while the dock is edited, when every window has a button of its own (wide buttons
+    /// with titles), when the amount is 0 and with reduced motion.
     /// </summary>
-    private void UpdateMagnifier()
+    internal void UpdateMagnifier()
     {
-        if (_magnifier is not null) _magnifier.Enabled = !_editing && !SplitWindows;
+        if (_magnifier is null) return;
+        double amount = DockMagnification.Effective(_config.Magnification, Controls.Motion.IsReduced);
+        _magnifier.Amount = amount;
+        _magnifier.Enabled = !_editing && !SplitWindows && amount > 0;
     }
 
     // ------------------------------------------------------------------ Clock

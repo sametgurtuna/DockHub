@@ -511,6 +511,7 @@ public abstract class WidgetBase : UserControl
             target = CompactAnchor;
         }
         var anchor = target as FrameworkElement ?? this;
+        if (!IsPreview) Services.DockSounds.Play(Core.DockSound.Open);
         WidgetFlyoutHost.Open(popup, anchor, Host, IsPreview ? 6 : 8, () => ClosePopup(popup), () => _lastPopupClosedAt = DateTime.UtcNow);
     }
 

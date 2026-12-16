@@ -483,6 +483,7 @@ public sealed partial class AppButton : Grid
         _launchTimer.Start();
         if (_launching) return;
         _launching = true;
+        Services.DockSounds.Play(DockSound.Launch);
 
         switch (Motion.Level)
         {

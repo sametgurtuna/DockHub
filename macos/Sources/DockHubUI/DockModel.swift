@@ -18,6 +18,7 @@ public final class DockModel: ObservableObject {
         self.config = config
         self.items = items
         self.service = service
+        DockSoundPlayer.config = config
         refreshRunning()
 
         let nc = NSWorkspace.shared.notificationCenter
@@ -85,6 +86,7 @@ public final class DockModel: ObservableObject {
     public func removeItem(_ id: String) {
         guard let service, let item = service.config.items.first(where: { $0.id == id }) else { return }
         service.history.push(service.config, L.t("Removed {0}", ItemText.title(item)), destructive: true)
+        DockSoundPlayer.play(.remove, config: config)
         write { $0.items.removeAll { $0.id == id } }
     }
 
@@ -97,6 +99,7 @@ public final class DockModel: ObservableObject {
         guard let service, let definition = WidgetRegistry.find(widget) else { return }
         let item = DockItem.widget(widget, variant: variant)
         service.history.push(service.config, L.t("Added {0}", definition.displayName))
+        DockSoundPlayer.play(.add, config: config)
         write { $0.items = DockEditing.insert($0.items, item, before: target) }
     }
 

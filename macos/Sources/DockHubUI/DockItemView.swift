@@ -68,7 +68,7 @@ struct DockItemView: View {
         let accent = DockStyle.groupAccent(item.groupAccent)
         let icons = (item.children ?? []).compactMap { child -> NSImage? in
             guard child.kind == .app, let path = child.path else { return nil }
-            return AppCatalog.icon(forAppAt: path)
+            return IconPackStore.icon(forAppAt: path, pack: model.config.iconPack)
         }.prefix(4)
         let cell = style.iconSize * 0.36
         return ZStack {
@@ -101,15 +101,15 @@ struct DockItemView: View {
     private var appIcon: some View {
         VStack(spacing: 2) {
             Group {
-                if let path = item.path, let icon = AppCatalog.icon(forAppAt: path) {
+                if let path = item.path, let icon = IconPackStore.icon(forAppAt: path, pack: model.config.iconPack) {
                     Image(nsImage: icon).resizable().interpolation(.high)
                 } else {
                     Image(systemName: "questionmark.app.dashed").resizable()
                 }
             }
             .frame(width: style.iconSize, height: style.iconSize)
-            .scaleEffect(hoverEffect && hovering ? 1.12 : 1.0)
-            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: hovering)
+            .modifier(MagnifiedIcon(amount: model.isEditing ? 0 : model.config.magnificationAmount,
+                                    itemSize: style.itemHeight, edge: model.config.edge))
 
             Circle()
                 .fill(Color.primary.opacity(isRunning ? 0.55 : 0))
@@ -118,7 +118,10 @@ struct DockItemView: View {
         .frame(height: style.itemHeight)
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
-        .onTapGesture(perform: onTap)
+        .onTapGesture {
+            if let path = item.path, !model.runningPaths.contains(path) { DockSoundPlayer.play(.launch, config: model.config) }
+            onTap()
+        }
         .help(item.name ?? item.path.map(AppCatalog.displayName(forAppAt:)) ?? "")
     }
 

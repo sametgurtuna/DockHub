@@ -1,4 +1,6 @@
+import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 import DockHubCore
 
 /// Windows karsiligi: SettingsWindow.xaml "Appearance" sayfasi ve konum satirlari.
@@ -42,9 +44,30 @@ struct AppearancePage: View {
                     RowNote(L.t("Cards puts every widget on a card of its own. Seamless sets them right on the dock, with a thin line between two widgets."))
                 }
                 Toggle(isOn: store.binding(\.hoverEffect)) {
-                    Text(L.t("Hover effect"))
-                    RowNote(L.t("App icons grow slightly under the pointer."))
+                    Text(L.t("Card hover"))
+                    RowNote(L.t("Widget card gently lights up when hovered."))
                 }
+            }
+
+            Section(L.t("Effects")) {
+                LabeledContent {
+                    CommitSlider(value: store.config.magnification, range: 0...DockMagnification.maxPercent, step: 2,
+                                 label: { "\(Int($0))%" },
+                                 commit: { v in store.update { $0.magnification = DockMagnification.clamp(v) } })
+                } label: {
+                    Text(L.t("Magnification"))
+                    RowNote(L.t("The icon under the pointer grows, and its neighbours a little. 0 turns it off; it is also off with reduced animations."))
+                }
+                LabeledContent {
+                    HStack {
+                        Button(L.t("Listen")) { DockSoundPlayer.preview(.launch) }
+                        Toggle("", isOn: store.binding(\.dockSounds)).labelsHidden().toggleStyle(.switch)
+                    }
+                } label: {
+                    Text(L.t("Dock sounds"))
+                    RowNote(L.t("Short sounds when an app opens, a panel opens and something is added to or removed from the dock. Made by DockHub."))
+                }
+                IconPackRow(store: store)
             }
 
             Section(L.t("Size and shape")) {
@@ -91,5 +114,61 @@ struct AppearancePage: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// Ikon paketi satiri: klasor sec, .dockicons ice aktar, uygulama ikonlarina don. Windows: SettingsWindow.DockEffects.cs.
+private struct IconPackRow: View {
+    @ObservedObject var store: SettingsStore
+    @State private var error: String?
+
+    var body: some View {
+        LabeledContent {
+            VStack(alignment: .trailing, spacing: 6) {
+                HStack {
+                    Button(L.t("Choose folder")) { chooseFolder() }
+                    Button(L.t("Import .dockicons")) { importPack() }
+                    if !store.config.iconPack.isEmpty {
+                        Button(L.t("Use app icons")) { store.update { $0.iconPack = "" } }
+                    }
+                }
+                if let error { Text(error).font(.caption).foregroundStyle(.red) }
+            }
+        } label: {
+            Text(L.t("Icon pack"))
+            RowNote(L.t("Pictures named after apps (Safari.png, com.apple.Notes.icns) replace the icons of apps on the dock. A folder of your own or a .dockicons file."))
+            RowNote(status)
+        }
+    }
+
+    private var status: String {
+        let folder = store.config.iconPack
+        if folder.isEmpty { return L.t("The apps' own icons.") }
+        guard FileManager.default.fileExists(atPath: folder) else { return L.t("The folder {0} is missing.", folder) }
+        return L.t("{0}: {1} pictures.", IconPackStore.name(folder), IconPackStore.count(folder))
+    }
+
+    private func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.message = L.t("Folder with the icon pack's pictures")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        error = nil
+        store.update { $0.iconPack = url.path }
+    }
+
+    private func importPack() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.allowedContentTypes = [UTType(filenameExtension: IconPack.fileExtension) ?? .zip, .zip]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let folder = try IconPackStore.importPack(url)
+            error = nil
+            store.update { $0.iconPack = folder }
+        } catch {
+            self.error = L.t("No pictures were found in the icon pack.")
+        }
     }
 }

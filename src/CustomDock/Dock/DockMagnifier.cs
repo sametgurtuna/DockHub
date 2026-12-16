@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using CustomDock.Controls;
+using CustomDock.Core;
 
 namespace CustomDock.Dock;
 
@@ -13,8 +14,8 @@ namespace CustomDock.Dock;
 /// </summary>
 public sealed class DockMagnifier : IDisposable
 {
-    private const double MaxBoost = 0.16; // at most 16% magnification
-    private const double RadiusMultiplier = 1.7; // effect radius = item size * multiplier
+    /// <summary>The growth of the icon under the pointer (0.16 = 16%), from Settings › Dock; 0 turns the wave off.</summary>
+    public double Amount { get; set; } = DockMagnification.DefaultPercent / 100;
 
     private readonly Panel _host;
     private readonly Func<bool> _isVertical;
@@ -75,8 +76,7 @@ public sealed class DockMagnifier : IDisposable
 
             double center = (vertical ? topLeft.Y : topLeft.X) + size / 2;
             double distance = Math.Abs(pointerAxis - center);
-            double closeness = Math.Clamp(1 - distance / (size * RadiusMultiplier), 0, 1);
-            double target = 1 + MaxBoost * (closeness * closeness); // quadratic falloff: smooth "wave" toward neighbors
+            double target = DockMagnification.Scale(distance, size, Amount); // quadratic falloff: smooth "wave" toward neighbors
 
             // Do not restart animation to the same target on every single pixel movement (avoids unnecessary overhead).
             if (_lastTarget.TryGetValue(element, out var previous) && Math.Abs(previous - target) < 0.004)
@@ -89,7 +89,7 @@ public sealed class DockMagnifier : IDisposable
             var (scale, _) = Motion.GetItemTransform(element);
             Motion.Scale(scale, target, 90);
             // Two sharp copies of the icon (at rest and fully magnified) instead of a new one for every step.
-            ((AppButton)element).SetIconBoost(target > 1.01 ? 1 + MaxBoost : 1);
+            ((AppButton)element).SetIconBoost(target > 1.01 ? 1 + Amount : 1);
             any = true;
         }
 

@@ -277,6 +277,9 @@ private struct DockPopover<Panel: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         content.popover(isPresented: $isPresented, arrowEdge: edge.popoverArrow) { panel() }
+            .onChange(of: isPresented) { _, open in
+                if open, let config = DockSoundPlayer.config { DockSoundPlayer.play(.open, config: config) }
+            }
     }
 }
 

@@ -754,6 +754,33 @@
                             </StackPanel>
                         </Border>
                     </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE71E;" Header="Magnification"
+                                    Description="The icon under the pointer grows, and its neighbours a little. 0 turns it off; it is also off with reduced animations.">
+                        <StackPanel Orientation="Horizontal">
+                            <Slider Width="160" Minimum="0" Maximum="40" TickFrequency="2" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                    Value="{Binding Magnification}" />
+                            <TextBlock Style="{StaticResource CaptionText}" Width="40" Margin="10,0,0,0" VerticalAlignment="Center"
+                                       Text="{Binding Magnification, StringFormat={}{0:0}%}" />
+                        </StackPanel>
+                    </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE767;" Header="Dock sounds"
+                                    Description="Short sounds when an app opens, a panel opens and something is added to or removed from the dock. Made by DockHub, quiet during focus.">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Listen" Margin="0,0,10,0" Click="OnDockSoundsPreviewClick" />
+                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding DockSounds}" />
+                        </StackPanel>
+                    </ctl:SettingRow>
+                    <ctl:SettingRow Glyph="&#xE8B9;" Header="Icon pack" x:Name="IconPackRow"
+                                    Description="Pictures named after apps (chrome.png, Visual Studio Code.ico) replace the icons of pinned apps. A folder of your own or a .dockicons file.">
+                        <StackPanel>
+                            <TextBlock x:Name="IconPackStatus" Style="{StaticResource CaptionText}" Margin="0,0,0,6" TextWrapping="Wrap" MaxWidth="320" />
+                            <WrapPanel>
+                                <Button Content="Choose folder" Margin="0,0,6,6" Click="OnIconPackFolderClick" />
+                                <Button Content="Import .dockicons" Margin="0,0,6,6" Click="OnIconPackImportClick" />
+                                <Button x:Name="IconPackClearButton" Content="Use app icons" Margin="0,0,6,6" Click="OnIconPackClearClick" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </ctl:SettingRow>
                     <ctl:SettingRow Glyph="&#xE7C4;" Header="Open app indicator" Description="Line: widens for the active app and several windows. Dots: one per window, up to three.">
                         <Border Style="{StaticResource SegmentedHost}">
                             <StackPanel Orientation="Horizontal">

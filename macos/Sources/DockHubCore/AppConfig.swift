@@ -112,6 +112,14 @@ public struct AppConfig: Codable, Sendable, Equatable {
     public var assistantSummaryTime: String = "08:00"
     public var assistantSummaryNews: Bool = false
 
+    // ---------------- Dock efektleri (1.6; Windows: AppConfig.Magnification, DockSounds, IconPack)
+    /// Imlecin altindaki ikonun buyumesi, yuzde (0 kapali). Hareket azaltmada kapali.
+    public var magnification: Double = DockMagnification.defaultPercent
+    /// Kodla uretilen kisa sesler. Varsayilan kapali.
+    public var dockSounds: Bool = false
+    /// Ikon paketinin klasoru; bossa uygulamalarin kendi ikonlari.
+    public var iconPack: String = ""
+
     // ---------------- Klavye
     /// Windows'ta Win+1...9; macOS karsiligi docs/PARITE-1.0.md (P2).
     public var winNumberHotkeys: Bool = true
@@ -241,6 +249,9 @@ public struct AppConfig: Codable, Sendable, Equatable {
         assistantDailySummary = r("assistantDailySummary", d.assistantDailySummary)
         assistantSummaryTime = AssistantLogic.normalizeTime(r("assistantSummaryTime", d.assistantSummaryTime))
         assistantSummaryNews = r("assistantSummaryNews", d.assistantSummaryNews)
+        magnification = DockMagnification.clamp(r("magnification", d.magnification))
+        dockSounds = r("dockSounds", d.dockSounds)
+        iconPack = r("iconPack", d.iconPack)
         winNumberHotkeys = r("winNumberHotkeys", d.winNumberHotkeys)
         hotkeys = r("hotkeys", d.hotkeys)
         syncFolder = r.optional("syncFolder")
@@ -330,6 +341,9 @@ public struct AppConfig: Codable, Sendable, Equatable {
         try w("assistantDailySummary", assistantDailySummary)
         try w("assistantSummaryTime", assistantSummaryTime)
         try w("assistantSummaryNews", assistantSummaryNews)
+        try w("magnification", magnification)
+        try w("dockSounds", dockSounds)
+        try w("iconPack", iconPack)
         try w("winNumberHotkeys", winNumberHotkeys)
         try w("hotkeys", hotkeys)
         try w("syncFolder", syncFolder)                        // nil -> null

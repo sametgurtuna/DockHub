@@ -675,6 +675,15 @@ public partial class App : Application
                 break;
             case nameof(AppConfig.IncludePrereleases):
                 break;
+            case nameof(AppConfig.Magnification):
+                foreach (var dock in DockWindow.All.ToList()) dock.UpdateMagnifier();
+                break;
+            case nameof(AppConfig.DockSounds):
+                break;
+            case nameof(AppConfig.IconPack):
+                Services.IconPackService.Reload();
+                foreach (var dock in DockWindow.All.ToList()) dock.ApplySettings();
+                break;
             case nameof(AppConfig.WinNumberHotkeys):
                 UpdateWinNumberHotkeys();
                 break;

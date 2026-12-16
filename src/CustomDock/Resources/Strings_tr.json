@@ -2825,5 +2825,18 @@
   "The assistant answers in its panel or in the notch · Enter": "Asistan kendi panelinde ya da çentikte yanıtlar · Enter",
   "The assistant wants to:": "Asistan şunu yapmak istiyor:",
   "Allow": "İzin ver",
-  "Don't": "Yapma"
+  "Don't": "Yapma",
+
+  // ---------------------------------------------------------------- What's new tour (1.6)
+  "An assistant that runs DockHub": "DockHub'ı yöneten bir asistan",
+  "Ask in your own words: move the dock, pin an app, switch profiles, add a reminder. Every change waits for your OK and can be undone. Off until you turn it on; your key stays in Windows Credential Manager.": "Kendi sözlerinle iste: dock'u taşı, bir uygulama sabitle, profil değiştir, hatırlatıcı ekle. Her değişiklik onayını bekler ve geri alınabilir. Sen açana kadar kapalıdır; anahtarın Windows Kimlik Bilgileri Yöneticisi'nde kalır.",
+  "Ask from the launcher": "Başlatıcıdan sor",
+  "Type ? and a question in the quick launcher. A daily summary of your calendar, tasks and reminders can also come to the notch at the time you choose.": "Hızlı başlatıcıya ? ve sorunu yaz. Takviminin, görevlerinin ve hatırlatıcılarının günlük özeti de seçtiğin saatte çentiğe gelebilir.",
+  "Four new widgets": "Dört yeni widget",
+  "Prayer times worked out on your PC, a system health score, your GitHub notifications and pull requests, and Home Assistant with a favorite you toggle from the dock.": "Bilgisayarında hesaplanan namaz vakitleri, bir sistem sağlığı puanı, GitHub bildirimlerin ve pull request'lerin, ve dock'tan açıp kapattığın bir favorisiyle Home Assistant.",
+  "Add widgets": "Widget ekle",
+  "A dock that feels like yours": "Senin gibi hissettiren bir dock",
+  "Set how much the icons grow under the pointer, give your apps the icons of an icon pack and, if you like, turn on short, quiet sounds.": "İşaretçinin altındaki simgelerin ne kadar büyüyeceğini ayarla, uygulamalarına bir simge paketinin simgelerini ver ve istersen kısa, sessiz sesleri aç.",
+  "Updates within the hour": "Bir saat içinde güncellemeler",
+  "DockHub now looks for a new version every hour and when your PC wakes up, tells you when one is out and installs it when you click. The Mac app got everything in this release too.": "DockHub artık her saat ve bilgisayarın uyandığında yeni sürüm arıyor, çıktığında haber veriyor ve tıkladığında kuruyor. Mac uygulaması da bu sürümdeki her şeyi aldı."
 }

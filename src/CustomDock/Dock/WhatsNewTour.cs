@@ -15,7 +15,7 @@ namespace CustomDock.Dock;
 public sealed class WhatsNewTour : GlassWindow
 {
     /// <summary>The release whose tour this is.</summary>
-    public static readonly ReleaseVersion Release = new(new Version(1, 5, 0), "");
+    public static readonly ReleaseVersion Release = new(new Version(1, 6, 0), "");
 
     private sealed record Step(string Glyph, string Title, string Text, string? Action, Action? Run, Color From, Color To);
 
@@ -32,7 +32,7 @@ public sealed class WhatsNewTour : GlassWindow
 
     public WhatsNewTour()
     {
-        Title = L.T("What's new in DockHub {0}", "1.5");
+        Title = L.T("What's new in DockHub {0}", "1.6");
         Width = 640;
         Height = 560;
         ResizeMode = ResizeMode.NoResize;
@@ -43,24 +43,24 @@ public sealed class WhatsNewTour : GlassWindow
 
         _steps = new List<Step>
         {
-            new("\uE80A", L.T("Desktop widgets in three sizes"),
-                L.T("Right-click a desktop widget to make it small, medium or large. Large widgets show what their panel shows, right on the desktop: the news, the week's matches, today's meetings, your habits, the drawing board and more."),
+            new("\uE99A", L.T("An assistant that runs DockHub"),
+                L.T("Ask in your own words: move the dock, pin an app, switch profiles, add a reminder. Every change waits for your OK and can be undone. Off until you turn it on; your key stays in Windows Credential Manager."),
+                L.T("Set up the assistant"), () => App.Instance.ShowSettings("assistant"),
+                Color.FromRgb(0x8E, 0x6C, 0xEF), Color.FromRgb(0xD5, 0x5C, 0xF5)),
+            new("\uE721", L.T("Ask from the launcher"),
+                L.T("Type ? and a question in the quick launcher. A daily summary of your calendar, tasks and reminders can also come to the notch at the time you choose."),
                 null, null,
                 Color.FromRgb(0x1D, 0x6F, 0xFF), Color.FromRgb(0x5A, 0xC8, 0xFA)),
-            new("\uE81E", L.T("Stacks"),
-                L.T("Drop a desktop widget on the middle of another to stack them; scroll or click the dots to turn. A smart stack brings forward what matters now, like your calendar before a meeting or the scores while your team plays."),
-                null, null,
-                Color.FromRgb(0x8E, 0x6C, 0xEF), Color.FromRgb(0xD5, 0x5C, 0xF5)),
-            new("\uE70F", L.T("Edit the desktop"),
-                L.T("In edit mode the desktop widgets come over your windows: drag them, pull a corner to resize, remove them or add new ones from the bar. New widgets keep clear of your desktop icons."),
-                L.T("Edit the desktop widgets"), () => { Close(); DesktopWidgets.SetEditing(true); },
+            new("\uE80F", L.T("Four new widgets"),
+                L.T("Prayer times worked out on your PC, a system health score, your GitHub notifications and pull requests, and Home Assistant with a favorite you toggle from the dock."),
+                L.T("Add widgets"), () => App.Instance.ShowSettings("gallery"),
                 Color.FromRgb(0x28, 0xB4, 0x46), Color.FromRgb(0x3D, 0xDC, 0x97)),
-            new("\uE790", L.T("Your look for desktop widgets"),
-                L.T("Desktop widgets can be glass, solid or have no card at all, with rounder or squarer corners."),
+            new("\uE790", L.T("A dock that feels like yours"),
+                L.T("Set how much the icons grow under the pointer, give your apps the icons of an icon pack and, if you like, turn on short, quiet sounds."),
                 L.T("Open Appearance"), () => App.Instance.ShowSettings("appearance"),
                 Color.FromRgb(0xE0, 0x56, 0x7F), Color.FromRgb(0xFF, 0x8A, 0x5B)),
-            new("\uE7F8", L.T("DockHub for Mac caught up"),
-                L.T("The Mac app now has every widget of 1.4.2 and 1.4.3, a notch for alerts, music and timers, and updates itself like DockHub for Windows."),
+            new("\uE895", L.T("Updates within the hour"),
+                L.T("DockHub now looks for a new version every hour and when your PC wakes up, tells you when one is out and installs it when you click. The Mac app got everything in this release too."),
                 null, null,
                 Color.FromRgb(0x0B, 0x2A, 0x4A), Color.FromRgb(0x1D, 0x6F, 0xFF)),
         };

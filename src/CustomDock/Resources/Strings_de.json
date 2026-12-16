@@ -2825,5 +2825,18 @@
   "The assistant answers in its panel or in the notch · Enter": "Der Assistent antwortet in seinem Panel oder in der Notch · Enter",
   "The assistant wants to:": "Der Assistent möchte:",
   "Allow": "Erlauben",
-  "Don't": "Nicht ausführen"
+  "Don't": "Nicht ausführen",
+
+  // ---------------------------------------------------------------- What's new tour (1.6)
+  "An assistant that runs DockHub": "Ein Assistent, der DockHub steuert",
+  "Ask in your own words: move the dock, pin an app, switch profiles, add a reminder. Every change waits for your OK and can be undone. Off until you turn it on; your key stays in Windows Credential Manager.": "Bitte in deinen eigenen Worten: das Dock verschieben, eine App anheften, das Profil wechseln, eine Erinnerung hinzufügen. Jede Änderung wartet auf dein OK und lässt sich rückgängig machen. Aus, bis du ihn einschaltest; dein Schlüssel bleibt in der Windows-Anmeldeinformationsverwaltung.",
+  "Ask from the launcher": "Im Starter fragen",
+  "Type ? and a question in the quick launcher. A daily summary of your calendar, tasks and reminders can also come to the notch at the time you choose.": "Tippe ? und eine Frage in den Schnellstarter. Eine tägliche Zusammenfassung deines Kalenders, deiner Aufgaben und Erinnerungen kann auch zur gewählten Zeit in der Notch erscheinen.",
+  "Four new widgets": "Vier neue Widgets",
+  "Prayer times worked out on your PC, a system health score, your GitHub notifications and pull requests, and Home Assistant with a favorite you toggle from the dock.": "Gebetszeiten, die dein PC berechnet, ein Systemzustandswert, deine GitHub-Benachrichtigungen und Pull Requests und Home Assistant mit einem Favoriten, den du im Dock umschaltest.",
+  "Add widgets": "Widgets hinzufügen",
+  "A dock that feels like yours": "Ein Dock, das sich nach dir anfühlt",
+  "Set how much the icons grow under the pointer, give your apps the icons of an icon pack and, if you like, turn on short, quiet sounds.": "Lege fest, wie stark die Symbole unter dem Zeiger wachsen, gib deinen Apps die Symbole eines Symbolpakets und schalte, wenn du magst, kurze, leise Töne ein.",
+  "Updates within the hour": "Updates innerhalb einer Stunde",
+  "DockHub now looks for a new version every hour and when your PC wakes up, tells you when one is out and installs it when you click. The Mac app got everything in this release too.": "DockHub sucht jetzt jede Stunde und beim Aufwachen deines PCs nach einer neuen Version, sagt dir Bescheid, wenn eine da ist, und installiert sie auf Klick. Die Mac-App hat ebenfalls alles aus diesem Release bekommen."
 }

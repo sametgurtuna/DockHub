@@ -2825,5 +2825,18 @@
   "The assistant answers in its panel or in the notch · Enter": "El asistente responde en su panel o en el notch · Enter",
   "The assistant wants to:": "El asistente quiere:",
   "Allow": "Permitir",
-  "Don't": "No hacerlo"
+  "Don't": "No hacerlo",
+
+  // ---------------------------------------------------------------- What's new tour (1.6)
+  "An assistant that runs DockHub": "Un asistente que maneja DockHub",
+  "Ask in your own words: move the dock, pin an app, switch profiles, add a reminder. Every change waits for your OK and can be undone. Off until you turn it on; your key stays in Windows Credential Manager.": "Pide con tus propias palabras: mover el dock, anclar una app, cambiar de perfil, añadir un recordatorio. Cada cambio espera tu visto bueno y se puede deshacer. Apagado hasta que lo actives; tu clave se queda en el Administrador de credenciales de Windows.",
+  "Ask from the launcher": "Pregunta desde el iniciador",
+  "Type ? and a question in the quick launcher. A daily summary of your calendar, tasks and reminders can also come to the notch at the time you choose.": "Escribe ? y una pregunta en el iniciador rápido. Un resumen diario de tu calendario, tareas y recordatorios también puede llegar al notch a la hora que elijas.",
+  "Four new widgets": "Cuatro widgets nuevos",
+  "Prayer times worked out on your PC, a system health score, your GitHub notifications and pull requests, and Home Assistant with a favorite you toggle from the dock.": "Horarios de oración calculados en tu PC, una puntuación de salud del sistema, tus notificaciones y pull requests de GitHub, y Home Assistant con un favorito que activas desde el dock.",
+  "Add widgets": "Añadir widgets",
+  "A dock that feels like yours": "Un dock que se siente tuyo",
+  "Set how much the icons grow under the pointer, give your apps the icons of an icon pack and, if you like, turn on short, quiet sounds.": "Elige cuánto crecen los iconos bajo el puntero, da a tus apps los iconos de un paquete de iconos y, si quieres, activa sonidos cortos y suaves.",
+  "Updates within the hour": "Actualizaciones en menos de una hora",
+  "DockHub now looks for a new version every hour and when your PC wakes up, tells you when one is out and installs it when you click. The Mac app got everything in this release too.": "DockHub ahora busca una versión nueva cada hora y cuando tu PC se despierta, te avisa cuando sale una y la instala cuando haces clic. La app para Mac también recibió todo lo de esta versión."
 }

@@ -33,6 +33,8 @@ final class LauncherModel: ObservableObject {
 
     var openSettings: ((SettingsPage) -> Void)?
     var close: () -> Void = {}
+    /// Gorunumun istedigi yukseklik; panel ust kenari yerinde kalarak buna uyar.
+    var resize: (CGFloat) -> Void = { _ in }
 
     static let maxResults = 8
 
@@ -222,6 +224,7 @@ public final class LauncherController: NSObject, NSWindowDelegate {
     private override init() {
         super.init()
         model.close = { [weak self] in self?.hide() }
+        model.resize = { [weak self] height in self?.fit(height) }
     }
 
     public var isVisible: Bool { panel?.isVisible ?? false }
@@ -235,9 +238,9 @@ public final class LauncherController: NSObject, NSWindowDelegate {
         model.reset()
         let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
         if let visible = screen?.visibleFrame {
-            let size = NSSize(width: 640, height: 420)
-            panel.setFrame(NSRect(x: visible.midX - size.width / 2, y: visible.maxY - visible.height * 0.2 - size.height,
-                                  width: size.width, height: size.height), display: false)
+            let height = LauncherView.fieldHeight
+            panel.setFrame(NSRect(x: visible.midX - 320, y: visible.maxY - visible.height * 0.2 - height, width: 640, height: height),
+                           display: false)
         }
         // Kenarliksiz, etkinlestirmeyen panel: ondeki uygulama etkin kalir, yazilanlar baslaticiya gelir.
         panel.makeKeyAndOrderFront(nil)
@@ -247,6 +250,16 @@ public final class LauncherController: NSObject, NSWindowDelegate {
         guard let panel, panel.isVisible else { return }
         panel.orderOut(nil)
         model.closedWhileAsking()
+    }
+
+    /// Ust kenar sabit, yukseklik icerige gore.
+    private func fit(_ height: CGFloat) {
+        guard let panel else { return }
+        var frame = panel.frame
+        guard abs(frame.height - height) > 0.5 else { return }
+        frame.origin.y = frame.maxY - height
+        frame.size.height = height
+        panel.setFrame(frame, display: true)
     }
 
     public func windowDidResignKey(_ notification: Notification) {
@@ -286,23 +299,28 @@ struct LauncherView: View {
             if model.asked != nil && model.query.isEmpty { answer } else { list }
             Spacer(minLength: 0)
         }
-        .frame(width: 640)
-        .frame(maxHeight: .infinity, alignment: .top)
+        .frame(width: 640, height: panelHeight, alignment: .top)
         .background(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(.regularMaterial)
                 .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.primary.opacity(0.12)))
-                .frame(height: panelHeight)
-                .frame(maxHeight: .infinity, alignment: .top)
         )
-        .onAppear { focused = true }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .onAppear {
+            focused = true
+            model.resize(panelHeight)
+        }
+        .onChange(of: panelHeight) { _, height in model.resize(height) }
         .onReceive(model.$shownAt) { _ in focused = true }
     }
 
-    /// Icerige gore yukseklik; panelin geri kalani saydam kalir.
+    static let fieldHeight: CGFloat = 60
+
+    /// Icerige gore yukseklik: arama kutusu, sonuclar (satir 46 + aralik 2, cevrede 6) ya da asistanin yaniti.
     private var panelHeight: CGFloat {
         if model.asked != nil && model.query.isEmpty { return 420 }
-        return 60 + (model.results.isEmpty ? 0 : CGFloat(model.results.count) * 48 + 13)
+        let count = CGFloat(model.results.count)
+        return Self.fieldHeight + (count == 0 ? 0 : 1 + 12 + count * 46 + (count - 1) * 2)
     }
 
     private var field: some View {
@@ -323,7 +341,7 @@ struct LauncherView: View {
                 }
         }
         .padding(.horizontal, 18)
-        .frame(height: 60)
+        .frame(height: Self.fieldHeight)
     }
 
     private var list: some View {

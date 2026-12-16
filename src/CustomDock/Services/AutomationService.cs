@@ -248,8 +248,8 @@ public sealed class AutomationService
         }
     }
 
-    /// <summary>Does one action; returns how to undo it, or null for actions that can't be undone.</summary>
-    private static Action? Run(AutomationAction action)
+    /// <summary>Does one action; returns how to undo it, or null for actions that can't be undone (also the assistant's tools).</summary>
+    public static Action? Run(AutomationAction action)
     {
         switch (action.Kind)
         {

@@ -620,12 +620,43 @@ public sealed class AppConfig : ObservableObject
     /// <summary>How times are written everywhere (the dock's clock, widgets): as Windows does, or 24 / 12 hour.</summary>
     public TimeFormat TimeFormat { get => _timeFormat; set => Set(ref _timeFormat, value); }
 
+    // ---------------- Assistant (1.6)
+
+    private bool _assistantEnabled;
+    private AssistantProvider _assistantProvider = AssistantProvider.Anthropic;
+    private string _assistantModel = "";
+    private string _assistantAddress = "";
+    private bool _assistantDailySummary;
+    private string _assistantSummaryTime = "08:00";
+    private bool _assistantSummaryNews;
+
+    /// <summary>The assistant is on. Off by default: nothing goes to any AI service until the user turns it on.</summary>
+    public bool AssistantEnabled { get => _assistantEnabled; set => Set(ref _assistantEnabled, value); }
+
+    /// <summary>Where answers come from. The key itself is in Credential Manager, never in this file.</summary>
+    public AssistantProvider AssistantProvider { get => _assistantProvider; set => Set(ref _assistantProvider, value); }
+
+    /// <summary>The model; empty uses the provider's small default.</summary>
+    public string AssistantModel { get => _assistantModel; set => Set(ref _assistantModel, value?.Trim() ?? ""); }
+
+    /// <summary>The server's address (Ollama, LM Studio); empty uses the provider's default.</summary>
+    public string AssistantAddress { get => _assistantAddress; set => Set(ref _assistantAddress, value?.Trim() ?? ""); }
+
+    /// <summary>A short summary of the day every morning, in the notch and as a notification.</summary>
+    public bool AssistantDailySummary { get => _assistantDailySummary; set => Set(ref _assistantDailySummary, value); }
+
+    /// <summary>When the daily summary comes ("HH:mm").</summary>
+    public string AssistantSummaryTime { get => _assistantSummaryTime; set => Set(ref _assistantSummaryTime, AssistantLogic.NormalizeTime(value)); }
+
+    /// <summary>The daily summary also lists a few news headlines.</summary>
+    public bool AssistantSummaryNews { get => _assistantSummaryNews; set => Set(ref _assistantSummaryNews, value); }
+
     // ---------------- Updates
 
     private bool _checkForUpdates = true;
     private bool _includePrereleases;
 
-    /// <summary>Checks GitHub Releases once a day for a newer DockHub.</summary>
+    /// <summary>Checks GitHub Releases every hour (and after the PC wakes) for a newer DockHub.</summary>
     public bool CheckForUpdates { get => _checkForUpdates; set => Set(ref _checkForUpdates, value); }
 
     public bool IncludePrereleases { get => _includePrereleases; set => Set(ref _includePrereleases, value); }

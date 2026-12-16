@@ -24,6 +24,10 @@ public static class SettingsPages
         {
             new SettingsPage("gallery", "Widget gallery", ""),
         }),
+        new SettingsGroup("Assistant", new[]
+        {
+            new SettingsPage("assistant", "Assistant", "\uE99A"),
+        }),
         new SettingsGroup("System", new[]
         {
             new SettingsPage("general", "General", ""),

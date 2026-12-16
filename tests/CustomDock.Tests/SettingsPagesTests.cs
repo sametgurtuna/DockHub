@@ -31,7 +31,7 @@ public class SettingsPagesTests
     public void The_overview_opens_first_and_the_menu_is_grouped()
     {
         Assert.Equal(SettingsPages.Overview, SettingsPages.Default.Tag);
-        Assert.Equal(new[] { "Dock", "Widgets", "System", null }, SettingsPages.Groups.Select(g => g.EnglishName));
+        Assert.Equal(new[] { "Dock", "Widgets", "Assistant", "System", null }, SettingsPages.Groups.Select(g => g.EnglishName));
         Assert.Equal(new[] { "overview", "appearance", "items", "taskbar" }, SettingsPages.Groups[0].Pages.Select(p => p.Tag));
         Assert.Equal("about", SettingsPages.All.Last().Tag);
     }
@@ -41,7 +41,7 @@ public class SettingsPagesTests
     {
         var tags = SettingsPages.All.Select(p => p.Tag).ToList();
         Assert.Equal(tags.Count, tags.Distinct().Count());
-        Assert.Equal(14, tags.Count);
+        Assert.Equal(15, tags.Count);
         Assert.All(SettingsPages.All, p =>
         {
             Assert.False(string.IsNullOrWhiteSpace(p.EnglishName));

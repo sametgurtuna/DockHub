@@ -172,6 +172,7 @@ public partial class App : Application
                 L.T("DockHub is still on {0}. The installer's log is in {1}.", UpdateService.CurrentRelease, UpdateService.InstallerLogPath), "update",
                 new ToastAction(L.T("Details"), NotificationService.ActionOpenUpdate));
         AppServices.Updates.Start();
+        AssistantSummary.Start();
         _ = CheckWidgetUpdatesAsync();
 
         CreateDock();

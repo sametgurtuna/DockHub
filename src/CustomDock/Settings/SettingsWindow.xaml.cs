@@ -52,6 +52,7 @@ public partial class SettingsWindow : GlassWindow
             ["focus"] = FocusPage,
             ["windows"] = WindowsPage,
             ["plugins"] = PluginsPage,
+            ["assistant"] = AssistantPage,
             ["keyboard"] = KeyboardPage,
             ["backup"] = BackupPage,
             ["about"] = AboutPage,
@@ -75,6 +76,7 @@ public partial class SettingsWindow : GlassWindow
         LoadProfiles();
         LoadAutomations();
         LoadPlugins();
+        LoadAssistant();
         LoadFocus();
         LoadUpdates();
         LoadTextScale();

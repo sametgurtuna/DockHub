@@ -396,6 +396,13 @@
                     <StackPanel x:Name="SceneRows" />
                 </StackPanel>
 
+                <!-- ============ Assistant ============ -->
+                <StackPanel x:Name="AssistantPage" Style="{StaticResource Page}">
+                    <TextBlock Text="Assistant" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="Ask DockHub in your own words: change settings, pin apps, set reminders, and get a summary of your day. It uses your own AI key or a model on this PC." Style="{StaticResource PageSubtitle}" />
+                    <StackPanel x:Name="AssistantRows" />
+                </StackPanel>
+
                 <!-- ============ Launcher plugins ============ -->
                 <StackPanel x:Name="PluginsPage" Style="{StaticResource Page}">
                     <TextBlock Text="Launcher plugins" Style="{StaticResource PageTitle}" />
@@ -1283,7 +1290,7 @@
                     <ctl:SettingRow x:Name="UpdateStatusRow" Glyph="&#xE895;" Header="Check for updates">
                         <Button x:Name="CheckUpdatesButton" Content="Check now" Click="OnCheckUpdatesClick" />
                     </ctl:SettingRow>
-                    <ctl:SettingRow Glyph="&#xE823;" Header="Check automatically" Description="When DockHub starts and once a day, it asks GitHub for the latest release. Nothing else is sent. A new version shows a card and an Update button on the dock, and installs in the background without a setup window.">
+                    <ctl:SettingRow Glyph="&#xE823;" Header="Check automatically" Description="When DockHub starts, every hour and after the PC wakes, it asks GitHub for the latest release. Nothing else is sent. A new version shows a card and an Update button on the dock, and installs in the background without a setup window.">
                         <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding CheckForUpdates}" />
                     </ctl:SettingRow>
                     <ctl:SettingRow Glyph="&#xE789;" Header="What's new in this version" Description="The notes of the version you have, and a short tour of the big new things.">

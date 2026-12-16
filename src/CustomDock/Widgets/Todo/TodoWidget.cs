@@ -220,6 +220,10 @@ public sealed class TodoWidget : WidgetBase
 
     // ------------------------------------------------------------------ Data
 
+    /// <summary>The open tasks of a To do widget's local list (the assistant's daily summary reads them).</summary>
+    public static IReadOnlyList<string> OpenTasks(string itemId)
+        => JsonStore.LoadData<LocalData>($"todo-{itemId}").Items.Select(t => t.Text).Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
+
     private sealed class LocalData
     {
         public List<LocalTask> Items { get; set; } = new();

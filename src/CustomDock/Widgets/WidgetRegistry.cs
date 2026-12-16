@@ -106,7 +106,7 @@ public static class WidgetCategories
 public static class WidgetRegistry
 {
     /// <summary>The widgets with one of these <see cref="WidgetDescriptor.Since"/> get the gallery's New badge and shelf.</summary>
-    public static readonly string[] NewIn = { "1.4.2", "1.4.3" };
+    public static readonly string[] NewIn = { "1.6.0" };
 
     private const string ClockIcon = "M12,3 A9,9 0 1 1 11.99,3 Z M12,7 V12 L15,14";
 
@@ -346,6 +346,15 @@ public static class WidgetRegistry
             IconPath = "M12,3 L14.2,9.2 L20.8,9.2 L15.5,13.1 L17.5,19.3 L12,15.6 L6.5,19.3 L8.5,13.1 L3.2,9.2 L9.8,9.2 Z", AccentKey = "AccentOrangeBrush",
             Variants = new[] { new WidgetVariant("numbers", "Numbers", WidgetWidth.Standard), new WidgetVariant("rings", "Rings", WidgetWidth.Standard), new WidgetVariant("bars", "Bars", WidgetWidth.Wide) },
             Factory = () => new AIUsageWidget(), SettingsType = typeof(AIUsageSettings),
+        },
+
+        new()
+        {
+            Id = "assistant", Name = "Assistant", Category = WidgetCategories.AI,
+            Description = "Ask DockHub in your own words: move the dock, pin apps, set reminders, start focus, summarize the clipboard. Uses your own AI key or a model on this PC; changes are asked first and can be undone.",
+            IconPath = AssistantWidget.Icon, AccentKey = "AccentPurpleBrush",
+            Variants = new[] { new WidgetVariant("status", "Status", WidgetWidth.Standard), new WidgetVariant("icon", "Icon only", WidgetWidth.Compact) },
+            Since = "1.6.0", Factory = () => new AssistantWidget(),
         },
 
         // ------------------------------------------------ Audio and Hardware

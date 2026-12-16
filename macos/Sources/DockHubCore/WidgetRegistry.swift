@@ -72,6 +72,8 @@ public enum WidgetRegistry {
                                     WidgetVariant("count", "Count")]),
         WidgetDefinition(id: "github", name: "GitHub", category: "Productivity",
                          variants: [WidgetVariant("status", "Status")], since: "1.6.0"),
+        WidgetDefinition(id: "home-assistant", name: "Home Assistant", category: "Productivity",
+                         variants: [WidgetVariant("favorite", "Favorite")], since: "1.6.0"),
         // ---- Productivity (Windows 0.8-1.0)
         WidgetDefinition(id: "calendar", name: "Calendar", category: "Productivity",
                          variants: [WidgetVariant("next", "Next event"),

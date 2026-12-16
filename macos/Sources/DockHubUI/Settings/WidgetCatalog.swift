@@ -74,6 +74,7 @@ enum WidgetCatalog {
         "disk": Info(summary: "How full your drives are. The ring turns orange at 75% and red at 90%; the panel lists every drive.", symbol: "internaldrive"),
         "temperatures": Info(summary: "How warm macOS says the system is: normal, warm, hot or critical. Detailed temperatures aren't available on a Mac.", symbol: "thermometer.medium"),
         "github": Info(summary: "Your unread GitHub notifications, your open pull requests with the state of their checks, and the ones waiting for your review. With your own token, kept in your Mac's keychain.", symbol: "chevron.left.forwardslash.chevron.right"),
+        "home-assistant": Info(summary: "One Home Assistant entity on the dock, a click on its icon toggles it, and a panel with the lights, switches, scenes and sensors you pick. With your address and a long-lived access token, kept in your Mac's keychain.", symbol: "house"),
         "health": Info(summary: "The processor, memory, the startup disk, the battery's wear and the time since a restart in one ring, with what's worth a look in the panel. Measured on this Mac.", symbol: "heart.text.square"),
         "uptime": Info(summary: "How long the Mac has been on, and a nudge to restart after a week.", symbol: "power"),
         "network-info": Info(summary: "The network you're on, Wi-Fi signal, local address, gateway, DNS and VPN. Your public address is looked up only when you open the panel.", symbol: "wifi"),

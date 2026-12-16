@@ -332,6 +332,15 @@ public static class WidgetRegistry
         },
         new()
         {
+            Id = "home-assistant", Name = "Home Assistant", Category = WidgetCategories.Productivity,
+            Description = "One Home Assistant entity on the dock, a click on its icon toggles it, and a panel with the lights, switches, scenes and sensors you pick. With your address and a long-lived access token, kept in Credential Manager.",
+            IconPath = HomeAssistantWidget.Icon, AccentKey = "AccentBlueBrush",
+            Variants = new[] { new WidgetVariant("favorite", "Favorite", WidgetWidth.Standard) },
+            Since = "1.6.0", Factory = () => new HomeAssistantWidget(), SettingsType = typeof(HomeAssistantSettings),
+            SettingsViewFactory = s => HomeAssistantWidget.SettingsView((HomeAssistantSettings)s),
+        },
+        new()
+        {
             Id = "control-center", Name = "Control center", Category = WidgetCategories.System,
             Description = "A button for the control center: Wi-Fi, Bluetooth, sound, brightness, dark mode and the other quick settings in one panel.",
             IconPath = ControlCenterWidget.Icon, AccentKey = "AccentBlueBrush",

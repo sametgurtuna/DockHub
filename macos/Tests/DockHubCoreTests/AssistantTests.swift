@@ -238,4 +238,9 @@ final class AssistantTests: XCTestCase {
         XCTAssertEqual(back?.isError, true)
         XCTAssertEqual(back?.role, .tool)
     }
+
+    func testToolTimesGoBackInTheSameForm() {
+        let date = AssistantTools.parseTime("2026-12-17T09:05")!
+        XCTAssertEqual(AssistantLogic.invariantTime(date), "2026-12-17T09:05")
+    }
 }

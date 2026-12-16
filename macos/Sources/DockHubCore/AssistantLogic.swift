@@ -187,6 +187,9 @@ public enum AssistantLogic {
         }
     }
 
+    /// Aracin modele dondurdugu zaman: "2026-12-17T09:00" (yerel).
+    public static func invariantTime(_ date: Date) -> String { invariant(date, "yyyy-MM-dd'T'HH:mm") }
+
     private static func invariant(_ date: Date, _ format: String) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")

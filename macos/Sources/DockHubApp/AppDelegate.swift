@@ -68,6 +68,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotchCenter.shared.liveEnabled = service.config.mediaNotch
         DurationText.format = service.config.timeFormat
         Updater.shared.start(config: { [weak self] in self?.configService?.config })
+        // Asistan (1.6): ayarlar ve widget ayni yazma yolunu kullanir; sabah ozeti dakikada bir bakar.
+        AssistantCenter.shared.store = settingsStore
+        AssistantCenter.shared.openSettings = { [weak self] page in self?.openSettings(page) }
+        AssistantSummary.start()
         registerHotkeys()
 
         // Ekran duzeni degisimi: Dock gizlenmesi, cozunurluk, monitor takma/cikarma

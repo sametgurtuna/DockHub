@@ -185,6 +185,9 @@ public enum WidgetRegistry {
         WidgetDefinition(id: "ai-usage", name: "AI usage", category: "AI",
                          variants: [WidgetVariant("rings", "Rings"),
                                     WidgetVariant("bars", "Bars")]),
+        WidgetDefinition(id: "assistant", name: "Assistant", category: "AI",
+                         variants: [WidgetVariant("status", "Status"),
+                                    WidgetVariant("icon", "Icon only")], since: "1.6.0"),
         // ---- macOS'a ozgu: Windows kayit defterinde karsiliklari yok.
         // "battery" Windows'ta Durum widget'inin bir halkasi; burada ayri widget.
         WidgetDefinition(id: "battery", name: "Battery", category: "System",

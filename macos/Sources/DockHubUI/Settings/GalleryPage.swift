@@ -13,7 +13,7 @@ struct GalleryPage: View {
     @State private var refreshTrigger = 0
     /// Secili kategori cipi; nil: hepsi. "new": yeni gelenler.
     @State private var category: String?
-    static let newIn = "1.5.0"
+    static let newIn = "1.6.0"
 
     private var allWidgets: [WidgetDefinition] {
         var list = WidgetRegistry.all

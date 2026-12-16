@@ -12,10 +12,12 @@ struct AssistantPage: View {
     @State private var models: [String] = []
     @State private var status: String?
     @State private var testing = false
+    @State private var found: String?
 
     private var provider: AssistantProvider { store.config.assistantProvider }
 
-    private static let providers: [AssistantProvider] = [.anthropic, .openAI, .ollama, .openAICompatible]
+    private static let providers: [AssistantProvider] = [.anthropic, .openAI, .ollama, .openAICompatible,
+                                                                     .claudeCode, .codex, .geminiCli, .antigravity]
 
     private static func label(_ provider: AssistantProvider) -> String {
         switch provider {
@@ -23,6 +25,10 @@ struct AssistantPage: View {
         case .openAI: "OpenAI"
         case .ollama: L.t("Ollama (on this Mac)")
         case .openAICompatible: L.t("LM Studio or another OpenAI-compatible server")
+        case .claudeCode: L.t("Claude Code (your Claude subscription)")
+        case .codex: L.t("Codex (your ChatGPT subscription)")
+        case .geminiCli: L.t("Gemini CLI (your Google account)")
+        case .antigravity: L.t("Antigravity CLI (your Google account)")
         }
     }
 
@@ -46,7 +52,7 @@ struct AssistantPage: View {
                 }
                 RowNote(L.t("Where the answers come from."))
 
-                if provider != .ollama {
+                if AssistantWire.needsKey(provider) || provider == .openAICompatible {
                     LabeledContent {
                         HStack {
                             SecureField("", text: $key, prompt: Text(keySaved ? "••••••••" : ""))
@@ -75,6 +81,8 @@ struct AssistantPage: View {
                     }
                 }
 
+                if AssistantCli.isCli(provider) { cliRows }
+
                 LabeledContent {
                     HStack {
                         TextField("", text: store.binding(\.assistantModel), prompt: Text(AssistantWire.defaultModel(provider)))
@@ -87,12 +95,13 @@ struct AssistantPage: View {
                             } label: { Image(systemName: "chevron.down") }
                             .menuStyle(.borderlessButton).fixedSize()
                         }
-                        Button(L.t("List models"), action: listModels)
+                        if !AssistantCli.isCli(provider) { Button(L.t("List models"), action: listModels) }
                     }
                 } label: {
                     Text(L.t("Model"))
                     let model = AssistantWire.defaultModel(provider)
-                    RowNote(model.isEmpty ? L.t("The model the server has loaded.") : L.t("Empty: {0}, small, fast and cheap.", model))
+                    RowNote(AssistantCli.isCli(provider) ? L.t("Empty: the program's own default. Or a model it knows, such as {0}.", Self.cliModelExample(provider))
+                            : model.isEmpty ? L.t("The model the server has loaded.") : L.t("Empty: {0}, small, fast and cheap.", model))
                 }
 
                 LabeledContent {
@@ -139,6 +148,53 @@ struct AssistantPage: View {
         }
         .formStyle(.grouped)
         .onAppear { loadKey(provider) }
+    }
+
+    /// Komut satiri saglayicilarinin satirlari: programin yeri (bulunan ya da secilen), nasil oturum acilir, ne yapabilir.
+    @ViewBuilder private var cliRows: some View {
+        let name = AssistantCli.displayName(provider)
+        let chosen = store.config.assistantAddress
+        LabeledContent {
+            HStack {
+                TextField("", text: store.binding(\.assistantAddress), prompt: Text(L.t("Empty: found on PATH")))
+                    .frame(minWidth: 180)
+                Button(L.t("Choose…"), action: chooseProgram)
+                if let link = URL(string: AssistantCli.installPage(provider)) { Link(L.t("Get {0}", name), destination: link) }
+            }
+        } label: {
+            Text(L.t("Program"))
+            RowNote(found.map { L.t("Found: {0}", $0) }
+                    ?? (chosen.trimmingCharacters(in: .whitespaces).isEmpty
+                        ? L.t("{0} isn't installed, or it isn't on PATH. Install it, or choose its program.", name)
+                        : L.t("There's no file there.")))
+        }
+        .task(id: "\(provider.rawValue)|\(chosen)") {
+            found = await AssistantCliRunner.find(provider, chosen: chosen)
+        }
+        RowNote(L.t("Uses your own {0} subscription: sign in once by running {1} in a terminal. DockHub turns its tools off, so it can't run commands or change files; its use counts toward your plan.",
+                    name, AssistantCli.program(provider))
+                + (provider == .antigravity ? " " + L.t("If answers never come, update the Antigravity CLI: some versions hang when another program starts them.") : ""))
+    }
+
+    private static func cliModelExample(_ provider: AssistantProvider) -> String {
+        switch provider {
+        case .claudeCode: "haiku"
+        case .codex: "gpt-5-mini"
+        case .geminiCli: "flash"
+        default: "gemini-flash"
+        }
+    }
+
+    private func chooseProgram() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.treatsFilePackagesAsDirectories = true
+        panel.message = L.t("Program")
+        if panel.runModal() == .OK, let url = panel.url {
+            store.update { $0.assistantAddress = url.path }
+        }
     }
 
     private var keyLink: URL? {

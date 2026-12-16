@@ -2844,5 +2844,29 @@
   "DockHub settings": "DockHub ayarları",
   "Search apps and settings, calculate, or type ? to ask": "Uygulama ve ayar ara, hesapla ya da sormak için ? yaz",
   "The assistant answers here · Enter": "Asistan burada yanıtlar · Enter",
-  "Type ? and another question": "Başka bir soru için ? yaz"
+  "Type ? and another question": "Başka bir soru için ? yaz",
+
+  // ---------------------------------------------------------------- Assistant through subscription command lines (1.6.1)
+  "Empty: the program's own default. Or a model it knows, such as {0}.": "Boş: programın kendi varsayılanı. Ya da tanıdığı bir model, örneğin {0}.",
+  "Empty: found on PATH": "Boş: PATH'te bulunur",
+  "Choose…": "Seç…",
+  "Get {0}": "{0} indir",
+  "Program": "Program",
+  "Found: {0}": "Bulundu: {0}",
+  "{0} isn't installed, or it isn't on PATH. Install it, or choose its program.": "{0} kurulu değil ya da PATH'te yok. Kur ya da programını seç.",
+  "There's no file there.": "Orada bir dosya yok.",
+  "Uses your own {0} subscription: sign in once by running {1} in a terminal. DockHub turns its tools off, so it can't run commands or change files; its use counts toward your plan.": "Kendi {0} aboneliğini kullanır: bir terminalde {1} çalıştırıp bir kez oturum aç. DockHub onun araçlarını kapatır, bu yüzden komut çalıştıramaz ve dosya değiştiremez; kullanımı planından düşer.",
+  "If answers never come, update the Antigravity CLI: some versions hang when another program starts them.": "Yanıt hiç gelmezse Antigravity CLI'ı güncelle: bazı sürümler başka bir program başlatınca takılıyor.",
+  "Claude Code (your Claude subscription)": "Claude Code (Claude aboneliğin)",
+  "Codex (your ChatGPT subscription)": "Codex (ChatGPT aboneliğin)",
+  "Gemini CLI (your Google account)": "Gemini CLI (Google hesabın)",
+  "Antigravity CLI (your Google account)": "Antigravity CLI (Google hesabın)",
+  "Couldn't find {0}. Install it, or choose its program in Settings › Assistant.": "{0} bulunamadı. Kur ya da Ayarlar › Asistan'dan programını seç.",
+  "{0} can't be started safely from a .cmd file. Choose its .exe in Settings › Assistant.": "{0} bir .cmd dosyasından güvenle başlatılamaz. Ayarlar › Asistan'dan .exe dosyasını seç.",
+  "{0} gave no answer in time.": "{0} zamanında yanıt vermedi.",
+  "Couldn't start {0}: {1}": "{0} başlatılamadı: {1}",
+  "{0} isn't signed in. Open a terminal, run {1} once and sign in.": "{0} oturumu açık değil. Bir terminal aç, {1} komutunu bir kez çalıştır ve oturum aç.",
+  "You've reached your plan's limit in {0} for now. Try again later.": "{0} içinde planının sınırına şimdilik ulaştın. Daha sonra tekrar dene.",
+  "{0} stopped with an error: {1}": "{0} bir hatayla durdu: {1}",
+  "{0} answered with nothing.": "{0} boş yanıt verdi."
 }

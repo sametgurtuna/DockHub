@@ -75,6 +75,11 @@ public final class AssistantCenter: ObservableObject {
     static func stream(_ config: AppConfig, system: String, messages: [AssistantMessage], tools: [AssistantToolSpec],
                        onEvent: (AssistantEvent) -> Void) async throws {
         let provider = config.assistantProvider
+        if AssistantCli.isCli(provider) {
+            try await AssistantCliRunner.stream(provider, chosen: config.assistantAddress, model: config.assistantModel,
+                                                system: system, messages: messages, tools: tools, onEvent: onEvent)
+            return
+        }
         let spec = AssistantWire.chat(provider, address: config.assistantAddress, key: key(provider), model: config.assistantModel,
                                       system: system, messages: messages, tools: tools)
         guard let url = URL(string: spec.url) else {

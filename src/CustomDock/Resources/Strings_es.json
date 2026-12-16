@@ -2844,5 +2844,29 @@
   "DockHub settings": "Ajustes de DockHub",
   "Search apps and settings, calculate, or type ? to ask": "Busca apps y ajustes, calcula o escribe ? para preguntar",
   "The assistant answers here · Enter": "El asistente responde aquí · Enter",
-  "Type ? and another question": "Escribe ? y otra pregunta"
+  "Type ? and another question": "Escribe ? y otra pregunta",
+
+  // ---------------------------------------------------------------- Assistant through subscription command lines (1.6.1)
+  "Empty: the program's own default. Or a model it knows, such as {0}.": "Vacío: el predeterminado del programa. O un modelo que conozca, como {0}.",
+  "Empty: found on PATH": "Vacío: se busca en el PATH",
+  "Choose…": "Elegir…",
+  "Get {0}": "Obtener {0}",
+  "Program": "Programa",
+  "Found: {0}": "Encontrado: {0}",
+  "{0} isn't installed, or it isn't on PATH. Install it, or choose its program.": "{0} no está instalado o no está en el PATH. Instálalo o elige su programa.",
+  "There's no file there.": "Ahí no hay ningún archivo.",
+  "Uses your own {0} subscription: sign in once by running {1} in a terminal. DockHub turns its tools off, so it can't run commands or change files; its use counts toward your plan.": "Usa tu propia suscripción de {0}: inicia sesión una vez ejecutando {1} en una terminal. DockHub desactiva sus herramientas, así que no puede ejecutar comandos ni cambiar archivos; su uso cuenta para tu plan.",
+  "If answers never come, update the Antigravity CLI: some versions hang when another program starts them.": "Si nunca llegan respuestas, actualiza la CLI de Antigravity: algunas versiones se bloquean cuando otro programa las inicia.",
+  "Claude Code (your Claude subscription)": "Claude Code (tu suscripción de Claude)",
+  "Codex (your ChatGPT subscription)": "Codex (tu suscripción de ChatGPT)",
+  "Gemini CLI (your Google account)": "Gemini CLI (tu cuenta de Google)",
+  "Antigravity CLI (your Google account)": "Antigravity CLI (tu cuenta de Google)",
+  "Couldn't find {0}. Install it, or choose its program in Settings › Assistant.": "No se encontró {0}. Instálalo o elige su programa en Ajustes › Asistente.",
+  "{0} can't be started safely from a .cmd file. Choose its .exe in Settings › Assistant.": "{0} no se puede iniciar con seguridad desde un archivo .cmd. Elige su .exe en Ajustes › Asistente.",
+  "{0} gave no answer in time.": "{0} no respondió a tiempo.",
+  "Couldn't start {0}: {1}": "No se pudo iniciar {0}: {1}",
+  "{0} isn't signed in. Open a terminal, run {1} once and sign in.": "{0} no tiene la sesión iniciada. Abre una terminal, ejecuta {1} una vez e inicia sesión.",
+  "You've reached your plan's limit in {0} for now. Try again later.": "Por ahora has alcanzado el límite de tu plan en {0}. Inténtalo más tarde.",
+  "{0} stopped with an error: {1}": "{0} se detuvo con un error: {1}",
+  "{0} answered with nothing.": "{0} no respondió nada."
 }

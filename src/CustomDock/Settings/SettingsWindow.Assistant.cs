@@ -22,6 +22,10 @@ public partial class SettingsWindow
         new Option<AssistantProvider>(AssistantProvider.OpenAI, "OpenAI"),
         new Option<AssistantProvider>(AssistantProvider.Ollama, "Ollama (on this PC)"),
         new Option<AssistantProvider>(AssistantProvider.OpenAICompatible, "LM Studio or another OpenAI-compatible server"),
+        new Option<AssistantProvider>(AssistantProvider.ClaudeCode, "Claude Code (your Claude subscription)"),
+        new Option<AssistantProvider>(AssistantProvider.Codex, "Codex (your ChatGPT subscription)"),
+        new Option<AssistantProvider>(AssistantProvider.GeminiCli, "Gemini CLI (your Google account)"),
+        new Option<AssistantProvider>(AssistantProvider.Antigravity, "Antigravity CLI (your Google account)"),
     };
 
     private void LoadAssistant()
@@ -81,6 +85,8 @@ public partial class SettingsWindow
         };
         rows.Children.Add(new SettingRow { Glyph = "\uE774", Header = L.T("Provider"), Description = L.T("Where the answers come from."), Content = providers });
 
+        if (AssistantCli.IsCli(provider)) AddCliRows(rows, provider);
+
         if (AssistantWire.NeedsKey(provider) || provider == AssistantProvider.OpenAICompatible)
         {
             var key = new PasswordBox { Width = 240 };
@@ -107,7 +113,7 @@ public partial class SettingsWindow
             });
         }
 
-        if (!AssistantWire.NeedsKey(provider))
+        if (!AssistantWire.NeedsKey(provider) && !AssistantCli.IsCli(provider))
         {
             var address = new TextBox { Width = 240, Text = _config.AssistantAddress };
             address.ToolTip = AssistantWire.DefaultAddress(provider);
@@ -132,12 +138,15 @@ public partial class SettingsWindow
         var refresh = new Button { Content = L.T("List models"), Margin = new Thickness(8, 0, 0, 0) };
         refresh.Click += async (_, _) => await LoadAssistantModelsAsync(refresh);
         string defaultModel = AssistantWire.DefaultModel(provider);
+        var modelPanel = new StackPanel { Orientation = Orientation.Horizontal, Children = { _assistantModel } };
+        if (!AssistantCli.IsCli(provider)) modelPanel.Children.Add(refresh);
         rows.Children.Add(new SettingRow
         {
             Glyph = "\uE950",
             Header = L.T("Model"),
-            Description = defaultModel.Length > 0 ? L.T("Empty: {0}, small, fast and cheap.", defaultModel) : L.T("The model the server has loaded."),
-            Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { _assistantModel, refresh } },
+            Description = AssistantCli.IsCli(provider) ? L.T("Empty: the program's own default. Or a model it knows, such as {0}.", CliModelExample(provider))
+                : defaultModel.Length > 0 ? L.T("Empty: {0}, small, fast and cheap.", defaultModel) : L.T("The model the server has loaded."),
+            Content = modelPanel,
         });
 
         var test = new Button { Content = L.T("Test the connection") };
@@ -210,6 +219,60 @@ public partial class SettingsWindow
             Description = L.T("Add the Assistant widget to the dock to chat. The history stays on this PC. Changes are asked first and can be undone."),
             Content = clear,
         });
+    }
+
+    private static string CliModelExample(AssistantProvider provider) => provider switch
+    {
+        AssistantProvider.ClaudeCode => "haiku",
+        AssistantProvider.Codex => "gpt-5-mini",
+        AssistantProvider.GeminiCli => "flash",
+        _ => "gemini-flash",
+    };
+
+    /// <summary>The command line's rows: where its program is (found or chosen), how to sign in, and what it may do.</summary>
+    private void AddCliRows(StackPanel rows, AssistantProvider provider)
+    {
+        string name = AssistantCli.DisplayName(provider);
+        string? found = AssistantCliRunner.Find(provider, _config.AssistantAddress);
+        var path = new TextBox { Width = 240, Text = _config.AssistantAddress };
+        path.ToolTip = L.T("Empty: found on PATH");
+        path.LostFocus += (_, _) =>
+        {
+            if (path.Text.Trim() == _config.AssistantAddress) return;
+            _config.AssistantAddress = path.Text;
+            BuildAssistant();
+        };
+        var choose = new Button { Content = L.T("Choose…"), Margin = new Thickness(8, 0, 0, 0) };
+        choose.Click += (_, _) =>
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = name,
+                Filter = L.T("Programs") + " (*.exe;*.cmd;*.bat)|*.exe;*.cmd;*.bat",
+                FileName = AssistantCli.Program(provider),
+            };
+            if (dialog.ShowDialog(this) != true) return;
+            _config.AssistantAddress = dialog.FileName;
+            BuildAssistant();
+        };
+        var get = new Button { Content = L.T("Get {0}", name), Margin = new Thickness(8, 0, 0, 0) };
+        get.Click += (_, _) => Widgets.WidgetUi.Open(AssistantCli.InstallPage(provider));
+        rows.Children.Add(new SettingRow
+        {
+            Glyph = "\uE756",
+            Header = L.T("Program"),
+            Description = found is not null ? L.T("Found: {0}", found)
+                : string.IsNullOrWhiteSpace(_config.AssistantAddress) ? L.T("{0} isn't installed, or it isn't on PATH. Install it, or choose its program.", name)
+                : L.T("There's no file there."),
+            Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { path, choose, get } },
+        });
+        string about = L.T("Uses your own {0} subscription: sign in once by running {1} in a terminal. DockHub turns its tools off, so it can't run commands or change files; its use counts toward your plan.",
+            name, AssistantCli.Program(provider));
+        if (provider == AssistantProvider.Antigravity)
+            about += " " + L.T("If answers never come, update the Antigravity CLI: some versions hang when another program starts them.");
+        var info = new TextBlock { Text = about, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(46, 0, 16, 8) };
+        info.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+        rows.Children.Add(info);
     }
 
     private static TextBlock SectionHeader(string text)

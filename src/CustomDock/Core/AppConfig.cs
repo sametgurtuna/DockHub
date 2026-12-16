@@ -639,7 +639,10 @@ public sealed class AppConfig : ObservableObject
     /// <summary>The model; empty uses the provider's small default.</summary>
     public string AssistantModel { get => _assistantModel; set => Set(ref _assistantModel, value?.Trim() ?? ""); }
 
-    /// <summary>The server's address (Ollama, LM Studio); empty uses the provider's default.</summary>
+    /// <summary>
+    /// The server's address (Ollama, LM Studio); empty uses the provider's default. For a command line (Claude Code,
+    /// Codex...) the program's file; empty finds it on PATH.
+    /// </summary>
     public string AssistantAddress { get => _assistantAddress; set => Set(ref _assistantAddress, value?.Trim() ?? ""); }
 
     /// <summary>A short summary of the day every morning, in the notch and as a notification.</summary>

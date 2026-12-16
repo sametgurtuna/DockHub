@@ -15,6 +15,14 @@ public enum AssistantProvider
     OpenAICompatible,
     /// <summary>Ollama on this PC.</summary>
     Ollama,
+    /// <summary>Claude Code's command line (claude), signed in with the user's Claude subscription (1.6.1).</summary>
+    ClaudeCode,
+    /// <summary>OpenAI's Codex command line (codex), signed in with the user's ChatGPT subscription.</summary>
+    Codex,
+    /// <summary>Google's Antigravity command line (agy).</summary>
+    Antigravity,
+    /// <summary>Google's Gemini command line (gemini).</summary>
+    GeminiCli,
 }
 
 public enum ChatRole { User, Assistant, Tool }
@@ -100,7 +108,7 @@ public static class AssistantWire
     /// <summary>The provider runs on this PC: nothing leaves it.</summary>
     public static bool IsLocal(AssistantProvider provider, string? address)
     {
-        if (provider is AssistantProvider.Anthropic or AssistantProvider.OpenAI) return false;
+        if (provider is AssistantProvider.Anthropic or AssistantProvider.OpenAI || AssistantCli.IsCli(provider)) return false;
         string text = string.IsNullOrWhiteSpace(address) ? DefaultAddress(provider) : address.Trim();
         if (!Uri.TryCreate(text, UriKind.Absolute, out var uri)) return false;
         return uri.IsLoopback || uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase);

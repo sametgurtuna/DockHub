@@ -19,8 +19,8 @@ public sealed class AssistantHistory
 }
 
 /// <summary>
-/// The assistant (1.6): talks to the provider the user chose with their own key (in Credential Manager) or to a model
-/// on this PC, streams the answer, runs DockHub tools after the user agrees, and can undo the last question's changes.
+/// The assistant (1.6): talks to the provider the user chose with their own key (in Credential Manager), to a model
+/// on this PC or, since 1.6.1, through a command line signed in to the user's subscription; streams the answer, runs DockHub tools after the user agrees, and can undo the last question's changes.
 /// Nothing goes out unless the assistant is turned on in Settings › Assistant.
 /// </summary>
 public sealed class AssistantService
@@ -85,6 +85,13 @@ public sealed class AssistantService
         IReadOnlyList<AssistantToolSpec> tools, [EnumeratorCancellation] CancellationToken cancellation)
     {
         var provider = Config.AssistantProvider;
+        if (AssistantCli.IsCli(provider))
+        {
+            await foreach (var e in AssistantCliRunner.StreamAsync(provider, Config.AssistantAddress, Config.AssistantModel, system, messages, tools, cancellation)
+                               .ConfigureAwait(false))
+                yield return e;
+            yield break;
+        }
         var spec = AssistantWire.Chat(provider, Config.AssistantAddress, Key(provider), Config.AssistantModel, system, messages, tools);
         using var request = new HttpRequestMessage(HttpMethod.Post, spec.Url)
         {

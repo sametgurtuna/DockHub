@@ -8,6 +8,11 @@ public enum AssistantProvider: String, Codable, Sendable, CaseIterable {
     case openAI = "OpenAI"
     case openAICompatible = "OpenAICompatible"
     case ollama = "Ollama"
+    /// Abonelikle oturum acilmis komut satirlari (1.6.1); bkz. AssistantCli.
+    case claudeCode = "ClaudeCode"
+    case codex = "Codex"
+    case antigravity = "Antigravity"
+    case geminiCli = "GeminiCli"
 }
 
 public enum ChatRole: String, Codable, Sendable { case user = "User", assistant = "Assistant", tool = "Tool" }
@@ -101,7 +106,7 @@ public enum AssistantWire {
         case .anthropic: "claude-haiku-5-5"
         case .openAI: "gpt-5-mini"
         case .ollama: "llama3.2"
-        case .openAICompatible: ""
+        case .openAICompatible, .claudeCode, .codex, .antigravity, .geminiCli: ""
         }
     }
 
@@ -111,6 +116,7 @@ public enum AssistantWire {
         case .openAI: "https://api.openai.com/v1"
         case .ollama: "http://localhost:11434"
         case .openAICompatible: "http://localhost:1234/v1"
+        case .claudeCode, .codex, .antigravity, .geminiCli: ""
         }
     }
 
@@ -118,7 +124,7 @@ public enum AssistantWire {
 
     /// Saglayici bu bilgisayarda: hicbir sey disari cikmaz.
     public static func isLocal(_ provider: AssistantProvider, _ address: String?) -> Bool {
-        if provider == .anthropic || provider == .openAI { return false }
+        if provider == .anthropic || provider == .openAI || AssistantCli.isCli(provider) { return false }
         let text = (address ?? "").trimmingCharacters(in: .whitespaces).isEmpty ? defaultAddress(provider) : address!.trimmingCharacters(in: .whitespaces)
         guard let host = URL(string: text)?.host?.lowercased() else { return false }
         return host == "localhost" || host == "127.0.0.1" || host == "::1" || host == "[::1]"

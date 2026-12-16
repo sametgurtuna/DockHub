@@ -2844,5 +2844,29 @@
   "DockHub settings": "DockHub-Einstellungen",
   "Search apps and settings, calculate, or type ? to ask": "Apps und Einstellungen suchen, rechnen oder ? tippen, um zu fragen",
   "The assistant answers here · Enter": "Der Assistent antwortet hier · Enter",
-  "Type ? and another question": "Tippe ? und eine weitere Frage"
+  "Type ? and another question": "Tippe ? und eine weitere Frage",
+
+  // ---------------------------------------------------------------- Assistant through subscription command lines (1.6.1)
+  "Empty: the program's own default. Or a model it knows, such as {0}.": "Leer: die Voreinstellung des Programms. Oder ein Modell, das es kennt, etwa {0}.",
+  "Empty: found on PATH": "Leer: wird im PATH gesucht",
+  "Choose…": "Auswählen…",
+  "Get {0}": "{0} holen",
+  "Program": "Programm",
+  "Found: {0}": "Gefunden: {0}",
+  "{0} isn't installed, or it isn't on PATH. Install it, or choose its program.": "{0} ist nicht installiert oder nicht im PATH. Installiere es oder wähle sein Programm aus.",
+  "There's no file there.": "Dort gibt es keine Datei.",
+  "Uses your own {0} subscription: sign in once by running {1} in a terminal. DockHub turns its tools off, so it can't run commands or change files; its use counts toward your plan.": "Nutzt dein eigenes {0}-Abo: Melde dich einmal an, indem du {1} in einem Terminal ausführst. DockHub schaltet seine Werkzeuge ab, sodass es keine Befehle ausführen und keine Dateien ändern kann; die Nutzung zählt zu deinem Tarif.",
+  "If answers never come, update the Antigravity CLI: some versions hang when another program starts them.": "Wenn nie eine Antwort kommt, aktualisiere die Antigravity CLI: Manche Versionen hängen, wenn ein anderes Programm sie startet.",
+  "Claude Code (your Claude subscription)": "Claude Code (dein Claude-Abo)",
+  "Codex (your ChatGPT subscription)": "Codex (dein ChatGPT-Abo)",
+  "Gemini CLI (your Google account)": "Gemini CLI (dein Google-Konto)",
+  "Antigravity CLI (your Google account)": "Antigravity CLI (dein Google-Konto)",
+  "Couldn't find {0}. Install it, or choose its program in Settings › Assistant.": "{0} wurde nicht gefunden. Installiere es oder wähle sein Programm unter Einstellungen › Assistent.",
+  "{0} can't be started safely from a .cmd file. Choose its .exe in Settings › Assistant.": "{0} lässt sich aus einer .cmd-Datei nicht sicher starten. Wähle unter Einstellungen › Assistent seine .exe.",
+  "{0} gave no answer in time.": "{0} hat nicht rechtzeitig geantwortet.",
+  "Couldn't start {0}: {1}": "{0} konnte nicht gestartet werden: {1}",
+  "{0} isn't signed in. Open a terminal, run {1} once and sign in.": "{0} ist nicht angemeldet. Öffne ein Terminal, führe einmal {1} aus und melde dich an.",
+  "You've reached your plan's limit in {0} for now. Try again later.": "Du hast das Limit deines Tarifs in {0} vorerst erreicht. Versuche es später noch einmal.",
+  "{0} stopped with an error: {1}": "{0} wurde mit einem Fehler beendet: {1}",
+  "{0} answered with nothing.": "{0} hat nichts geantwortet."
 }

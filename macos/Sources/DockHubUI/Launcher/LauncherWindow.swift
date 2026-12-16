@@ -216,6 +216,8 @@ public final class LauncherController: NSObject, NSWindowDelegate {
 
     let model = LauncherModel()
     private var panel: NSPanel?
+    /// Gorunumun en son istedigi yukseklik.
+    private var height = LauncherView.fieldHeight
 
     public var openSettings: ((SettingsPage) -> Void)? {
         get { model.openSettings }
@@ -225,7 +227,10 @@ public final class LauncherController: NSObject, NSWindowDelegate {
     private override init() {
         super.init()
         model.close = { [weak self] in self?.hide() }
-        model.resize = { [weak self] height in self?.fit(height) }
+        model.resize = { [weak self] height in
+            self?.height = height
+            self?.fit(height)
+        }
     }
 
     public var isVisible: Bool { panel?.isVisible ?? false }
@@ -239,7 +244,6 @@ public final class LauncherController: NSObject, NSWindowDelegate {
         model.reset()
         let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
         if let visible = screen?.visibleFrame {
-            let height = LauncherView.fieldHeight
             panel.setFrame(NSRect(x: visible.midX - 320, y: visible.maxY - visible.height * 0.2 - height, width: 640, height: height),
                            display: false)
         }

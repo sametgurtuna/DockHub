@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import SwiftUI
 import DockHubCore
+import DockHubPlatform
 
 /// Hizli baslatici: uygulamalar, DockHub ayar sayfalari, hesap, birim cevirme, web aramasi ve `?` ile asistan.
 /// Windows karsiligi: Dock/LauncherWindow.cs ve Dock/LauncherSources.cs. Kisayolu "open-launcher" (varsayilan ⌥Space).
@@ -110,7 +111,7 @@ final class LauncherModel: ObservableObject {
     }
 
     private func apps(_ text: String) -> [LauncherResult] {
-        AssistantMacTools.installedApps().compactMap { app in
+        AssistantMacTools.installedApps().compactMap { app -> LauncherResult? in
             let score = LauncherMatch.score(app.name, query: text)
             guard score > 0 else { return nil }
             let path = app.path
@@ -121,7 +122,7 @@ final class LauncherModel: ObservableObject {
     }
 
     private func settingsPages(_ text: String) -> [LauncherResult] {
-        SettingsPage.allCases.compactMap { page in
+        SettingsPage.allCases.compactMap { page -> LauncherResult? in
             let score = LauncherMatch.score(page.title, keywords: page.subtitle, query: text)
             guard score > 0 else { return nil }
             return LauncherResult(id: "settings:" + page.rawValue, title: page.title, subtitle: L.t("DockHub settings"),

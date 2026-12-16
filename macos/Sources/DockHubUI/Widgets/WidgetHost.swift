@@ -38,6 +38,7 @@ struct WidgetHost: View {
         case "currency":       CurrencyWidget(item: item, style: style, model: model)
         case "stocks":         StocksWidget(item: item, style: style, model: model)
         case "todo":           TodoWidget(item: item, style: style, model: model)
+        case "github":         GitHubWidget(item: item, style: style, model: model)
         case "screenshot":     ScreenshotWidget(item: item, style: style, model: model)
         case "ping":           PingWidget(item: item, style: style, model: model)
         case "disk":           DiskSpaceWidget(item: item, style: style, model: model)

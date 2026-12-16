@@ -323,6 +323,15 @@ public static class WidgetRegistry
         },
         new()
         {
+            Id = "github", Name = "GitHub", Category = WidgetCategories.Productivity,
+            Description = "Your unread GitHub notifications, your open pull requests with the state of their checks, and the ones waiting for your review. With your own token, kept in Credential Manager.",
+            IconPath = GitHubWidget.Icon, AccentKey = "AccentPurpleBrush",
+            Variants = new[] { new WidgetVariant("status", "Status", WidgetWidth.Standard) },
+            Since = "1.6.0", Factory = () => new GitHubWidget(), SettingsType = typeof(GitHubSettings),
+            SettingsViewFactory = s => GitHubWidget.SettingsView((GitHubSettings)s),
+        },
+        new()
+        {
             Id = "control-center", Name = "Control center", Category = WidgetCategories.System,
             Description = "A button for the control center: Wi-Fi, Bluetooth, sound, brightness, dark mode and the other quick settings in one panel.",
             IconPath = ControlCenterWidget.Icon, AccentKey = "AccentBlueBrush",

@@ -103,6 +103,15 @@ public struct AppConfig: Codable, Sendable, Equatable {
     public var checkForUpdates: Bool = true
     public var includePrereleases: Bool = false
 
+    // ---------------- Asistan (1.6; Windows: AppConfig.Assistant*). Anahtar Anahtar Zinciri'nde, burada degil.
+    public var assistantEnabled: Bool = false
+    public var assistantProvider: AssistantProvider = .anthropic
+    public var assistantModel: String = ""
+    public var assistantAddress: String = ""
+    public var assistantDailySummary: Bool = false
+    public var assistantSummaryTime: String = "08:00"
+    public var assistantSummaryNews: Bool = false
+
     // ---------------- Klavye
     /// Windows'ta Win+1...9; macOS karsiligi docs/PARITE-1.0.md (P2).
     public var winNumberHotkeys: Bool = true
@@ -225,6 +234,13 @@ public struct AppConfig: Codable, Sendable, Equatable {
         timeFormat = r("timeFormat", d.timeFormat)
         checkForUpdates = r("checkForUpdates", d.checkForUpdates)
         includePrereleases = r("includePrereleases", d.includePrereleases)
+        assistantEnabled = r("assistantEnabled", d.assistantEnabled)
+        assistantProvider = r("assistantProvider", d.assistantProvider)
+        assistantModel = r("assistantModel", d.assistantModel)
+        assistantAddress = r("assistantAddress", d.assistantAddress)
+        assistantDailySummary = r("assistantDailySummary", d.assistantDailySummary)
+        assistantSummaryTime = AssistantLogic.normalizeTime(r("assistantSummaryTime", d.assistantSummaryTime))
+        assistantSummaryNews = r("assistantSummaryNews", d.assistantSummaryNews)
         winNumberHotkeys = r("winNumberHotkeys", d.winNumberHotkeys)
         hotkeys = r("hotkeys", d.hotkeys)
         syncFolder = r.optional("syncFolder")
@@ -307,6 +323,13 @@ public struct AppConfig: Codable, Sendable, Equatable {
         try w("timeFormat", timeFormat)
         try w("checkForUpdates", checkForUpdates)
         try w("includePrereleases", includePrereleases)
+        try w("assistantEnabled", assistantEnabled)
+        try w("assistantProvider", assistantProvider)
+        try w("assistantModel", assistantModel)
+        try w("assistantAddress", assistantAddress)
+        try w("assistantDailySummary", assistantDailySummary)
+        try w("assistantSummaryTime", assistantSummaryTime)
+        try w("assistantSummaryNews", assistantSummaryNews)
         try w("winNumberHotkeys", winNumberHotkeys)
         try w("hotkeys", hotkeys)
         try w("syncFolder", syncFolder)                        // nil -> null

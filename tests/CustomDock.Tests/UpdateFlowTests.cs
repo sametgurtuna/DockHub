@@ -52,4 +52,20 @@ public class UpdateFlowTests
         Assert.Contains("skipifnotsilent runasoriginaluser", script);
         Assert.Contains("--startup " + App.UpdatedArgument, script);
     }
+
+    [Fact]
+    public void Updates_are_checked_every_hour() => Assert.Equal(TimeSpan.FromHours(1), UpdateService.CheckInterval);
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(-30, false)]
+    [InlineData(-60, true)]
+    [InlineData(-600, true)]
+    [InlineData(5, true)] // the clock went back: check rather than wait
+    public void A_check_after_waking_runs_only_when_one_is_due(int? minutesAgo, bool due)
+    {
+        var now = new DateTime(2026, 12, 16, 9, 0, 0);
+        DateTime? last = minutesAgo is { } m ? now.AddMinutes(m) : null;
+        Assert.Equal(due, UpdateService.IsCheckDue(last, now, TimeSpan.FromHours(1)));
+    }
 }

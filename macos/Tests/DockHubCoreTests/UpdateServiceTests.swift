@@ -66,4 +66,16 @@ final class UpdateServiceTests: XCTestCase {
         XCTAssertTrue(String(decoding: data, as: UTF8.self).contains("\"mediaNotch\""))
         XCTAssertTrue(try JSONStore.decoder.decode(AppConfig.self, from: data).mediaNotch)
     }
+
+    func testUpdatesAreCheckedEveryHour() {
+        XCTAssertEqual(UpdateService.checkInterval, 3600)
+    }
+
+    func testCheckAfterWakingRunsOnlyWhenDue() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertTrue(UpdateService.isCheckDue(lastCheck: nil, now: now))
+        XCTAssertFalse(UpdateService.isCheckDue(lastCheck: now.addingTimeInterval(-30 * 60), now: now))
+        XCTAssertTrue(UpdateService.isCheckDue(lastCheck: now.addingTimeInterval(-60 * 60), now: now))
+        XCTAssertTrue(UpdateService.isCheckDue(lastCheck: now.addingTimeInterval(5 * 60), now: now))
+    }
 }

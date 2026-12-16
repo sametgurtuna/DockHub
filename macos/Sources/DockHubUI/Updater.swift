@@ -4,7 +4,7 @@ import SwiftUI
 import DockHubCore
 import DockHubPlatform
 
-/// Mac'te Windows gibi kendiliginden guncelleme: acilista ve 12 saatte bir GitHub'a sorar,
+/// Mac'te Windows gibi kendiliginden guncelleme: acilista, saatte bir ve uykudan uyaninca GitHub'a sorar,
 /// yeni surumu centikte ve bildirimde duyurur; Guncelle denince DMG'yi indirir, ozetini dogrular,
 /// uygulamayi yerinde degistirir ve yeniden baslatir. Yerinde degistirilemezse (salt okunur
 /// konum, App Translocation) indirilen DMG acilir.
@@ -41,15 +41,26 @@ public final class Updater: ObservableObject {
             try? await Task.sleep(for: .seconds(20))
             _ = await self.check(announce: true)
         }
-        timer = Timer.scheduledTimer(withTimeInterval: 12 * 3600, repeats: true) { _ in
+        timer = Timer.scheduledTimer(withTimeInterval: UpdateService.checkInterval, repeats: true) { _ in
             Task { @MainActor in _ = await Updater.shared.check(announce: true) }
         }
+        // Uykudan uyaninca son kontrol bir saatten eskiyse ag gelsin diye biraz bekleyip yeniden sorar.
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in
+                guard UpdateService.isCheckDue(lastCheck: Updater.shared.lastCheck, now: Date()) else { return }
+                try? await Task.sleep(for: .seconds(30))
+                _ = await Updater.shared.check(announce: true)
+            }
+        }
     }
+
+    private var lastCheck: Date?
 
     /// Yeni surum varsa dondurur. `announce`: ayar aciksa ve bu surum daha once duyurulmadiysa haber verir.
     @discardableResult
     public func check(announce: Bool) async -> MacRelease? {
         if announce, config()?.checkForUpdates == false { return nil }
+        lastCheck = Date()
         guard let release = try? await UpdateService.shared.checkLatestRelease(),
               UpdateService.compareVersions(release.version, UpdateService.currentVersion) > 0 else { return nil }
         available = release

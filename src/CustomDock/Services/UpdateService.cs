@@ -106,7 +106,10 @@ public sealed class UpdateService
     // The latest endpoint never returns a prerelease, so the beta channel reads the newest releases instead.
     private const string RecentReleasesUrl = "https://api.github.com/repos/sametgurtuna/DockHub/releases?per_page=20";
     private static readonly TimeSpan FirstCheckDelay = TimeSpan.FromSeconds(15);
-    private static readonly TimeSpan CheckInterval = TimeSpan.FromDays(1);
+    // Hourly: GitHub allows 60 anonymous requests an hour per address, so one is well within it.
+    internal static readonly TimeSpan CheckInterval = TimeSpan.FromHours(1);
+    // After sleep the network needs a moment before the check can reach GitHub.
+    private static readonly TimeSpan ResumeCheckDelay = TimeSpan.FromSeconds(30);
 
     private static readonly HttpClient Http = CreateClient();
     private readonly DispatcherTimer _timer = new(DispatcherPriority.Background);
@@ -187,17 +190,49 @@ public sealed class UpdateService
     }
 
     /// <summary>
-    /// Every start checks soon (so the update card can greet the user), then once a day. The first check waits a few
-    /// seconds for the desktop and the network to come up.
+    /// Every start checks soon (so the update card can greet the user), then every hour, and again after the PC wakes
+    /// when the last check is older than that. The first check waits a few seconds for the desktop and the network.
     /// </summary>
     public void Start()
     {
         if (!AppServices.Config.CheckForUpdates) return;
         _timer.Interval = FirstCheckDelay;
         _timer.Start();
+        if (!_watchingPower)
+        {
+            _watchingPower = true;
+            Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        }
     }
 
-    public void Stop() => _timer.Stop();
+    public void Stop()
+    {
+        _timer.Stop();
+        if (_watchingPower)
+        {
+            _watchingPower = false;
+            Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        }
+    }
+
+    private bool _watchingPower;
+
+    /// <summary>A check is due when none has run yet or the last one is at least <paramref name="interval"/> old.</summary>
+    public static bool IsCheckDue(DateTime? lastCheck, DateTime now, TimeSpan interval)
+        => lastCheck is not { } last || now - last >= interval || last > now;
+
+    private void OnPowerModeChanged(object? sender, Microsoft.Win32.PowerModeChangedEventArgs e)
+    {
+        if (e.Mode != Microsoft.Win32.PowerModes.Resume) return;
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (!_timer.IsEnabled || !IsCheckDue(_state.LastCheck, DateTime.Now, CheckInterval)) return;
+            // Restarting the timer with the short delay replaces the hourly tick that slept through.
+            _timer.Stop();
+            _timer.Interval = ResumeCheckDelay;
+            _timer.Start();
+        });
+    }
 
     /// <summary>Asks GitHub for the latest release. Returns it when it's newer than this version.</summary>
     public async Task<ReleaseInfo?> CheckAsync(bool userInitiated)

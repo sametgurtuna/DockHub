@@ -108,6 +108,15 @@ public final class UpdateService: @unchecked Sendable {
     }
 
     /// .sha256 dosyasindaki ozet ("<hex>  <ad>" ya da yalniz hex); bulunamazsa nil.
+    /// Saatte bir: GitHub kimliksiz istekte adres basina saatte 60 istek veriyor.
+    public static let checkInterval: TimeInterval = 3600
+
+    /// Hic kontrol yapilmadiysa ya da sonuncusu `interval`dan eskiyse (veya saat geri alindiysa) kontrol zamani gelmistir.
+    public static func isCheckDue(lastCheck: Date?, now: Date, interval: TimeInterval = checkInterval) -> Bool {
+        guard let lastCheck else { return true }
+        return lastCheck > now || now.timeIntervalSince(lastCheck) >= interval
+    }
+
     public static func checksum(from text: String) -> String? {
         let first = text.split(whereSeparator: { $0 == " " || $0 == "\t" || $0 == "\n" || $0 == "\r" }).first.map(String.init) ?? ""
         let hex = first.lowercased()

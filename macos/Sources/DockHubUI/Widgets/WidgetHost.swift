@@ -49,6 +49,7 @@ struct WidgetHost: View {
         case "habits":         HabitsWidget(item: item, style: style)
         case "news":           NewsWidget(item: item, style: style, model: model)
         case "assistant":      AssistantWidget(item: item, style: style, model: model)
+        case "prayer":         PrayerWidget(item: item, style: style, model: model)
         case "air-quality":    AirQualityWidget(item: item, style: style, model: model)
         case "sky":            SkyWidget(item: item, style: style, model: model)
         case "crypto":         CryptoWidget(item: item, style: style, model: model)

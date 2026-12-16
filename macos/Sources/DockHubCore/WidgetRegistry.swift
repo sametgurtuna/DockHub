@@ -166,6 +166,9 @@ public enum WidgetRegistry {
         WidgetDefinition(id: "holidays", name: "Holidays", category: "Info",
                          variants: [WidgetVariant("next", "Next day"),
                                     WidgetVariant("compact", "Days only")], since: "1.5.0"),
+        WidgetDefinition(id: "prayer", name: "Prayer times", category: "Info",
+                         variants: [WidgetVariant("next", "Next time"),
+                                    WidgetVariant("countdown", "Countdown")], since: "1.6.0"),
         // ---- Fun (Windows 1.4.3)
         WidgetDefinition(id: "event-countdown", name: "Event countdown", category: "Fun",
                          variants: [WidgetVariant("next", "Next event"),

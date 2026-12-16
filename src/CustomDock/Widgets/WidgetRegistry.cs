@@ -506,6 +506,15 @@ public static class WidgetRegistry
             Variants = new[] { new WidgetVariant("next", "Next day", WidgetWidth.Standard), new WidgetVariant("compact", "Days only", WidgetWidth.Compact) },
             Since = "1.4.3", Factory = () => new HolidaysWidget(), SettingsType = typeof(HolidaySettings),
         },
+        new()
+        {
+            Id = "prayer", Name = "Prayer times", Category = WidgetCategories.Info,
+            Description = "The day's prayer times where you are and a countdown to the next, worked out on this PC with your country's method (Diyanet in Turkey), and a short alert in the notch when a time comes.",
+            IconPath = PrayerWidget.Icon, AccentKey = "AccentGreenBrush",
+            Variants = new[] { new WidgetVariant("next", "Next time", WidgetWidth.Standard), new WidgetVariant("countdown", "Countdown", WidgetWidth.Compact) },
+            Since = "1.6.0", Factory = () => new PrayerWidget(), SettingsType = typeof(PrayerSettings),
+            SettingsViewFactory = s => PrayerWidget.SettingsView((PrayerSettings)s),
+        },
         // ------------------------------------------------ Fun
         new()
         {

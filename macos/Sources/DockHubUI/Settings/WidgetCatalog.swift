@@ -60,6 +60,7 @@ enum WidgetCatalog {
         "recycle-bin": Info(summary: "The Trash on your dock. Drag files onto it to delete them, click to open.", symbol: "trash"),
         "battery-devices": Info(summary: "Battery levels of connected Bluetooth mice, keyboards and headphones.", symbol: "headphones"),
         "weather": Info(summary: "Current weather from Open-Meteo (no API key required).", symbol: "cloud.sun"),
+        "prayer": Info(summary: "The day's prayer times where you are and a countdown to the next, worked out on this Mac with your country's method (Diyanet in Turkey), and a short alert in the notch when a time comes.", symbol: "moon.stars"),
         "assistant": Info(summary: "Ask DockHub in your own words: move the dock, pin apps, set reminders, change the volume, summarize the clipboard. Uses your own AI key or a model on this Mac; changes are asked first and can be undone.", symbol: "sparkles"),
         "ai-usage": Info(summary: "Claude Code usage: 5-hour and weekly limits (via 'claude -p /usage').", symbol: "sparkles"),
         "calendar": Info(summary: "Your next meeting from Google, Outlook or any iCal (.ics) calendar link, with a Join button for Teams, Meet and Zoom and a reminder before it starts.", symbol: "calendar"),

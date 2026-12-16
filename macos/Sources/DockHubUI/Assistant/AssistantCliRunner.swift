@@ -148,6 +148,12 @@ struct ProcessResult: Sendable {
             c.resume()
         }
 
+        func snapshot() -> (Data, Data, Bool) {
+            lock.lock()
+            defer { lock.unlock() }
+            return (output, errors, timedOut)
+        }
+
         func update(_ change: (Box) -> Void) {
             lock.lock()
             change(self)
@@ -207,8 +213,8 @@ struct ProcessResult: Sendable {
         box.out.fileHandleForReading.readabilityHandler = nil
         box.err.fileHandleForReading.readabilityHandler = nil
         try Task.checkCancellation()
-        box.lock.lock(); defer { box.lock.unlock() }
-        return ProcessResult(status: box.process.terminationStatus, output: String(decoding: box.output, as: UTF8.self),
-                             errors: String(decoding: box.errors, as: UTF8.self), timedOut: box.timedOut)
+        let (output, errors, timedOut) = box.snapshot()
+        return ProcessResult(status: box.process.terminationStatus, output: String(decoding: output, as: UTF8.self),
+                             errors: String(decoding: errors, as: UTF8.self), timedOut: timedOut)
     }
 }

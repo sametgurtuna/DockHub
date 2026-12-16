@@ -1,4 +1,5 @@
 import Foundation
+import IOKit
 import IOKit.ps
 import DockHubCore
 
@@ -40,5 +41,20 @@ public enum BatteryService {
         let mins = charging ? rawFull : raw
         return BatteryState(percent: percent, isCharging: charging, isPluggedIn: plugged,
                             minutesRemaining: mins > 0 ? mins : nil, hasBattery: true)
+    }
+
+    /// Pilin yipranmasi: tam sarjin tasarim kapasitesine orani (87 = %87); pil yoksa ya da okunamazsa nil.
+    /// AppleSmartBattery (IORegistry): Apple Silicon'da AppleRawMaxCapacity mAh, Intel'de MaxCapacity mAh.
+    public static func healthPercent() -> Double? {
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+        guard service != 0 else { return nil }
+        defer { IOObjectRelease(service) }
+        func number(_ key: String) -> Double? {
+            (IORegistryEntryCreateCFProperty(service, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? NSNumber)?.doubleValue
+        }
+        guard let design = number("DesignCapacity"), design > 0 else { return nil }
+        let full = number("AppleRawMaxCapacity") ?? number("NominalChargeCapacity") ?? number("MaxCapacity")
+        guard let full, full > 100 else { return nil }      // 100 ve alti yuzde, mAh degil
+        return min(100, full / design * 100)
     }
 }

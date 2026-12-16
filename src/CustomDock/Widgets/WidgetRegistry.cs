@@ -448,6 +448,14 @@ public static class WidgetRegistry
         },
         new()
         {
+            Id = "health", Name = "System health", Category = WidgetCategories.System,
+            Description = "The processor, memory, the system drive, the battery's wear and the time since a restart in one ring, with what's worth a look in the panel. Measured on this PC.",
+            IconPath = HealthWidget.Icon, AccentKey = "AccentGreenBrush",
+            Variants = new[] { new WidgetVariant("ring", "Ring", WidgetWidth.Standard), new WidgetVariant("icon", "Icon only", WidgetWidth.Compact) },
+            Since = "1.6.0", Factory = () => new HealthWidget(),
+        },
+        new()
+        {
             Id = "network-info", Name = "Wi-Fi and IP", Category = WidgetCategories.System,
             Description = "The network you're on, Wi-Fi signal, local address, gateway, DNS and VPN. Your public address is looked up only when you open the panel.",
             IconPath = NetworkInfoWidget.Icon, AccentKey = "AccentCyanBrush",

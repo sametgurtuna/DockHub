@@ -2679,5 +2679,27 @@
   "Islamic Society of North America": "Islamische Gesellschaft Nordamerikas",
   "Singapore, Malaysia and Indonesia": "Singapur, Malaysia und Indonesien",
   "Institute of Geophysics, Tehran": "Institut für Geophysik, Teheran",
-  "Muslim World League": "Islamische Weltliga"
+  "Muslim World League": "Islamische Weltliga",
+
+  // ---------------------------------------------------------------- System health (1.6)
+  "System health": "Systemzustand",
+  "The processor, memory, the system drive, the battery's wear and the time since a restart in one ring, with what's worth a look in the panel. Measured on this PC.": "Prozessor, Arbeitsspeicher, Systemlaufwerk, Akkuverschleiß und die Zeit seit dem letzten Neustart in einem Ring, mit dem, was einen Blick wert ist, im Panel. Auf diesem PC gemessen.",
+  "The processor, memory, the startup disk, the battery's wear and the time since a restart in one ring, with what's worth a look in the panel. Measured on this Mac.": "Prozessor, Arbeitsspeicher, Startvolume, Akkuverschleiß und die Zeit seit dem letzten Neustart in einem Ring, mit dem, was einen Blick wert ist, im Panel. Auf diesem Mac gemessen.",
+  "Needs a look": "Braucht einen Blick",
+  "The system drive is {0}% full. Empty the Recycle Bin or move big files.": "Das Systemlaufwerk ist zu {0} % voll. Leere den Papierkorb oder verschiebe große Dateien.",
+  "The startup disk is {0}% full. Empty the Trash or move big files.": "Das Startvolume ist zu {0} % voll. Leere den Papierkorb oder verschiebe große Dateien.",
+  "Memory is {0}% used. Closing apps you don't need frees it.": "Der Arbeitsspeicher ist zu {0} % belegt. Apps zu schließen, die du nicht brauchst, gibt ihn frei.",
+  "The processor has been {0}% busy for a minute.": "Der Prozessor ist seit einer Minute zu {0} % ausgelastet.",
+  "The battery holds {0}% of its original charge.": "Der Akku hält {0} % seiner ursprünglichen Ladung.",
+  "On for {0} days. A restart clears things up.": "Seit {0} Tagen an. Ein Neustart räumt auf.",
+  "Out of 100, from the parts below.": "Von 100, aus den Teilen unten.",
+  "Processor": "Prozessor",
+  "{0}% (last minute)": "{0} % (letzte Minute)",
+  "System drive": "Systemlaufwerk",
+  "Startup disk": "Startvolume",
+  "{0}% full": "{0} % voll",
+  "Nothing needs a look.": "Nichts braucht einen Blick.",
+  "Worth a look": "Einen Blick wert",
+  "Measured on this PC. Nothing is sent anywhere.": "Auf diesem PC gemessen. Nichts wird irgendwohin gesendet.",
+  "Measured on this Mac. Nothing is sent anywhere.": "Auf diesem Mac gemessen. Nichts wird irgendwohin gesendet."
 }

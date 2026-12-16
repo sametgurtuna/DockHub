@@ -2679,5 +2679,27 @@
   "Islamic Society of North America": "Kuzey Amerika İslam Birliği (ISNA)",
   "Singapore, Malaysia and Indonesia": "Singapur, Malezya ve Endonezya",
   "Institute of Geophysics, Tehran": "Jeofizik Enstitüsü, Tahran",
-  "Muslim World League": "Müslüman Dünya Birliği"
+  "Muslim World League": "Müslüman Dünya Birliği",
+
+  // ---------------------------------------------------------------- System health (1.6)
+  "System health": "Sistem sağlığı",
+  "The processor, memory, the system drive, the battery's wear and the time since a restart in one ring, with what's worth a look in the panel. Measured on this PC.": "İşlemci, bellek, sistem sürücüsü, pilin yıpranması ve son yeniden başlatmadan beri geçen süre tek halkada; bakılması gerekenler panelde. Bu bilgisayarda ölçülür.",
+  "The processor, memory, the startup disk, the battery's wear and the time since a restart in one ring, with what's worth a look in the panel. Measured on this Mac.": "İşlemci, bellek, başlangıç diski, pilin yıpranması ve son yeniden başlatmadan beri geçen süre tek halkada; bakılması gerekenler panelde. Bu Mac'te ölçülür.",
+  "Needs a look": "Bakılmalı",
+  "The system drive is {0}% full. Empty the Recycle Bin or move big files.": "Sistem sürücüsü %{0} dolu. Geri Dönüşüm Kutusu'nu boşalt ya da büyük dosyaları taşı.",
+  "The startup disk is {0}% full. Empty the Trash or move big files.": "Başlangıç diski %{0} dolu. Çöp Sepeti'ni boşalt ya da büyük dosyaları taşı.",
+  "Memory is {0}% used. Closing apps you don't need frees it.": "Belleğin %{0} kadarı kullanımda. Gerekmeyen uygulamaları kapatmak yer açar.",
+  "The processor has been {0}% busy for a minute.": "İşlemci bir dakikadır %{0} meşgul.",
+  "The battery holds {0}% of its original charge.": "Pil, ilk kapasitesinin %{0} kadarını tutuyor.",
+  "On for {0} days. A restart clears things up.": "{0} gündür açık. Yeniden başlatmak ortalığı toparlar.",
+  "Out of 100, from the parts below.": "100 üzerinden, aşağıdaki parçalara göre.",
+  "Processor": "İşlemci",
+  "{0}% (last minute)": "%{0} (son dakika)",
+  "System drive": "Sistem sürücüsü",
+  "Startup disk": "Başlangıç diski",
+  "{0}% full": "%{0} dolu",
+  "Nothing needs a look.": "Bakılması gereken bir şey yok.",
+  "Worth a look": "Bakmaya değer",
+  "Measured on this PC. Nothing is sent anywhere.": "Bu bilgisayarda ölçülür. Hiçbir yere gönderilmez.",
+  "Measured on this Mac. Nothing is sent anywhere.": "Bu Mac'te ölçülür. Hiçbir yere gönderilmez."
 }

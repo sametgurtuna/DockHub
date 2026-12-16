@@ -43,6 +43,7 @@ struct WidgetHost: View {
         case "disk":           DiskSpaceWidget(item: item, style: style, model: model)
         case "temperatures":   TemperatureWidget(item: item, style: style)
         case "uptime":         UptimeWidget(item: item, style: style)
+        case "health":         HealthWidget(item: item, style: style)
         case "network-info":   NetworkInfoWidget(item: item, style: style)
         case "speed-test":     SpeedTestWidget(item: item, style: style)
         case "meetings":       MeetingsWidget(item: item, style: style, model: model)

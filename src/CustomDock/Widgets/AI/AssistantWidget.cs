@@ -92,6 +92,18 @@ public sealed class AssistantWidget : WidgetBase
         };
     }
 
+    private static readonly List<AssistantWidget> s_onDock = new();
+
+    /// <summary>Opens the chat of an assistant widget on a dock (the launcher's "?"); false when there is none.</summary>
+    public static bool OpenOnDock()
+    {
+        var widget = s_onDock.FirstOrDefault(w => w.IsVisible);
+        if (widget is null) return false;
+        widget.BuildPanel();
+        if (!widget._popup.IsOpen) widget.OpenPopup(widget._popup);
+        return true;
+    }
+
     protected override void OnAttached()
     {
         if (IsPreview)
@@ -100,10 +112,15 @@ public sealed class AssistantWidget : WidgetBase
             return;
         }
         Chat.Changed += OnChanged;
+        s_onDock.Add(this);
         RenderTile();
     }
 
-    protected override void OnDetached() => Chat.Changed -= OnChanged;
+    protected override void OnDetached()
+    {
+        Chat.Changed -= OnChanged;
+        s_onDock.Remove(this);
+    }
 
     protected override void OnVariantChanged() => ShowLayout(_statusLayout, _iconLayout);
 

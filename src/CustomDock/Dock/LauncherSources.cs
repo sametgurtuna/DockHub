@@ -107,6 +107,73 @@ public static class QuickEntrySource
     }
 }
 
+/// <summary>
+/// "? move the dock to the left": asks the assistant. The answer shows in an assistant widget's panel when one is on a
+/// dock, otherwise in the notch, where a change it wants to make waits for Allow.
+/// </summary>
+public static class AssistantSource
+{
+    public const char Prefix = '?';
+
+    public static IEnumerable<LauncherResult> Results(string query)
+    {
+        if (query.Length == 0 || query[0] != Prefix) yield break;
+        string question = query[1..].Trim();
+        if (Services.AssistantService.NotReady() is { } problem)
+        {
+            yield return new LauncherResult { Title = L.T("Ask the assistant"), Subtitle = problem, Glyph = "\uE99A", Score = 1200,
+                Run = _ => App.Instance.ShowSettings("assistant") };
+            yield break;
+        }
+        if (question.Length == 0)
+        {
+            yield return new LauncherResult { Title = L.T("Ask the assistant"), Subtitle = L.T("Type your question after the ?"), Glyph = "\uE99A", Score = 1200,
+                Run = _ => { } };
+            yield break;
+        }
+        yield return new LauncherResult
+        {
+            Title = L.T("Ask: {0}", question),
+            Subtitle = L.T("The assistant answers in its panel or in the notch · Enter"),
+            Glyph = "\uE99A",
+            Score = 1200,
+            Run = alternate => { var task = AskAsync(question); },
+        };
+    }
+
+    private static async Task AskAsync(string question)
+    {
+        var chat = Services.AssistantService.Instance;
+        bool inPanel = Widgets.AssistantWidget.OpenOnDock();
+        void OnChanged()
+        {
+            if (chat.Pending is { } pending)
+                LiveActivities.Raise(new LiveAlert("\uE99A", L.T("The assistant wants to:"), string.Join("\n", pending.Lines), TimeSpan.FromSeconds(60), new[]
+                {
+                    new LiveAction("\uE73E", L.T("Allow"), () => chat.Decide(true)),
+                    new LiveAction("\uE711", L.T("Don't"), () => chat.Decide(false)),
+                }));
+        }
+        if (!inPanel) chat.Changed += OnChanged;
+        try
+        {
+            await chat.AskAsync(question);
+        }
+        finally
+        {
+            chat.Changed -= OnChanged;
+        }
+        if (inPanel) return;
+        string answer = chat.Error ?? chat.Messages.LastOrDefault(m => m.Role == ChatRole.Assistant && m.Text.Length > 0)?.Text ?? "";
+        if (answer.Length == 0) return;
+        string shown = answer.Length > 280 ? answer[..280] + "…" : answer;
+        LiveActivities.Raise(new LiveAlert("\uE99A", L.T("Assistant"), shown, TimeSpan.FromSeconds(20), new[]
+        {
+            new LiveAction("\uE8C8", L.T("Copy"), () => System.Windows.Clipboard.SetText(answer)),
+        }));
+    }
+}
+
 /// <summary>":heart", ":kalp": emoji by name in the display language or English; Enter copies the emoji.</summary>
 public sealed class EmojiSource
 {

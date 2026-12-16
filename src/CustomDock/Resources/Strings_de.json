@@ -2816,5 +2816,14 @@
   // ---------------------------------------------------------------- Dock effects on the Mac (1.6)
   "Effects": "Effekte",
   "Pictures named after apps (Safari.png, com.apple.Notes.icns) replace the icons of apps on the dock. A folder of your own or a .dockicons file.": "Nach Apps benannte Bilder (Safari.png, com.apple.Notes.icns) ersetzen die Symbole der Apps im Dock. Ein eigener Ordner oder eine .dockicons-Datei.",
-  "Short sounds when an app opens, a panel opens and something is added to or removed from the dock. Made by DockHub.": "Kurze Töne, wenn eine App startet, ein Panel aufgeht und etwas zum Dock hinzukommt oder es verlässt. Von DockHub erzeugt."
+  "Short sounds when an app opens, a panel opens and something is added to or removed from the dock. Made by DockHub.": "Kurze Töne, wenn eine App startet, ein Panel aufgeht und etwas zum Dock hinzukommt oder es verlässt. Von DockHub erzeugt.",
+
+  // ---------------------------------------------------------------- Assistant in the launcher (1.6)
+  "Ask the assistant": "Den Assistenten fragen",
+  "Type your question after the ?": "Schreib deine Frage nach dem ?",
+  "Ask: {0}": "Fragen: {0}",
+  "The assistant answers in its panel or in the notch · Enter": "Der Assistent antwortet in seinem Panel oder in der Notch · Enter",
+  "The assistant wants to:": "Der Assistent möchte:",
+  "Allow": "Erlauben",
+  "Don't": "Nicht ausführen"
 }

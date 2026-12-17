@@ -6,6 +6,11 @@ namespace DockHub.Spike;
 internal static class Native
 {
     public const int GWL_EXSTYLE = -20;
+    public const int GWL_STYLE = -16;
+    public const long WS_POPUP = 0x80000000;
+    public const long WS_FRAME_BITS = 0x00C00000 /* caption */ | 0x00040000 /* thick frame */ | 0x00800000 /* border */
+        | 0x00400000 /* dialog frame */ | 0x00080000 /* system menu */;
+    public const uint WM_NCCALCSIZE = 0x0083;
     public const long WS_EX_TOOLWINDOW = 0x00000080;
     public const long WS_EX_APPWINDOW = 0x00040000;
     public const long WS_EX_NOACTIVATE = 0x08000000;
@@ -53,6 +58,17 @@ internal static class Native
         public readonly int Width => Right - Left;
         public readonly int Height => Bottom - Top;
     }
+
+    /// <summary>A bare popup: no caption, frame or border bits left for DWM to draw.</summary>
+    public static void MakeFrameless(nint hwnd)
+    {
+        long style = GetWindowLongPtr(hwnd, GWL_STYLE);
+        SetWindowLongPtr(hwnd, GWL_STYLE, (nint)((style & ~WS_FRAME_BITS) | WS_POPUP));
+        SetWindowPos(hwnd, 0, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020); // no size, move, z-order, activate; frame changed
+    }
+
+    [DllImport("user32.dll")]
+    public static extern bool SetWindowPos(nint hwnd, nint after, int x, int y, int cx, int cy, uint flags);
 
     public static void AddExStyle(nint hwnd, long add, long remove = 0)
     {

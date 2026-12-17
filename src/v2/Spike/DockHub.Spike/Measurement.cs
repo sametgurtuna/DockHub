@@ -48,13 +48,25 @@ internal sealed class Measurement(DockWindow dock, string path, string? screensh
             await Until(() => dock.Widgets.RecoveryMs.ContainsKey("hang"), TimeSpan.FromSeconds(10));
             await Task.Delay(1500);
 
-            // Ten seconds of doing nothing: the dock should sleep.
+            // Ten seconds of doing nothing: the dock should sleep. The widget process is measured over the same seconds.
             using var self = Process.GetCurrentProcess();
+            using var widgets = dock.Widgets.ProcessId is int pid ? Process.GetProcessById(pid) : null;
             var cpu0 = self.TotalProcessorTime;
+            var widgetCpu0 = widgets?.TotalProcessorTime ?? TimeSpan.Zero;
+            int patches0 = dock.WidgetPatches, rebuilds0 = dock.WidgetRebuilds;
             var clock = Stopwatch.StartNew();
             await Task.Delay(10_000);
             self.Refresh();
-            result["idleCpuPercent"] = Math.Round(100 * (self.TotalProcessorTime - cpu0).TotalMilliseconds / clock.Elapsed.TotalMilliseconds / Environment.ProcessorCount, 2);
+            widgets?.Refresh();
+            double seconds = clock.Elapsed.TotalSeconds;
+            double cpuMs = (self.TotalProcessorTime - cpu0).TotalMilliseconds;
+            result["idleCpuPercent"] = Math.Round(100 * cpuMs / 1000 / seconds / Environment.ProcessorCount, 2);
+            result["idleCpuMsPerSecond"] = Math.Round(cpuMs / seconds, 1);
+            if (widgets is not null)
+                result["widgetIdleCpuMsPerSecond"] = Math.Round((widgets.TotalProcessorTime - widgetCpu0).TotalMilliseconds / seconds, 1);
+            result["idleWidgetPatches"] = dock.WidgetPatches - patches0;
+            result["idleWidgetRebuilds"] = dock.WidgetRebuilds - rebuilds0;
+            result["processors"] = Environment.ProcessorCount;
 
             foreach (var (key, value) in dock.Report()) result[key] = value?.DeepClone();
         }

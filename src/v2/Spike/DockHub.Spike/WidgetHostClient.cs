@@ -9,6 +9,7 @@ namespace DockHub.Spike;
 /// <summary>
 /// Starts the widget process, talks to it over a named pipe (local, current user only, no network) and keeps it
 /// alive: if it exits, or sends no heartbeat for two seconds, it is killed and started again. The dock never waits on it.
+/// Heartbeats and the watchdog stay off the UI thread: an idle dock's UI thread only wakes when a widget changes.
 /// </summary>
 internal sealed class WidgetHostClient : IDisposable
 {
@@ -16,16 +17,18 @@ internal sealed class WidgetHostClient : IDisposable
     private static readonly TimeSpan StartLimit = TimeSpan.FromSeconds(6);
 
     private readonly DispatcherQueue _ui;
-    private readonly DispatcherQueueTimer _watchdog;
+    private readonly Timer _watchdog;
     private readonly object _writeLock = new();
     private Process? _process;
     private NamedPipeServerStream? _pipe;
     private StreamWriter? _writer;
     private CancellationTokenSource? _cts;
     private int _generation;
-    private DateTime _lastBeat;
-    private DateTime _startedAt;
-    private bool _running;
+    // Read by the watchdog off the UI thread.
+    private long _lastBeatTicks;
+    private long _startedAtTicks;
+    private volatile bool _running;
+    private int _restartQueued;
     private Stopwatch? _recovery;
     private string _recoveryKind = "";
     private bool _disposed;
@@ -43,15 +46,13 @@ internal sealed class WidgetHostClient : IDisposable
     public WidgetHostClient(DispatcherQueue ui)
     {
         _ui = ui;
-        _watchdog = ui.CreateTimer();
-        _watchdog.Interval = TimeSpan.FromMilliseconds(500);
-        _watchdog.Tick += (_, _) => Check();
+        _watchdog = new Timer(_ => Check());
     }
 
     public void Start()
     {
         StartProcess();
-        _watchdog.Start();
+        _watchdog.Change(TimeSpan.FromMilliseconds(500), TimeSpan.FromMilliseconds(500));
     }
 
     public void Tap(string id) => Send(Protocol.Message(Protocol.Action, o => { o["id"] = id; o["action"] = "tap"; }));
@@ -77,7 +78,8 @@ internal sealed class WidgetHostClient : IDisposable
         _pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         _cts = new CancellationTokenSource();
         _running = false;
-        _startedAt = DateTime.UtcNow;
+        Volatile.Write(ref _startedAtTicks, DateTime.UtcNow.Ticks);
+        Volatile.Write(ref _restartQueued, 0);
         string exe = Path.Combine(AppContext.BaseDirectory, "DockHub.Spike.WidgetHost.exe");
         try
         {
@@ -115,6 +117,8 @@ internal sealed class WidgetHostClient : IDisposable
                 try { message = JsonNode.Parse(line); }
                 catch { continue; }
                 if (message is null) continue;
+                Volatile.Write(ref _lastBeatTicks, DateTime.UtcNow.Ticks);
+                if (_running && message["t"]?.GetValue<string>() == Protocol.Heartbeat) continue;
                 _ui.TryEnqueue(() => { if (generation == _generation) Handle(message); });
             }
         }
@@ -125,7 +129,6 @@ internal sealed class WidgetHostClient : IDisposable
 
     private void Handle(JsonNode message)
     {
-        _lastBeat = DateTime.UtcNow;
         switch (message["t"]?.GetValue<string>())
         {
             case Protocol.Hello:
@@ -146,12 +149,19 @@ internal sealed class WidgetHostClient : IDisposable
         }
     }
 
+    /// <summary>On a pool thread every half second; touches the UI thread only to restart.</summary>
     private void Check()
     {
         if (_disposed) return;
         var now = DateTime.UtcNow;
-        if (_running && now - _lastBeat > Silence) Restart("silent for " + (now - _lastBeat).TotalSeconds.ToString("0.0") + " s");
-        else if (!_running && now - _startedAt > StartLimit) Restart("didn't start");
+        var silent = now - new DateTime(Volatile.Read(ref _lastBeatTicks), DateTimeKind.Utc);
+        var starting = now - new DateTime(Volatile.Read(ref _startedAtTicks), DateTimeKind.Utc);
+        string? reason = _running && silent > Silence ? "silent for " + silent.TotalSeconds.ToString("0.0") + " s"
+            : !_running && starting > StartLimit ? "didn't start"
+            : null;
+        if (reason is null || Interlocked.Exchange(ref _restartQueued, 1) == 1) return;
+        int generation = _generation;
+        _ui.TryEnqueue(() => { if (generation == _generation && !_disposed) Restart(reason); });
     }
 
     private void Restart(string reason)
@@ -187,7 +197,7 @@ internal sealed class WidgetHostClient : IDisposable
     public void Dispose()
     {
         _disposed = true;
-        _watchdog.Stop();
+        _watchdog.Dispose();
         Stop();
     }
 }

@@ -102,12 +102,12 @@ internal sealed partial class DockWindow
         Window.AppWindow.SetPresenter(_presenter);
         Window.AppWindow.IsShownInSwitchers = false;
         Native.AddExStyle(Hwnd, Native.WS_EX_TOOLWINDOW | Native.WS_EX_NOACTIVATE, Native.WS_EX_APPWINDOW);
-        int noBorder = unchecked((int)0xFFFFFFFE);
-        Native.DwmSetWindowAttribute(Hwnd, Native.DWMWA_BORDER_COLOR, ref noBorder, sizeof(int));
-        int hostBackdrop = 1;
-        Native.DwmSetWindowAttribute(Hwnd, Native.DWMWA_USE_HOSTBACKDROPBRUSH, ref hostBackdrop, sizeof(int));
         _subclass = WndProc;
         Native.SetWindowSubclass(Hwnd, _subclass, 1, 0);
+        Native.MakeFrameless(Hwnd);
+        HideBorder();
+        int hostBackdrop = 1;
+        Native.DwmSetWindowAttribute(Hwnd, Native.DWMWA_USE_HOSTBACKDROPBRUSH, ref hostBackdrop, sizeof(int));
 
         CreateTint();
         LoadItems();
@@ -183,6 +183,7 @@ internal sealed partial class DockWindow
         _factor = _factorTarget = 0;
         PlaceWindow();
         ApplyFrame();
+        HideBorder();
         Log.Write($"glass: {mode} ({GlassStatus})");
     }
 
@@ -313,6 +314,13 @@ internal sealed partial class DockWindow
         _stage.Translation = new System.Numerics.Vector3((float)((windowWidth - StageWidth) / 2), (float)(windowHeight - StageHeight), 0);
     }
 
+    /// <summary>Windows 11 draws a thin border around every window; the dock has none. Asked again after every glass change.</summary>
+    private void HideBorder()
+    {
+        int none = unchecked((int)0xFFFFFFFE);
+        Native.DwmSetWindowAttribute(Hwnd, Native.DWMWA_BORDER_COLOR, ref none, sizeof(int));
+    }
+
     // ---------------------------------------------------------------- Window messages
 
     private nint WndProc(nint hwnd, uint msg, nint wParam, nint lParam, nuint id, nuint data)
@@ -330,6 +338,9 @@ internal sealed partial class DockWindow
                     bool fullscreen = lParam != 0;
                     _ui.TryEnqueue(() => _presenter.IsAlwaysOnTop = !fullscreen);
                 }
+                return 0;
+            // The whole window is client area: nothing is left for a frame.
+            case Native.WM_NCCALCSIZE when wParam != 0:
                 return 0;
             case Native.WM_MOUSEACTIVATE when _noActivate:
                 return Native.MA_NOACTIVATE;

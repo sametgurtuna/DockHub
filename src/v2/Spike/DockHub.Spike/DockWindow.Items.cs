@@ -174,11 +174,19 @@ internal sealed partial class DockWindow
     {
         var item = _items.Find(i => i.Id == id);
         if (item is null) return;
-        var element = WidgetRenderer.Render(tree);
-        ElementCompositionPreview.SetIsTranslationEnabled(element, true);
-        item.Inner.Children.Clear();
-        item.Inner.Children.Add(element);
         item.Inner.Opacity = 1;
+        if (item.Inner.Children.Count == 1 && WidgetRenderer.TryUpdate(item.Inner.Children[0], tree))
+        {
+            WidgetPatches++;
+        }
+        else
+        {
+            var element = WidgetRenderer.Render(tree);
+            ElementCompositionPreview.SetIsTranslationEnabled(element, true);
+            item.Inner.Children.Clear();
+            item.Inner.Children.Add(element);
+            WidgetRebuilds++;
+        }
         if (Math.Abs(item.Width - width) > 0.5)
         {
             item.Width = width;
@@ -187,6 +195,10 @@ internal sealed partial class DockWindow
             Relayout(snap: false);
         }
     }
+
+    /// <summary>Widget updates done in place, and ones that needed new elements.</summary>
+    public int WidgetPatches { get; private set; }
+    public int WidgetRebuilds { get; private set; }
 
     private void OnWidgetStateChanged(string state)
     {

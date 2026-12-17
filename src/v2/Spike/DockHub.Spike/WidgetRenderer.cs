@@ -13,7 +13,71 @@ namespace DockHub.Spike;
 /// </summary>
 internal static class WidgetRenderer
 {
+    /// <summary>
+    /// Changes what is on screen in place when the new tree has the same shape as the drawn one (the usual case: a
+    /// number or a text changed). No elements are made, so an update costs almost nothing. False when the shape
+    /// differs; then Render draws it anew.
+    /// </summary>
+    public static bool TryUpdate(UIElement element, JsonNode? node)
+    {
+        if (node is not JsonObject o || element is not FrameworkElement fe || fe.Tag as string != Key(o)) return false;
+        switch (Str(o, "k"))
+        {
+            case "stack":
+            {
+                var panel = (StackPanel)fe;
+                if (o["children"] is not JsonArray children || children.Count != panel.Children.Count) return false;
+                for (int i = 0; i < children.Count; i++)
+                    if (!TryUpdate(panel.Children[i], children[i])) return false;
+                panel.Spacing = Num(o, "gap");
+                return true;
+            }
+            case "text":
+            {
+                var text = (TextBlock)fe;
+                string value = Str(o, "text");
+                if (text.Text != value) text.Text = value;
+                return true;
+            }
+            case "bar":
+            {
+                var grid = (Grid)fe;
+                double value = Math.Clamp(Num(o, "value"), 0, 1);
+                grid.ColumnDefinitions[0].Width = new GridLength(Math.Max(value, 0.001), GridUnitType.Star);
+                grid.ColumnDefinitions[1].Width = new GridLength(Math.Max(1 - value, 0.001), GridUnitType.Star);
+                return true;
+            }
+            case "glyph":
+            {
+                var icon = (FontIcon)fe;
+                string glyph = Glyph(o);
+                if (icon.Glyph != glyph) icon.Glyph = glyph;
+                return true;
+            }
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>What must match for an element to be reused: the kind and the parts of its look that aren't data.</summary>
+    private static string Key(JsonObject o) => Str(o, "k") switch
+    {
+        "stack" => "stack:" + Str(o, "o"),
+        "text" => "text:" + Str(o, "style") + ":" + Str(o, "tone"),
+        var k => k,
+    };
+
+    private static string Glyph(JsonObject o)
+        => char.ConvertFromUtf32(int.TryParse(Str(o, "code"), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int c) ? c : 0xE10F);
+
     public static UIElement Render(JsonNode? node)
+    {
+        var element = RenderNew(node);
+        if (node is JsonObject o && element is FrameworkElement fe) fe.Tag = Key(o);
+        return element;
+    }
+
+    private static UIElement RenderNew(JsonNode? node)
     {
         if (node is not JsonObject o) return new Grid();
         switch (Str(o, "k"))
@@ -67,10 +131,9 @@ internal static class WidgetRenderer
             }
             case "glyph":
             {
-                int code = int.TryParse(Str(o, "code"), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int c) ? c : 0xE10F;
                 return new FontIcon
                 {
-                    Glyph = char.ConvertFromUtf32(code),
+                    Glyph = Glyph(o),
                     FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
                     FontSize = 13,
                     Foreground = new SolidColorBrush(Theme.Text),

@@ -47,9 +47,17 @@ jobs:
           $shots = Join-Path $env:RUNNER_TEMP 'shots'
           New-Item -ItemType Directory -Force $shots | Out-Null
           $exe = Resolve-Path artifacts/spike/DockHub.Spike.exe
+          Add-Type -AssemblyName System.Windows.Forms
+          $before = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
           $process = Start-Process $exe -ArgumentList '--measure', $result, '--screenshots', $shots -PassThru
           if (-not $process.WaitForExit(180000)) { $process.Kill($true); Write-Output '::warning::The spike did not finish its measurement' }
           Write-Output "Exit code: $($process.ExitCode)"
+          # The rule: the taskbar (and the screen space the dock reserved) always comes back.
+          Start-Sleep -Seconds 1
+          $after = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+          Write-Output "Work area before: $before, after: $after"
+          $restored = if ($before -eq $after) { 'yes' } else { 'NO' }
+          if ($restored -ne 'yes') { Write-Output "::warning::The work area did not come back: $before before, $after after" }
           if (-not (Test-Path $result)) { Write-Output '::warning::The spike wrote no measurement'; exit 0 }
           Copy-Item $result $shots
           Get-Content $result
@@ -57,9 +65,9 @@ jobs:
           $recovery = $m.widgetRecoveryMs
           @(
             '',
-            '| First frame | Own startup | Idle CPU | Memory | Widget process | Crash recovery | Hang recovery | Frames > 25 ms |',
-            '|---|---|---|---|---|---|---|---|',
-            "| $($m.firstFrameMs) ms | $($m.ownStartupMs) ms | $($m.idleCpuPercent)% | $($m.workingSetMb) MB | $($m.widgetProcessMb) MB | $($recovery.crash) ms | $($recovery.hang) ms | $($m.framesOver25Ms) of $($m.animationFrames) |",
+            '| First frame | Own startup | Idle CPU | Memory | Widget process | Crash recovery | Hang recovery | Frames > 25 ms | Screen space back |',
+            '|---|---|---|---|---|---|---|---|---|',
+            "| $($m.firstFrameMs) ms | $($m.ownStartupMs) ms | $($m.idleCpuPercent)% ($($m.idleCpuMsPerSecond) ms/s, widgets $($m.widgetIdleCpuMsPerSecond) ms/s) | $($m.workingSetMb) MB | $($m.widgetProcessMb) MB | $($recovery.crash) ms | $($recovery.hang) ms | $($m.framesOver25Ms) of $($m.animationFrames) | $restored |",
             '',
             "Glass: $($m.glass) ($($m.glassStatus)). Windows $($m.windows), scale $($m.dpiScale)."
           ) | Add-Content $env:GITHUB_STEP_SUMMARY

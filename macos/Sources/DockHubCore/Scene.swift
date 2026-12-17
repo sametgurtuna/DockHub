@@ -114,8 +114,8 @@ public struct SceneWidget: Codable, Equatable, Sendable {
 }
 
 /// Tek seferde acilan bir masaustu: eksik uygulamalar baslatilir, pencereler yerine konur. Windows karsiligi: Core/Scene.cs.
-public struct Scene: Codable, Equatable, Sendable, Identifiable {
-    public var id = Scene.newId()
+public struct DesktopScene: Codable, Equatable, Sendable, Identifiable {
+    public var id = DesktopScene.newId()
     public var name = ""
     public var apps: [SceneApp] = []
     public var others: SceneOthers = .leave
@@ -136,7 +136,7 @@ public struct Scene: Codable, Equatable, Sendable, Identifiable {
 
     public init(from decoder: Decoder) throws {
         var r = try JSONObjectReader(decoder)
-        id = r("id", Scene.newId())
+        id = r("id", DesktopScene.newId())
         name = r("name", "")
         apps = r("apps", [])
         others = r("others", SceneOthers.leave)
@@ -234,7 +234,7 @@ public enum SceneMath {
     }
 
     /// Baslaticida yazilanla eslesen sahneler ("scene" ya da "sahne" icin hepsi).
-    public static func find(_ scenes: [Scene], _ query: String) -> [Scene] {
+    public static func find(_ scenes: [DesktopScene], _ query: String) -> [DesktopScene] {
         var q = query.trimmingCharacters(in: .whitespaces)
         for keyword in ["scene", "sahne", "szene", "escena"] where q.lowercased().hasPrefix(keyword) {
             q = String(q.dropFirst(keyword.count)).trimmingCharacters(in: CharacterSet(charactersIn: " :"))

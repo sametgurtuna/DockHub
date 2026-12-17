@@ -107,25 +107,25 @@ final class SceneTests: XCTestCase {
     }
 
     func testTheLauncherFindsScenesByName() {
-        let scenes = [Scene(name: "Ders (work)"), Scene(name: "Oyun")]
+        let scenes = [DesktopScene(name: "Ders (work)"), DesktopScene(name: "Oyun")]
         for (query, count) in [("", 2), ("scene", 2), ("sahne ders", 1), ("Scene: oyun", 1), ("work", 1), ("nothing", 0)] {
             XCTAssertEqual(count, SceneMath.find(scenes, query).count, query)
         }
     }
 
     func testASceneSurvivesTheConfigFileAndReadsWindowsScenes() throws {
-        var scene = Scene(name: "Work", apps: [SceneApp(path: "/Applications/Safari.app", place: .rightHalf, display: "Studio Display")],
+        var scene = DesktopScene(name: "Work", apps: [SceneApp(path: "/Applications/Safari.app", place: .rightHalf, display: "Studio Display")],
                           others: .minimize)
         scene.hotkey = "Ctrl+Alt+1"
         let json = String(decoding: try JSONStore.encoder.encode(scene), as: UTF8.self)
         XCTAssertTrue(json.contains("\"others\":\"Minimize\"") || json.contains("\"others\" : \"Minimize\""), json)
         XCTAssertFalse(json.contains("arguments"))
-        let back = try JSONDecoder().decode(Scene.self, from: Data(json.utf8))
+        let back = try JSONDecoder().decode(DesktopScene.self, from: Data(json.utf8))
         XCTAssertEqual(scene, back)
 
         // Windows'un yazdigi bir sahne (bilinmeyen alan korunur, kucuk harfli enum da okunur).
         let windows = #"{"id":"ab12cd34","name":"Ders","apps":[{"path":"C:\\a.exe","place":"leftThird","x":0,"y":0,"width":0.5,"height":1,"future":1}],"others":"Close"}"#
-        let read = try JSONDecoder().decode(Scene.self, from: Data(windows.utf8))
+        let read = try JSONDecoder().decode(DesktopScene.self, from: Data(windows.utf8))
         XCTAssertEqual(.leftThird, read.apps[0].place)
         XCTAssertEqual(.close, read.others)
         XCTAssertNil(read.widgets)

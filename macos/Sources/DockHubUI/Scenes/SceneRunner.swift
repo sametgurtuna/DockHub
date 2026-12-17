@@ -15,9 +15,9 @@ public final class SceneRunner {
 
     private init() {}
 
-    public var scenes: [Scene] { service?.config.scenes ?? [] }
+    public var scenes: [DesktopScene] { service?.config.scenes ?? [] }
 
-    public func find(_ id: String) -> Scene? { scenes.first { $0.id == id } }
+    public func find(_ id: String) -> DesktopScene? { scenes.first { $0.id == id } }
 
     /// Erisilebilirlik izni yoksa ne icin gerektigini soyler ve Sistem Ayarlari'ni acmayi onerir.
     public static func askForPermission() {
@@ -31,7 +31,7 @@ public final class SceneRunner {
 
     // MARK: - Acmak
 
-    public func open(_ scene: Scene) {
+    public func open(_ scene: DesktopScene) {
         guard !opening else { return }
         guard Accessibility.isTrusted else { Self.askForPermission(); return }
         opening = true
@@ -41,7 +41,7 @@ public final class SceneRunner {
         }
     }
 
-    private func run(_ scene: Scene) async {
+    private func run(_ scene: DesktopScene) async {
         Log.info("Sahne aciliyor: \(scene.name) (\(scene.apps.count) uygulama)")
         if let widgets = scene.widgets, let service {
             var items = service.config.items
@@ -126,8 +126,8 @@ public final class SceneRunner {
     // MARK: - Kaydetmek
 
     /// Acik pencerelerden bir sahne: uygulamalari, ekranlari ve yerleri, ondeki pencere once.
-    public func capture(name: String) -> Scene {
-        var scene = Scene(name: name)
+    public func capture(name: String) -> DesktopScene {
+        var scene = DesktopScene(name: name)
         let widgets = SceneMath.captureWidgets(service?.config.items ?? [])
         scene.widgets = widgets.isEmpty ? nil : widgets
         for window in AXWindow.all() where !window.isMinimized {
@@ -141,7 +141,7 @@ public final class SceneRunner {
     }
 
     /// Sahneyi kaydeder (ayni kimlikteki sahnenin yerine).
-    public func save(_ scene: Scene, undo: String? = nil) {
+    public func save(_ scene: DesktopScene, undo: String? = nil) {
         write(undo) { config in
             var list = config.scenes ?? []
             if let index = list.firstIndex(where: { $0.id == scene.id }) { list[index] = scene } else { list.append(scene) }

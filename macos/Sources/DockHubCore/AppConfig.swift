@@ -150,7 +150,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
     public var items: [DockItem] = []
 
     // ---------------- Sahneler (1.7'de Mac'te de; bos liste nil olarak saklanir)
-    public var scenes: [Scene]? {
+    public var scenes: [DesktopScene]? {
         didSet { if scenes?.isEmpty == true { scenes = nil } }
     }
 
@@ -272,7 +272,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         profiles = r("profiles", d.profiles)
         activeProfileId = r.optional("activeProfileId")
         items = r("items", d.items)
-        let readScenes: [Scene]? = r.optional("scenes")
+        let readScenes: [DesktopScene]? = r.optional("scenes")
         scenes = readScenes?.isEmpty == false ? readScenes : nil
 
         widgets = r.optional("widgets")

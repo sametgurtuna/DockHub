@@ -86,7 +86,7 @@ struct ScenesPage: View {
 
 /// Bir sahnenin karti: adi, digerleri, kisayolu ve uygulamalarinin yerleri.
 private struct SceneCard: View {
-    let scene: Scene
+    let scene: DesktopScene
     @State private var name = ""
 
     var body: some View {
@@ -143,7 +143,7 @@ private struct SceneCard: View {
         change { $0.name = text }
     }
 
-    private func change(_ edit: (inout Scene) -> Void) {
+    private func change(_ edit: (inout DesktopScene) -> Void) {
         var copy = scene
         edit(&copy)
         SceneRunner.shared.save(copy)

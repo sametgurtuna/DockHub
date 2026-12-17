@@ -679,7 +679,7 @@ final class DesktopMenuItem: NSMenuItem {
         target = self
     }
     required init(coder: NSCoder) { fatalError() }
-    @objc private func fire() { MainActor.assumeIsolated { run() } }
+    @objc @MainActor private func fire() { run() }
 }
 
 extension NSMenu {

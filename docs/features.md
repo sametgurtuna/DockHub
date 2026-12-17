@@ -85,6 +85,7 @@ A tall pill in the notch's style slides out of the right edge of the screen, ver
 - **Looks:** cards can be **glass**, **solid** or have **no card**, with rounder or squarer corners (*Settings › Appearance › Desktop widgets*).
 - **Your icons stay visible:** new and dropped widgets keep off the desktop's icons.
 - **Scenes** save and bring back where your desktop widgets are, how big they are and their stacks.
+- **On the Mac** *(since 1.7)*: the same cards, sizes, stacks, smart stacks, looks and edit mode. Send a widget there with *Show on › Desktop* in its right-click menu or the desktop button in the gallery, and drop a card on the dock to bring it back. Control+Option+W brings the cards over your windows; in edit mode, hold Option while dragging to place a card freely, and the arrow keys move the selected one. The cards show on every Space. They keep off each other but not off Finder's desktop icons.
 
 ## Assistant
 

@@ -150,6 +150,39 @@ public enum HotkeyActions {
     public static let editDock = "edit-dock"
     public static let openLauncher = "open-launcher"
     public static let desktopWidgets = "desktop-widgets"
+    // Pencere yonetimi (1.7): Windows'la ayni kimlikler ve varsayilanlar (Ctrl+Alt = ⌃⌥).
+    public static let snapLeft = "snap-left"
+    public static let snapRight = "snap-right"
+    public static let snapMaximize = "snap-maximize"
+    public static let snapCenter = "snap-center"
+    public static let snapTopLeft = "snap-top-left"
+    public static let snapTopRight = "snap-top-right"
+    public static let snapBottomLeft = "snap-bottom-left"
+    public static let snapBottomRight = "snap-bottom-right"
+    public static let snapToggleMaximize = "snap-toggle-maximize"
+    public static let snapNextDisplay = "snap-next-display"
+    public static let snapPreviousDisplay = "snap-previous-display"
+
+    /// Bir pencere kisayolunun eylemi; pencere kisayolu degilse nil.
+    public static func snapAction(_ id: String) -> SnapAction? {
+        switch id {
+        case snapLeft: .left
+        case snapRight: .right
+        case snapMaximize: .maximize
+        case snapCenter: .center
+        case snapTopLeft: .topLeft
+        case snapTopRight: .topRight
+        case snapBottomLeft: .bottomLeft
+        case snapBottomRight: .bottomRight
+        case snapToggleMaximize: .toggleMaximize
+        case snapNextDisplay: .nextDisplay
+        case snapPreviousDisplay: .previousDisplay
+        default: nil
+        }
+    }
+
+    /// Bir sahneyi acan kisayolun kimligi (sahnenin kendi `hotkey` alaninda saklanir, `hotkeys`'te degil).
+    public static func sceneAction(_ sceneId: String) -> String { "scene:" + sceneId }
 
     public static let all: [HotkeyAction] = [
         HotkeyAction(id: toggleDock, name: "Show or hide the dock", description: "", defaultGesture: "Ctrl+Alt+D"),
@@ -167,6 +200,17 @@ public enum HotkeyActions {
         HotkeyAction(id: desktopWidgets, name: "Show desktop widgets",
                      description: "Brings the widgets on the desktop over the windows; press it again to send them back.",
                      defaultGesture: "Ctrl+Alt+W"),
+        HotkeyAction(id: snapLeft, name: "Window to the left", description: "Left half; press again for a third, then two thirds.", defaultGesture: "Ctrl+Alt+Left"),
+        HotkeyAction(id: snapRight, name: "Window to the right", description: "Right half; press again for a third, then two thirds.", defaultGesture: "Ctrl+Alt+Right"),
+        HotkeyAction(id: snapMaximize, name: "Maximize the window", description: "", defaultGesture: "Ctrl+Alt+Up"),
+        HotkeyAction(id: snapCenter, name: "Center the window", description: "Press again to put it back where it was.", defaultGesture: "Ctrl+Alt+Down"),
+        HotkeyAction(id: snapTopLeft, name: "Window to the top left corner", description: "", defaultGesture: "Ctrl+Alt+U"),
+        HotkeyAction(id: snapTopRight, name: "Window to the top right corner", description: "", defaultGesture: "Ctrl+Alt+I"),
+        HotkeyAction(id: snapBottomLeft, name: "Window to the bottom left corner", description: "", defaultGesture: "Ctrl+Alt+J"),
+        HotkeyAction(id: snapBottomRight, name: "Window to the bottom right corner", description: "", defaultGesture: "Ctrl+Alt+K"),
+        HotkeyAction(id: snapToggleMaximize, name: "Maximize or restore the window", description: "", defaultGesture: "Ctrl+Alt+Enter"),
+        HotkeyAction(id: snapNextDisplay, name: "Window to the next display", description: "Keeps its place and size on the other screen.", defaultGesture: "Ctrl+Alt+Shift+Right"),
+        HotkeyAction(id: snapPreviousDisplay, name: "Window to the previous display", description: "Keeps its place and size on the other screen.", defaultGesture: "Ctrl+Alt+Shift+Left"),
     ]
 
     public static func find(_ id: String) -> HotkeyAction? { all.first { $0.id == id } }

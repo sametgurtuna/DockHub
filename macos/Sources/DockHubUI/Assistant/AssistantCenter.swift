@@ -310,7 +310,7 @@ enum AssistantMacTools {
     static let supported = [
         AssistantTools.setDockPosition, AssistantTools.setAutoHide, AssistantTools.setVolume, AssistantTools.setMute,
         AssistantTools.openApp, AssistantTools.pinApp, AssistantTools.unpinApp, AssistantTools.switchProfile,
-        AssistantTools.addReminder, AssistantTools.listReminders,
+        AssistantTools.openScene, AssistantTools.addReminder, AssistantTools.listReminders,
     ]
 
     struct Outcome {
@@ -325,7 +325,8 @@ enum AssistantMacTools {
             return item.name ?? AppCatalog.displayName(forAppAt: path)
         }
         return AssistantLogic.systemPrompt(now: Date(), languageCode: L.code, platform: "macOS",
-                                           profiles: config.profiles.map(\.name), scenes: [], pinnedApps: pinned)
+                                           profiles: config.profiles.map(\.name), scenes: (config.scenes ?? []).map(\.name),
+                                           pinnedApps: pinned)
     }
 
     // ---- Uygulamalar
@@ -445,6 +446,19 @@ enum AssistantMacTools {
             return Outcome(result: "Removed \(name) from the dock.", undo: {
                 store.update { c in c.items.insert(item, at: min(position, c.items.count)) }
             })
+
+        case AssistantTools.openScene:
+            let scenes = config.scenes ?? []
+            guard let name = AssistantTools.bestMatch(scenes.map(\.name), AssistantTools.string(a, "name")),
+                  let scene = scenes.first(where: { $0.name == name }) else {
+                return Outcome(result: "No scene with that name.", error: true)
+            }
+            guard Accessibility.isTrusted else {
+                SceneRunner.askForPermission()
+                return Outcome(result: "DockHub needs the Accessibility permission to place windows; the user was asked for it.", error: true)
+            }
+            SceneRunner.shared.open(scene)
+            return Outcome(result: "Opened the scene \(name).")
 
         case AssistantTools.switchProfile:
             guard let name = AssistantTools.bestMatch(config.profiles.map(\.name), AssistantTools.string(a, "name")),

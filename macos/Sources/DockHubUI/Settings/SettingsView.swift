@@ -6,7 +6,7 @@ import DockHubCore
 /// (Baslat, Arama, Gorev Gorunumu, tepsi, saat) yok: o dugmelerin hicbiri
 /// macOS dock'unda henuz uygulanmiyor, islevsiz anahtar gostermiyoruz.
 public enum SettingsPage: String, CaseIterable, Identifiable, Sendable {
-    case general, appearance, items, gallery, profiles, assistant, keyboard, about
+    case general, appearance, items, gallery, profiles, windows, assistant, keyboard, about
 
     public var id: String { rawValue }
 
@@ -17,6 +17,7 @@ public enum SettingsPage: String, CaseIterable, Identifiable, Sendable {
         case .items: L.t("Dock items")
         case .gallery: L.t("Widget gallery")
         case .profiles: L.t("Profiles")
+        case .windows: L.t("Windows and scenes")
         case .assistant: L.t("Assistant")
         case .keyboard: L.t("Keyboard shortcuts")
         case .about: L.t("About")
@@ -30,6 +31,7 @@ public enum SettingsPage: String, CaseIterable, Identifiable, Sendable {
         case .items: L.t("Apps, widgets and separators, in the order they appear on the dock.")
         case .gallery: L.t("Pick a widget and a layout, then add it to the dock. Every copy keeps its own settings.")
         case .profiles: L.t("Saved dock setups and when they switch in by themselves.")
+        case .windows: L.t("Shortcuts that put the window in front in its place, and desktops you open at once.")
         case .assistant: L.t("Ask DockHub in your own words: change settings, pin apps, set reminders, and get a summary of your day. It uses your own AI key or a model on this Mac.")
         case .keyboard: L.t("Global shortcuts for DockHub actions.")
         case .about: ""
@@ -43,6 +45,7 @@ public enum SettingsPage: String, CaseIterable, Identifiable, Sendable {
         case .items: "square.grid.3x1.below.line.grid.1x2"
         case .gallery: "square.grid.2x2"
         case .profiles: "person.2"
+        case .windows: "macwindow.on.rectangle"
         case .assistant: "sparkles"
         case .keyboard: "keyboard"
         case .about: "info.circle"
@@ -79,6 +82,7 @@ struct SettingsView: View {
         case .items: ItemsPage(store: store) { nav.page = .gallery }
         case .gallery: GalleryPage(store: store)
         case .profiles: ProfilesPage(store: store)
+        case .windows: ScenesPage(store: store) { nav.page = .keyboard }
         case .assistant: AssistantPage(store: store)
         case .keyboard: KeyboardPage(store: store)
         case .about: AboutPage(store: store)

@@ -147,6 +147,11 @@ public struct AppConfig: Codable, Sendable, Equatable {
     // ---------------- Ogeler
     public var items: [DockItem] = []
 
+    // ---------------- Sahneler (1.7'de Mac'te de; bos liste nil olarak saklanir)
+    public var scenes: [Scene]? {
+        didSet { if scenes?.isEmpty == true { scenes = nil } }
+    }
+
     // ---------------- v1 uyumlulugu (okunur, nil ise yazilmaz)
     public var widgets: [LegacyWidgetEntry]?
     public var widgetSettings: [String: JSONValue]?
@@ -264,6 +269,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
         profiles = r("profiles", d.profiles)
         activeProfileId = r.optional("activeProfileId")
         items = r("items", d.items)
+        let readScenes: [Scene]? = r.optional("scenes")
+        scenes = readScenes?.isEmpty == false ? readScenes : nil
 
         widgets = r.optional("widgets")
         widgetSettings = r.optional("widgetSettings")
@@ -356,6 +363,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         try w("profiles", profiles)
         try w.unlessNil("activeProfileId", activeProfileId)
         try w("items", items)
+        try w.unlessNil("scenes", scenes)
 
         // nil ise YAZILMAZ (C# WhenWritingNull)
         try w.unlessNil("widgets", widgets)

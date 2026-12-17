@@ -2877,5 +2877,16 @@
   // ---------------------------------------------------------------- Mac 1.7: desktop widgets
   "Add {0} to the desktop": "Agregar {0} al escritorio",
   "Drag widgets to move them; hold Option to place one freely. Arrow keys move the selected widget.": "Arrastra los widgets para moverlos; mantén Opción para colocarlos libremente. Las flechas mueven el widget seleccionado.",
-  "Resized {0}": "{0} redimensionado"
+  "Resized {0}": "{0} redimensionado",
+
+  // ---------------------------------------------------------------- Mac 1.7: windows and scenes
+  "Accessibility permission": "Permiso de accesibilidad",
+  "Allowed": "Permitido",
+  "Allow…": "Permitir…",
+  "Control+Option and an arrow: halves, then thirds and two thirds; U, I, J and K: corners; Return: maximize or restore; Shift with the arrows: the next display.": "Control+Opción y una flecha: mitades, luego tercios y dos tercios; U, I, J y K: esquinas; Retorno: maximizar o restaurar; Mayúsculas con las flechas: la siguiente pantalla.",
+  "DockHub needs the Accessibility permission": "DockHub necesita el permiso de accesibilidad",
+  "It moves and sizes the windows of other apps. Turn DockHub on in Privacy & Security › Accessibility.": "Mueve y cambia el tamaño de las ventanas de otras apps. Activa DockHub en Privacidad y seguridad › Accesibilidad.",
+  "Open System Settings": "Abrir Ajustes del Sistema",
+  "Shortcuts that put the window in front in its place, and desktops you open at once.": "Atajos que colocan la ventana del frente en su sitio y escritorios que abres de una vez.",
+  "Window shortcuts": "Atajos de ventana"
 }

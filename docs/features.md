@@ -73,6 +73,7 @@ A tall pill in the notch's style slides out of the right edge of the screen, ver
 - **Drag zones:** hold Shift while dragging a window to see the zones of its display and drop it into one. Each display has its own layout: halves, thirds, quarters or wide (two thirds in the middle); wide screens start with the wide one. *Zones while dragging* turns them off.
 - Windows are placed to the pixel, the invisible border of Windows 10 and 11 windows included, also on displays with different scaling.
 - **Scenes:** *Save this desktop as a scene* keeps the open apps and where their windows are. Opening a scene starts the apps that are missing, puts every window on its display and in its place and brings them forward in order; the other windows stay, are minimized or are closed, as each scene says. Each app of a scene can go to its saved place, maximized, a half, a third, two thirds, a corner or the center. Open scenes from the quick launcher or a shortcut of their own.
+- **On the Mac** *(since 1.7)*: the same shortcuts with Control+Option (⌃⌥← → ↑ ↓, ⌃⌥U I J K, ⌃⌥↩, ⌃⌥⇧← → for the other display) and the same scenes, opened from *Settings › Windows and scenes*, the quick launcher, a scene's own shortcut or the assistant. Moving windows needs the Accessibility permission; DockHub asks for it the first time and the settings page shows whether it is on. A scene saved on the Mac keeps `.app` paths, so each platform starts only the apps it can. There are no drag zones on the Mac.
 
 ## Desktop widgets
 

@@ -32,7 +32,7 @@ struct KeyboardPage: View {
 
 /// Kaydedicinin tus dinleyicisi. Pencere icindeki tuslari (yerel izleyici) yakalar ve yutar.
 @MainActor
-private final class KeyCapture: ObservableObject {
+final class KeyCapture: ObservableObject {
     @Published private(set) var active = false
     private var monitor: Any?
     var onKey: ((UInt16, NSEvent.ModifierFlags) -> Void)?
@@ -56,7 +56,7 @@ private final class KeyCapture: ObservableObject {
 }
 
 /// Kisayol kaydedici: tiklayinca bir sonraki tus birlesimini alir.
-private struct ShortcutRecorder: View {
+struct ShortcutRecorder: View {
     let gesture: HotkeyGesture?
     let isCustom: Bool
     let onChange: (HotkeyGesture?) -> Void

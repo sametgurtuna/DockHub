@@ -2877,5 +2877,16 @@
   // ---------------------------------------------------------------- Mac 1.7: desktop widgets
   "Add {0} to the desktop": "Masaüstüne ekle: {0}",
   "Drag widgets to move them; hold Option to place one freely. Arrow keys move the selected widget.": "Widget'ları taşımak için sürükle; serbest yerleştirmek için Option'a basılı tut. Seçili widget'ı ok tuşlarıyla taşı.",
-  "Resized {0}": "{0} yeniden boyutlandırıldı"
+  "Resized {0}": "{0} yeniden boyutlandırıldı",
+
+  // ---------------------------------------------------------------- Mac 1.7: windows and scenes
+  "Accessibility permission": "Erişilebilirlik izni",
+  "Allowed": "İzin verildi",
+  "Allow…": "İzin ver…",
+  "Control+Option and an arrow: halves, then thirds and two thirds; U, I, J and K: corners; Return: maximize or restore; Shift with the arrows: the next display.": "Control+Option ve bir ok: yarımlar, sonra üçte bir ve üçte iki; U, I, J ve K: köşeler; Return: büyüt ya da geri al; oklarla Shift: sonraki ekran.",
+  "DockHub needs the Accessibility permission": "DockHub'ın Erişilebilirlik iznine ihtiyacı var",
+  "It moves and sizes the windows of other apps. Turn DockHub on in Privacy & Security › Accessibility.": "Diğer uygulamaların pencerelerini taşır ve boyutlandırır. Gizlilik ve Güvenlik › Erişilebilirlik'te DockHub'ı aç.",
+  "Open System Settings": "Sistem Ayarları'nı aç",
+  "Shortcuts that put the window in front in its place, and desktops you open at once.": "Öndeki pencereyi yerine koyan kısayollar ve tek seferde açtığın masaüstleri.",
+  "Window shortcuts": "Pencere kısayolları"
 }

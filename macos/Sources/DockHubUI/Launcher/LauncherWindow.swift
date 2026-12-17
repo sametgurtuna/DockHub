@@ -68,7 +68,7 @@ final class LauncherModel: ObservableObject {
         if let question = LauncherAssistant.question(text) {
             list = assistantResults(question)
         } else if !text.isEmpty {
-            list = calculation(text) + apps(text) + settingsPages(text)
+            list = calculation(text) + apps(text) + settingsPages(text) + scenes(text)
             list.sort { $0.score > $1.score }
             list = Array(list.prefix(Self.maxResults - 1))
             list.append(webSearch(text))
@@ -128,6 +128,37 @@ final class LauncherModel: ObservableObject {
             return LauncherResult(id: "settings:" + page.rawValue, title: page.title, subtitle: L.t("DockHub settings"),
                                   icon: .symbol(page.symbol), score: score * 10) { [weak self] in self?.openSettings?(page) }
         }
+    }
+
+    /// Masaustu sahneleri ("sahne" ya da "scene" hepsini listeler) ve bu masaustunu sahne olarak kaydetmek (1.7).
+    private func scenes(_ text: String) -> [LauncherResult] {
+        var list: [LauncherResult] = []
+        for scene in SceneRunner.shared.scenes {
+            let score = LauncherMatch.score(scene.name, keywords: "scene sahne szene escena", query: text)
+            guard score > 0 else { continue }
+            let id = scene.id
+            list.append(LauncherResult(id: "scene:" + id, title: L.t("Open the {0} scene", scene.name),
+                                       subtitle: L.t("Scene · {0} apps", String(scene.apps.count)),
+                                       icon: .symbol("macwindow.on.rectangle"), score: score * 10 + 6) {
+                if let current = SceneRunner.shared.find(id) { SceneRunner.shared.open(current) }
+            })
+        }
+        let title = L.t("Save this desktop as a scene")
+        let score = LauncherMatch.score(title, keywords: "scene sahne kaydet save desktop masaüstü szene escena", query: text)
+        if score > 0 {
+            list.append(LauncherResult(id: "scene-save", title: title, subtitle: L.t("DockHub command"),
+                                       icon: .symbol("square.and.arrow.down"), score: score * 10) {
+                guard Accessibility.isTrusted else { SceneRunner.askForPermission(); return }
+                let runner = SceneRunner.shared
+                let scene = runner.capture(name: L.t("Scene {0}", String(runner.scenes.count + 1)))
+                guard !scene.apps.isEmpty else { return }
+                runner.save(scene)
+                NotchCenter.shared.show(NotchAlert(symbol: "macwindow.on.rectangle", title: L.t("Scene saved"),
+                                                   detail: L.t("{0} with {1} apps. Rename it, change places or give it a shortcut in Settings › Windows and scenes.",
+                                                               scene.name, String(scene.apps.count))))
+            })
+        }
+        return list
     }
 
     private func webSearch(_ text: String) -> LauncherResult {

@@ -78,6 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DesktopWidgets.shared.openGallery = { [weak self] in self?.openSettings(.gallery) }
         DesktopWidgets.shared.openSettings = { [weak self] page in self?.openSettings(page) }
         DesktopWidgets.shared.start(service: service)
+        SceneRunner.shared.service = service
         registerHotkeys()
 
         // Ekran duzeni degisimi: Dock gizlenmesi, cozunurluk, monitor takma/cikarma
@@ -235,13 +236,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Kisayollari ayardan kaydeder; ayar degismediyse dokunmaz.
     private func registerHotkeys() {
-        guard let config = configService?.config, config.hotkeys != registeredHotkeys else { return }
-        registeredHotkeys = config.hotkeys
+        guard let config = configService?.config else { return }
+        // Sahnelerin kisayollari kendi `hotkey` alanlarinda (1.7): onlar da degisince yeniden kaydedilir.
+        var wanted = config.hotkeys
+        for scene in config.scenes ?? [] { wanted[HotkeyActions.sceneAction(scene.id)] = scene.hotkey ?? "" }
+        guard wanted != registeredHotkeys else { return }
+        registeredHotkeys = wanted
         GlobalHotkeys.shared.unregisterAll()
         for action in HotkeyActions.all {
             guard let gesture = HotkeyActions.gesture(action.id, in: config) else { continue }
             let id = action.id
             GlobalHotkeys.shared.register(gesture) { [weak self] in self?.perform(id) }
+        }
+        for scene in config.scenes ?? [] {
+            guard let gesture = HotkeyGesture.parse(scene.hotkey) else { continue }
+            let id = scene.id
+            GlobalHotkeys.shared.register(gesture) {
+                if let current = SceneRunner.shared.find(id) { SceneRunner.shared.open(current) }
+            }
         }
     }
 
@@ -269,6 +281,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             dock.model.isEditing ? dock.model.endEditing() : dock.model.beginEditing()
         case HotkeyActions.desktopWidgets:
             DesktopWidgets.shared.toggleRaised()
+        case let id where HotkeyActions.snapAction(id) != nil:
+            if WindowManager.shared.snap(HotkeyActions.snapAction(id)!) == .noPermission { SceneRunner.askForPermission() }
         case HotkeyActions.nextProfile:
             if let config = configService?.config, let id = Profiles.next(config) { switchProfile(id, manual: true) }
         default:

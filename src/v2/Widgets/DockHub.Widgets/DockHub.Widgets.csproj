@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The widget SDK, the runner that keeps widgets apart from each other, and the built-in widgets. Runs inside
+       DockHub.WidgetHost.exe, never in the dock. Builds and tests on any OS. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>DockHub.Widgets</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\DockHub.Core\DockHub.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DockHub.Widgets.Tests" />
+  </ItemGroup>
+</Project>

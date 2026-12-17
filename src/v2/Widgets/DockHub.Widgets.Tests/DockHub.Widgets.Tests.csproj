@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>DockHub.Widgets.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DockHub.Widgets\DockHub.Widgets.csproj" />
+    <!-- The real widget process, started by the tests through "dotnet exec". -->
+    <ProjectReference Include="..\DockHub.WidgetHost\DockHub.WidgetHost.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The widget process. Plain .NET, no WinUI: widgets send view trees, the dock draws them. Published next to
+       DockHub.exe (same runtime files); runs on any OS for the tests. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>DockHub.WidgetHost</AssemblyName>
+    <RootNamespace>DockHub.WidgetHost</RootNamespace>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DockHub.Widgets\DockHub.Widgets.csproj" />
+  </ItemGroup>
+</Project>

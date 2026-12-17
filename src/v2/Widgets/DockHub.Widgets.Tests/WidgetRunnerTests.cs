@@ -1,0 +1,243 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Text.Json.Nodes;
+using DockHub.Core.Protocol;
+using DockHub.Core.Settings;
+using DockHub.Widgets.BuiltIn;
+using DockHub.Widgets.Runtime;
+
+namespace DockHub.Widgets.Tests;
+
+public class WidgetRunnerTests
+{
+    private sealed class Probe : Widget
+    {
+        public static int Starts;
+
+        public override void Start()
+        {
+            Interlocked.Increment(ref Starts);
+            Context.Show(View.Text(Context.Settings.GetString("label") ?? "probe"), 60);
+        }
+
+        public override void OnAction(string action)
+        {
+            if (action == "throw") throw new InvalidOperationException("boom");
+            if (action == "bad-view") Context.Show(new JsonObject { ["k"] = "video" }, 60);
+            if (action == "save")
+            {
+                Context.Settings["count"] = Context.Settings.GetInt("count", 0) + 1;
+                Context.SaveSettings();
+            }
+            if (action == "same") Context.Show(View.Text(Context.Settings.GetString("label") ?? "probe"), 60);
+        }
+    }
+
+    private sealed class Ticking : Widget
+    {
+        private int _ticks;
+
+        public override void Start() => Context.Every(TimeSpan.FromMilliseconds(100), () => Context.Show(View.Text((++_ticks).ToString(CultureInfo.InvariantCulture)), 40));
+    }
+
+    private static readonly IReadOnlyList<WidgetKind> Kinds =
+    [
+        new("probe", "Probe", ["one", "two"], () => new Probe()),
+        new("ticking", "Ticking", ["only"], () => new Ticking()),
+        .. WidgetCatalog.BuiltIn,
+    ];
+
+    private sealed class Harness : IDisposable
+    {
+        public readonly ConcurrentQueue<JsonObject> Sent = new();
+        public readonly WidgetRunner Runner;
+
+        public Harness() => Runner = new WidgetRunner(Sent.Enqueue, Kinds);
+
+        public void Run(params (string Id, string Type, JsonObject? Settings)[] instances)
+        {
+            var list = new JsonArray();
+            foreach (var (id, type, settings) in instances)
+                list.Add(new JsonObject { ["id"] = id, ["type"] = type, ["settings"] = settings?.DeepClone() });
+            Runner.Handle(WidgetProtocol.Message(WidgetProtocol.Run, m => m["instances"] = list));
+            Runner.Drain();
+        }
+
+        public void Act(string id, string action)
+        {
+            Runner.Handle(WidgetProtocol.Message(WidgetProtocol.Action, m => { m["id"] = id; m["action"] = action; }));
+            Runner.Drain();
+        }
+
+        public List<JsonObject> Of(string type) => Sent.Where(m => WidgetProtocol.TypeOf(m) == type).ToList();
+
+        public void Dispose() => Runner.Dispose();
+    }
+
+    [Fact]
+    public void Hello_names_the_protocol_and_the_types()
+    {
+        using var h = new Harness();
+        var hello = h.Runner.Hello();
+        Assert.Equal(WidgetProtocol.Version, hello["v"]!.GetValue<int>());
+        Assert.Contains("clock", hello["types"]!.AsArray().Select(t => t!.GetValue<string>()));
+    }
+
+    [Fact]
+    public void Running_widgets_send_their_views()
+    {
+        using var h = new Harness();
+        h.Run(("a", "probe", new JsonObject { ["label"] = "A" }), ("b", "probe", null));
+        var views = h.Of(WidgetProtocol.View);
+        Assert.Equal(2, views.Count);
+        Assert.Contains(views, v => v["id"]!.GetValue<string>() == "a" && v["root"]!["text"]!.GetValue<string>() == "A");
+    }
+
+    [Fact]
+    public void Running_the_same_list_again_restarts_nothing_and_changes_restart_only_what_changed()
+    {
+        using var h = new Harness();
+        Probe.Starts = 0;
+        h.Run(("a", "probe", null), ("b", "probe", null));
+        h.Run(("a", "probe", null), ("b", "probe", null));
+        Assert.Equal(2, Probe.Starts);
+        h.Run(("a", "probe", new JsonObject { ["label"] = "new" }), ("b", "probe", null));
+        Assert.Equal(3, Probe.Starts);
+    }
+
+    [Fact]
+    public void A_widget_that_throws_is_reported_and_the_others_go_on()
+    {
+        using var h = new Harness();
+        h.Run(("bad", "probe", null), ("good", "probe", null));
+        h.Act("bad", "throw");
+        var error = Assert.Single(h.Of(WidgetProtocol.Error));
+        Assert.Equal("bad", error["id"]!.GetValue<string>());
+        Assert.Contains("boom", error["message"]!.GetValue<string>());
+        Assert.Null(error["disabled"]);
+
+        h.Act("good", "save");
+        Assert.Single(h.Of(WidgetProtocol.Save));
+    }
+
+    [Fact]
+    public void A_widget_stops_after_three_errors()
+    {
+        using var h = new Harness();
+        h.Run(("bad", "probe", null));
+        for (int i = 0; i < 5; i++) h.Act("bad", "throw");
+        var errors = h.Of(WidgetProtocol.Error);
+        Assert.Equal(WidgetRunner.MaxErrors, errors.Count);
+        Assert.True(errors[^1]["disabled"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public void A_bad_view_counts_as_an_error()
+    {
+        using var h = new Harness();
+        h.Run(("a", "probe", null));
+        h.Act("a", "bad-view");
+        Assert.Contains("unknown node kind", Assert.Single(h.Of(WidgetProtocol.Error))["message"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void The_same_view_is_not_sent_twice()
+    {
+        using var h = new Harness();
+        h.Run(("a", "probe", null));
+        h.Act("a", "same");
+        h.Act("a", "same");
+        Assert.Single(h.Of(WidgetProtocol.View));
+    }
+
+    [Fact]
+    public void Saved_settings_go_back_to_the_dock()
+    {
+        using var h = new Harness();
+        h.Run(("a", "probe", new JsonObject { ["count"] = 4 }));
+        h.Act("a", "save");
+        var save = Assert.Single(h.Of(WidgetProtocol.Save));
+        Assert.Equal(5, save["settings"]!["count"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public void Unknown_types_are_refused_for_good()
+    {
+        using var h = new Harness();
+        h.Run(("w", "weather", null));
+        var error = Assert.Single(h.Of(WidgetProtocol.Error));
+        Assert.True(error["disabled"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public void Removed_widgets_stop_ticking()
+    {
+        using var h = new Harness();
+        h.Run(("t", "ticking", null));
+        Thread.Sleep(350);
+        h.Run();
+        Thread.Sleep(100);
+        int count = h.Of(WidgetProtocol.View).Count;
+        Assert.InRange(count, 2, 6);
+        Thread.Sleep(300);
+        Assert.Equal(count, h.Of(WidgetProtocol.View).Count);
+    }
+
+    [Fact]
+    public void Power_saving_slows_ticks_down()
+    {
+        using var h = new Harness();
+        h.Run(("t", "ticking", null));
+        Thread.Sleep(300);
+        int start = h.Of(WidgetProtocol.View).Count;
+        Thread.Sleep(1000);
+        int fast = h.Of(WidgetProtocol.View).Count - start;
+        h.Runner.Handle(WidgetProtocol.Message(WidgetProtocol.Power, m => m["saving"] = true));
+        int before = h.Of(WidgetProtocol.View).Count;
+        Thread.Sleep(1200);
+        int slow = h.Of(WidgetProtocol.View).Count - before;
+        // Every 300 ms while saving: at most 5 ticks in 1.2 s however busy the machine is.
+        Assert.InRange(slow, 1, 5);
+        Assert.True(fast >= slow + 2, $"{slow} ticks while saving, {fast} before");
+    }
+
+    [Fact]
+    public void A_stuck_widget_thread_is_seen_with_its_owner()
+    {
+        using var h = new Harness();
+        Assert.Null(h.Runner.Busy);
+        h.Runner.Hang();
+        Thread.Sleep(200);
+        var busy = h.Runner.Busy;
+        Assert.NotNull(busy);
+        Assert.Equal("hang-test", busy!.Value.Owner);
+        Assert.True(busy.Value.For > TimeSpan.FromMilliseconds(100));
+    }
+
+    [Fact]
+    public void The_built_in_widgets_render_valid_views()
+    {
+        using var h = new Harness();
+        h.Run(("c1", "clock", null), ("c2", "clock", new JsonObject { ["seconds"] = true }), ("s", "system", null));
+        foreach (string variant in new[] { "analog", "calendar" })
+        {
+            var list = new JsonArray { new JsonObject { ["id"] = variant, ["type"] = "clock", ["variant"] = variant } };
+            list.Add(new JsonObject { ["id"] = "s-" + variant, ["type"] = "system", ["variant"] = variant == "analog" ? "rings" : "bars" });
+            h.Runner.Handle(WidgetProtocol.Message(WidgetProtocol.Run, m => m["instances"] = list));
+            h.Runner.Drain();
+        }
+        Assert.Empty(h.Of(WidgetProtocol.Error));
+        Assert.True(h.Of(WidgetProtocol.View).Count >= 7);
+    }
+
+    [Fact]
+    public void Clock_formats_follow_the_setting()
+    {
+        var time = new DateTime(2026, 12, 18, 21, 5, 9);
+        var turkish = CultureInfo.GetCultureInfo("tr-TR");
+        Assert.Equal("21:05", ClockWidget.Format(time, false, "TwentyFourHour", turkish));
+        Assert.Equal("21:05:09", ClockWidget.Format(time, true, "TwentyFourHour", turkish));
+        Assert.StartsWith("9:05", ClockWidget.Format(time, false, "TwelveHour", CultureInfo.InvariantCulture));
+        Assert.Equal("21:05", ClockWidget.Format(time, false, "System", turkish));
+    }
+}

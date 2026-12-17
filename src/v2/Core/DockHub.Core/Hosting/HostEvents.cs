@@ -1,0 +1,30 @@
+using System.Text.Json.Nodes;
+
+namespace DockHub.Core.Hosting;
+
+/// <summary>A widget to run: its id in config.json, its type and variant, and its settings.</summary>
+public sealed record WidgetInstance(string Id, string Type, string? Variant, JsonObject? Settings);
+
+public enum HostState
+{
+    Starting,
+    Running,
+    /// <summary>It crashed, hung or exited; a new one is on its way. Widgets keep their last view, dimmed.</summary>
+    Restarting,
+    /// <summary>It keeps failing (or speaks another protocol): no more restarts until DockHub restarts.</summary>
+    Failed,
+    Stopped,
+}
+
+/// <summary>Something the widget process said or did. Raised on a pool thread: the dock moves it to its UI thread.</summary>
+public abstract record HostEvent;
+
+public sealed record WidgetViewEvent(string Id, double Width, JsonObject Root) : HostEvent;
+
+/// <summary>A widget failed. With Disabled, it won't run again until DockHub restarts.</summary>
+public sealed record WidgetErrorEvent(string Id, string Message, bool Disabled) : HostEvent;
+
+/// <summary>A widget changed its own settings; the dock writes them into its item in config.json.</summary>
+public sealed record WidgetSaveEvent(string Id, JsonObject Settings) : HostEvent;
+
+public sealed record HostStateEvent(HostState State, string? Reason) : HostEvent;

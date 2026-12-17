@@ -1,0 +1,295 @@
+using System.Text.Json.Nodes;
+using DockHub.Core.Protocol;
+using DockHub.Core.Settings;
+
+namespace DockHub.Widgets.Runtime;
+
+/// <summary>
+/// The widget process's side of the protocol: runs the widgets the dock asks for, passes presses and power changes
+/// to them, and sends their views. Widgets are kept apart: one that throws is reported (and stopped after
+/// <see cref="MaxErrors"/> errors) while the others go on. Transport-free: messages come in through Handle and go
+/// out through the send callback, which must be safe to call from any thread.
+/// </summary>
+public sealed class WidgetRunner : IDisposable
+{
+    public const int MaxErrors = 3;
+
+    private readonly Action<JsonObject> _send;
+    private readonly IReadOnlyList<WidgetKind> _kinds;
+    private readonly WidgetLoop _loop = new();
+    private readonly Dictionary<string, Instance> _instances = [];
+    private readonly Lock _gate = new();
+    private WidgetGlobals _globals = WidgetGlobals.Default;
+    private bool _saving;
+
+    public WidgetRunner(Action<JsonObject> send, IReadOnlyList<WidgetKind>? kinds = null)
+    {
+        _send = send;
+        _kinds = kinds ?? WidgetCatalog.BuiltIn;
+        _loop.Failed += OnFailed;
+    }
+
+    /// <summary>Which widget has been running for how long, if the widget thread is busy.</summary>
+    public (string Owner, TimeSpan For)? Busy => _loop.Busy;
+
+    public JsonObject Hello() => WidgetProtocol.Message(WidgetProtocol.Hello, m =>
+    {
+        m["v"] = WidgetProtocol.Version;
+        m["pid"] = Environment.ProcessId;
+        m["types"] = new JsonArray([.. _kinds.Select(k => (JsonNode)k.Id)]);
+    });
+
+    /// <summary>A message from the dock. Unknown types are ignored (a newer dock may send more).</summary>
+    public void Handle(JsonObject message)
+    {
+        switch (WidgetProtocol.TypeOf(message))
+        {
+            case WidgetProtocol.Run:
+                Run(message);
+                break;
+            case WidgetProtocol.Action when message.GetString("id") is { } id && message.GetString("action") is { } action:
+                Call(id, w => w.OnAction(action));
+                break;
+            case WidgetProtocol.Power:
+                SetPower(message.GetBool("saving", false));
+                break;
+        }
+    }
+
+    private void Run(JsonObject message)
+    {
+        _globals = WidgetGlobals.From(message["globals"] as JsonObject);
+        bool saving = message.GetBool("saving", _saving);
+        var wanted = new Dictionary<string, JsonObject>();
+        if (message["instances"] is JsonArray list)
+            foreach (var entry in list.OfType<JsonObject>())
+                if (entry.GetString("id") is { Length: > 0 } id) wanted[id] = entry;
+
+        lock (_gate)
+        {
+            foreach (var (id, instance) in _instances.ToList())
+            {
+                // Removed, or changed (another variant or settings from the dock): stopped, and started again below.
+                if (wanted.TryGetValue(id, out var entry) && instance.SameAs(entry)) continue;
+                _instances.Remove(id);
+                StopInstance(instance);
+            }
+            _saving = saving;
+            foreach (var (id, entry) in wanted)
+            {
+                if (_instances.ContainsKey(id)) continue;
+                var kind = _kinds.FirstOrDefault(k => k.Id == entry.GetString("type"));
+                if (kind is null)
+                {
+                    Error(id, $"no widget of type \"{entry.GetString("type")}\" here", disabled: true);
+                    continue;
+                }
+                var instance = new Instance(this, id, kind, entry);
+                _instances[id] = instance;
+                _loop.Post(id, () =>
+                {
+                    instance.Widget = kind.Create();
+                    instance.Widget.Attach(instance);
+                    instance.Widget.Start();
+                });
+            }
+        }
+    }
+
+    private void SetPower(bool saving)
+    {
+        List<Instance> instances;
+        lock (_gate)
+        {
+            if (saving == _saving) return;
+            _saving = saving;
+            instances = [.. _instances.Values];
+        }
+        foreach (var instance in instances)
+        {
+            instance.Retime();
+            Call(instance.Id, w => w.OnPowerChanged());
+        }
+    }
+
+    /// <summary>Tests only: keeps the widget thread busy for good, as a widget stuck in a loop would.</summary>
+    public void Hang() => _loop.Post("hang-test", () => Thread.Sleep(Timeout.Infinite));
+
+    private void Call(string id, Action<Widget> call)
+    {
+        Instance? instance;
+        lock (_gate) _instances.TryGetValue(id, out instance);
+        if (instance is null) return;
+        _loop.Post(id, () =>
+        {
+            if (!instance.Stopped && instance.Widget is { } widget) call(widget);
+        });
+    }
+
+    private void StopInstance(Instance instance)
+    {
+        instance.StopTimers();
+        _loop.Post(instance.Id, () =>
+        {
+            instance.Stopped = true;
+            instance.Widget?.Stop();
+        });
+    }
+
+    private void OnFailed(string owner, Exception e)
+    {
+        Instance? instance;
+        lock (_gate) _instances.TryGetValue(owner, out instance);
+        if (instance is null) return;
+        int errors = Interlocked.Increment(ref instance.Errors);
+        bool disable = errors >= MaxErrors;
+        Error(owner, $"{e.GetType().Name}: {e.Message}", disable);
+        if (disable)
+        {
+            lock (_gate) _instances.Remove(owner);
+            instance.StopTimers();
+            instance.Stopped = true;
+        }
+    }
+
+    private void Error(string id, string text, bool disabled) => _send(WidgetProtocol.Message(WidgetProtocol.Error, m =>
+    {
+        m["id"] = id;
+        m["message"] = text;
+        if (disabled) m["disabled"] = true;
+    }));
+
+    /// <summary>Waits until the widget thread has run what was posted so far (tests).</summary>
+    internal void Drain() => _loop.Drain(TimeSpan.FromSeconds(5));
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            foreach (var instance in _instances.Values) StopInstance(instance);
+            _instances.Clear();
+        }
+        _loop.Dispose();
+    }
+
+    /// <summary>One running widget and what it was given.</summary>
+    private sealed class Instance(WidgetRunner runner, string id, WidgetKind kind, JsonObject entry) : IWidgetContext
+    {
+        private readonly List<Ticker> _tickers = [];
+        private string? _lastView;
+
+        public int Errors;
+
+        public WidgetRunner Runner { get; } = runner;
+
+        public Widget? Widget { get; set; }
+
+        public volatile bool Stopped;
+
+        public string Id { get; } = id;
+
+        public string InstanceId => Id;
+
+        public string Variant { get; } = kind.VariantOrDefault(entry.GetString("variant"));
+
+        public JsonObject Settings { get; } = entry["settings"] is JsonObject s ? (JsonObject)s.DeepClone() : [];
+
+        public WidgetGlobals Globals => Runner._globals;
+
+        public bool PowerSaving => Runner._saving;
+
+        private readonly string _entry = entry.ToJsonString();
+
+        public bool SameAs(JsonObject other) => other.ToJsonString() == _entry;
+
+        public void Show(JsonObject view, double width)
+        {
+            if (Stopped) return;
+            var clean = ViewTree.Validate(view, out string? error);
+            if (clean is null) throw new InvalidOperationException("view refused: " + error);
+            width = Math.Clamp(double.IsFinite(width) ? width : 80, 24, 480);
+            string text = clean.ToJsonString() + "|" + width;
+            if (text == _lastView) return;
+            _lastView = text;
+            Runner._send(WidgetProtocol.Message(WidgetProtocol.View, m =>
+            {
+                m["id"] = Id;
+                m["width"] = width;
+                m["root"] = clean;
+            }));
+        }
+
+        public void SaveSettings()
+        {
+            var copy = (JsonObject)Settings.DeepClone();
+            Runner._send(WidgetProtocol.Message(WidgetProtocol.Save, m =>
+            {
+                m["id"] = Id;
+                m["settings"] = copy;
+            }));
+        }
+
+        public IDisposable Every(TimeSpan interval, Action tick, bool followsPower = true)
+        {
+            var ticker = new Ticker(this, interval, tick, followsPower);
+            lock (_tickers) _tickers.Add(ticker);
+            return ticker;
+        }
+
+        public void Log(string message) => DockHub.Core.Diagnostics.Log.Info($"widget {Id}: {message}");
+
+        public void Retime()
+        {
+            lock (_tickers) foreach (var ticker in _tickers) ticker.Retime();
+        }
+
+        public void StopTimers()
+        {
+            lock (_tickers)
+            {
+                foreach (var ticker in _tickers) ticker.Dispose();
+                _tickers.Clear();
+            }
+        }
+
+        /// <summary>A timer whose ticks run on the widget thread, at most one waiting at a time.</summary>
+        private sealed class Ticker : IDisposable
+        {
+            private readonly Instance _owner;
+            private readonly TimeSpan _interval;
+            private readonly Action _tick;
+            private readonly bool _followsPower;
+            private readonly Timer _timer;
+            private int _pending;
+
+            public Ticker(Instance owner, TimeSpan interval, Action tick, bool followsPower)
+            {
+                _owner = owner;
+                _interval = interval < TimeSpan.FromMilliseconds(100) ? TimeSpan.FromMilliseconds(100) : interval;
+                _tick = tick;
+                _followsPower = followsPower;
+                _timer = new Timer(_ => Fire());
+                Retime();
+            }
+
+            public void Retime()
+            {
+                var period = _followsPower && _owner.PowerSaving ? _interval * 3 : _interval;
+                try { _timer.Change(period, period); }
+                catch (ObjectDisposedException) { }
+            }
+
+            private void Fire()
+            {
+                if (_owner.Stopped || Interlocked.Exchange(ref _pending, 1) == 1) return;
+                _owner.Runner._loop.Post(_owner.Id, () =>
+                {
+                    Volatile.Write(ref _pending, 0);
+                    if (!_owner.Stopped) _tick();
+                });
+            }
+
+            public void Dispose() => _timer.Dispose();
+        }
+    }
+}

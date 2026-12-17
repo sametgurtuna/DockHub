@@ -3,4 +3,9 @@
     <Project Path="Core/DockHub.Core/DockHub.Core.csproj" />
     <Project Path="Core/DockHub.Core.Tests/DockHub.Core.Tests.csproj" />
   </Folder>
+  <Folder Name="/Widgets/">
+    <Project Path="Widgets/DockHub.Widgets/DockHub.Widgets.csproj" />
+    <Project Path="Widgets/DockHub.WidgetHost/DockHub.WidgetHost.csproj" />
+    <Project Path="Widgets/DockHub.Widgets.Tests/DockHub.Widgets.Tests.csproj" />
+  </Folder>
 </Solution>

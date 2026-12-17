@@ -142,7 +142,8 @@ public final class DesktopWidgets {
         }
         let bar = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         bar.isReleasedWhenClosed = false
-        bar.level = .floating
+        // Kartlarin (.floating) ustunde: kucuk ekranda bir kart cubugun altina girip dugmelerini kapatmasin.
+        bar.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
         bar.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         bar.backgroundColor = .clear
         bar.isOpaque = false

@@ -2868,5 +2868,9 @@
   "{0} isn't signed in. Open a terminal, run {1} once and sign in.": "{0} no tiene la sesión iniciada. Abre una terminal, ejecuta {1} una vez e inicia sesión.",
   "You've reached your plan's limit in {0} for now. Try again later.": "Por ahora has alcanzado el límite de tu plan en {0}. Inténtalo más tarde.",
   "{0} stopped with an error: {1}": "{0} se detuvo con un error: {1}",
-  "{0} answered with nothing.": "{0} no respondió nada."
+  "{0} answered with nothing.": "{0} no respondió nada.",
+
+  // ---------------------------------------------------------------- Mac 1.7: signature
+  "This version isn't signed the way your DockHub is, so it wasn't installed. Download it from the release page.": "Esta versión no está firmada como tu DockHub, así que no se instaló. Descárgala desde la página de la versión.",
+  "Open the download page": "Abrir la página de descarga"
 }

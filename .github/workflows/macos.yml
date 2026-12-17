@@ -60,6 +60,22 @@ jobs:
           ./Scripts/package-dmg.sh debug
           test -f .build/DockHub.dmg
 
+      # The release signs with DockHub's own self-signed certificate (secrets MAC_SIGNING_CERT and
+      # MAC_SIGNING_PASSWORD, docs/mac-signing.md). This runs the same scripts with a throwaway certificate, so a
+      # broken signing path shows here and not on release day: the designated requirement must name the certificate.
+      - name: Signing with a throwaway certificate
+        run: |
+          CERT_DIR="$RUNNER_TEMP/throwaway-cert"
+          ./Scripts/make-signing-cert.sh "$CERT_DIR"
+          export MAC_SIGNING_CERT="$(cat "$CERT_DIR/MAC_SIGNING_CERT.txt")"
+          export MAC_SIGNING_PASSWORD="$(cat "$CERT_DIR/MAC_SIGNING_PASSWORD.txt")"
+          GITHUB_ENV="$RUNNER_TEMP/signing.env" ./Scripts/signing-keychain.sh
+          set -a; . "$RUNNER_TEMP/signing.env"; set +a
+          ./Scripts/package-dmg.sh debug | tee "$RUNNER_TEMP/package.log"
+          grep -q 'identifier "com.dockhub.mac" and certificate leaf = H"' "$RUNNER_TEMP/package.log"
+          security delete-keychain "$MAC_SIGNING_KEYCHAIN"
+          rm -rf "$CERT_DIR"
+
       # A look at the real app on a real Mac: the dock, the notch (as a pill: the runner has no notch), every layout
       # of every widget, the panels and the settings, light and dark, in English and Turkish, plus a video.
       # The app takes the screenshots itself (DockHub --showcase); bash, which starts it, may record the screen

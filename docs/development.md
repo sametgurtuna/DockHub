@@ -96,6 +96,8 @@ cd macos
 
 This compiles the release binary, creates the standalone `DockHub.app` bundle, sets up the volume styling and `/Applications` symlink, and writes `DockHub.dmg` (the release workflow names it after the version).
 
+Releases are signed with DockHub's own certificate so the Accessibility permission survives updates; see [Signing the Mac app](mac-signing.md).
+
 ## Project structure
 
 ```text

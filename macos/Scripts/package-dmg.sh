@@ -21,14 +21,25 @@ mkdir -p "$STAGING"
 cp -R "$APP" "$STAGING/DockHub.app"
 ln -s /Applications "$STAGING/Applications"
 
-# Opsiyonel: Kod imzalama (Developer ID)
+# Kod imzalama. Sirayla: Developer ID (Apple hesabi), DockHub'in kendinden imzali sabit sertifikasi
+# (1.7, Scripts/signing-keychain.sh; Erisilebilirlik izni guncellemelerde kalir), yoksa ad-hoc.
 if [ -n "${APPLE_DEVELOPER_ID:-}" ]; then
   echo "Developer ID ile imzalanıyor: $APPLE_DEVELOPER_ID"
   codesign --force --options runtime --timestamp \
     --sign "$APPLE_DEVELOPER_ID" "$STAGING/DockHub.app"
+elif [ -n "${MAC_SIGNING_IDENTITY:-}" ]; then
+  echo "DockHub sertifikasiyla imzalaniyor: $MAC_SIGNING_IDENTITY"
+  codesign --force --timestamp=none --identifier com.dockhub.mac \
+    ${MAC_SIGNING_KEYCHAIN:+--keychain "$MAC_SIGNING_KEYCHAIN"} \
+    --sign "$MAC_SIGNING_IDENTITY" "$STAGING/DockHub.app"
 else
-  echo "APPLE_DEVELOPER_ID tanimli degil, ad-hoc imza korundu."
+  echo "Imza sertifikasi tanimli degil, ad-hoc imza korundu."
 fi
+if [ -n "${APPLE_DEVELOPER_ID:-}${MAC_SIGNING_IDENTITY:-}" ]; then
+  codesign --verify --strict "$STAGING/DockHub.app"
+fi
+echo "Belirlenen gereksinim (Erisilebilirlik izni buna baglanir):"
+codesign -d -r- "$STAGING/DockHub.app" 2>&1 | sed -n 's/^designated => /  /p'
 
 # DMG olustur
 hdiutil create -volname "DockHub" \

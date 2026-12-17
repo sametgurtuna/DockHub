@@ -153,6 +153,20 @@ jobs:
       - name: Build release
         run: swift build -c release
 
+      # DockHub's own self-signed certificate (1.7): the same signature on every release keeps the Accessibility
+      # permission across updates. Without the secrets the DMG stays ad-hoc signed (docs/mac-signing.md).
+      - name: Signing certificate
+        env:
+          MAC_SIGNING_CERT: ${{ secrets.MAC_SIGNING_CERT }}
+          MAC_SIGNING_PASSWORD: ${{ secrets.MAC_SIGNING_PASSWORD }}
+        run: |
+          chmod +x Scripts/*.sh
+          if [ -z "$MAC_SIGNING_CERT" ]; then
+            echo "::warning::MAC_SIGNING_CERT is not set: the DMG is ad-hoc signed and the Accessibility permission resets with every update."
+            exit 0
+          fi
+          ./Scripts/signing-keychain.sh
+
       - name: Package DMG
         env:
           APPLE_DEVELOPER_ID: ${{ secrets.APPLE_DEVELOPER_ID }}

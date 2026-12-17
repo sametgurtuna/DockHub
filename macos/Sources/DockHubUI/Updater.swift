@@ -1,5 +1,6 @@
 import AppKit
 import CryptoKit
+import Security
 import SwiftUI
 import DockHubCore
 import DockHubPlatform
@@ -93,11 +94,18 @@ public final class Updater: ObservableObject {
                     }
                 }
                 state = .installing
-                if !replaceInPlace(dmg) {
+                if try !replaceInPlace(dmg) {
                     // Yerinde olmuyor: DMG'yi ac, kullanici surukleyip birakir.
                     state = .idle
                     NSWorkspace.shared.open(dmg)
                 }
+            } catch UpdateError.signature {
+                Log.info("Guncelleme baska bir sertifikayla imzali, kurulmadi")
+                state = .failed(UpdateError.signature.localizedDescription)
+                NotchCenter.shared.show(NotchAlert(symbol: "exclamationmark.triangle.fill", title: L.t("The update didn't finish"),
+                                                   detail: UpdateError.signature.localizedDescription, tint: .orange,
+                                                   duration: 14, actionTitle: L.t("Open the download page"),
+                                                   action: { NSWorkspace.shared.open(release.pageUrl) }))
             } catch {
                 Log.error("Guncelleme basarisiz", error)
                 state = .failed(error.localizedDescription)
@@ -108,11 +116,12 @@ public final class Updater: ObservableObject {
     }
 
     enum UpdateError: LocalizedError {
-        case checksum, download
+        case checksum, download, signature
         var errorDescription: String? {
             switch self {
             case .checksum: L.t("The download is damaged. Try again.")
             case .download: L.t("The download failed.")
+            case .signature: L.t("This version isn't signed the way your DockHub is, so it wasn't installed. Download it from the release page.")
             }
         }
     }
@@ -129,7 +138,7 @@ public final class Updater: ObservableObject {
     }
 
     /// DMG'yi baglar, icindeki DockHub.app'i calisan uygulamanin yerine koyan kucuk bir betik baslatir ve cikar.
-    private func replaceInPlace(_ dmg: URL) -> Bool {
+    private func replaceInPlace(_ dmg: URL) throws -> Bool {
         let app = Bundle.main.bundleURL
         let parent = app.deletingLastPathComponent()
         guard app.pathExtension == "app", !app.path.contains("/AppTranslocation/"), !app.path.hasPrefix("/Volumes/"),
@@ -145,6 +154,13 @@ public final class Updater: ObservableObject {
         guard attach.terminationStatus == 0,
               let name = try? FileManager.default.contentsOfDirectory(atPath: mount.path).first(where: { $0.hasSuffix(".app") }) else { return false }
         let source = mount.appendingPathComponent(name)
+        guard Self.signedLikeThisApp(source) else {
+            let detach = Process()
+            detach.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil")
+            detach.arguments = ["detach", mount.path, "-quiet"]
+            try? detach.run()
+            throw UpdateError.signature
+        }
         let pid = ProcessInfo.processInfo.processIdentifier
         func q(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
         let script = """
@@ -163,5 +179,31 @@ public final class Updater: ObservableObject {
         Log.info("Guncelleme kuruluyor, DockHub yeniden baslayacak")
         NSApp.terminate(nil)
         return true
+    }
+
+    /// Yeni uygulama bu uygulamayla ayni sertifikayla mi imzali (1.7). macOS Erisilebilirlik iznini imzaya bagladigi
+    /// icin baska bir imza izni sessizce dusururdu; o zaman kurulmaz. Calisan uygulama ad-hoc imzaliysa (1.6 ve
+    /// oncesi) tutulacak bir sertifika yoktur: yeni uygulamanin imzasinin gecerli olmasi yeter.
+    nonisolated static func signedLikeThisApp(_ app: URL) -> Bool {
+        var newCode: SecStaticCode?
+        guard SecStaticCodeCreateWithPath(app as CFURL, [], &newCode) == errSecSuccess, let newCode else { return false }
+        let all = SecCSFlags(rawValue: UInt32(kSecCSCheckAllArchitectures))
+        var code: SecCode?
+        var current: SecStaticCode?
+        var info: CFDictionary?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code,
+              SecCodeCopyStaticCode(code, [], &current) == errSecSuccess, let current,
+              SecCodeCopySigningInformation(current, SecCSFlags(rawValue: UInt32(kSecCSSigningInformation)), &info) == errSecSuccess,
+              let details = info as? [String: Any] else {
+            return SecStaticCodeCheckValidity(newCode, all, nil) == errSecSuccess
+        }
+        let flags = (details[kSecCodeInfoFlags as String] as? NSNumber)?.uint32Value ?? 0
+        let certificates = details[kSecCodeInfoCertificates as String] as? [Any] ?? []
+        var requirement: SecRequirement?
+        if flags & SecCodeSignatureFlags.adhoc.rawValue != 0 || certificates.isEmpty
+            || SecCodeCopyDesignatedRequirement(current, [], &requirement) != errSecSuccess {
+            return SecStaticCodeCheckValidity(newCode, all, nil) == errSecSuccess
+        }
+        return SecStaticCodeCheckValidity(newCode, all, requirement) == errSecSuccess
     }
 }

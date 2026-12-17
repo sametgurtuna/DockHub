@@ -2868,5 +2868,9 @@
   "{0} isn't signed in. Open a terminal, run {1} once and sign in.": "{0} oturumu açık değil. Bir terminal aç, {1} komutunu bir kez çalıştır ve oturum aç.",
   "You've reached your plan's limit in {0} for now. Try again later.": "{0} içinde planının sınırına şimdilik ulaştın. Daha sonra tekrar dene.",
   "{0} stopped with an error: {1}": "{0} bir hatayla durdu: {1}",
-  "{0} answered with nothing.": "{0} boş yanıt verdi."
+  "{0} answered with nothing.": "{0} boş yanıt verdi.",
+
+  // ---------------------------------------------------------------- Mac 1.7: signature
+  "This version isn't signed the way your DockHub is, so it wasn't installed. Download it from the release page.": "Bu sürüm DockHub'ın imzasıyla imzalanmamış, bu yüzden kurulmadı. Sürüm sayfasından indir.",
+  "Open the download page": "İndirme sayfasını aç"
 }

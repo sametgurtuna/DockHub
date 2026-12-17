@@ -83,7 +83,7 @@ internal sealed class WidgetHostClient : IDisposable
         if (!File.Exists(exe)) exe = Path.Combine(AppContext.BaseDirectory, "DockHub.Spike.WidgetHost.exe");
         try
         {
-            _process = Process.Start(new ProcessStartInfo(exe, ["--pipe", name, "--parent", Environment.ProcessId.ToString()])
+            _process = Process.Start(new ProcessStartInfo(exe, (string[])["--pipe", name, "--parent", Environment.ProcessId.ToString()])
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,

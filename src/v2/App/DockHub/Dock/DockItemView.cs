@@ -7,7 +7,8 @@ using Microsoft.UI.Xaml.Hosting;
 
 namespace DockHub.Dock;
 
-internal enum ItemKind { Start, App, Group, Widget, Separator }
+/// <summary>Running: an app with windows and no pin.</summary>
+internal enum ItemKind { Start, App, Group, Widget, Separator, Running }
 
 /// <summary>
 /// One thing on the dock. Three nested elements, each moved by a different hand: the container is placed with
@@ -40,6 +41,13 @@ internal sealed class DockItemView
     public FrameworkElement Content { get; private set; }
     public WidgetView? Widget { get; set; }
 
+    /// <summary>The app of a <see cref="ItemKind.Running"/> item.</summary>
+    public DockHub.Core.Apps.RunningApp? App { get; set; }
+
+    /// <summary>The running mark beside the icon, and what it was drawn for.</summary>
+    public FrameworkElement? Indicator { get; set; }
+    public string? IndicatorLook { get; set; }
+
     /// <summary>Along the bar, and out from the edge, in DIP.</summary>
     public double Length { get; set; }
     public double Depth { get; set; }
@@ -52,7 +60,7 @@ internal sealed class DockItemView
     public double Scale = 1;
     public double Offset;
 
-    public bool Magnifies => Kind is ItemKind.App or ItemKind.Start or ItemKind.Group;
+    public bool Magnifies => Kind is ItemKind.App or ItemKind.Start or ItemKind.Group or ItemKind.Running;
 
     /// <summary>A widget the host stopped for errors, or that has no view yet, is shown dimmed.</summary>
     public bool Dimmed { get; set; }

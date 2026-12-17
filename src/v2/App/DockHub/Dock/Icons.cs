@@ -13,6 +13,8 @@ internal static class Icons
     /// <summary>Call on the UI thread; the bitmap is made there once the pixels are ready.</summary>
     public static Task<ImageSource?> GetAsync(string path, int pixels)
     {
+        // An empty path would name the desktop itself to the shell.
+        if (string.IsNullOrWhiteSpace(path)) return Task.FromResult<ImageSource?>(null);
         string key = pixels + "|" + path;
         if (!Cache.TryGetValue(key, out var task))
         {

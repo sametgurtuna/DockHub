@@ -1,0 +1,220 @@
+using DockHub.Core.Apps;
+using DockHub.Core.Diagnostics;
+using DockHub.Core.Settings;
+using DockHub.Platform;
+using DockHub.UI.Design;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Shapes;
+
+namespace DockHub.Dock;
+
+/// <summary>
+/// Running apps, as in 1.x: a mark under each pinned app that has windows (a group shows one if an app inside it
+/// runs), and the running apps that aren't pinned after the dock's own items, behind a separator. A click brings an
+/// app forward, minimizes it when it is already in front, and goes through its windows when it has several.
+/// </summary>
+internal sealed partial class DockWindow
+{
+    private const string RunningPrefix = "running:";
+    private const string RunningSeparatorId = "dockhub-running-separator";
+
+    private readonly RunningApps _running = new();
+    private readonly Dictionary<string, (string Path, string? Arguments, IReadOnlyList<string> Keys)> _pinKeys = [];
+    private WindowTracker? _tracker;
+    private DispatcherQueueTimer? _runningTimer;
+    private RunningMatch _match = RunningMatch.Empty;
+
+    public int RunningAppCount => _running.Apps.Count;
+
+    /// <summary>Starts following the open windows. After the first frame: it isn't needed to draw the dock.</summary>
+    private void StartTracking()
+    {
+        if (_tracker is not null || Hwnd == 0) return;
+        _runningTimer = _ui.CreateTimer();
+        _runningTimer.Interval = TimeSpan.FromMilliseconds(120);
+        _runningTimer.IsRepeating = false;
+        _runningTimer.Tick += (_, _) => RefreshRunning();
+        try
+        {
+            _tracker = new WindowTracker(Hwnd, QueueRunning) { Lookups = AppResolver.Lookups };
+        }
+        catch (Exception e)
+        {
+            Log.Error("window tracker", e);
+            return;
+        }
+        RefreshRunning();
+    }
+
+    private void StopTracking()
+    {
+        _runningTimer?.Stop();
+        _tracker?.Dispose();
+        _tracker = null;
+    }
+
+    /// <summary>Windows changed: the list is read again a moment later, once for a burst of changes.</summary>
+    private void QueueRunning()
+    {
+        if (_runningTimer is { IsRunning: false } timer) timer.Start();
+    }
+
+    private void RefreshRunning()
+    {
+        if (_tracker is null) return;
+        IReadOnlyList<OpenWindow> windows;
+        try
+        {
+            windows = _tracker.Snapshot();
+        }
+        catch (Exception e)
+        {
+            Log.Error("window list", e);
+            return;
+        }
+        if (_running.Update(windows) == RunningChange.None) return;
+        var shownBefore = UnpinnedShown.Select(a => a.Key).ToList();
+        MatchRunning();
+        if (!shownBefore.SequenceEqual(UnpinnedShown.Select(a => a.Key))) SyncItems();
+        else UpdateIndicators();
+    }
+
+    /// <summary>The running apps that get their own place on the dock.</summary>
+    private IReadOnlyList<RunningApp> UnpinnedShown => Shared.ShowRunningApps ? _match.Unpinned : [];
+
+    /// <summary>Matches again. Before the first window list (at start-up) there is nothing to match: no shortcut is read.</summary>
+    private void MatchRunning() => _match = _running.Apps.Count == 0 ? RunningMatch.Empty : RunningMatch.Of(PinKeys(), _running.Apps);
+
+    /// <summary>For the measurement: each running app, and the dock item it shows on.</summary>
+    public IEnumerable<string> RunningSummary() => _running.Apps.Select(app =>
+        $"{app.Key} ({app.Windows.Count}) on " + (_match.ByItem.FirstOrDefault(p => p.Value == app).Key ?? (UnpinnedShown.Contains(app) ? "its own place" : "nothing")));
+
+    private IEnumerable<(string ItemId, IReadOnlyList<string> Keys)> PinKeys()
+    {
+        foreach (var node in Shared.Items)
+        {
+            if (node.Kind == DockItemKind.App && !string.IsNullOrWhiteSpace(node.Path))
+                yield return (node.Id, KeysOf(node.Id, node));
+            else if (node.Kind == DockItemKind.Group)
+                foreach (var child in node.Children.Where(c => c.Kind == DockItemKind.App && !string.IsNullOrWhiteSpace(c.Path)))
+                    yield return (node.Id, KeysOf(node.Id + "/" + child.Id, child));
+        }
+    }
+
+    /// <summary>A pin's keys, worked out again only when its path changes (a shortcut is read once).</summary>
+    private IReadOnlyList<string> KeysOf(string cacheId, DockItemNode node)
+    {
+        if (_pinKeys.TryGetValue(cacheId, out var known) && known.Path == node.Path && known.Arguments == node.Arguments) return known.Keys;
+        var keys = AppKey.AllForItem(node.Path, node.Arguments, AppResolver.Lookups);
+        _pinKeys[cacheId] = (node.Path!, node.Arguments, keys);
+        return keys;
+    }
+
+    /// <summary>The app an item stands for, if it has windows.</summary>
+    private RunningApp? RunningOf(DockItemView item) => item.Kind switch
+    {
+        ItemKind.Running => item.App,
+        ItemKind.App or ItemKind.Group => _match.ByItem.GetValueOrDefault(item.Id),
+        _ => null,
+    };
+
+    /// <summary>Where a running app's icon comes from: its app in the Apps folder, else its executable.</summary>
+    private static string? IconPathOf(RunningApp app) =>
+        app.AppId is { } id ? AppKey.AppsFolderPrefix + id : app.Exe;
+
+    // ---------------------------------------------------------------- Indicators
+
+    private void UpdateIndicators()
+    {
+        foreach (var item in _items) SetIndicator(item, RunningOf(item));
+    }
+
+    private void SetIndicator(DockItemView item, RunningApp? app)
+    {
+        var style = Shared.RunningIndicator;
+        if (app is null || style == RunningIndicatorStyle.Off || app.Windows.Count == 0)
+        {
+            if (item.Indicator is not null) item.Indicator.Visibility = Visibility.Collapsed;
+            item.IndicatorLook = null;
+            return;
+        }
+
+        uint color = app.Flashing ? _palette.Warn : app.Active ? _palette.Accent : _palette.TextDim;
+        int dots = Math.Min(app.Windows.Count, 3);
+        string look = $"{style}|{Edge}|{Shared.Size}|{color:X8}|{(style == RunningIndicatorStyle.Dots ? dots : app.Active ? 1 : 0)}";
+        if (look == item.IndicatorLook && item.Indicator is not null)
+        {
+            item.Indicator.Visibility = Visibility.Visible;
+            return;
+        }
+        item.IndicatorLook = look;
+        if (item.Indicator is not null) item.Container.Children.Remove(item.Indicator);
+
+        var m = Metrics;
+        double thick = Math.Max(3, Math.Round(m.Icon / 16));
+        // In the middle of the room between the icon and the bar's outer side.
+        double offset = Math.Max(thick + 1, Math.Round(m.Pad / 2 + thick / 2));
+        var brush = Brushes.Of(color);
+        FrameworkElement mark;
+        if (style == RunningIndicatorStyle.Dots)
+        {
+            var panel = new StackPanel { Orientation = Vertical ? Orientation.Vertical : Orientation.Horizontal, Spacing = thick };
+            for (int i = 0; i < dots; i++) panel.Children.Add(new Ellipse { Width = thick + 1, Height = thick + 1, Fill = brush });
+            mark = panel;
+        }
+        else
+        {
+            double length = Math.Round(m.Icon * (app.Active ? 0.42 : 0.26));
+            mark = new Border
+            {
+                Width = Vertical ? thick : length,
+                Height = Vertical ? length : thick,
+                CornerRadius = new CornerRadius(thick / 2),
+                Background = brush,
+            };
+        }
+        (mark.HorizontalAlignment, mark.VerticalAlignment, mark.Margin) = Edge switch
+        {
+            DockEdge.Top => (HorizontalAlignment.Center, VerticalAlignment.Top, new Thickness(0, -offset, 0, 0)),
+            DockEdge.Left => (HorizontalAlignment.Left, VerticalAlignment.Center, new Thickness(-offset, 0, 0, 0)),
+            DockEdge.Right => (HorizontalAlignment.Right, VerticalAlignment.Center, new Thickness(0, 0, -offset, 0)),
+            _ => (HorizontalAlignment.Center, VerticalAlignment.Bottom, new Thickness(0, 0, 0, -offset)),
+        };
+        item.Indicator = mark;
+        item.Container.Children.Add(mark);
+    }
+
+    // ---------------------------------------------------------------- Acting
+
+    /// <summary>A click on a running app: forward, or minimized when in front, or the next of its windows.</summary>
+    private void PressRunning(DockItemView item, RunningApp app)
+    {
+        var windows = app.Windows;
+        if (windows.Count == 0) return;
+        var active = windows.FirstOrDefault(w => w.Active);
+        if (active is null) WindowTracker.Activate(windows[0].Handle); // the one used last (Windows keeps them topmost first)
+        else if (windows.Count == 1) WindowTracker.Minimize(active.Handle);
+        else WindowTracker.Activate(windows[^1].Handle); // the one used longest ago: clicking again goes through them all
+        if (active is null) Hop(item, 1);
+        QueueRunning();
+    }
+
+    private void AddRunningMenu(MenuFlyout menu, DockItemView item)
+    {
+        var app = RunningOf(item);
+        if (app is null) return;
+        if (item.Kind == ItemKind.Running && IconPathOf(app) is { } path)
+            menu.Items.Add(Item(Strings.PinToDock, () => Shared.AddItem(DockItemNode.App(path, app.Title))));
+        if (app.Windows.Count > 0)
+        {
+            var windows = app.Windows.ToList();
+            menu.Items.Add(Item(windows.Count == 1 ? Strings.CloseWindow : Strings.CloseWindows(windows.Count), () =>
+            {
+                foreach (var window in windows) WindowTracker.Close(window.Handle);
+            }));
+        }
+        menu.Items.Add(new MenuFlyoutSeparator());
+    }
+}

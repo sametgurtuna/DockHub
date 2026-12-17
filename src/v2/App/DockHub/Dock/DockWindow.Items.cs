@@ -88,7 +88,19 @@ internal sealed partial class DockWindow
         var wanted = new List<(string Id, ItemKind Kind, DockItemNode? Node)>();
         if (Shared.ShowStartButton) wanted.Add((StartId, ItemKind.Start, null));
         var nodes = Shared.Items;
-        foreach (var node in nodes.Where(n => !n.PinnedEnd).Concat(nodes.Where(n => n.PinnedEnd)))
+        MatchRunning();
+        foreach (var node in nodes.Where(n => !n.PinnedEnd))
+            AddWanted(node);
+        // Running apps without a pin follow the dock's own items, as in 1.x; items pinned to the end stay last.
+        if (UnpinnedShown.Count > 0)
+        {
+            wanted.Add((RunningSeparatorId, ItemKind.Separator, null));
+            foreach (var app in UnpinnedShown) wanted.Add((RunningPrefix + app.Key, ItemKind.Running, null));
+        }
+        foreach (var node in nodes.Where(n => n.PinnedEnd))
+            AddWanted(node);
+
+        void AddWanted(DockItemNode node)
         {
             ItemKind? kind = node.Kind switch
             {
@@ -115,6 +127,7 @@ internal sealed partial class DockWindow
             _items.Add(Create(id, kind, node));
         }
         foreach (var gone in old.Values) Leave(gone);
+        UpdateIndicators();
         Relayout(snap);
     }
 
@@ -133,6 +146,7 @@ internal sealed partial class DockWindow
             ItemKind.Widget => new Grid(),
             _ => new Grid(),
         });
+        if (kind == ItemKind.Running) item.App = _running.Find(id[RunningPrefix.Length..]);
         if (kind == ItemKind.Widget)
         {
             item.Widget = new WidgetView();
@@ -148,6 +162,7 @@ internal sealed partial class DockWindow
     private void ResizeItems()
     {
         foreach (var item in _items) SizeItem(item);
+        UpdateIndicators();
     }
 
     private void SizeItem(DockItemView item)
@@ -155,11 +170,13 @@ internal sealed partial class DockWindow
         var m = Metrics;
         switch (item.Kind)
         {
-            case ItemKind.Start or ItemKind.App or ItemKind.Group:
+            case ItemKind.Start or ItemKind.App or ItemKind.Group or ItemKind.Running:
                 item.Length = item.Depth = m.Icon;
                 if (item.Kind == ItemKind.Start) item.Replace(StartMark());
                 else if (item.Kind == ItemKind.App) item.Replace(AppIcon(item.Node!.Path!));
+                else if (item.Kind == ItemKind.Running) item.Replace(AppIcon(item.App is { } app ? IconPathOf(app) ?? "" : ""));
                 else item.Replace(GroupIcon(item.Node!));
+                item.IndicatorLook = null;
                 break;
             case ItemKind.Separator:
                 item.Length = Math.Max(9, m.Gap + 4);

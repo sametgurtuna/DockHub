@@ -119,6 +119,7 @@ internal sealed partial class DockWindow
         FirstFrame = Program.SinceProcessStart;
         Log.Info($"first frame {FirstFrame.Value.TotalMilliseconds:0} ms after the process started (Main +{Program.SinceMain.ElapsedMilliseconds} ms)");
         _firstFrame?.TrySetResult();
+        _ui.TryEnqueue(DispatcherQueuePriority.Low, StartTracking);
     }
 
     /// <summary>The user started DockHub again while it runs: the dock shows itself and the Start button hops.</summary>
@@ -134,6 +135,7 @@ internal sealed partial class DockWindow
 
     public void Close()
     {
+        StopTracking();
         _loop.Stop();
         ReleaseEdge();
         _host.Taskbar.StopWatching();
@@ -154,6 +156,12 @@ internal sealed partial class DockWindow
                 break;
             case "tintOpacity" or "backdrop":
                 ApplyTint();
+                break;
+            case "showRunningApps":
+                SyncItems();
+                break;
+            case "runningIndicator":
+                UpdateIndicators();
                 break;
             case "edge":
                 // A new edge: the strip there is asked for afresh.
@@ -236,6 +244,7 @@ internal sealed partial class DockWindow
 
     private nint WndProc(nint hwnd, uint msg, nint wParam, nint lParam, nuint id, nuint data)
     {
+        if (_tracker?.OnMessage(msg, wParam, lParam) == true) return 0;
         switch (msg)
         {
             case AppBar.CallbackMessage:

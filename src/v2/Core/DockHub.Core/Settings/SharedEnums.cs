@@ -26,3 +26,5 @@ public enum DockAlignment { Start, Center }
 public enum DockItemKind { App, Widget, Separator, Group }
 
 public enum UiLanguage { System, English, Turkish, German, Spanish }
+
+public enum RunningIndicatorStyle { Line, Dots, Off }

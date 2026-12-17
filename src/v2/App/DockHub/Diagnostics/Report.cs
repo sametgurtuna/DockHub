@@ -46,6 +46,7 @@ internal static class Report
             ["appBar"] = dock.Reserving ? dock.ReservedRect.ToString() : "off",
             ["window"] = $"{dock.WindowRect.X},{dock.WindowRect.Y} {dock.WindowRect.Width}x{dock.WindowRect.Height}",
             ["items"] = items,
+            ["runningApps"] = new JsonArray([.. dock.RunningSummary().Select(s => (JsonNode)s)]),
             ["firstRun"] = load.FirstRun,
             ["migrated"] = load.Migrated,
             ["backup"] = load.Backup is { } b ? Path.GetFileName(b) : null,

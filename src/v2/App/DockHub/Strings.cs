@@ -44,6 +44,10 @@ internal static class Strings
     public static string FullWidth => T("Full width", "Tam genişlik");
     public static string AddWidget => T("Add widget", "Bileşen ekle");
     public static string RemoveFromDock => T("Remove from dock", "Dock'tan kaldır");
+    public static string PinToDock => T("Pin to dock", "Dock'a sabitle");
+    public static string CloseWindow => T("Close window", "Pencereyi kapat");
+    public static string CloseWindows(int count) => T($"Close {count} windows", $"{count} pencereyi kapat");
+    public static string ShowRunningApps => T("Show running apps", "Çalışan uygulamaları göster");
     public static string Variant => T("Look", "Görünüm");
     public static string ReplaceTaskbar => T("Hide the Windows taskbar", "Windows görev çubuğunu gizle");
     public static string SettingsFolder => T("Open settings folder", "Ayar klasörünü aç");

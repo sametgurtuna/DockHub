@@ -98,6 +98,7 @@ internal sealed partial class DockWindow
             if (item.Kind is ItemKind.Start or ItemKind.Separator or ItemKind.Group) SizeItem(item);
             item.Widget?.Restyle(_palette);
         }
+        UpdateIndicators();
         if (_host.Glass == GlassKind.Accent && Hwnd != 0)
             WindowStyles.SetAccent(Hwnd, 4, WindowStyles.ToAbgr(_palette.TintWith(Shared.TintOpacity, solid: false)));
     }

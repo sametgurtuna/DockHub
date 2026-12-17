@@ -97,7 +97,13 @@ internal sealed partial class DockWindow
                 Hop(item, 1);
                 break;
             case ItemKind.App when item.Node?.Path is { } path:
-                if (ShellLaunch.Start(path, item.Node.Arguments)) Hop(item, 1);
+                // A running app comes forward; Shift starts another one, as on the taskbar.
+                if (RunningOf(item) is { } running && !ShiftDown) PressRunning(item, running);
+                else if (ShellLaunch.Start(path, item.Node.Arguments)) Hop(item, 1);
+                break;
+            case ItemKind.Running when item.App is { } app:
+                if (ShiftDown && app.Exe is { } exe) ShellLaunch.Start(exe);
+                else PressRunning(item, app);
                 break;
             case ItemKind.Group:
                 Hop(item, 1);
@@ -117,6 +123,7 @@ internal sealed partial class DockWindow
         App.Current.EnsureControlResources();
         var menu = new MenuFlyout();
 
+        if (item is not null) AddRunningMenu(menu, item);
         if (item?.Node is { } node && item.Kind is ItemKind.App or ItemKind.Widget or ItemKind.Group or ItemKind.Separator)
         {
             if (item.Kind == ItemKind.Widget && node.Widget is { } type)
@@ -165,6 +172,7 @@ internal sealed partial class DockWindow
             (ThemePreference.Dark, Strings.Dark), (ThemePreference.Light, Strings.Light), (ThemePreference.System, Strings.FollowWindows)], v => Shared.Theme = v));
         menu.Items.Add(Toggle(Strings.FullWidth, Shared.WidthMode == DockWidthMode.Full,
             on => Shared.WidthMode = on ? DockWidthMode.Full : DockWidthMode.Fit));
+        menu.Items.Add(Toggle(Strings.ShowRunningApps, Shared.ShowRunningApps, on => Shared.ShowRunningApps = on));
         menu.Items.Add(Toggle(Strings.ReplaceTaskbar, Shared.TaskbarMode == TaskbarMode.Replace,
             on => Shared.TaskbarMode = on ? TaskbarMode.Replace : TaskbarMode.ShowBoth));
 
@@ -184,6 +192,9 @@ internal sealed partial class DockWindow
         };
         menu.ShowAt(_hitArea, new FlyoutShowOptions { Position = at, Placement = FlyoutPlacementMode.Auto });
     }
+
+    private static bool ShiftDown =>
+        Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(Windows.System.VirtualKey.Shift).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
 
     private static MenuFlyoutItem Item(string text, Action action)
     {

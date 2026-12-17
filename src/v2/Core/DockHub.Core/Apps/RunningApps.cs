@@ -1,7 +1,9 @@
 namespace DockHub.Core.Apps;
 
 /// <summary>An open window the taskbar would show, as the window tracker sees it.</summary>
-public sealed record OpenWindow(nint Handle, string Key, string Title, bool Active = false, bool Flashing = false, bool Minimized = false, string? Exe = null);
+/// <param name="AppId">The AppUserModelID the window itself names, when it differs from what its key says
+/// (Edge's windows say "MSEdge"): pins of that ID match it too.</param>
+public sealed record OpenWindow(nint Handle, string Key, string Title, bool Active = false, bool Flashing = false, bool Minimized = false, string? Exe = null, string? AppId = null);
 
 /// <summary>The open windows of one application.</summary>
 public sealed class RunningApp(string key, long order)
@@ -23,6 +25,9 @@ public sealed class RunningApp(string key, long order)
     public string? Exe => Windows.Select(w => w.Exe).FirstOrDefault(e => !string.IsNullOrEmpty(e));
 
     public string? AppId => AppKey.AppIdOf(Key);
+
+    /// <summary>Its key, then the AppUserModelIDs its windows name.</summary>
+    public IEnumerable<string> Keys => Windows.Where(w => !string.IsNullOrEmpty(w.AppId)).Select(w => AppKey.ForAumid(w.AppId!)).Prepend(Key).Distinct();
 
     /// <summary>What the dock shows for it: the executable's name, else the first window's title.</summary>
     public string Title => Exe is { } exe && AppId is null ? AppPaths.FileNameWithoutExtension(exe) : Primary?.Title ?? "";
@@ -82,20 +87,30 @@ public sealed record RunningMatch(IReadOnlyDictionary<string, RunningApp> ByItem
     public static readonly RunningMatch Empty = new(new Dictionary<string, RunningApp>(), []);
 
     /// <summary>
-    /// Matches running apps with pins, given as (item id, key) pairs. A pin inside a group passes the group's id: the
-    /// group then shows as running. Every app matches at most one item (the first), and only app keys match.
+    /// Matches running apps with pins, given as (item id, keys) pairs (<see cref="AppKey.AllForItem"/>). A pin inside a
+    /// group passes the group's id: the group then shows as running. An app pinned twice shows as running on both
+    /// pins. An app's own key wins over an ID only its windows name.
     /// </summary>
-    public static RunningMatch Of(IEnumerable<(string ItemId, string Key)> pins, IReadOnlyList<RunningApp> running)
+    public static RunningMatch Of(IEnumerable<(string ItemId, IReadOnlyList<string> Keys)> pins, IReadOnlyList<RunningApp> running)
     {
-        var byKey = running.ToDictionary(a => a.Key);
+        var byKey = new Dictionary<string, RunningApp>();
+        foreach (var app in running) byKey[app.Key] = app;
+        foreach (var app in running)
+            foreach (string key in app.Keys.Skip(1))
+                byKey.TryAdd(key, app);
+
         var byItem = new Dictionary<string, RunningApp>();
-        var pinned = new HashSet<string>();
-        foreach (var (itemId, key) in pins)
+        var pinned = new HashSet<RunningApp>();
+        foreach (var (itemId, keys) in pins)
         {
-            if (!byKey.TryGetValue(key, out var app)) continue;
-            pinned.Add(key);
-            byItem.TryAdd(itemId, app);
+            foreach (string key in keys)
+            {
+                if (!byKey.TryGetValue(key, out var app)) continue;
+                pinned.Add(app);
+                byItem.TryAdd(itemId, app);
+                break;
+            }
         }
-        return new RunningMatch(byItem, [.. running.Where(a => !pinned.Contains(a.Key)).OrderBy(a => a.Order)]);
+        return new RunningMatch(byItem, [.. running.Where(a => !pinned.Contains(a)).OrderBy(a => a.Order)]);
     }
 }

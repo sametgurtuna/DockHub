@@ -48,6 +48,29 @@ public static partial class AppKey
 
     public static string ForAumid(string aumid) => "aumid:" + aumid.ToLowerInvariant();
 
+    /// <summary>
+    /// Every key a pin answers to: its own, and for the apps Windows 11 moved to the Store while keeping a stub in
+    /// System32 (Notepad, Paint, the Snipping Tool), the packaged app's too. The stub starts the packaged app, so
+    /// its windows carry the package's key; on a Windows without the Store app the stub is the app itself.
+    /// </summary>
+    public static IReadOnlyList<string> AllForItem(string? path, string? arguments, AppLookups? lookups = null)
+    {
+        string key = ForItem(path, arguments, lookups);
+        if (path is not null && key.StartsWith("exe:", StringComparison.Ordinal)
+            && AppPaths.Directory(path).EndsWith(@"\System32", StringComparison.OrdinalIgnoreCase)
+            && InboxStubs.TryGetValue(AppPaths.FileName(path), out string? aumid))
+            return [key, ForAumid(aumid)];
+        return [key];
+    }
+
+    private static readonly Dictionary<string, string> InboxStubs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["notepad.exe"] = "Microsoft.WindowsNotepad_8wekyb3d8bbwe!App",
+        ["mspaint.exe"] = "Microsoft.Paint_8wekyb3d8bbwe!App",
+        ["SnippingTool.exe"] = "Microsoft.ScreenSketch_8wekyb3d8bbwe!App",
+        ["calc.exe"] = "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+    };
+
     /// <summary>The AppUserModelID in a key, or null for an executable key.</summary>
     public static string? AppIdOf(string key) => key.StartsWith("aumid:", StringComparison.Ordinal) ? key[6..] : null;
 

@@ -94,6 +94,9 @@ public sealed class SharedConfig
 
     public bool ShowRunningApps { get => Root.GetBool("showRunningApps", true); set => SetBool("showRunningApps", value); }
 
+    /// <summary>The mark under a running app: a line, a dot per window, or none.</summary>
+    public RunningIndicatorStyle RunningIndicator { get => Root.GetEnum("runningIndicator", RunningIndicatorStyle.Line); set => SetEnum("runningIndicator", value); }
+
     /// <summary>The assistant is off unless the user turns it on.</summary>
     public bool AssistantEnabled { get => Root.GetBool("assistantEnabled", false); set => SetBool("assistantEnabled", value); }
 

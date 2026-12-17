@@ -53,6 +53,8 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (!quick)
             {
                 // Idle first, while the widget process is settled: right after a restart its start-up would count.
+                // The screenshots' last change (the edge back to the bottom) reloads icons: let that finish first.
+                await Task.Delay(5000);
                 await Idle(result);
                 host.Widgets.Fault("crash");
                 await Until(() => host.Widgets.RecoveryMs.ContainsKey("crash"), TimeSpan.FromSeconds(10));
@@ -61,6 +63,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 await Task.Delay(1500);
             }
             result["taskbarHiddenWhileRunning"] = host.Taskbar.IsHidden;
+            if (_running.Count > 0) result["runningWhileTesting"] = new JsonArray([.. _running.Select(r => (JsonNode)r)]);
             foreach (var (key, value) in Report.Build(host)) result[key] = value?.DeepClone();
             if (!quick)
             {
@@ -117,7 +120,51 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         ShotScreen("screen-left");
         shared.Edge = DockEdge.Bottom;
         await Task.Delay(1500);
+
+        await RunningApps();
     }
+
+    /// <summary>
+    /// Opens Notepad (pinned on a new dock) and Character Map (not pinned): Notepad's pin gets a running mark and
+    /// Character Map a place of its own. Only the processes started here are closed afterwards.
+    /// </summary>
+    private async Task RunningApps()
+    {
+        var dock = host.Dock;
+        int before = dock.RunningAppCount;
+        string system = Environment.GetFolderPath(Environment.SpecialFolder.System);
+        var started = new List<Process>();
+        foreach (string exe in new[] { "notepad.exe", "charmap.exe" })
+        {
+            try
+            {
+                if (Process.Start(new ProcessStartInfo(Path.Combine(system, exe)) { UseShellExecute = true }) is { } process) started.Add(process);
+            }
+            catch (Exception e)
+            {
+                Log.Warn($"measurement: {exe} didn't start: {e.Message}");
+            }
+        }
+        await Until(() => dock.RunningAppCount >= before + started.Count, TimeSpan.FromSeconds(8));
+        await Task.Delay(1200);
+        Shot("dock-running");
+        _running = [.. dock.RunningSummary()];
+        foreach (var process in started)
+        {
+            try
+            {
+                if (!process.HasExited) process.Kill();
+            }
+            catch (Exception)
+            {
+                // Gone already.
+            }
+            process.Dispose();
+        }
+        await Task.Delay(1500);
+    }
+
+    private List<string> _running = [];
 
     private async Task Idle(JsonObject result)
     {

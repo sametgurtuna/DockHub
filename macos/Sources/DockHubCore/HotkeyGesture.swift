@@ -149,6 +149,7 @@ public enum HotkeyActions {
     public static let nextProfile = "next-profile"
     public static let editDock = "edit-dock"
     public static let openLauncher = "open-launcher"
+    public static let desktopWidgets = "desktop-widgets"
 
     public static let all: [HotkeyAction] = [
         HotkeyAction(id: toggleDock, name: "Show or hide the dock", description: "", defaultGesture: "Ctrl+Alt+D"),
@@ -162,6 +163,10 @@ public enum HotkeyActions {
         HotkeyAction(id: nextProfile, name: "Switch to the next profile", description: "", defaultGesture: nil),
         HotkeyAction(id: editDock, name: "Edit the dock",
                      description: "Move, remove and change dock items in place; press it again to finish.", defaultGesture: nil),
+        // Windows'ta Win+Alt+W; Mac'te ⌥⌘W bircok uygulamada "tum pencereleri kapat" oldugu icin ⌃⌥W (1.7).
+        HotkeyAction(id: desktopWidgets, name: "Show desktop widgets",
+                     description: "Brings the widgets on the desktop over the windows; press it again to send them back.",
+                     defaultGesture: "Ctrl+Alt+W"),
     ]
 
     public static func find(_ id: String) -> HotkeyAction? { all.first { $0.id == id } }

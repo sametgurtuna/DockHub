@@ -2872,5 +2872,10 @@
 
   // ---------------------------------------------------------------- Mac 1.7: signature
   "This version isn't signed the way your DockHub is, so it wasn't installed. Download it from the release page.": "Bu sürüm DockHub'ın imzasıyla imzalanmamış, bu yüzden kurulmadı. Sürüm sayfasından indir.",
-  "Open the download page": "İndirme sayfasını aç"
+  "Open the download page": "İndirme sayfasını aç",
+
+  // ---------------------------------------------------------------- Mac 1.7: desktop widgets
+  "Add {0} to the desktop": "Masaüstüne ekle: {0}",
+  "Drag widgets to move them; hold Option to place one freely. Arrow keys move the selected widget.": "Widget'ları taşımak için sürükle; serbest yerleştirmek için Option'a basılı tut. Seçili widget'ı ok tuşlarıyla taşı.",
+  "Resized {0}": "{0} yeniden boyutlandırıldı"
 }

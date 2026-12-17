@@ -46,6 +46,16 @@ struct DockItemView: View {
                     }
                 }
                 .draggable(DockDrag.item(item.id))
+        } else if item.kind == .widget, model.items.contains(where: { $0.id == item.id }) {
+            base
+                .contextMenu {
+                    Menu(L.t("Show on")) {
+                        Button { } label: { Label(L.t("Main dock"), systemImage: "checkmark") }
+                        Button(L.t("Desktop")) { model.moveToDesktop(item.id) }
+                    }
+                    Button(L.t("Edit the dock")) { model.beginEditing() }
+                    Button(L.t("Remove from dock")) { model.removeItem(item.id) }
+                }
         } else {
             base
         }

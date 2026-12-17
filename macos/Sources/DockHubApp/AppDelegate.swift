@@ -73,6 +73,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AssistantCenter.shared.openSettings = { [weak self] page in self?.openSettings(page) }
         LauncherController.shared.openSettings = { [weak self] page in self?.openSettings(page) }
         AssistantSummary.start()
+        // Masaustu widget'lari (1.7): dock'a birakilan kart dock'a doner.
+        DesktopWidgets.shared.dockFrame = { [weak self] in self?.dock?.panel.isVisible == true ? self?.dock?.panel.frame : nil }
+        DesktopWidgets.shared.openGallery = { [weak self] in self?.openSettings(.gallery) }
+        DesktopWidgets.shared.openSettings = { [weak self] page in self?.openSettings(page) }
+        DesktopWidgets.shared.start(service: service)
         registerHotkeys()
 
         // Ekran duzeni degisimi: Dock gizlenmesi, cozunurluk, monitor takma/cikarma
@@ -147,6 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let service = configService else { return }
         let cfg = service.config
         registerHotkeys()
+        DesktopWidgets.shared.apply()
         NotchCenter.shared.liveEnabled = cfg.mediaNotch
         DurationText.format = cfg.timeFormat
         if cfg.taskbarMode != appliedMode {
@@ -261,6 +267,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let dock else { return }
             if !dock.panel.isVisible { dock.show() }
             dock.model.isEditing ? dock.model.endEditing() : dock.model.beginEditing()
+        case HotkeyActions.desktopWidgets:
+            DesktopWidgets.shared.toggleRaised()
         case HotkeyActions.nextProfile:
             if let config = configService?.config, let id = Profiles.next(config) { switchProfile(id, manual: true) }
         default:

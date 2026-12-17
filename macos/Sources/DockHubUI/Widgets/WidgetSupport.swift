@@ -269,17 +269,29 @@ extension DockEdge {
     }
 }
 
+extension EnvironmentValues {
+    /// Panel acilir pencere yerine yerinde gosterilsin: buyuk masaustu kartlari (1.7, Windows: HasLargeView).
+    @Entry var inlinePanel: Bool = false
+}
+
 /// Dock kenarina gore acilan panel (Windows: dikey dockta acilir pencere dock'un yanindan cikar).
+/// `inlinePanel` acikken panel kutucugun yerinde durur; kutucuk gorunmez ama verisini yuklemeye devam eder.
 private struct DockPopover<Panel: View>: ViewModifier {
     @Environment(\.dockEdge) private var edge
+    @Environment(\.inlinePanel) private var inline
     @Binding var isPresented: Bool
     let panel: () -> Panel
 
-    func body(content: Content) -> some View {
-        content.popover(isPresented: $isPresented, arrowEdge: edge.popoverArrow) { panel() }
-            .onChange(of: isPresented) { _, open in
-                if open, let config = DockSoundPlayer.config { DockSoundPlayer.play(.open, config: config) }
-            }
+    @ViewBuilder func body(content: Content) -> some View {
+        if inline {
+            panel()
+                .background(content.opacity(0).allowsHitTesting(false).frame(width: 1, height: 1).clipped())
+        } else {
+            content.popover(isPresented: $isPresented, arrowEdge: edge.popoverArrow) { panel() }
+                .onChange(of: isPresented) { _, open in
+                    if open, let config = DockSoundPlayer.config { DockSoundPlayer.play(.open, config: config) }
+                }
+        }
     }
 }
 

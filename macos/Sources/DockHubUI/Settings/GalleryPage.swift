@@ -157,6 +157,17 @@ struct GalleryPage: View {
                         }
                     } label: { Image(systemName: "plus") }
                     .help(L.t("Add {0} to the dock", def.displayName))
+                    if !def.id.hasPrefix("web.") {
+                        Button {
+                            _ = store.addWidget(def.id, variant: variant, desktop: true)
+                            justAdded = def.id
+                            Task { @MainActor in
+                                try? await Task.sleep(for: .seconds(1.5))
+                                if justAdded == def.id { justAdded = nil }
+                            }
+                        } label: { Image(systemName: "menubar.dock.rectangle") }
+                        .help(L.t("Add {0} to the desktop", def.displayName))
+                    }
                 }
             }
         }

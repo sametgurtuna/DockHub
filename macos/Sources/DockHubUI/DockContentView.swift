@@ -21,7 +21,7 @@ public struct DockContentView: View {
             }
         }
         // Eklenen oge buyuyerek gelir, kaldirilan kuculerek gider; komsular kayar (hareket azaltmada yok).
-        .animation(model.config.reducesMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: model.items.map(\.id))
+        .animation(model.config.reducesMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: model.dockItems.map(\.id))
         .padding(style.padding)
         .coordinateSpace(.named(DockPointer.space))
         // Buyutme dalgasi icin imlecin yeri (Windows: Dock/DockMagnifier.cs).
@@ -53,9 +53,10 @@ public struct DockContentView: View {
     @ViewBuilder private var content: some View {
         let seamless = model.config.widgetStyle == .seamless
         let vertical = model.config.edge.isVertical
-        ForEach(Array(model.items.enumerated()), id: \.element.id) { index, item in
+        let items = model.dockItems
+        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
             // Kutusuz stilde art arda iki widget arasinda ince cizgi (Windows: WidgetStyle.Seamless).
-            if seamless, index > 0, item.kind == .widget, model.items[index - 1].kind == .widget {
+            if seamless, index > 0, item.kind == .widget, items[index - 1].kind == .widget {
                 Rectangle()
                     .fill(Color(nsColor: DockStyle.separatorColor))
                     .frame(width: vertical ? style.itemHeight * 0.5 : 1,

@@ -38,6 +38,14 @@ public final class DockModel: ObservableObject {
         runningPaths = paths
     }
 
+    /// Dock'ta gorunen ogeler: masaustundeki widget'lar haric (1.7).
+    public var dockItems: [DockItem] { items.filter { !$0.isOnDesktop } }
+
+    /// Ogeleri config'ten tazeler (masaustu widget'lari: dock yeniden kurulmadan degisen ayarlar).
+    public func reload(_ items: [DockItem]) {
+        if items != self.items { self.items = items }
+    }
+
     /// Bir widget kopyasinin ayarini kalici olarak gunceller.
     /// Ayar config.json icindeki o ogenin settings alanina yazilir; her kopya
     /// kendi ayarini tasidigi icin digerleri etkilenmez.
@@ -101,6 +109,13 @@ public final class DockModel: ObservableObject {
         service.history.push(service.config, L.t("Added {0}", definition.displayName))
         DockSoundPlayer.play(.add, config: config)
         write { $0.items = DockEditing.insert($0.items, item, before: target) }
+    }
+
+    /// Widget'i masaustune tasir (1.7); yeri ilk acilista bulunur.
+    public func moveToDesktop(_ id: String) {
+        guard let service, let item = service.config.items.first(where: { $0.id == id }) else { return }
+        service.history.push(service.config, L.t("Moved {0}", WidgetRegistry.find(item.widget)?.displayName ?? item.widget ?? ""))
+        write { DesktopStacks.toDesktop(&$0.items, id, display: nil) }
     }
 
     /// Widget'in bir sonraki duzenine gecer (Windows'taki boyut tutamaginin Mac karsiligi).

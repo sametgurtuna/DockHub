@@ -110,8 +110,14 @@ public final class SettingsStore: ObservableObject {
 
     /// Widget'i sona ekler ve yeni ogenin kimligini doner.
     @discardableResult
-    public func addWidget(_ widget: String, variant: String?) -> String {
-        let item = DockItem.widget(widget, variant: variant)
+    public func addWidget(_ widget: String, variant: String?, desktop: Bool = false) -> String {
+        var item = DockItem.widget(widget, variant: variant)
+        if desktop {
+            // Masaustune (1.7): orta boyutta, ilk bos yere.
+            item.surface = DockItem.desktopSurface
+            item.desktopSize = DesktopCells.format(.medium)
+            item.collapseWhenIdle = false
+        }
         record(L.t("Added {0}", ItemText.title(item)))
         update { $0.items.append(item) }
         return item.id

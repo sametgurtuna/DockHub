@@ -150,6 +150,7 @@ public enum HotkeyActions {
     public static let editDock = "edit-dock"
     public static let openLauncher = "open-launcher"
     public static let desktopWidgets = "desktop-widgets"
+    public static let controlCenter = "control-center"
     // Pencere yonetimi (1.7): Windows'la ayni kimlikler ve varsayilanlar (Ctrl+Alt = ⌃⌥).
     public static let snapLeft = "snap-left"
     public static let snapRight = "snap-right"
@@ -200,6 +201,9 @@ public enum HotkeyActions {
         HotkeyAction(id: desktopWidgets, name: "Show desktop widgets",
                      description: "Brings the widgets on the desktop over the windows; press it again to send them back.",
                      defaultGesture: "Ctrl+Alt+W"),
+        // Windows'ta Win+Alt+C; Mac'te ⌃⌥C (⌥⌘C bircok uygulamada stil kopyalar).
+        HotkeyAction(id: controlCenter, name: "Open the control center",
+                     description: "Wi-Fi, Bluetooth, sound, brightness and the other quick settings.", defaultGesture: "Ctrl+Alt+C"),
         HotkeyAction(id: snapLeft, name: "Window to the left", description: "Left half; press again for a third, then two thirds.", defaultGesture: "Ctrl+Alt+Left"),
         HotkeyAction(id: snapRight, name: "Window to the right", description: "Right half; press again for a third, then two thirds.", defaultGesture: "Ctrl+Alt+Right"),
         HotkeyAction(id: snapMaximize, name: "Maximize the window", description: "", defaultGesture: "Ctrl+Alt+Up"),

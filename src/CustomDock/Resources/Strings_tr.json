@@ -2888,5 +2888,12 @@
   "It moves and sizes the windows of other apps. Turn DockHub on in Privacy & Security › Accessibility.": "Diğer uygulamaların pencerelerini taşır ve boyutlandırır. Gizlilik ve Güvenlik › Erişilebilirlik'te DockHub'ı aç.",
   "Open System Settings": "Sistem Ayarları'nı aç",
   "Shortcuts that put the window in front in its place, and desktops you open at once.": "Öndeki pencereyi yerine koyan kısayollar ve tek seferde açtığın masaüstleri.",
-  "Window shortcuts": "Pencere kısayolları"
+  "Window shortcuts": "Pencere kısayolları",
+
+  // ---------------------------------------------------------------- Mac 1.7: menu bar and control center
+  "Bluetooth": "Bluetooth",
+  "Lock": "Kilitle",
+  "Menu bar": "Menü çubuğu",
+  "Output": "Çıkış",
+  "Sound, what is playing, dark mode, battery and profiles in one panel, from the DockHub icon in the menu bar. Control+Option+C opens it too. Widgets you show on the menu bar sit next to it.": "Ses, çalan medya, karanlık mod, pil ve profiller tek panelde; menü çubuğundaki DockHub simgesinden açılır. Control+Option+C de açar. Menü çubuğunda gösterdiğin widget'lar yanında durur."
 }

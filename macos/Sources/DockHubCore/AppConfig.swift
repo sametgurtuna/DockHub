@@ -139,6 +139,8 @@ public struct AppConfig: Codable, Sendable, Equatable {
     public var mediaNotch: Bool = false
     /// Yalniz config.json'dan acilir (false ise yazilmaz).
     public var debugLogging: Bool = false
+    /// Kontrol merkezi dugmesi yok (Mac'te menu cubugundaki DockHub ogesi; false ise yazilmaz).
+    public var hideControlCenterButton: Bool = false
 
     // ---------------- Profiller
     public var profiles: [DockProfile] = []
@@ -265,6 +267,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         welcomeShown = r("welcomeShown", d.welcomeShown)
         mediaNotch = r("mediaNotch", d.mediaNotch)
         debugLogging = r("debugLogging", d.debugLogging)
+        hideControlCenterButton = r("hideControlCenterButton", d.hideControlCenterButton)
 
         profiles = r("profiles", d.profiles)
         activeProfileId = r.optional("activeProfileId")
@@ -359,6 +362,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         try w.unlessFalse("welcomeShown", welcomeShown)
         try w.unlessFalse("mediaNotch", mediaNotch)
         try w.unlessFalse("debugLogging", debugLogging)
+        try w.unlessFalse("hideControlCenterButton", hideControlCenterButton)
 
         try w("profiles", profiles)
         try w.unlessNil("activeProfileId", activeProfileId)

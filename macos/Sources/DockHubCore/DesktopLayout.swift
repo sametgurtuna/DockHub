@@ -303,6 +303,17 @@ public enum DesktopStacks {
         if items[i].desktopSize == nil { items[i].desktopSize = DesktopCells.format(.medium) }
     }
 
+    /// Widget'i menu cubuguna tasir (1.7; Windows'ta ust cubuk). Yigindaysa once yigindan cikar.
+    public static func toMenuBar(_ items: inout [DockItem], _ itemId: String) {
+        guard let i = items.firstIndex(where: { $0.id == itemId }), items[i].kind == .widget else { return }
+        if items[i].stackId != nil { leave(&items, itemId) }
+        items[i].surface = DockItem.barSurface
+        items[i].display = nil
+        items[i].desktopX = nil
+        items[i].desktopY = nil
+        items[i].pinnedEnd = false
+    }
+
     /// Widget'i dock'a geri getirir; yigindaysa once yigindan cikar. Boyutu bir dahaki masaustu icin kalir.
     public static func toDock(_ items: inout [DockItem], _ itemId: String) {
         guard let i = items.firstIndex(where: { $0.id == itemId }) else { return }

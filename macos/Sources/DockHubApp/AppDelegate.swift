@@ -79,6 +79,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DesktopWidgets.shared.openSettings = { [weak self] page in self?.openSettings(page) }
         DesktopWidgets.shared.start(service: service)
         SceneRunner.shared.service = service
+        MenuBarWidgets.shared.openSettings = { [weak self] page in self?.openSettings(page) }
+        MenuBarWidgets.shared.switchProfile = { [weak self] id in self?.switchProfile(id, manual: true) }
+        MenuBarWidgets.shared.start(service: service)
         registerHotkeys()
 
         // Ekran duzeni degisimi: Dock gizlenmesi, cozunurluk, monitor takma/cikarma
@@ -154,6 +157,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let cfg = service.config
         registerHotkeys()
         DesktopWidgets.shared.apply()
+        MenuBarWidgets.shared.apply()
         NotchCenter.shared.liveEnabled = cfg.mediaNotch
         DurationText.format = cfg.timeFormat
         if cfg.taskbarMode != appliedMode {
@@ -281,6 +285,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             dock.model.isEditing ? dock.model.endEditing() : dock.model.beginEditing()
         case HotkeyActions.desktopWidgets:
             DesktopWidgets.shared.toggleRaised()
+        case HotkeyActions.controlCenter:
+            MenuBarWidgets.shared.toggleControlCenter()
         case let id where HotkeyActions.snapAction(id) != nil:
             if WindowManager.shared.snap(HotkeyActions.snapAction(id)!) == .noPermission { SceneRunner.askForPermission() }
         case HotkeyActions.nextProfile:

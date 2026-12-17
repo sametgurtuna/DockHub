@@ -2888,5 +2888,12 @@
   "It moves and sizes the windows of other apps. Turn DockHub on in Privacy & Security › Accessibility.": "Damit verschiebt DockHub die Fenster anderer Apps und ändert ihre Größe. Schalte DockHub unter Datenschutz & Sicherheit › Bedienungshilfen ein.",
   "Open System Settings": "Systemeinstellungen öffnen",
   "Shortcuts that put the window in front in its place, and desktops you open at once.": "Kurzbefehle, die das vordere Fenster an seinen Platz bringen, und Schreibtische, die du auf einmal öffnest.",
-  "Window shortcuts": "Fenster-Kurzbefehle"
+  "Window shortcuts": "Fenster-Kurzbefehle",
+
+  // ---------------------------------------------------------------- Mac 1.7: menu bar and control center
+  "Bluetooth": "Bluetooth",
+  "Lock": "Sperren",
+  "Menu bar": "Menüleiste",
+  "Output": "Ausgabe",
+  "Sound, what is playing, dark mode, battery and profiles in one panel, from the DockHub icon in the menu bar. Control+Option+C opens it too. Widgets you show on the menu bar sit next to it.": "Ton, laufende Medien, Dunkelmodus, Batterie und Profile in einem Feld, über das DockHub-Symbol in der Menüleiste. Control+Wahl+C öffnet es auch. Widgets, die du in der Menüleiste zeigst, stehen daneben."
 }

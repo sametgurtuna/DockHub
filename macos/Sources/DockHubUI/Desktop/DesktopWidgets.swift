@@ -343,6 +343,9 @@ public final class DesktopWidgets {
         let desktop = DesktopMenuItem(L.t("Desktop")) {}
         desktop.state = .on
         showOn.addItem(desktop)
+        showOn.addItem(DesktopMenuItem(L.t("Menu bar")) { [weak self] in
+            self?.write(L.t("Moved {0}", card.title)) { DesktopStacks.toMenuBar(&$0.items, item.id) }
+        })
         menu.addSubmenu(L.t("Show on"), showOn)
         menu.addItem(DesktopMenuItem(L.t("Widget settings…")) { [weak self] in self?.openSettings(.items) })
         menu.addItem(DesktopMenuItem(L.t("Remove")) { [weak self] in self?.remove(item.id) })

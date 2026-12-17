@@ -52,6 +52,7 @@ struct DockItemView: View {
                     Menu(L.t("Show on")) {
                         Button { } label: { Label(L.t("Main dock"), systemImage: "checkmark") }
                         Button(L.t("Desktop")) { model.moveToDesktop(item.id) }
+                        Button(L.t("Menu bar")) { model.moveToMenuBar(item.id) }
                     }
                     Button(L.t("Edit the dock")) { model.beginEditing() }
                     Button(L.t("Remove from dock")) { model.removeItem(item.id) }

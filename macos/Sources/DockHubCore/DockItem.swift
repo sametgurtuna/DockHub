@@ -50,6 +50,8 @@ public struct DockItem: Codable, Sendable, Identifiable, Equatable {
     public static let desktopSurface = "desktop"
 
     public var isOnDesktop: Bool { kind == .widget && surface == DockItem.desktopSurface }
+    /// Mac'te menu cubugunda (1.7): Windows'un ust cubuktaki widget'lari.
+    public var isOnMenuBar: Bool { kind == .widget && surface == DockItem.barSurface }
 
     public init(id: String = DockItem.newId(), kind: DockItemKind,
                 path: String? = nil, arguments: String? = nil, name: String? = nil,

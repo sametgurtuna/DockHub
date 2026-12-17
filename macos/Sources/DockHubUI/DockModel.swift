@@ -38,8 +38,8 @@ public final class DockModel: ObservableObject {
         runningPaths = paths
     }
 
-    /// Dock'ta gorunen ogeler: masaustundeki widget'lar haric (1.7).
-    public var dockItems: [DockItem] { items.filter { !$0.isOnDesktop } }
+    /// Dock'ta gorunen ogeler: masaustundeki ve menu cubugundaki widget'lar haric (1.7).
+    public var dockItems: [DockItem] { items.filter { !$0.isOnDesktop && !$0.isOnMenuBar } }
 
     /// Ogeleri config'ten tazeler (masaustu widget'lari: dock yeniden kurulmadan degisen ayarlar).
     public func reload(_ items: [DockItem]) {
@@ -112,6 +112,19 @@ public final class DockModel: ObservableObject {
     }
 
     /// Widget'i masaustune tasir (1.7); yeri ilk acilista bulunur.
+    public func moveToMenuBar(_ id: String) {
+        guard let service, let item = service.config.items.first(where: { $0.id == id }) else { return }
+        service.history.push(service.config, L.t("Moved {0}", WidgetRegistry.find(item.widget)?.displayName ?? item.widget ?? ""))
+        write { DesktopStacks.toMenuBar(&$0.items, id) }
+    }
+
+    /// Widget'i dock'a geri getirir (masaustunden ya da menu cubugundan).
+    public func moveToDock(_ id: String) {
+        guard let service, let item = service.config.items.first(where: { $0.id == id }) else { return }
+        service.history.push(service.config, L.t("Moved {0}", WidgetRegistry.find(item.widget)?.displayName ?? item.widget ?? ""))
+        write { DesktopStacks.toDock(&$0.items, id) }
+    }
+
     public func moveToDesktop(_ id: String) {
         guard let service, let item = service.config.items.first(where: { $0.id == id }) else { return }
         service.history.push(service.config, L.t("Moved {0}", WidgetRegistry.find(item.widget)?.displayName ?? item.widget ?? ""))

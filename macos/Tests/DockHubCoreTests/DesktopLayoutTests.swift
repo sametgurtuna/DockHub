@@ -200,4 +200,21 @@ final class DesktopLayoutTests: XCTestCase {
         config.items[1].surface = nil
         XCTAssertNotEqual(config.layoutSignature(), before)
     }
+
+    func testMovingToTheMenuBarLeavesTheStackAndTheDesktop() {
+        var items = [desktop("a", "weather"), desktop("b", "clock")]
+        DesktopStacks.join(&items, item: "b", target: "a")
+        DesktopStacks.toMenuBar(&items, "b")
+        XCTAssertTrue(items[1].isOnMenuBar)
+        XCTAssertFalse(items[1].isOnDesktop)
+        XCTAssertNil(items[1].stackId)
+        XCTAssertNil(items[1].desktopX)
+        XCTAssertEqual(items[1].surface, "bar", "Windows'un ust cubugu ile ayni deger")
+        DesktopStacks.toDock(&items, "b")
+        XCTAssertFalse(items[1].isOnMenuBar)
+        // Uygulamalar menu cubuguna gitmez.
+        var apps = [DockItem.app("/Applications/Safari.app")]
+        DesktopStacks.toMenuBar(&apps, apps[0].id)
+        XCTAssertNil(apps[0].surface)
+    }
 }

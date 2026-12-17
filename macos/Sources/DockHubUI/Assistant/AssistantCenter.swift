@@ -308,7 +308,7 @@ public final class AssistantCenter: ObservableObject {
 @MainActor
 enum AssistantMacTools {
     static let supported = [
-        AssistantTools.setDockPosition, AssistantTools.setAutoHide, AssistantTools.setVolume, AssistantTools.setMute,
+        AssistantTools.setDockPosition, AssistantTools.setAutoHide, AssistantTools.setDarkMode, AssistantTools.setVolume, AssistantTools.setMute,
         AssistantTools.openApp, AssistantTools.pinApp, AssistantTools.unpinApp, AssistantTools.switchProfile,
         AssistantTools.openScene, AssistantTools.addReminder, AssistantTools.listReminders,
     ]
@@ -408,6 +408,14 @@ enum AssistantMacTools {
             let old = config.autoHide
             store.update { $0.autoHide = on }
             return Outcome(result: on ? "Auto-hide is on." : "Auto-hide is off.", undo: { store.update { $0.autoHide = old } })
+
+        case AssistantTools.setDarkMode:
+            let dark = AssistantTools.boolean(a, "dark") ?? true
+            let old = SystemControls.isDark
+            guard SystemControls.setDark(dark) else {
+                return Outcome(result: "macOS didn't let DockHub change the appearance (Automation permission for System Events).", error: true)
+            }
+            return Outcome(result: dark ? "Dark mode is on." : "Light mode is on.", undo: { SystemControls.setDark(old) })
 
         case AssistantTools.setVolume:
             guard let device = AudioDevices.defaultOutputID() else { return Outcome(result: "No speaker found.", error: true) }

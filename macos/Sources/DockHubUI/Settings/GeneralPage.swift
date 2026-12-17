@@ -37,6 +37,12 @@ struct GeneralPage: View {
                 RowNote(L.t("What's playing and running timers show around the notch, or in a small pill at the top of a screen without one. Alerts from widgets (goals, price alarms, special days, meetings) show there either way. It hides in full screen apps."))
             }
 
+            Section(L.t("Menu bar")) {
+                Toggle(L.t("Control center button"), isOn: Binding(get: { !store.config.hideControlCenterButton },
+                                                                   set: { on in store.update { $0.hideControlCenterButton = !on } }))
+                RowNote(L.t("Sound, what is playing, dark mode, battery and profiles in one panel, from the DockHub icon in the menu bar. Control+Option+C opens it too. Widgets you show on the menu bar sit next to it."))
+            }
+
             Section(L.t("Language")) {
                 Picker(L.t("Interface language"), selection: store.binding(\.language)) {
                     Text(L.t("System")).tag(UiLanguage.system)

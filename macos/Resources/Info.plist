@@ -13,6 +13,8 @@
   <!-- Dock'ta ikon ve menu cubugu gostermez: bir dock uygulamasi icin dogru davranis -->
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
+  <!-- Calan muzik (Music, Spotify) ve kontrol merkezindeki karanlik mod AppleScript ile; macOS bu metni sorar. -->
+  <key>NSAppleEventsUsageDescription</key><string>DockHub shows what Music or Spotify is playing and switches dark mode from its control center.</string>
   <!-- Arayuz metinleri Strings_*.json'dan (Localizer.swift); bu liste sistem pencerelerinin
        (Ac/Kaydet paneli gibi) dilini secmesi icin. -->
   <key>CFBundleDevelopmentRegion</key><string>en</string>

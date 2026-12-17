@@ -1,0 +1,176 @@
+using System.Diagnostics;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using DockHub.Core.Diagnostics;
+using DockHub.Core.Hosting;
+using DockHub.Core.Settings;
+using DockHub.Platform;
+using Microsoft.UI.Windowing;
+
+namespace DockHub.Diagnostics;
+
+/// <summary>
+/// --measure: a fixed, repeatable run for CI and for comparing machines. Startup, screenshots of every glass, both
+/// themes and the side edges over a colorful background (with --screenshots), the widget process crashed and hung,
+/// ten idle seconds, then the report is written and DockHub exits. --quick: startup, one screenshot, the report.
+/// </summary>
+internal sealed class Measurement(AppHost host, string path, string? screenshotDir, bool quick)
+{
+    private TestBackground? _background;
+
+    public async Task RunAsync()
+    {
+        var result = new JsonObject();
+        var dock = host.Dock;
+        try
+        {
+            if (await Task.WhenAny(dock.FirstFrameShown, Task.Delay(TimeSpan.FromSeconds(20))) != dock.FirstFrameShown)
+                result["warning"] = "no frame within 20 s";
+            result["ownStartupMs"] = Program.SinceMain.ElapsedMilliseconds;
+            await Until(() => host.Widgets.State == HostState.Running && dock.WidgetRebuilds > 0, TimeSpan.FromSeconds(15));
+            result["widgetsShownMs"] = Program.SinceMain.ElapsedMilliseconds;
+            await Task.Delay(1500);
+
+            if (screenshotDir is not null)
+            {
+                Directory.CreateDirectory(screenshotDir);
+                _background = new TestBackground();
+                _background.Show();
+                await Task.Delay(1500);
+                if (quick)
+                {
+                    Shot("dock-migrated");
+                }
+                else
+                {
+                    ShotScreen("screen");
+                    await Screenshots();
+                }
+                _background.Close();
+                _background = null;
+            }
+
+            if (!quick)
+            {
+                host.Widgets.Fault("crash");
+                await Until(() => host.Widgets.RecoveryMs.ContainsKey("crash"), TimeSpan.FromSeconds(10));
+                host.Widgets.Fault("hang");
+                await Until(() => host.Widgets.RecoveryMs.ContainsKey("hang"), TimeSpan.FromSeconds(10));
+                await Task.Delay(1500);
+                await Idle(result);
+            }
+            result["taskbarHiddenWhileRunning"] = host.Taskbar.IsHidden;
+            foreach (var (key, value) in Report.Build(host)) result[key] = value?.DeepClone();
+        }
+        catch (Exception e)
+        {
+            result["error"] = e.ToString();
+            Log.Error("measurement", e);
+        }
+        _background?.Close();
+        await File.WriteAllTextAsync(path, result.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        host.Exit("measurement done");
+    }
+
+    private async Task Screenshots()
+    {
+        var dock = host.Dock;
+        var shared = host.Shared;
+        foreach (var glass in Enum.GetValues<GlassKind>())
+        {
+            host.SetGlass(glass);
+            await Task.Delay(1200);
+            Shot($"dock-{glass.ToString().ToLowerInvariant()}");
+        }
+        host.SetGlass(GlassKind.Shaped);
+        await Task.Delay(600);
+        dock.SimulateHover(2);
+        await Task.Delay(900);
+        Shot("dock-shaped-magnified");
+        dock.EndHover();
+        await Task.Delay(800);
+
+        var theme = shared.Theme;
+        shared.Theme = ThemePreference.Light;
+        await Task.Delay(900);
+        Shot("dock-light");
+        shared.Theme = theme;
+
+        shared.Size = DockSize.Large;
+        shared.Layout = DockLayout.Attached;
+        await Task.Delay(1000);
+        Shot("dock-large-attached");
+        shared.Size = DockSize.Small;
+        shared.Layout = DockLayout.Floating;
+
+        shared.Edge = DockEdge.Left;
+        await Task.Delay(1500);
+        ShotScreen("screen-left");
+        shared.Edge = DockEdge.Bottom;
+        await Task.Delay(1500);
+    }
+
+    private async Task Idle(JsonObject result)
+    {
+        // Ten seconds of doing nothing: the dock should sleep. The widget process is measured over the same seconds.
+        var dock = host.Dock;
+        using var self = Process.GetCurrentProcess();
+        using var widgets = host.Widgets.ProcessId is int pid ? Process.GetProcessById(pid) : null;
+        var cpu0 = self.TotalProcessorTime;
+        var widgetCpu0 = widgets?.TotalProcessorTime ?? TimeSpan.Zero;
+        int patches0 = dock.WidgetPatches, rebuilds0 = dock.WidgetRebuilds;
+        var clock = Stopwatch.StartNew();
+        await Task.Delay(10_000);
+        self.Refresh();
+        widgets?.Refresh();
+        double seconds = clock.Elapsed.TotalSeconds;
+        double cpuMs = (self.TotalProcessorTime - cpu0).TotalMilliseconds;
+        result["idleCpuPercent"] = Math.Round(100 * cpuMs / 1000 / seconds / Environment.ProcessorCount, 2);
+        result["idleCpuMsPerSecond"] = Math.Round(cpuMs / seconds, 1);
+        if (widgets is not null)
+            result["widgetIdleCpuMsPerSecond"] = Math.Round((widgets.TotalProcessorTime - widgetCpu0).TotalMilliseconds / seconds, 1);
+        result["idleWidgetPatches"] = dock.WidgetPatches - patches0;
+        result["idleWidgetRebuilds"] = dock.WidgetRebuilds - rebuilds0;
+        result["processors"] = Environment.ProcessorCount;
+    }
+
+    /// <summary>The whole primary screen: shows where the dock, the taskbar and the test background ended up.</summary>
+    private void ShotScreen(string name)
+    {
+        var b = DisplayArea.Primary.OuterBounds;
+        Save(name, new Win32.RECT { Left = b.X, Top = b.Y, Right = b.X + b.Width, Bottom = b.Y + b.Height });
+    }
+
+    /// <summary>The dock and a little around it.</summary>
+    private void Shot(string name)
+    {
+        var dock = host.Dock;
+        var w = dock.WindowRect;
+        var screen = DisplayArea.Primary.OuterBounds;
+        int width = (int)Math.Min(Math.Max(w.Width + 80 * dock.DpiScale, 900 * dock.DpiScale), screen.Width);
+        int height = (int)Math.Min(Math.Max(w.Height + 60 * dock.DpiScale, 200 * dock.DpiScale), screen.Height);
+        int left = Math.Clamp(w.X + w.Width / 2 - width / 2, screen.X, screen.X + screen.Width - width);
+        int top = Math.Clamp(w.Y + w.Height / 2 - height / 2, screen.Y, screen.Y + screen.Height - height);
+        Save(name, new Win32.RECT { Left = left, Top = top, Right = left + width, Bottom = top + height });
+    }
+
+    private void Save(string name, Win32.RECT rect)
+    {
+        if (screenshotDir is null) return;
+        try
+        {
+            ScreenCapture.Save(Path.Combine(screenshotDir, name + ".png"), rect);
+            Log.Info("screenshot " + name);
+        }
+        catch (Exception e)
+        {
+            Log.Warn($"screenshot {name} failed: {e.Message}");
+        }
+    }
+
+    private static async Task Until(Func<bool> done, TimeSpan limit)
+    {
+        var clock = Stopwatch.StartNew();
+        while (!done() && clock.Elapsed < limit) await Task.Delay(100);
+    }
+}

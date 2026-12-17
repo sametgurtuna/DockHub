@@ -1,0 +1,223 @@
+using System.Text.Json;
+using DockHub.Core.Diagnostics;
+using DockHub.Core.Motion;
+using DockHub.Core.Settings;
+using DockHub.Platform;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.Foundation;
+
+namespace DockHub.Dock;
+
+/// <summary>The pointer on the dock: magnification, clicks, and the right-click menu.</summary>
+internal sealed partial class DockWindow
+{
+    private void HookPointer()
+    {
+        _hitArea.PointerMoved += (_, e) => Hover(MainOf(e.GetCurrentPoint(_root).Position));
+        _hitArea.PointerExited += (_, _) => EndHover();
+        _hitArea.PointerCanceled += (_, _) => EndHover();
+        _hitArea.Tapped += (_, e) =>
+        {
+            var point = e.GetPosition(_root);
+            if (ItemAt(MainOf(point)) is { } item) Press(item, point);
+        };
+        _hitArea.RightTapped += (_, e) => ShowMenu(e.GetPosition(_hitArea), ItemAt(MainOf(e.GetPosition(_root))));
+    }
+
+    private double MainOf(Point p)
+    {
+        var (w, h) = WindowDip;
+        return DockGeometry.MainOf(Edge, p.X, p.Y, w, h);
+    }
+
+    private void Hover(double main)
+    {
+        _pointer = main;
+        if (Magnify <= 0) return;
+        _factor.Target = 1;
+        if (!_grown && SeeThrough && Metrics.Headroom > 0)
+        {
+            // Room beyond the bar for the grown icons, only while the pointer is on the dock.
+            _grown = true;
+            ClearRegion();
+            PlaceWindow();
+        }
+        if (!_loop.Running) ApplyFrame();
+        Animate();
+    }
+
+    /// <summary>Measurement: the pointer over the app at this index.</summary>
+    public void SimulateHover(int index)
+    {
+        var apps = _items.Where(i => i.Magnifies).ToList();
+        if (apps.Count == 0) return;
+        var item = apps[Math.Clamp(index, 0, apps.Count - 1)];
+        Hover(item.Pos.Value + item.Length / 2);
+    }
+
+    public void EndHover()
+    {
+        if (_factor.Target == 0 && !_grown) return;
+        _factor.Target = 0;
+        Animate();
+    }
+
+    /// <summary>The item at a place along the bar, as drawn (grown and pushed aside); a click in a gap goes to the nearer neighbor.</summary>
+    private DockItemView? ItemAt(double main)
+    {
+        DockItemView? nearest = null;
+        double best = Metrics.Gap / 2 + 0.5;
+        foreach (var item in _items)
+        {
+            double length = item.Length * item.Scale;
+            double left = item.Pos.Value + item.Offset - (item.Scale - 1) * item.Length / 2;
+            if (main >= left && main < left + length) return item;
+            double distance = main < left ? left - main : main - (left + length);
+            if (distance < best)
+            {
+                best = distance;
+                nearest = item;
+            }
+        }
+        return nearest;
+    }
+
+    private void Press(DockItemView item, Point rootPoint)
+    {
+        switch (item.Kind)
+        {
+            case ItemKind.Start:
+                // DockHub's own Start menu comes with Faz 4; until then the button opens Windows' Start.
+                Win32.PressWindowsKey();
+                Hop(item, 1);
+                break;
+            case ItemKind.App when item.Node?.Path is { } path:
+                if (ShellLaunch.Start(path, item.Node.Arguments)) Hop(item, 1);
+                break;
+            case ItemKind.Group:
+                Hop(item, 1);
+                break;
+            case ItemKind.Widget when item.Widget is { } widget:
+                var t = item.Container.Translation;
+                string? action = Vertical ? widget.SoleAction : widget.ActionAt(new Point(rootPoint.X - t.X, rootPoint.Y - t.Y)) ?? widget.SoleAction;
+                if (action is not null) _host.Widgets.Press(item.Id, action);
+                break;
+        }
+    }
+
+    // ---------------------------------------------------------------- Menu
+
+    private void ShowMenu(Point at, DockItemView? item)
+    {
+        App.Current.EnsureControlResources();
+        var menu = new MenuFlyout();
+
+        if (item?.Node is { } node && item.Kind is ItemKind.App or ItemKind.Widget or ItemKind.Group or ItemKind.Separator)
+        {
+            if (item.Kind == ItemKind.Widget && node.Widget is { } type)
+            {
+                var variants = _host.Widgets.VariantsOf(type);
+                if (variants.Count > 1)
+                {
+                    var look = new MenuFlyoutSubItem { Text = Strings.Variant };
+                    string current = node.Variant ?? variants[0];
+                    foreach (string variant in variants)
+                    {
+                        var choice = new RadioMenuFlyoutItem { Text = Strings.WidgetVariant(variant), GroupName = "variant", IsChecked = variant == current };
+                        choice.Click += (_, _) =>
+                        {
+                            node.Variant = variant;
+                            Shared.NotifyItemsChanged();
+                        };
+                        look.Items.Add(choice);
+                    }
+                    menu.Items.Add(look);
+                }
+            }
+            menu.Items.Add(Item(Strings.RemoveFromDock, () => Shared.RemoveItem(node.Id)));
+            menu.Items.Add(new MenuFlyoutSeparator());
+        }
+
+        var types = _host.Widgets.Types;
+        if (types.Count > 0)
+        {
+            var add = new MenuFlyoutSubItem { Text = Strings.AddWidget };
+            foreach (string type in types.Order())
+                add.Items.Add(Item(Strings.Widget(type), () => Shared.AddItem(DockItemNode.NewWidget(type, _host.Widgets.VariantsOf(type).FirstOrDefault()))));
+            menu.Items.Add(add);
+        }
+
+        menu.Items.Add(Choice(Strings.Glass, _host.Glass, [
+            (GlassKind.Shaped, Strings.GlassShaped), (GlassKind.Acrylic, Strings.GlassAcrylic),
+            (GlassKind.Accent, Strings.GlassAccent), (GlassKind.Color, Strings.GlassColor)], _host.SetGlass));
+        menu.Items.Add(Choice(Strings.Size, Shared.Size, [
+            (DockSize.Small, Strings.Small), (DockSize.Medium, Strings.Medium), (DockSize.Large, Strings.Large)], v => Shared.Size = v));
+        menu.Items.Add(Choice(Strings.Edge, Shared.Edge, [
+            (DockEdge.Bottom, Strings.Bottom), (DockEdge.Top, Strings.Top), (DockEdge.Left, Strings.Left), (DockEdge.Right, Strings.Right)], v => Shared.Edge = v));
+        menu.Items.Add(Choice(Strings.Layout, Shared.Layout, [
+            (DockLayout.Floating, Strings.Floating), (DockLayout.Attached, Strings.Attached)], v => Shared.Layout = v));
+        menu.Items.Add(Choice(Strings.Theme, Shared.Theme is ThemePreference.Auto ? ThemePreference.System : Shared.Theme, [
+            (ThemePreference.Dark, Strings.Dark), (ThemePreference.Light, Strings.Light), (ThemePreference.System, Strings.FollowWindows)], v => Shared.Theme = v));
+        menu.Items.Add(Toggle(Strings.FullWidth, Shared.WidthMode == DockWidthMode.Full,
+            on => Shared.WidthMode = on ? DockWidthMode.Full : DockWidthMode.Fit));
+        menu.Items.Add(Toggle(Strings.ReplaceTaskbar, Shared.TaskbarMode == TaskbarMode.Replace,
+            on => Shared.TaskbarMode = on ? TaskbarMode.Replace : TaskbarMode.ShowBoth));
+
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(Item(Strings.SettingsFolder, () => ShellLaunch.Start(_host.Store.Paths.Root)));
+        menu.Items.Add(Item(Strings.CopyReport, CopyReport));
+        menu.Items.Add(Item(Strings.ExitDockHub, () => _host.Exit("chosen from the menu")));
+
+        // A menu needs a window that can be active; the dock is made activatable only while it is open.
+        _noActivate = false;
+        WindowStyles.SetActivatable(Hwnd, true);
+        menu.Closed += (_, _) =>
+        {
+            _noActivate = true;
+            WindowStyles.SetActivatable(Hwnd, false);
+            EndHover();
+        };
+        menu.ShowAt(_hitArea, new FlyoutShowOptions { Position = at, Placement = FlyoutPlacementMode.Auto });
+    }
+
+    private static MenuFlyoutItem Item(string text, Action action)
+    {
+        var item = new MenuFlyoutItem { Text = text };
+        item.Click += (_, _) => action();
+        return item;
+    }
+
+    private static ToggleMenuFlyoutItem Toggle(string text, bool on, Action<bool> set)
+    {
+        var item = new ToggleMenuFlyoutItem { Text = text, IsChecked = on };
+        item.Click += (_, _) => set(item.IsChecked);
+        return item;
+    }
+
+    private static MenuFlyoutSubItem Choice<T>(string text, T current, (T Value, string Label)[] options, Action<T> set) where T : struct, Enum
+    {
+        var sub = new MenuFlyoutSubItem { Text = text };
+        string group = typeof(T).Name;
+        foreach (var (value, label) in options)
+        {
+            var item = new RadioMenuFlyoutItem { Text = label, GroupName = group, IsChecked = value.Equals(current) };
+            item.Click += (_, _) =>
+            {
+                if (!value.Equals(current)) set(value);
+            };
+            sub.Items.Add(item);
+        }
+        return sub;
+    }
+
+    private void CopyReport()
+    {
+        var package = new DataPackage();
+        package.SetText(Diagnostics.Report.Build(_host).ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        Clipboard.SetContent(package);
+        Log.Info("report copied");
+    }
+}

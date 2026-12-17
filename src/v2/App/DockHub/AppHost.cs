@@ -1,0 +1,274 @@
+using System.Diagnostics;
+using System.Text.Json.Nodes;
+using DockHub.Core.Diagnostics;
+using DockHub.Core.Hosting;
+using DockHub.Core.Power;
+using DockHub.Core.Settings;
+using DockHub.Dock;
+using DockHub.Platform;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+
+namespace DockHub;
+
+/// <summary>
+/// DockHub while it runs: the settings, the widget process, the taskbar, power, and the dock window, and the one way
+/// out (<see cref="Exit"/>) that saves, stops the widgets and gives the taskbar and the screen edge back.
+/// </summary>
+internal sealed class AppHost
+{
+    private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(700);
+
+    private readonly DispatcherQueue _ui;
+    private readonly DispatcherQueueTimer _saveTimer;
+    private readonly Lock _emergencyGate = new();
+    private bool _exiting;
+    private bool _emergencyDone;
+
+    private AppHost()
+    {
+        _ui = DispatcherQueue.GetForCurrentThread();
+        _saveTimer = _ui.CreateTimer();
+        _saveTimer.Interval = SaveDelay;
+        _saveTimer.IsRepeating = false;
+        _saveTimer.Tick += (_, _) => SaveNow();
+        Store = new SettingsStore(Program.Paths);
+        Widgets = new WidgetHostClient(WidgetHostStart);
+        Taskbar = new Taskbar(Program.Session);
+    }
+
+    public static AppHost? Current { get; private set; }
+
+    public DispatcherQueue Ui => _ui;
+    public SettingsStore Store { get; }
+    public LoadReport Load { get; private set; } = new();
+    public WidgetHostClient Widgets { get; }
+    public Taskbar Taskbar { get; }
+    public Power Power { get; } = new();
+    public PowerState PowerState { get; private set; } = PowerState.PluggedIn;
+    public PowerProfile PowerProfile { get; private set; }
+    public DockWindow Dock { get; private set; } = null!;
+    public SharedConfig Shared => Store.Shared;
+    public V2Settings V2 => Store.V2;
+
+    /// <summary>Glass for this run only (--glass), else the setting.</summary>
+    public GlassKind Glass => _glassOverride ?? V2.Glass;
+
+    private GlassKind? _glassOverride;
+
+    public static void Start()
+    {
+        Current = new AppHost();
+        Current.Run();
+    }
+
+    private void Run()
+    {
+        var clock = Stopwatch.StartNew();
+        Load = Store.Load(DefaultItems.Create);
+        Log.Info($"settings loaded in {clock.ElapsedMilliseconds} ms: first run {Load.FirstRun}, migrated {Load.Migrated}"
+            + (Load.Backup is { } b ? $", backup {Path.GetFileName(b)}" : "")
+            + (Load.RecoveredFrom is { } r ? $", recovered from {Path.GetFileName(r)}" : "")
+            + (Load.Notes.Count > 0 ? ": " + string.Join("; ", Load.Notes) : ""));
+        _glassOverride = Program.Options.Glass;
+        Program.Session.Started(DateTimeOffset.Now);
+
+        Store.Changed += () => { _saveTimer.Stop(); _saveTimer.Start(); };
+        Shared.Changed += OnSettingChanged;
+        Widgets.Event += e => _ui.TryEnqueue(() => OnWidgetEvent(e));
+
+        PowerState = Platform.Power.Read();
+        PowerProfile = PowerPolicy.Decide(V2.BatterySaving, PowerState);
+
+        Dock = new DockWindow(this);
+        Dock.Show();
+        ApplyTaskbar();
+        Power.Register(Dock.Hwnd);
+
+        RunWidgets();
+        _ui.TryEnqueue(DispatcherQueuePriority.Low, Widgets.Start);
+
+        Program.Instance.Listen(
+            onActivate: () => _ui.TryEnqueue(() => Dock.Greet()),
+            onExit: () => _ui.TryEnqueue(() => Exit("asked by another start")));
+
+        // The daily copy of the settings, once things have settled.
+        var backup = _ui.CreateTimer();
+        backup.Interval = TimeSpan.FromSeconds(3);
+        backup.IsRepeating = false;
+        backup.Tick += (_, _) => DailyBackup();
+        backup.Start();
+
+        if (Program.Options.MeasurePath is { } path)
+            _ = new Diagnostics.Measurement(this, path, Program.Options.ScreenshotDir, Program.Options.Quick).RunAsync();
+    }
+
+    // ---------------------------------------------------------------- Settings
+
+    private void OnSettingChanged(string name)
+    {
+        switch (name)
+        {
+            case "items":
+                Dock.SyncItems();
+                RunWidgets();
+                break;
+            case "taskbarMode" or "autoHide":
+                ApplyTaskbar();
+                Dock.Relayout(snap: true);
+                break;
+            case "timeFormat" or "language":
+                RunWidgets();
+                break;
+            default:
+                Dock.OnSettingChanged(name);
+                break;
+        }
+    }
+
+    public void ChangeV2(Action<V2Settings> change)
+    {
+        change(V2);
+        Store.NotifyV2Changed();
+        Dock.OnV2Changed();
+        Widgets.SetPower(PowerProfile.Saving);
+    }
+
+    public void SetGlass(GlassKind glass)
+    {
+        _glassOverride = null;
+        ChangeV2(v => v.Glass = glass);
+    }
+
+    private void SaveNow()
+    {
+        try
+        {
+            Store.Save();
+            DailyBackup();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Log.Error("settings not saved", e);
+        }
+    }
+
+    private void DailyBackup()
+    {
+        try { Store.DailyBackup(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Log.Warn("daily backup failed: " + e.Message);
+        }
+    }
+
+    // ---------------------------------------------------------------- Taskbar
+
+    /// <summary>Replace: the Windows taskbar is hidden while DockHub runs. ShowBoth: it stays.</summary>
+    public bool ReplacesTaskbar => Shared.TaskbarMode == TaskbarMode.Replace;
+
+    private void ApplyTaskbar()
+    {
+        if (ReplacesTaskbar) Taskbar.Hide();
+        else
+        {
+            Taskbar.Restore();
+            Taskbar.StopWatching();
+        }
+    }
+
+    // ---------------------------------------------------------------- Power
+
+    /// <summary>Windows said the power source or energy saver changed.</summary>
+    public void OnPowerChanged()
+    {
+        var state = Platform.Power.Read();
+        var profile = PowerPolicy.Decide(V2.BatterySaving, state);
+        PowerState = state;
+        if (profile == PowerProfile) return;
+        PowerProfile = profile;
+        Log.Info($"power: {(profile.Saving ? "saving" : "normal")} (battery {state.OnBattery}, energy saver {state.EnergySaver})");
+        Widgets.SetPower(profile.Saving);
+    }
+
+    // ---------------------------------------------------------------- Widgets
+
+    private ProcessStartInfo WidgetHostStart(string pipe)
+    {
+        string exe = Path.Combine(AppContext.BaseDirectory, "DockHub.WidgetHost.exe");
+        var info = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = AppContext.BaseDirectory };
+        info.ArgumentList.Add("--pipe");
+        info.ArgumentList.Add(pipe);
+        info.ArgumentList.Add("--parent");
+        info.ArgumentList.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        return info;
+    }
+
+    /// <summary>Tells the widget process exactly which widgets the dock has (it starts, stops and restarts what differs).</summary>
+    public void RunWidgets()
+    {
+        var instances = Shared.Items
+            .Where(i => i.Kind == DockItemKind.Widget && !string.IsNullOrEmpty(i.Widget))
+            .Select(i => new WidgetInstance(i.Id, i.Widget!, i.Variant, i.Settings))
+            .ToList();
+        var globals = new JsonObject { ["timeFormat"] = Shared.TimeFormat, ["language"] = Shared.Language.ToString() };
+        Widgets.Run(instances, globals, PowerProfile.Saving);
+    }
+
+    private void OnWidgetEvent(HostEvent e)
+    {
+        switch (e)
+        {
+            case WidgetViewEvent view:
+                Dock.ShowWidget(view.Id, view.Width, view.Root);
+                break;
+            case WidgetSaveEvent save:
+                // Into the item in config.json, where 1.x keeps a widget's settings too.
+                var item = Shared.Items.FirstOrDefault(i => i.Id == save.Id);
+                if (item is null) break;
+                item.Node["settings"] = save.Settings.DeepClone();
+                Shared.NotifyItemsChanged();
+                break;
+            case WidgetErrorEvent error:
+                if (error.Disabled) Dock.WidgetStopped(error.Id);
+                break;
+            case HostStateEvent state:
+                Log.Info($"widget process: {state.State}" + (state.Reason is { } why ? $" ({why})" : ""));
+                Dock.OnWidgetHostState(state.State);
+                break;
+        }
+    }
+
+    // ---------------------------------------------------------------- Exit
+
+    /// <summary>The way out: saves, stops the widgets, gives back the taskbar and the screen edge, then exits.</summary>
+    public void Exit(string reason)
+    {
+        if (_exiting) return;
+        _exiting = true;
+        Log.Info("exiting: " + reason);
+        _saveTimer.Stop();
+        SaveNow();
+        Emergency();
+        Dock.Close();
+        Program.Session.Ended();
+        Application.Current.Exit();
+    }
+
+    /// <summary>
+    /// What must happen however DockHub ends (crash, Windows shutting down, process exit): the taskbar comes back, the
+    /// screen edge is freed and the widget process stops. Any thread, more than once is fine.
+    /// </summary>
+    public void Emergency()
+    {
+        lock (_emergencyGate)
+        {
+            if (_emergencyDone) return;
+            _emergencyDone = true;
+        }
+        try { Taskbar.Restore(); } catch (Exception e) { Log.Error("taskbar restore", e); }
+        try { Dock?.ReleaseEdge(); } catch (Exception e) { Log.Error("appbar remove", e); }
+        try { Widgets.Dispose(); } catch (Exception e) { Log.Error("widget process stop", e); }
+        try { Power.Dispose(); } catch (Exception e) { Log.Error("power", e); }
+    }
+}

@@ -37,6 +37,8 @@ public sealed class WidgetRunner : IDisposable
         m["v"] = WidgetProtocol.Version;
         m["pid"] = Environment.ProcessId;
         m["types"] = new JsonArray([.. _kinds.Select(k => (JsonNode)k.Id)]);
+        // Added within protocol 1 (older docks ignore it): each type's variants, the default first, for the dock's menus.
+        m["variants"] = new JsonObject(_kinds.Select(k => KeyValuePair.Create(k.Id, (JsonNode?)new JsonArray([.. k.Variants.Select(v => (JsonNode)v)]))));
     });
 
     /// <summary>A message from the dock. Unknown types are ignored (a newer dock may send more).</summary>
@@ -198,8 +200,10 @@ public sealed class WidgetRunner : IDisposable
 
         public bool PowerSaving => Runner._saving;
 
-        private readonly string _entry = entry.ToJsonString();
+        private readonly JsonObject _entryNode = (JsonObject)entry.DeepClone();
+        private volatile string _entry = entry.ToJsonString();
 
+        /// <summary>The dock's entry is what this instance runs with (its own saved settings included).</summary>
         public bool SameAs(JsonObject other) => other.ToJsonString() == _entry;
 
         public void Show(JsonObject view, double width)
@@ -222,6 +226,12 @@ public sealed class WidgetRunner : IDisposable
         public void SaveSettings()
         {
             var copy = (JsonObject)Settings.DeepClone();
+            // The dock writes these into config.json and sends them back in its next run: that is no change.
+            lock (_entryNode)
+            {
+                _entryNode["settings"] = copy.DeepClone();
+                _entry = _entryNode.ToJsonString();
+            }
             Runner._send(WidgetProtocol.Message(WidgetProtocol.Save, m =>
             {
                 m["id"] = Id;

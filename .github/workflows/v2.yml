@@ -1,21 +1,36 @@
 name: DockHub 2.0
 
-# Faz 0 (plans/v2.0-yol-haritasi.md): build the WinUI 3 spike dock on Windows, run its measurement, keep the
-# screenshots and a zip to try by hand. It never touches the 1.x build (CustomDock.sln, ci.yml, release.yml).
+# DockHub 2.0 (plans/v2.0-yol-haritasi.md): the portable parts are tested on Linux and Windows; the Windows app is
+# published with its widget process, measured, photographed and zipped. It never touches the 1.x build
+# (CustomDock.sln, ci.yml, release.yml).
 on:
   push:
     branches: [master, 'claude/**']
     paths:
       - 'src/v2/**'
+      - 'tests/fixtures/**'
       - '.github/workflows/v2.yml'
   pull_request:
     paths:
       - 'src/v2/**'
+      - 'tests/fixtures/**'
       - '.github/workflows/v2.yml'
   workflow_dispatch:
 
 jobs:
-  spike:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Core and widget tests
+        run: |
+          dotnet test src/v2/Core/DockHub.Core.Tests/DockHub.Core.Tests.csproj -c Release
+          dotnet test src/v2/Widgets/DockHub.Widgets.Tests/DockHub.Widgets.Tests.csproj -c Release
+
+  windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,58 +39,138 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Tests
+        shell: pwsh
+        run: |
+          dotnet test src/v2/Core/DockHub.Core.Tests/DockHub.Core.Tests.csproj -c Release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet test src/v2/Widgets/DockHub.Widgets.Tests/DockHub.Widgets.Tests.csproj -c Release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
       # Both programs share one folder and one copy of the .NET runtime. The dock goes second, so where a file
       # exists in both, the dock's copy is the one kept.
       - name: Publish
         shell: pwsh
         run: |
-          dotnet publish src/v2/Spike/DockHub.Spike.WidgetHost/DockHub.Spike.WidgetHost.csproj -c Release -r win-x64 -o artifacts/spike
+          dotnet publish src/v2/Widgets/DockHub.WidgetHost/DockHub.WidgetHost.csproj -c Release -r win-x64 --self-contained -o artifacts/dockhub
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet publish src/v2/Spike/DockHub.Spike/DockHub.Spike.csproj -c Release -r win-x64 -o artifacts/spike
+          dotnet publish src/v2/App/DockHub/DockHub.csproj -c Release -r win-x64 -o artifacts/dockhub
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $mb = [math]::Round(((Get-ChildItem artifacts/spike -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)
+          $mb = [math]::Round(((Get-ChildItem artifacts/dockhub -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)
           "Published size: $mb MB" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
 
-      # Startup, every glass over a colorful background, the widget process crashed and hung, ten idle seconds.
-      # Hosted runners are noisy: this warns and never fails the build.
-      - name: Measure
+      # A new install: startup, every glass, both themes, a side edge, the widget process crashed and hung, ten idle
+      # seconds. Hosted runners are noisy and have no GPU: this warns and never fails the build.
+      - name: Measure a new install
         continue-on-error: true
         timeout-minutes: 5
         shell: pwsh
         run: |
-          $result = Join-Path $env:RUNNER_TEMP 'spike.json'
+          $env:DOCKHUB_HOME = Join-Path $env:RUNNER_TEMP 'home-new'
+          $result = Join-Path $env:RUNNER_TEMP 'new.json'
           $shots = Join-Path $env:RUNNER_TEMP 'shots'
           New-Item -ItemType Directory -Force $shots | Out-Null
-          $exe = Resolve-Path artifacts/spike/DockHub.Spike.exe
+          $exe = Resolve-Path artifacts/dockhub/DockHub.exe
           Add-Type -AssemblyName System.Windows.Forms
           $before = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
           $process = Start-Process $exe -ArgumentList '--measure', $result, '--screenshots', $shots -PassThru
-          if (-not $process.WaitForExit(180000)) { $process.Kill($true); Write-Output '::warning::The spike did not finish its measurement' }
+          if (-not $process.WaitForExit(180000)) { $process.Kill($true); Write-Output '::warning::DockHub did not finish its measurement' }
           Write-Output "Exit code: $($process.ExitCode)"
-          # The rule: the taskbar (and the screen space the dock reserved) always comes back.
+          # The rule: the taskbar, and the screen space the dock reserved, always come back.
           Start-Sleep -Seconds 1
           $after = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
           Write-Output "Work area before: $before, after: $after"
           $restored = if ($before -eq $after) { 'yes' } else { 'NO' }
           if ($restored -ne 'yes') { Write-Output "::warning::The work area did not come back: $before before, $after after" }
-          if (-not (Test-Path $result)) { Write-Output '::warning::The spike wrote no measurement'; exit 0 }
+          Get-ChildItem (Join-Path $env:DOCKHUB_HOME 'logs') -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $shots "new-$($_.Name)") }
+          if (-not (Test-Path $result)) { Write-Output '::warning::DockHub wrote no measurement'; Get-Content (Join-Path $env:DOCKHUB_HOME 'logs/dockhub.log') -ErrorAction SilentlyContinue; exit 0 }
           Copy-Item $result $shots
           Get-Content $result
           $m = Get-Content $result | ConvertFrom-Json
           $recovery = $m.widgetRecoveryMs
           @(
             '',
-            '| First frame | Own startup | Idle CPU | Memory | Widget process | Crash recovery | Hang recovery | Frames > 25 ms | Screen space back |',
-            '|---|---|---|---|---|---|---|---|---|',
-            "| $($m.firstFrameMs) ms | $($m.ownStartupMs) ms | $($m.idleCpuPercent)% ($($m.idleCpuMsPerSecond) ms/s, widgets $($m.widgetIdleCpuMsPerSecond) ms/s) | $($m.workingSetMb) MB | $($m.widgetProcessMb) MB | $($recovery.crash) ms | $($recovery.hang) ms | $($m.framesOver25Ms) of $($m.animationFrames) | $restored |",
+            '### A new install',
             '',
-            "Glass: $($m.glass) ($($m.glassStatus)). Windows $($m.windows), scale $($m.dpiScale)."
+            '| First frame | Own startup | Widgets shown | Idle CPU | Memory | Widget process | Crash recovery | Hang recovery | Frames > 25 ms | Taskbar hidden | Screen space back |',
+            '|---|---|---|---|---|---|---|---|---|---|---|',
+            "| $($m.firstFrameMs) ms | $($m.ownStartupMs) ms | $($m.widgetsShownMs) ms | $($m.idleCpuPercent)% ($($m.idleCpuMsPerSecond) ms/s, widgets $($m.widgetIdleCpuMsPerSecond) ms/s) | $($m.workingSetMb) MB | $($m.widgetProcessMb) MB | $($recovery.crash) ms | $($recovery.hang) ms | $($m.framesOver25Ms) of $($m.animationFrames) | $($m.taskbarHiddenWhileRunning) | $restored |",
+            '',
+            "Glass: $($m.glass) ($($m.glassStatus)). Items: $($m.items -join ', '). Widgets: $($m.widgetTypes -join ', '). Windows $($m.windows), scale $($m.dpiScale)."
           ) | Add-Content $env:GITHUB_STEP_SUMMARY
           if ($m.error) { Write-Output "::warning::The measurement failed: $($m.error.Split("`n")[0])" }
           if ($m.warning) { Write-Output "::warning::$($m.warning)" }
           if ($m.firstFrameMs -gt 1000) { Write-Output "::warning::First frame after $($m.firstFrameMs) ms (budget 1000 ms)" }
           if ($m.workingSetMb -gt 150) { Write-Output "::warning::Working set $($m.workingSetMb) MB (budget 150 MB)" }
           if ($m.idleCpuPercent -gt 0.5) { Write-Output "::warning::Idle CPU $($m.idleCpuPercent)% (budget 0.5%)" }
+
+      # A PC on 1.7: 2.0 takes its settings over, keeps a copy first and leaves config.json exactly as it was.
+      - name: Take over 1.x settings
+        continue-on-error: true
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          $home1x = Join-Path $env:RUNNER_TEMP 'home-1x'
+          New-Item -ItemType Directory -Force $home1x | Out-Null
+          $config = Join-Path $home1x 'config.json'
+          Copy-Item tests/fixtures/config-windows.json $config
+          $hash = (Get-FileHash $config).Hash
+          $env:DOCKHUB_HOME = $home1x
+          $result = Join-Path $env:RUNNER_TEMP 'migrated.json'
+          $shots = Join-Path $env:RUNNER_TEMP 'shots'
+          $exe = Resolve-Path artifacts/dockhub/DockHub.exe
+          $process = Start-Process $exe -ArgumentList '--measure', $result, '--screenshots', $shots, '--quick' -PassThru
+          if (-not $process.WaitForExit(90000)) { $process.Kill($true); Write-Output '::warning::DockHub did not finish the migration run' }
+          $backup = Get-ChildItem (Join-Path $home1x 'backups') -Filter 'before-2.0-config-*.json' -ErrorAction SilentlyContinue | Select-Object -First 1
+          $checks = [ordered]@{
+            'copy made first' = $backup -and (Get-FileHash $backup.FullName).Hash -eq $hash
+            'config.json untouched' = (Get-FileHash $config).Hash -eq $hash
+            'config.v2.json written' = Test-Path (Join-Path $home1x 'config.v2.json')
+            'measurement written' = Test-Path $result
+          }
+          if (Test-Path $result) { Get-Content $result; Copy-Item $result $shots }
+          Get-Content (Join-Path $home1x 'config.v2.json') -ErrorAction SilentlyContinue
+          @('', '### Taking over 1.x settings', '', '| Check | Result |', '|---|---|') | Add-Content $env:GITHUB_STEP_SUMMARY
+          foreach ($check in $checks.GetEnumerator()) {
+            $ok = if ($check.Value) { 'yes' } else { 'NO' }
+            "| $($check.Key) | $ok |" | Add-Content $env:GITHUB_STEP_SUMMARY
+            if (-not $check.Value) { Write-Output "::warning::Migration check failed: $($check.Key)" }
+          }
+
+      # The way the installer closes DockHub: "DockHub.exe --exit" ends the running one, which gives everything back.
+      - name: Exit on request
+        continue-on-error: true
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          $env:DOCKHUB_HOME = Join-Path $env:RUNNER_TEMP 'home-new'
+          $exe = Resolve-Path artifacts/dockhub/DockHub.exe
+          Add-Type -AssemblyName System.Windows.Forms
+          $before = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+          $running = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 6
+          $during = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+          $second = Start-Process $exe -PassThru
+          $secondEnded = $second.WaitForExit(10000)
+          $exit = Start-Process $exe -ArgumentList '--exit' -PassThru
+          $exit.WaitForExit(20000) | Out-Null
+          $ended = $running.WaitForExit(20000)
+          if (-not $ended) { $running.Kill($true) }
+          Start-Sleep -Seconds 1
+          $after = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+          Write-Output "Work area before: $before, while running: $during, after: $after"
+          $rows = [ordered]@{
+            'a second start ends at once' = $secondEnded
+            '--exit ends the running one' = $ended
+            'screen space back' = $before -eq $after
+          }
+          @('', '### Exit on request', '', '| Check | Result |', '|---|---|') | Add-Content $env:GITHUB_STEP_SUMMARY
+          foreach ($row in $rows.GetEnumerator()) {
+            $ok = if ($row.Value) { 'yes' } else { 'NO' }
+            "| $($row.Key) | $ok |" | Add-Content $env:GITHUB_STEP_SUMMARY
+            if (-not $row.Value) { Write-Output "::warning::Exit check failed: $($row.Key)" }
+          }
+          Get-Content (Join-Path $env:DOCKHUB_HOME 'logs/dockhub.log') -Tail 40 -ErrorAction SilentlyContinue
 
       # Base64 in the log as well, for readers that can fetch logs but not artifacts.
       - name: Print the screenshots
@@ -91,16 +186,16 @@ jobs:
             Write-Output "SHOT-END $($_.Name)"
           }
 
-      - name: Upload the spike
+      - name: Upload DockHub 2.0
         uses: actions/upload-artifact@v4
         with:
-          name: dockhub-2.0-faz0-win-x64
-          path: artifacts/spike
+          name: dockhub-2.0-win-x64
+          path: artifacts/dockhub
 
       - name: Upload the measurement
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: faz0-measurement
+          name: dockhub-2.0-measurement
           path: ${{ runner.temp }}/shots
           if-no-files-found: warn

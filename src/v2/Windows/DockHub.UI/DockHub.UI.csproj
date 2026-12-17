@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\..\build\WinUI.props" />
+  <!-- DockHub's look on WinUI 3: glass, the design tokens as brushes, widget drawing, motion helpers. -->
+  <PropertyGroup>
+    <RootNamespace>DockHub.UI</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Effect descriptions for the compositor (the shaped glass). -->
+    <PackageReference Include="Microsoft.Graphics.Win2D" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DockHub.Platform\DockHub.Platform.csproj" />
+  </ItemGroup>
+</Project>

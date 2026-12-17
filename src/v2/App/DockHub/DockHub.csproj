@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\..\build\WinUI.props" />
+  <!-- DockHub 2.0 for Windows. The widget process (Widgets/DockHub.WidgetHost) is published into the same folder. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>DockHub</AssemblyName>
+    <RootNamespace>DockHub</RootNamespace>
+    <DisableXamlGeneratedMain>true</DisableXamlGeneratedMain>
+    <SelfContained>true</SelfContained>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PublishReadyToRun Condition="'$(IsWindowsBuild)' == 'true'">true</PublishReadyToRun>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Windows\DockHub.UI\DockHub.UI.csproj" />
+  </ItemGroup>
+</Project>

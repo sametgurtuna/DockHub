@@ -21,10 +21,10 @@ public class HostClientTests
         public readonly ConcurrentQueue<HostEvent> Events = new();
         public readonly WidgetHostClient Client = new(StartInfo);
 
-        public Session()
+        public Session(params WidgetInstance[] more)
         {
             Client.Event += Events.Enqueue;
-            Client.Run([new WidgetInstance("clock", "clock", null, null), new WidgetInstance("cpu", "system", "bars", null)], new JsonObject { ["timeFormat"] = "TwentyFourHour" }, false);
+            Client.Run([new WidgetInstance("clock", "clock", null, null), new WidgetInstance("cpu", "system", "bars", null), .. more], new JsonObject { ["timeFormat"] = "TwentyFourHour" }, false);
             Client.Start();
         }
 
@@ -50,6 +50,21 @@ public class HostClientTests
         Assert.True(s.WaitFor(e => e is WidgetViewEvent { Id: "cpu" }, TimeSpan.FromSeconds(5)), "no cpu view");
         Assert.Equal(HostState.Running, s.Client.State);
         Assert.NotNull(s.Client.ProcessId);
+    }
+
+    [Fact]
+    public void Widgets_of_types_the_host_lacks_are_never_sent()
+    {
+        // A 1.x widget 2.0 hasn't rebuilt yet: it stays in config.json, the host never hears of it.
+        using var s = new Session(new WidgetInstance("w1", "weather", "condition", new JsonObject { ["city"] = "Ankara" }));
+        Assert.True(s.WaitFor(e => e is WidgetViewEvent { Id: "clock" }, TimeSpan.FromSeconds(20)), "no clock view");
+        Thread.Sleep(500);
+        Assert.Contains("clock", s.Client.Types);
+        Assert.Contains("system", s.Client.Types);
+        Assert.Equal("digital", s.Client.VariantsOf("clock")[0]);
+        Assert.Contains("bars", s.Client.VariantsOf("system"));
+        Assert.DoesNotContain(s.Events, e => e is WidgetErrorEvent { Id: "w1" } or WidgetViewEvent { Id: "w1" });
+        Assert.Empty(s.Client.Quarantined);
     }
 
     [Fact]

@@ -8,4 +8,11 @@
     <Project Path="Widgets/DockHub.WidgetHost/DockHub.WidgetHost.csproj" />
     <Project Path="Widgets/DockHub.Widgets.Tests/DockHub.Widgets.Tests.csproj" />
   </Folder>
+  <Folder Name="/Windows/">
+    <Project Path="Windows/DockHub.Platform/DockHub.Platform.csproj" />
+    <Project Path="Windows/DockHub.UI/DockHub.UI.csproj" />
+  </Folder>
+  <Folder Name="/App/">
+    <Project Path="App/DockHub/DockHub.csproj" />
+  </Folder>
 </Solution>

@@ -69,6 +69,13 @@ public sealed class SharedConfig
 
     public UiLanguage Language { get => Root.GetEnum("language", UiLanguage.System); set => SetEnum("language", value); }
 
+    /// <summary>System, TwentyFourHour or TwelveHour, as 1.x writes it. Widgets get it as is.</summary>
+    public string TimeFormat
+    {
+        get => Root.GetString("timeFormat") is "TwentyFourHour" or "TwelveHour" ? Root.GetString("timeFormat")! : "System";
+        set => Set("timeFormat", JsonValue.Create(value));
+    }
+
     // ------------------------------------------------------------------ Behavior
 
     public TaskbarMode TaskbarMode

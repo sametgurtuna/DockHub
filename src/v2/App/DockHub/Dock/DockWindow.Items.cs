@@ -1,0 +1,541 @@
+using System.Numerics;
+using System.Text.Json.Nodes;
+using DockHub.Core.Design;
+using DockHub.Core.Hosting;
+using DockHub.Core.Motion;
+using DockHub.Core.Settings;
+using DockHub.UI.Design;
+using DockHub.UI.Widgets;
+using Microsoft.UI.Composition;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Hosting;
+using Microsoft.UI.Xaml.Media;
+
+namespace DockHub.Dock;
+
+/// <summary>
+/// The dock's items and their motion. Magnification, sliding and fading are springs (DockHub.Core.Motion) stepped
+/// once per frame while something moves and written to composition properties (Translation, Scale, Opacity): no
+/// layout pass, and nothing runs when nothing moves. The hop is a pure composition animation and keeps going even
+/// when the UI thread is busy.
+/// </summary>
+internal sealed partial class DockWindow
+{
+    private const string StartId = "dockhub-start";
+    private const double DefaultWidgetLength = 72;
+
+    private readonly List<DockItemView> _items = [];
+    private readonly List<DockItemView> _leaving = [];
+    private Spring _factor = new(0);
+    private Spring _barLength = new(double.NaN);
+    private double _pointer;
+    private double _extra;
+    private bool _grown;
+
+    public IReadOnlyList<DockItemView> Items => _items;
+
+    /// <summary>Widget updates done in place, and ones that needed new elements.</summary>
+    public int WidgetPatches => _items.Sum(i => i.Widget?.Patches ?? 0);
+    public int WidgetRebuilds => _items.Sum(i => i.Widget?.Rebuilds ?? 0);
+
+    private enum MotionLevel { Full, Reduced, Off }
+
+    private MotionLevel Motion => Shared.Motion switch
+    {
+        MotionPreference.Off => MotionLevel.Off,
+        MotionPreference.Reduced => MotionLevel.Reduced,
+        MotionPreference.Full => MotionLevel.Full,
+        _ => SystemAnimations ? MotionLevel.Full : MotionLevel.Reduced,
+    };
+
+    private bool? _systemAnimations;
+
+    /// <summary>Windows' "animation effects" setting, read once and again when Windows says settings changed.</summary>
+    private bool SystemAnimations
+    {
+        get
+        {
+            if (_systemAnimations is { } known) return known;
+            try { _systemAnimations = new Windows.UI.ViewManagement.UISettings().AnimationsEnabled; }
+            catch (Exception) { _systemAnimations = true; }
+            return _systemAnimations.Value;
+        }
+    }
+
+    /// <summary>Room beyond the bar while the pointer is on it or an icon hops.</summary>
+    private double GrowRoom => Math.Max(Metrics.Headroom, Math.Ceiling(Metrics.Icon * 0.45));
+
+    /// <summary>How much icons grow: the setting, within the bar when the glass covers the whole window, none with reduced motion.</summary>
+    private double Magnify
+    {
+        get
+        {
+            if (Motion != MotionLevel.Full) return 0;
+            var m = Metrics;
+            return SeeThrough ? m.Magnify : Math.Min(m.Magnify, Math.Max(0, (m.Pad - 2) / m.Icon));
+        }
+    }
+
+    // ---------------------------------------------------------------- Items from the settings
+
+    /// <summary>Makes the dock show exactly the items in config.json (plus the Start button), reusing what is there.</summary>
+    public void SyncItems(bool snap = false)
+    {
+        var known = _host.Widgets.Types;
+        var wanted = new List<(string Id, ItemKind Kind, DockItemNode? Node)>();
+        if (Shared.ShowStartButton) wanted.Add((StartId, ItemKind.Start, null));
+        var nodes = Shared.Items;
+        foreach (var node in nodes.Where(n => !n.PinnedEnd).Concat(nodes.Where(n => n.PinnedEnd)))
+        {
+            ItemKind? kind = node.Kind switch
+            {
+                DockItemKind.App when !string.IsNullOrWhiteSpace(node.Path) => ItemKind.App,
+                DockItemKind.Group => ItemKind.Group,
+                DockItemKind.Separator => ItemKind.Separator,
+                // A widget 2.0 doesn't have yet (or before the widget process said what it has) stays in the file, unseen.
+                DockItemKind.Widget when node.Widget is { } type && known.Contains(type) => ItemKind.Widget,
+                _ => null,
+            };
+            if (kind is { } k && wanted.All(w => w.Id != node.Id)) wanted.Add((node.Id, k, node));
+        }
+
+        var old = _items.ToDictionary(i => i.Id);
+        _items.Clear();
+        foreach (var (id, kind, node) in wanted)
+        {
+            if (old.Remove(id, out var existing) && existing.Kind == kind)
+            {
+                _items.Add(existing);
+                continue;
+            }
+            if (existing is not null) Leave(existing);
+            _items.Add(Create(id, kind, node));
+        }
+        foreach (var gone in old.Values) Leave(gone);
+        Relayout(snap);
+    }
+
+    private void Leave(DockItemView item)
+    {
+        item.Opacity.Target = 0;
+        _leaving.Add(item);
+    }
+
+    private DockItemView Create(string id, ItemKind kind, DockItemNode? node)
+    {
+        var item = new DockItemView(id, kind, node, kind switch
+        {
+            ItemKind.Start => StartMark(),
+            ItemKind.Separator => new Border(),
+            ItemKind.Widget => new Grid(),
+            _ => new Grid(),
+        });
+        if (kind == ItemKind.Widget)
+        {
+            item.Widget = new WidgetView();
+            item.Dimmed = true;
+            item.Replace(WidgetContent(item));
+        }
+        _root.Children.Insert(_root.Children.IndexOf(_hitArea), item.Container);
+        SizeItem(item);
+        return item;
+    }
+
+    /// <summary>Sizes every item for the current size setting and edge (icons are loaded again at the new size).</summary>
+    private void ResizeItems()
+    {
+        foreach (var item in _items) SizeItem(item);
+    }
+
+    private void SizeItem(DockItemView item)
+    {
+        var m = Metrics;
+        switch (item.Kind)
+        {
+            case ItemKind.Start or ItemKind.App or ItemKind.Group:
+                item.Length = item.Depth = m.Icon;
+                if (item.Kind == ItemKind.Start) item.Replace(StartMark());
+                else if (item.Kind == ItemKind.App) item.Replace(AppIcon(item.Node!.Path!));
+                else item.Replace(GroupIcon(item.Node!));
+                break;
+            case ItemKind.Separator:
+                item.Length = Math.Max(9, m.Gap + 4);
+                item.Depth = Math.Round(m.Icon * 0.6);
+                item.Replace(new Border
+                {
+                    Width = Vertical ? item.Depth : 1,
+                    Height = Vertical ? 1 : item.Depth,
+                    Background = Brushes.Of(_palette.Separator),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                });
+                break;
+            case ItemKind.Widget:
+                item.Depth = m.WidgetHeight;
+                if (Vertical) item.Length = m.WidgetHeight;
+                else if (double.IsNaN(item.Length) || item.Length <= 0) item.Length = DefaultWidgetLength;
+                item.Replace(WidgetContent(item));
+                break;
+        }
+        var (w, h) = Vertical ? (item.Depth, item.Length) : (item.Length, item.Depth);
+        item.Container.Width = item.Inner.Width = w;
+        item.Container.Height = item.Inner.Height = h;
+        var (ox, oy) = DockGeometry.GrowOrigin(Edge);
+        item.Inner.CenterPoint = new Vector3((float)(w * ox), (float)(h * oy), 0);
+        item.Inner.Opacity = item.Dimmed ? 0.45 : 1;
+    }
+
+    private FrameworkElement WidgetContent(DockItemView item)
+    {
+        var element = item.Widget!.Element;
+        if (element.Parent is Panel panel) panel.Children.Remove(element);
+        else if (element.Parent is Viewbox box) box.Child = null;
+        if (!Vertical) return element;
+        // On a side edge a widget is drawn at its own width and scaled to fit the bar's thickness.
+        element.Width = _widgetWidths.GetValueOrDefault(item.Id, DefaultWidgetLength);
+        element.Height = Metrics.WidgetHeight;
+        return new Viewbox { Child = element, Stretch = Stretch.Uniform };
+    }
+
+    private readonly Dictionary<string, double> _widgetWidths = [];
+
+    // ---------------------------------------------------------------- Item content
+
+    /// <summary>DockHub's mark, four rounded tiles: the Start button.</summary>
+    private FrameworkElement StartMark()
+    {
+        double icon = Metrics.Icon, tile = Math.Round(icon * 0.34), gap = Math.Round(icon * 0.08), radius = Math.Round(icon * 0.09);
+        var grid = new Grid { Width = icon, Height = icon };
+        uint accent = _palette.Accent;
+        double[] alpha = [1, 0.78, 0.78, 0.56];
+        for (int i = 0; i < 4; i++)
+        {
+            var color = ((uint)Math.Round(alpha[i] * 255) << 24) | (accent & 0x00FFFFFF);
+            grid.Children.Add(new Border
+            {
+                Width = tile,
+                Height = tile,
+                CornerRadius = new CornerRadius(radius),
+                Background = Brushes.Of(color),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness((icon - 2 * tile - gap) / 2 + (i % 2) * (tile + gap), (icon - 2 * tile - gap) / 2 + (i / 2) * (tile + gap), 0, 0),
+            });
+        }
+        return grid;
+    }
+
+    private FrameworkElement AppIcon(string path)
+    {
+        double icon = Metrics.Icon;
+        var grid = new Grid { Width = icon, Height = icon };
+        var image = new Image { Width = icon, Height = icon, Stretch = Stretch.Uniform };
+        grid.Children.Add(image);
+        _ = FillIconAsync(grid, image, path, icon);
+        return grid;
+    }
+
+    private async Task FillIconAsync(Grid grid, Image image, string path, double icon)
+    {
+        var source = await Icons.GetAsync(path, (int)Math.Round(icon * DpiScale));
+        if (source is not null)
+        {
+            image.Source = source;
+            return;
+        }
+        grid.Children.Clear();
+        grid.Children.Add(new FontIcon
+        {
+            Glyph = "\uE71D",
+            FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
+            FontSize = Math.Round(icon * 0.6),
+            Foreground = Brushes.Of(_palette.TextDim),
+        });
+    }
+
+    /// <summary>A group: a tile with its first four apps small inside (opening it comes with Faz 3).</summary>
+    private FrameworkElement GroupIcon(DockItemNode node)
+    {
+        double icon = Metrics.Icon, inset = Math.Round(icon * 0.14), cell = Math.Floor((icon - 2 * inset - 3) / 2);
+        var grid = new Grid
+        {
+            Width = icon,
+            Height = icon,
+            CornerRadius = new CornerRadius(Radius.Item * icon / 48),
+            Background = Brushes.Of(_palette.Track),
+        };
+        int index = 0;
+        foreach (var child in node.Children.Where(c => !string.IsNullOrWhiteSpace(c.Path)).Take(4))
+        {
+            var image = new Image
+            {
+                Width = cell,
+                Height = cell,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(inset + (index % 2) * (cell + 3), inset + (index / 2) * (cell + 3), 0, 0),
+            };
+            grid.Children.Add(image);
+            _ = SetImageAsync(image, child.Path!, (int)Math.Round(cell * DpiScale));
+            index++;
+        }
+        return grid;
+    }
+
+    private static async Task SetImageAsync(Image image, string path, int pixels) => image.Source = await Icons.GetAsync(path, pixels);
+
+    // ---------------------------------------------------------------- Widgets
+
+    public void ShowWidget(string id, double width, JsonObject root)
+    {
+        var item = _items.Find(i => i.Id == id && i.Kind == ItemKind.Widget);
+        if (item?.Widget is null) return;
+        item.Widget.Show(root, _palette);
+        if (item.Dimmed)
+        {
+            item.Dimmed = false;
+            item.Inner.Opacity = 1;
+        }
+        _widgetWidths[id] = width;
+        if (Vertical)
+        {
+            item.Widget.Element.Width = width;
+            return;
+        }
+        if (Math.Abs(item.Length - width) > 0.5)
+        {
+            item.Length = width;
+            SizeItem(item);
+            Relayout(snap: false);
+        }
+    }
+
+    public void WidgetStopped(string id)
+    {
+        var item = _items.Find(i => i.Id == id);
+        if (item is null) return;
+        item.Dimmed = true;
+        item.Inner.Opacity = 0.45;
+    }
+
+    public void OnWidgetHostState(HostState state)
+    {
+        switch (state)
+        {
+            case HostState.Running:
+                SyncItems();
+                break;
+            case HostState.Restarting or HostState.Failed:
+                foreach (var item in _items.Where(i => i.Kind == ItemKind.Widget))
+                {
+                    item.Dimmed = true;
+                    item.Inner.Opacity = 0.45;
+                }
+                break;
+        }
+    }
+
+    // ---------------------------------------------------------------- Layout
+
+    private bool FullWidth => Shared.WidthMode == DockWidthMode.Full;
+
+    /// <summary>The bar's length with every item at rest, unmagnified.</summary>
+    private double ContentLength
+    {
+        get
+        {
+            var m = Metrics;
+            double length = 2 * m.Pad;
+            for (int i = 0; i < _items.Count; i++) length += _items[i].Length + (i > 0 ? m.Gap : 0);
+            return Math.Max(length, m.Thickness);
+        }
+    }
+
+    /// <summary>The full-width bar's length: the whole edge, less the margins of a floating dock.</summary>
+    private double FullLength(double displayMain) => displayMain - 2 * Metrics.Margin;
+
+    private double _displayMain = 1920;
+
+    /// <summary>The window's length along the edge, in DIP.</summary>
+    private double WindowMainLength(double displayMain)
+    {
+        _displayMain = displayMain;
+        if (FullWidth) return displayMain;
+        double bar = Math.Max(ContentLength, double.IsNaN(_barLength.Value) ? 0 : _barLength.Value);
+        double room = DockGeometry.MaxGrowth(Metrics.Icon, Magnify) + (SeeThrough ? 24 : 0);
+        return Math.Min(displayMain, bar + room);
+    }
+
+    /// <summary>Works out where every item rests; with snap, they go there at once.</summary>
+    public void Relayout(bool snap)
+    {
+        if (Hwnd == 0) return;
+        PlaceWindow(); // also learns the display's length
+        var m = Metrics;
+        double content = ContentLength;
+        double bar = FullWidth ? Math.Max(FullLength(_displayMain), content) : content;
+        double start = FullWidth && Shared.Alignment == DockAlignment.Start ? -bar / 2 + m.Pad : -content / 2 + m.Pad;
+        bool instant = snap || Motion == MotionLevel.Off;
+        foreach (var item in _items)
+        {
+            item.Pos.Target = start;
+            start += item.Length + m.Gap;
+            if (instant || double.IsNaN(item.Pos.Value)) item.Pos.Snap();
+            if (instant || Motion == MotionLevel.Off) item.Opacity.Snap();
+        }
+        _barLength.Target = bar;
+        if (instant || double.IsNaN(_barLength.Value)) _barLength.Snap();
+        PlaceWindow();
+        if (instant)
+        {
+            foreach (var item in _leaving.ToList()) Remove(item);
+            ApplyFrame();
+            if (!_loop.Running) UpdateRegion(still: !_grown);
+        }
+        else Animate();
+    }
+
+    /// <summary>Steps the springs every frame until everything rests (the whole window takes clicks meanwhile).</summary>
+    private void Animate()
+    {
+        if (_loop.Running) return;
+        ClearRegion();
+        _loop.Start();
+    }
+
+    private void Remove(DockItemView item)
+    {
+        _root.Children.Remove(item.Container);
+        _leaving.Remove(item);
+    }
+
+    // ---------------------------------------------------------------- Motion
+
+    /// <summary>One frame of every spring; false when all of them are at rest.</summary>
+    private bool Step(double dt)
+    {
+        bool moving = false;
+        moving |= _factor.Step(SpringSpec.Snappy, dt, 0.002);
+        moving |= _barLength.Step(SpringSpec.Smooth, dt, 0.05);
+        foreach (var item in _items)
+        {
+            moving |= item.Pos.Step(SpringSpec.Smooth, dt, 0.05);
+            moving |= item.Opacity.Step(SpringSpec.Smooth, dt, 0.002);
+        }
+        foreach (var item in _leaving.ToList())
+        {
+            if (item.Opacity.Step(SpringSpec.Snappy, dt, 0.01)) moving = true;
+            else Remove(item);
+        }
+        ApplyFrame();
+        if (!moving) Settled();
+        return moving;
+    }
+
+    /// <summary>Everything is still: the window goes back to its smaller size if the pointer has left.</summary>
+    private void Settled()
+    {
+        if (_factor.Target == 0 && _grown)
+        {
+            _grown = false;
+            PlaceWindow();
+            ApplyFrame();
+        }
+        UpdateRegion(still: true);
+    }
+
+    /// <summary>Writes the current state to the visuals: magnification (neighbors pushed aside), places, opacity, the bar.</summary>
+    private void ApplyFrame()
+    {
+        if (WindowRect.Width <= 0) return;
+        double amount = Magnify * _factor.Value;
+        double extra = 0;
+        foreach (var item in _items)
+        {
+            item.Scale = item.Magnifies && amount > 0 && !double.IsNaN(item.Pos.Value)
+                ? DockMath.Magnify(_pointer - (item.Pos.Value + item.Length / 2), Metrics.Icon, amount)
+                : 1;
+            extra += (item.Scale - 1) * item.Length;
+        }
+        double before = 0;
+        foreach (var item in _items)
+        {
+            double own = (item.Scale - 1) * item.Length;
+            item.Offset = (before - (extra - before - own)) / 2;
+            before += own;
+            Place(item);
+        }
+        foreach (var item in _leaving)
+        {
+            item.Scale = 1;
+            item.Offset = 0;
+            Place(item);
+        }
+        _extra = extra;
+        PlaceBar();
+    }
+
+    private void Place(DockItemView item)
+    {
+        if (double.IsNaN(item.Pos.Value)) return;
+        var m = Metrics;
+        var (w, h) = WindowDip;
+        var (ax, ay) = DockGeometry.Anchor(Edge, w, h);
+        var box = DockGeometry.Place(Edge, item.Pos.Value + item.Offset, item.Length, BarCross + (m.Thickness - item.Depth) / 2, item.Depth);
+        item.Container.Translation = new Vector3((float)(ax + box.X), (float)(ay + box.Y), 0);
+        item.Container.Opacity = Math.Clamp(item.Opacity.Value, 0, 1);
+        item.Inner.Scale = new Vector3((float)item.Scale, (float)item.Scale, 1);
+    }
+
+    /// <summary>A hop away from the edge, done by the compositor alone: it runs on even if the UI thread is busy.</summary>
+    private void Hop(DockItemView item, int times)
+    {
+        if (Motion != MotionLevel.Full || !_host.PowerProfile.DecorativeMotion) return;
+        var m = Metrics;
+        var duration = TimeSpan.FromMilliseconds(650);
+        if (SeeThrough && !_grown)
+        {
+            // The window makes room for the hop, and shrinks back after it unless the pointer came.
+            _grown = true;
+            ClearRegion();
+            PlaceWindow();
+            ApplyFrame();
+            var shrink = _ui.CreateTimer();
+            shrink.Interval = duration * times + TimeSpan.FromMilliseconds(80);
+            shrink.IsRepeating = false;
+            shrink.Tick += (_, _) =>
+            {
+                if (_factor.Target == 0 && !_loop.Running) Settled();
+            };
+            shrink.Start();
+        }
+        var visual = ElementCompositionPreview.GetElementVisual(item.Content);
+        var c = visual.Compositor;
+        var (dx, dy) = Edge switch { DockEdge.Top => (0f, 1f), DockEdge.Left => (1f, 0f), DockEdge.Right => (-1f, 0f), _ => (0f, -1f) };
+        // With glass over the whole window the hop stays inside the bar.
+        float height = (float)(SeeThrough ? m.Icon * 0.4 : Math.Max(2, m.Pad - 2));
+        var up = c.CreateCubicBezierEasingFunction(new Vector2(0.2f, 0.8f), new Vector2(0.4f, 1f));
+        var down = c.CreateCubicBezierEasingFunction(new Vector2(0.6f, 0f), new Vector2(0.8f, 0.2f));
+        var hop = c.CreateVector3KeyFrameAnimation();
+        hop.InsertKeyFrame(0.35f, new Vector3(dx * height, dy * height, 0), up);
+        hop.InsertKeyFrame(0.7f, Vector3.Zero, down);
+        hop.InsertKeyFrame(0.85f, new Vector3(dx * height * 0.3f, dy * height * 0.3f, 0), up);
+        hop.InsertKeyFrame(1f, Vector3.Zero, down);
+        hop.Duration = duration;
+        hop.IterationBehavior = AnimationIterationBehavior.Count;
+        hop.IterationCount = times;
+        visual.StartAnimation("Translation", hop);
+    }
+
+    /// <summary>Test: every icon hops four times while the UI thread sleeps for two seconds. The hops should not stop.</summary>
+    public void HopWhileBlocked()
+    {
+        foreach (var item in _items.Where(i => i.Magnifies)) Hop(item, 4);
+        var timer = _ui.CreateTimer();
+        timer.Interval = TimeSpan.FromMilliseconds(300);
+        timer.IsRepeating = false;
+        timer.Tick += (_, _) => Thread.Sleep(2000);
+        timer.Start();
+    }
+}

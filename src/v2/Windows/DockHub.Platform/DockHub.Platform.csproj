@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\..\build\Windows.props" />
+  <!-- Windows itself, without WinUI: window styles, the AppBar, the taskbar, DWM, power, screen capture. -->
+  <PropertyGroup>
+    <RootNamespace>DockHub.Platform</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\DockHub.Core\DockHub.Core.csproj" />
+  </ItemGroup>
+</Project>

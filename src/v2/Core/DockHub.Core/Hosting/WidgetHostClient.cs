@@ -27,6 +27,8 @@ public sealed class WidgetHostClient : IDisposable
     private readonly HashSet<string> _quarantined = [];
     private readonly Queue<long> _restartTimes = new();
     private readonly Dictionary<string, double> _recovery = [];
+    private HashSet<string> _types = [];
+    private Dictionary<string, IReadOnlyList<string>> _variants = [];
     private Process? _process;
     private NamedPipeServerStream? _pipe;
     private StreamWriter? _writer;
@@ -73,6 +75,21 @@ public sealed class WidgetHostClient : IDisposable
     public IReadOnlyCollection<string> Quarantined
     {
         get { lock (_gate) return [.. _quarantined]; }
+    }
+
+    /// <summary>
+    /// The widget types the host said it has (empty until it first said hello). Widgets of other types are never
+    /// sent to it: the dock keeps them in config.json and doesn't show them.
+    /// </summary>
+    public IReadOnlyCollection<string> Types
+    {
+        get { lock (_gate) return [.. _types]; }
+    }
+
+    /// <summary>A widget type's variants, the default first; empty when the host didn't say.</summary>
+    public IReadOnlyList<string> VariantsOf(string type)
+    {
+        lock (_gate) return _variants.TryGetValue(type, out var list) ? list : [];
     }
 
     public void Start()
@@ -199,7 +216,13 @@ public sealed class WidgetHostClient : IDisposable
                         return;
                     }
                     _running = true;
-                    Log.Info($"widget process {message["pid"]} running");
+                    if (message["types"] is JsonArray types)
+                        _types = [.. types.OfType<JsonValue>().Select(t => t.TryGetValue(out string? name) ? name : null).OfType<string>()];
+                    if (message["variants"] is JsonObject variants)
+                        _variants = variants.Where(p => p.Value is JsonArray).ToDictionary(
+                            p => p.Key,
+                            p => (IReadOnlyList<string>)[.. ((JsonArray)p.Value!).OfType<JsonValue>().Select(v => v.TryGetValue(out string? name) ? name : null).OfType<string>()]);
+                    Log.Info($"widget process {message["pid"]} running, {_types.Count} widget types");
                     SendRun();
                     SetState(HostState.Running, null);
                     return;
@@ -243,10 +266,13 @@ public sealed class WidgetHostClient : IDisposable
     {
         var run = (JsonObject)_run.DeepClone();
         if (run["instances"] is JsonArray list)
-            foreach (var entry in list.OfType<JsonObject>().Where(e => _quarantined.Contains(Text(e, "id") ?? "")).ToList())
+            foreach (var entry in list.OfType<JsonObject>().Where(Excluded).ToList())
                 list.Remove(entry);
         Write(run);
     }
+
+    private bool Excluded(JsonObject entry)
+        => _quarantined.Contains(Text(entry, "id") ?? "") || (_types.Count > 0 && !_types.Contains(Text(entry, "type") ?? ""));
 
     private void RemoveFromRun(string id)
     {

@@ -1,0 +1,306 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using DockHub.Core.Design;
+using DockHub.Core.Protocol;
+using DockHub.UI.Design;
+using Microsoft.UI.Text;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Shapes;
+using Windows.Foundation;
+
+namespace DockHub.UI.Widgets;
+
+/// <summary>
+/// Draws a widget's view tree (DockHub.Core.Protocol.ViewTree) in DockHub's own look. The widget process says what to
+/// show; only the dock decides how it looks. When a new tree has the same shape as the drawn one (the usual case: a
+/// number or a text changed) the elements are kept and only their data is changed, so an update costs almost nothing.
+/// </summary>
+public sealed class WidgetView
+{
+    private readonly Grid _root = new();
+    private readonly List<(FrameworkElement Element, string Action)> _buttons = [];
+    private string? _shape;
+    private JsonObject? _tree;
+    private Palette _palette = Palette.Dark;
+
+    public WidgetView()
+    {
+        _root.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _root.VerticalAlignment = VerticalAlignment.Stretch;
+    }
+
+    public FrameworkElement Element => _root;
+
+    /// <summary>Updates done in place, and ones that needed new elements (the measurement reports both).</summary>
+    public int Patches { get; private set; }
+    public int Rebuilds { get; private set; }
+
+    public void Show(JsonObject tree, Palette palette)
+    {
+        string shape = ViewTree.Shape(tree);
+        bool restyle = !ReferenceEquals(palette, _palette);
+        _palette = palette;
+        _tree = tree;
+        if (shape == _shape && !restyle && _root.Children.Count == 1)
+        {
+            Patch((FrameworkElement)_root.Children[0], tree);
+            Patches++;
+            return;
+        }
+        _shape = shape;
+        _buttons.Clear();
+        _root.Children.Clear();
+        _root.Children.Add(Build(tree, horizontalParent: true));
+        Rebuilds++;
+    }
+
+    /// <summary>Draws the last tree again with other colors (the theme changed).</summary>
+    public void Restyle(Palette palette)
+    {
+        if (_tree is not null && !ReferenceEquals(palette, _palette)) Show(_tree, palette);
+    }
+
+    /// <summary>The action of the button under a point (in <see cref="Element"/>'s coordinates), innermost first.</summary>
+    public string? ActionAt(Point point)
+    {
+        for (int i = _buttons.Count - 1; i >= 0; i--)
+        {
+            var (element, action) = _buttons[i];
+            if (element.ActualWidth <= 0) continue;
+            var bounds = element.TransformToVisual(_root).TransformBounds(new Rect(0, 0, element.ActualWidth, element.ActualHeight));
+            if (bounds.Contains(point)) return action;
+        }
+        return null;
+    }
+
+    /// <summary>The only button's action, or null: what a tap anywhere on the widget presses.</summary>
+    public string? SoleAction => _buttons.Count == 1 ? _buttons[0].Action : null;
+
+    // ---------------------------------------------------------------- Building
+
+    private FrameworkElement Build(JsonObject node, bool horizontalParent)
+    {
+        switch (Str(node, "k"))
+        {
+            case "stack":
+            {
+                bool horizontal = Str(node, "o") == "h";
+                var panel = new StackPanel
+                {
+                    Orientation = horizontal ? Orientation.Horizontal : Orientation.Vertical,
+                    Spacing = Num(node, "gap"),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                string align = Str(node, "align");
+                if (node["children"] is JsonArray children)
+                {
+                    foreach (var child in children.OfType<JsonObject>())
+                    {
+                        var element = Build(child, horizontal);
+                        if (horizontal) element.VerticalAlignment = align switch { "start" => VerticalAlignment.Top, "end" => VerticalAlignment.Bottom, _ => VerticalAlignment.Center };
+                        else if (Str(child, "k") != "bar") element.HorizontalAlignment = align switch { "start" => HorizontalAlignment.Left, "end" => HorizontalAlignment.Right, _ => HorizontalAlignment.Center };
+                        panel.Children.Add(element);
+                    }
+                }
+                return panel;
+            }
+            case "text":
+            {
+                string style = Str(node, "style");
+                return new TextBlock
+                {
+                    Text = Str(node, "text"),
+                    FontSize = TypeRamp.Size(style),
+                    FontWeight = TypeRamp.Strong(style) ? FontWeights.SemiBold : FontWeights.Normal,
+                    Foreground = Brushes.Of(_palette.Tone(Str(node, "tone"))),
+                    TextLineBounds = TextLineBounds.Tight,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    TextWrapping = TextWrapping.NoWrap,
+                    MaxLines = 1,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                };
+            }
+            case "bar":
+            {
+                var grid = new Grid
+                {
+                    Height = 4,
+                    MinWidth = 40,
+                    CornerRadius = new CornerRadius(2),
+                    Background = Brushes.Of(_palette.Track),
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                };
+                if (horizontalParent) grid.Width = 48;
+                grid.ColumnDefinitions.Add(new ColumnDefinition());
+                grid.ColumnDefinitions.Add(new ColumnDefinition());
+                grid.Children.Add(new Border { Background = Brushes.Of(_palette.Tone(Str(node, "tone"))), CornerRadius = new CornerRadius(2) });
+                SetBar(grid, Num(node, "value"));
+                return grid;
+            }
+            case "ring":
+            {
+                double size = Num(node, "size");
+                var grid = new Grid { Width = size, Height = size };
+                double thickness = Math.Max(2, Math.Round(size / 9));
+                grid.Children.Add(new Ellipse { Stroke = Brushes.Of(_palette.Track), StrokeThickness = thickness });
+                var arc = new Ellipse
+                {
+                    Stroke = Brushes.Of(_palette.Tone(Str(node, "tone"))),
+                    StrokeThickness = thickness,
+                    StrokeDashCap = PenLineCap.Flat,
+                    RenderTransformOrigin = new Point(0.5, 0.5),
+                    RenderTransform = new RotateTransform { Angle = -90 },
+                };
+                grid.Children.Add(arc);
+                SetRing(arc, size, thickness, Num(node, "value"));
+                if (node["child"] is JsonObject child)
+                {
+                    var inner = Build(child, horizontalParent: false);
+                    inner.HorizontalAlignment = HorizontalAlignment.Center;
+                    inner.VerticalAlignment = VerticalAlignment.Center;
+                    grid.Children.Add(inner);
+                }
+                return grid;
+            }
+            case "spark":
+            {
+                var line = new Polyline
+                {
+                    Stroke = Brushes.Of(_palette.Tone(Str(node, "tone"))),
+                    StrokeThickness = 1.5,
+                    StrokeLineJoin = PenLineJoin.Round,
+                    Width = SparkWidth,
+                    Height = SparkHeight,
+                };
+                SetSpark(line, node["values"] as JsonArray);
+                return line;
+            }
+            case "glyph":
+                return new FontIcon
+                {
+                    Glyph = Glyph(node),
+                    FontFamily = GlyphFont,
+                    FontSize = Num(node, "size"),
+                    Foreground = Brushes.Of(_palette.Tone(Str(node, "tone"))),
+                };
+            case "spacer":
+            {
+                double size = Num(node, "size");
+                return new Border { Width = size, Height = size };
+            }
+            case "button":
+            {
+                var content = node["child"] is JsonObject child ? Build(child, horizontalParent) : new Grid();
+                var host = new Grid { Background = Brushes.Of(0x00000000) };
+                host.Children.Add(content);
+                _buttons.Add((host, Str(node, "action")));
+                return host;
+            }
+            default:
+                return new Grid();
+        }
+    }
+
+    // ---------------------------------------------------------------- Patching (same shape, new data)
+
+    private void Patch(FrameworkElement element, JsonObject node)
+    {
+        switch (Str(node, "k"))
+        {
+            case "stack":
+            {
+                var panel = (StackPanel)element;
+                panel.Spacing = Num(node, "gap");
+                if (node["children"] is JsonArray children)
+                {
+                    var list = children.OfType<JsonObject>().ToList();
+                    for (int i = 0; i < list.Count && i < panel.Children.Count; i++) Patch((FrameworkElement)panel.Children[i], list[i]);
+                }
+                break;
+            }
+            case "text":
+            {
+                var text = (TextBlock)element;
+                string value = Str(node, "text");
+                if (text.Text != value) text.Text = value;
+                break;
+            }
+            case "bar":
+                SetBar((Grid)element, Num(node, "value"));
+                break;
+            case "ring":
+            {
+                var grid = (Grid)element;
+                var arc = (Ellipse)grid.Children[1];
+                SetRing(arc, grid.Width, arc.StrokeThickness, Num(node, "value"));
+                if (node["child"] is JsonObject child && grid.Children.Count > 2) Patch((FrameworkElement)grid.Children[2], child);
+                break;
+            }
+            case "spark":
+                SetSpark((Polyline)element, node["values"] as JsonArray);
+                break;
+            case "glyph":
+            {
+                var icon = (FontIcon)element;
+                string glyph = Glyph(node);
+                if (icon.Glyph != glyph) icon.Glyph = glyph;
+                break;
+            }
+            case "button":
+                if (node["child"] is JsonObject content && element is Grid host && host.Children.Count == 1) Patch((FrameworkElement)host.Children[0], content);
+                break;
+        }
+    }
+
+    // ---------------------------------------------------------------- Pieces
+
+    private const double SparkWidth = 56, SparkHeight = 18;
+    private static readonly FontFamily GlyphFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+
+    private static void SetBar(Grid grid, double value)
+    {
+        value = Math.Clamp(value, 0, 1);
+        grid.ColumnDefinitions[0].Width = new GridLength(Math.Max(value, 0.0001), GridUnitType.Star);
+        grid.ColumnDefinitions[1].Width = new GridLength(Math.Max(1 - value, 0.0001), GridUnitType.Star);
+    }
+
+    /// <summary>A ring's progress: a dash as long as the value's share of the circumference (in stroke widths).</summary>
+    private static void SetRing(Ellipse arc, double size, double thickness, double value)
+    {
+        double circumference = Math.PI * (size - thickness) / thickness;
+        double dash = Math.Clamp(value, 0, 1) * circumference;
+        arc.Opacity = dash < 0.05 ? 0 : 1;
+        arc.StrokeDashArray = new DoubleCollection { Math.Max(dash, 0.001), circumference + 1 };
+    }
+
+    private static void SetSpark(Polyline line, JsonArray? values)
+    {
+        var points = new PointCollection();
+        var list = values?.Select(v => v is JsonValue j && j.TryGetValue(out double d) ? d : 0).ToList() ?? [];
+        if (list.Count == 1) list.Add(list[0]);
+        for (int i = 0; i < list.Count; i++)
+        {
+            double x = list.Count == 1 ? 0 : i * SparkWidth / (list.Count - 1);
+            double y = 1 + (1 - Math.Clamp(list[i], 0, 1)) * (SparkHeight - 2);
+            points.Add(new Point(x, y));
+        }
+        line.Points = points;
+    }
+
+    private static string Glyph(JsonObject node)
+        => char.ConvertFromUtf32(int.TryParse(Str(node, "code"), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int c) ? c : 0xE10F);
+
+    private static string Str(JsonObject o, string key) => o[key] is JsonValue v && v.TryGetValue(out string? s) ? s ?? "" : "";
+
+    private static double Num(JsonObject o, string key)
+    {
+        if (o[key] is not JsonValue v) return 0;
+        if (v.TryGetValue(out double d)) return d;
+        if (v.TryGetValue(out int i)) return i;
+        if (v.TryGetValue(out long l)) return l;
+        return 0;
+    }
+}

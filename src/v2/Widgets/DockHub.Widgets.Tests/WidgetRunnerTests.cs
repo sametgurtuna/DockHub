@@ -161,6 +161,20 @@ public class WidgetRunnerTests
     }
 
     [Fact]
+    public void Settings_a_widget_saved_and_the_dock_sends_back_restart_nothing()
+    {
+        using var h = new Harness();
+        h.Run(("p", "probe", new JsonObject { ["label"] = "x" }));
+        int starts = Probe.Starts;
+        h.Act("p", "save");
+        var saved = (JsonObject)h.Of(WidgetProtocol.Save).Last()["settings"]!;
+        h.Run(("p", "probe", saved));
+        Assert.Equal(starts, Probe.Starts);
+        h.Run(("p", "probe", new JsonObject { ["label"] = "y" }));
+        Assert.Equal(starts + 1, Probe.Starts);
+    }
+
+    [Fact]
     public void Unknown_types_are_refused_for_good()
     {
         using var h = new Harness();

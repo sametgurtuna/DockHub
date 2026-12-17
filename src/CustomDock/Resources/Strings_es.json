@@ -2895,5 +2895,8 @@
   "Lock": "Bloquear",
   "Menu bar": "Barra de menús",
   "Output": "Salida",
-  "Sound, what is playing, dark mode, battery and profiles in one panel, from the DockHub icon in the menu bar. Control+Option+C opens it too. Widgets you show on the menu bar sit next to it.": "Sonido, lo que suena, modo oscuro, batería y perfiles en un panel, desde el icono de DockHub en la barra de menús. Control+Opción+C también lo abre. Los widgets que muestras en la barra de menús quedan a su lado."
+  "Sound, what is playing, dark mode, battery and profiles in one panel, from the DockHub icon in the menu bar. Control+Option+C opens it too. Widgets you show on the menu bar sit next to it.": "Sonido, lo que suena, modo oscuro, batería y perfiles en un panel, desde el icono de DockHub en la barra de menús. Control+Opción+C también lo abre. Los widgets que muestras en la barra de menús quedan a su lado.",
+
+  // ---------------------------------------------------------------- Mac 1.7: showcase
+  "Work": "Trabajo"
 }

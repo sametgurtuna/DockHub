@@ -8,11 +8,15 @@ A self-signed certificate costs nothing and keeps the permission. It does not re
 
 ## Making the certificate (once)
 
-On your own Mac, in the repository:
+No Mac is needed. The script runs with macOS's own LibreSSL, with the OpenSSL 3 of Git Bash on Windows, and with OpenSSL on Linux; with OpenSSL 3 it picks the older `.p12` format that macOS can import. The macOS workflow checks both paths on every build.
+
+On a Mac or Linux, in the repository:
 
 ```bash
 ./macos/Scripts/make-signing-cert.sh ~/dockhub-signing
 ```
+
+On Windows, open **Git Bash** (it comes with Git for Windows), go to the repository and run the same line.
 
 The folder then holds:
 
@@ -22,12 +26,12 @@ The folder then holds:
 | `MAC_SIGNING_PASSWORD.txt` | Add its text as the secret `MAC_SIGNING_PASSWORD` |
 | `dockhub-signing.p12` | Keep it somewhere safe (a password manager). It is the certificate with its private key |
 
-Then delete the two `.txt` files. The private key never needs to leave your Mac and the secrets.
+Then delete the two `.txt` files. The private key never needs to leave your computer and the secrets.
 
 The certificate is valid for ten years. If it is lost or replaced, the next release is signed differently: DockHub's updater then refuses to install it by itself and points to the download page, and macOS asks for the Accessibility permission once more after the manual install.
 
 ## How the release uses it
 
 - `.github/workflows/release.yml` loads the secrets into a temporary keychain (`macos/Scripts/signing-keychain.sh`) and `macos/Scripts/package-dmg.sh` signs `DockHub.app` with it. Without the secrets the DMG stays ad-hoc signed and the run shows a warning.
-- `.github/workflows/macos.yml` runs the same scripts with a throwaway certificate on every build and checks that the signature names a certificate, so a broken signing path shows before a release.
+- `.github/workflows/macos.yml` runs the same scripts with a throwaway certificate on every build (made once with LibreSSL and once with OpenSSL 3) and checks that the signature names a certificate, so a broken signing path shows before a release. The DMG it makes is under the run's *Artifacts* as `mac-dmg`, for trying a build on a real Mac before a release.
 - The updater (`macos/Sources/DockHubUI/Updater.swift`) installs a new version only if it satisfies the running app's designated requirement (`identifier "com.dockhub.mac" and certificate leaf = H"..."`). An ad-hoc signed DockHub (1.6 and earlier) accepts any validly signed update, which is how 1.6 moves to 1.7.

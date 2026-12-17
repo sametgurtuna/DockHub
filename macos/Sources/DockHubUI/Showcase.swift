@@ -63,10 +63,13 @@ public enum Showcase {
         await panels(dark: true)
         setAppearance(dark: false)
         await panels(dark: false)
+        await desktop(store: store, model: model)
+        await menuBar(store: store, model: model)
+        sampleScene(store)
         if let controller = settings() {
             for dark in [false, true] {
                 setAppearance(dark: dark)
-                for page in [SettingsPage.gallery, .general, .about] { await settingsPage(controller, page, dark: dark) }
+                for page in [SettingsPage.gallery, .general, .windows, .about] { await settingsPage(controller, page, dark: dark) }
             }
             controller.window?.orderOut(nil)
         }
@@ -235,6 +238,77 @@ public enum Showcase {
                 try? await Task.sleep(for: .milliseconds(300))
             }
         }
+    }
+
+    // MARK: - Masaustu ve menu cubugu (1.7)
+
+    /// Masaustune uc widget karti; duzenleme modu da cekilir. Kartlar masaustu katmaninda durur, cekim icin
+    /// kisayoldaki gibi pencerelerin ustune getirilir.
+    private static func desktop(store: SettingsStore, model: DockModel) async {
+        let wanted = ["clock", "weather", "habits"]
+        for id in wanted where !model.items.contains(where: { $0.widget == id && $0.isOnDesktop }) {
+            let itemId = store.addWidget(id, variant: nil, desktop: true)
+            if id == "weather" { setPlace(store, itemId, weather: true) }
+        }
+        try? await Task.sleep(for: .seconds(6))
+        guard let screen = NSScreen.main else { return }
+        let desktops = DesktopWidgets.shared
+        if !desktops.isRaised { desktops.toggleRaised() }
+        for dark in [false, true] {
+            setAppearance(dark: dark)
+            try? await Task.sleep(for: .seconds(2))
+            capture(region: screen.visibleFrame, name: "06-desktop-\(dark ? "dark" : "light")")
+        }
+        desktops.setEditing(true)
+        try? await Task.sleep(for: .seconds(1.5))
+        capture(region: screen.visibleFrame, name: "06-desktop-edit-dark")
+        desktops.setEditing(false)
+        if desktops.isRaised { desktops.toggleRaised() }
+        setAppearance(dark: false)
+        try? await Task.sleep(for: .seconds(1))
+    }
+
+    /// Menu cubugunda iki widget ve kontrol merkezi.
+    private static func menuBar(store: SettingsStore, model: DockModel) async {
+        let wanted: [(String, String?)] = [("crypto", "single"), ("weather", nil)]
+        for (id, variant) in wanted where !model.items.contains(where: { $0.widget == id && $0.isOnMenuBar }) {
+            let itemId = store.addWidget(id, variant: variant)
+            if id == "weather" { setPlace(store, itemId, weather: true) }
+            store.update { DesktopStacks.toMenuBar(&$0.items, itemId) }
+        }
+        try? await Task.sleep(for: .seconds(6))
+        guard let screen = NSScreen.main else { return }
+        let barHeight = max(screen.frame.maxY - screen.visibleFrame.maxY, 24)
+        let bar = NSRect(x: screen.frame.maxX - 900, y: screen.frame.maxY - barHeight, width: 900, height: barHeight)
+        for dark in [false, true] {
+            setAppearance(dark: dark)
+            try? await Task.sleep(for: .seconds(2))
+            capture(region: bar, name: "07-menubar-\(dark ? "dark" : "light")")
+            MenuBarWidgets.shared.toggleControlCenter()
+            try? await Task.sleep(for: .seconds(2))
+            let popovers = NSApp.windows.filter { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
+            if let popover = popovers.first {
+                let above = NSRect(x: popover.frame.minX, y: bar.minY, width: popover.frame.width, height: bar.height)
+                capture(region: popover.frame.union(above).insetBy(dx: -16, dy: -16),
+                        name: "07-control-center-\(dark ? "dark" : "light")")
+            } else {
+                note("kontrol merkezi acilmadi")
+            }
+            MenuBarWidgets.shared.toggleControlCenter()
+            try? await Task.sleep(for: .seconds(0.8))
+        }
+        setAppearance(dark: false)
+    }
+
+    /// "Pencereler ve sahneler" sayfasi bos gorunmesin: ornek bir sahne.
+    private static func sampleScene(_ store: SettingsStore) {
+        guard store.config.scenes == nil else { return }
+        var scene = DesktopScene(name: L.t("Work"), apps: [
+            SceneApp(path: "/Applications/Safari.app", place: .leftTwoThirds),
+            SceneApp(path: "/System/Applications/Utilities/Terminal.app", place: .rightThird),
+        ], others: .minimize)
+        scene.hotkey = "Ctrl+Alt+1"
+        store.update { $0.scenes = [scene] }
     }
 
     // MARK: - Ayarlar

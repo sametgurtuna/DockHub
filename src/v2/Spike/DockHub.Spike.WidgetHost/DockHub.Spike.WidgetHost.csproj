@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Faz 0: the widget process. Plain .NET, no WinUI: it sends view trees, the dock draws them. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>DockHub.Spike.WidgetHost</AssemblyName>
+    <RootNamespace>DockHub.Spike.WidgetHost</RootNamespace>
+    <SelfContained>true</SelfContained>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/*.cs" />
+  </ItemGroup>
+</Project>

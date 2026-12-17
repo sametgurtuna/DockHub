@@ -1,0 +1,83 @@
+name: DockHub 2.0
+
+# Faz 0 (plans/v2.0-yol-haritasi.md): build the WinUI 3 spike dock on Windows, run its measurement, keep the
+# screenshots and a zip to try by hand. It never touches the 1.x build (CustomDock.sln, ci.yml, release.yml).
+on:
+  push:
+    branches: [master, 'claude/**']
+    paths:
+      - 'src/v2/**'
+      - '.github/workflows/v2.yml'
+  pull_request:
+    paths:
+      - 'src/v2/**'
+      - '.github/workflows/v2.yml'
+  workflow_dispatch:
+
+jobs:
+  spike:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # The widget process goes into its own folder, so the two programs never overwrite each other's DLLs.
+      - name: Publish
+        shell: pwsh
+        run: |
+          dotnet publish src/v2/Spike/DockHub.Spike/DockHub.Spike.csproj -c Release -r win-x64 -o artifacts/spike
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet publish src/v2/Spike/DockHub.Spike.WidgetHost/DockHub.Spike.WidgetHost.csproj -c Release -r win-x64 -o artifacts/spike/widgets
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $mb = [math]::Round(((Get-ChildItem artifacts/spike -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)
+          "Published size: $mb MB" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+
+      # Startup, every glass over a colorful background, the widget process crashed and hung, ten idle seconds.
+      # Hosted runners are noisy: this warns and never fails the build.
+      - name: Measure
+        continue-on-error: true
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $result = Join-Path $env:RUNNER_TEMP 'spike.json'
+          $shots = Join-Path $env:RUNNER_TEMP 'shots'
+          New-Item -ItemType Directory -Force $shots | Out-Null
+          $exe = Resolve-Path artifacts/spike/DockHub.Spike.exe
+          $process = Start-Process $exe -ArgumentList '--measure', $result, '--screenshots', $shots -PassThru
+          if (-not $process.WaitForExit(180000)) { $process.Kill($true); Write-Output '::warning::The spike did not finish its measurement' }
+          Write-Output "Exit code: $($process.ExitCode)"
+          if (-not (Test-Path $result)) { Write-Output '::warning::The spike wrote no measurement'; exit 0 }
+          Copy-Item $result $shots
+          Get-Content $result
+          $m = Get-Content $result | ConvertFrom-Json
+          $recovery = $m.widgetRecoveryMs
+          @(
+            '',
+            '| First frame | Own startup | Idle CPU | Memory | Widget process | Crash recovery | Hang recovery | Frames > 25 ms |',
+            '|---|---|---|---|---|---|---|---|',
+            "| $($m.firstFrameMs) ms | $($m.ownStartupMs) ms | $($m.idleCpuPercent)% | $($m.workingSetMb) MB | $($m.widgetProcessMb) MB | $($recovery.crash) ms | $($recovery.hang) ms | $($m.framesOver25Ms) of $($m.animationFrames) |",
+            '',
+            "Glass: $($m.glass) ($($m.glassStatus)). Windows $($m.windows), scale $($m.dpiScale)."
+          ) | Add-Content $env:GITHUB_STEP_SUMMARY
+          if ($m.error) { Write-Output "::warning::The measurement failed: $($m.error.Split("`n")[0])" }
+          if ($m.warning) { Write-Output "::warning::$($m.warning)" }
+          if ($m.firstFrameMs -gt 1000) { Write-Output "::warning::First frame after $($m.firstFrameMs) ms (budget 1000 ms)" }
+          if ($m.workingSetMb -gt 150) { Write-Output "::warning::Working set $($m.workingSetMb) MB (budget 150 MB)" }
+          if ($m.idleCpuPercent -gt 0.5) { Write-Output "::warning::Idle CPU $($m.idleCpuPercent)% (budget 0.5%)" }
+
+      - name: Upload the spike
+        uses: actions/upload-artifact@v4
+        with:
+          name: dockhub-2.0-faz0-win-x64
+          path: artifacts/spike
+
+      - name: Upload the measurement
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faz0-measurement
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: warn

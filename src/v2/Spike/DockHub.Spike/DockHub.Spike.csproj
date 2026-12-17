@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Faz 0 (plans/v2.0-yol-haritasi.md): a throwaway dock that tests WinUI 3 for DockHub 2.0. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>DockHub.Spike</AssemblyName>
+    <RootNamespace>DockHub.Spike</RootNamespace>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <DisableXamlGeneratedMain>true</DisableXamlGeneratedMain>
+    <SelfContained>true</SelfContained>
+    <WindowsAppSDKSelfContained>$(IsWindowsBuild)</WindowsAppSDKSelfContained>
+    <AppxGeneratePriEnabled>$(IsWindowsBuild)</AppxGeneratePriEnabled>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PublishReadyToRun Condition="'$(IsWindowsBuild)' == 'true'">true</PublishReadyToRun>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/*.cs" />
+  </ItemGroup>
+</Project>

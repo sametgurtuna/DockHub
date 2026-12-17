@@ -38,7 +38,9 @@ Boyut: S = birkaç saat, M = 1-2 gün, L = 3-5 gün, XL = 1 hafta ve üzeri.
 | 1.4.2, 1.4.3 | [v1.4.2-v1.4.3-widgetlar.md](v1.4.2-v1.4.3-widgetlar.md) | ✅ |
 | 1.4.4 | [v1.4.4-cila-ve-duzeltmeler.md](v1.4.4-cila-ve-duzeltmeler.md) | ✅ |
 | 1.5 | [v1.5-yol-haritasi.md](v1.5-yol-haritasi.md) | ✅ |
-| 1.5.1, 1.6, 2.0 | [v1.5.1-v1.6-yol-haritasi.md](v1.5.1-v1.6-yol-haritasi.md) | ⬜ |
+| 1.5.1, 1.6 | [v1.5.1-v1.6-yol-haritasi.md](v1.5.1-v1.6-yol-haritasi.md) | ✅ |
+| 1.7 | [v1.7-yol-haritasi.md](v1.7-yol-haritasi.md) | ✅ |
+| 2.0 | [v2.0-yol-haritasi.md](v2.0-yol-haritasi.md) | ⬜ |
 
 ## Referans
 

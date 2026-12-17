@@ -5,7 +5,7 @@
 # Kullanim: Scripts/make-signing-cert.sh <cikti klasoru> [parola]
 set -euo pipefail
 OUT="${1:?cikti klasoru ver}"
-PASSWORD="${2:-$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 32)}"
+PASSWORD="${2:-$(head -c 1024 /dev/urandom | LC_ALL=C tr -dc 'A-Za-z0-9' | head -c 32)}"
 NAME="DockHub Self-Signed"
 OPENSSL=/usr/bin/openssl   # macOS'un LibreSSL'i: urettigi .p12'yi `security import` okur.
 [ -x "$OPENSSL" ] || OPENSSL=openssl

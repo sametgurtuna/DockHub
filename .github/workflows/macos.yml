@@ -64,6 +64,7 @@ jobs:
       # MAC_SIGNING_PASSWORD, docs/mac-signing.md). This runs the same scripts with a throwaway certificate, so a
       # broken signing path shows here and not on release day: the designated requirement must name the certificate.
       - name: Signing with a throwaway certificate
+        timeout-minutes: 5
         run: |
           CERT_DIR="$RUNNER_TEMP/throwaway-cert"
           ./Scripts/make-signing-cert.sh "$CERT_DIR"

@@ -7,7 +7,7 @@ set -euo pipefail
 : "${MAC_SIGNING_PASSWORD:?MAC_SIGNING_PASSWORD yok}"
 TMP="${RUNNER_TEMP:-$(mktemp -d)}"
 KC="$TMP/dockhub-signing.keychain-db"
-KC_PASSWORD="$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 32)"
+KC_PASSWORD="$(head -c 1024 /dev/urandom | LC_ALL=C tr -dc 'A-Za-z0-9' | head -c 32)"
 
 security delete-keychain "$KC" 2>/dev/null || true
 security create-keychain -p "$KC_PASSWORD" "$KC"

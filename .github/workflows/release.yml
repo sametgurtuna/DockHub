@@ -159,6 +159,7 @@ jobs:
         env:
           MAC_SIGNING_CERT: ${{ secrets.MAC_SIGNING_CERT }}
           MAC_SIGNING_PASSWORD: ${{ secrets.MAC_SIGNING_PASSWORD }}
+        timeout-minutes: 5
         run: |
           chmod +x Scripts/*.sh
           if [ -z "$MAC_SIGNING_CERT" ]; then

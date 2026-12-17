@@ -24,7 +24,7 @@ The folder then holds:
 |---|---|
 | `MAC_SIGNING_CERT.txt` | Add its text as the repository secret `MAC_SIGNING_CERT` (*Settings › Secrets and variables › Actions*) |
 | `MAC_SIGNING_PASSWORD.txt` | Add its text as the secret `MAC_SIGNING_PASSWORD` |
-| `dockhub-signing.p12` | Keep it somewhere safe (a password manager). It is the certificate with its private key |
+| `dockhub-signing.p12` | Keep it somewhere safe (a password manager), together with the password from `MAC_SIGNING_PASSWORD.txt`. It is the certificate with its private key, and it opens only with that password |
 
 Then delete the two `.txt` files. The private key never needs to leave your computer and the secrets.
 

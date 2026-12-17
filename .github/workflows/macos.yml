@@ -99,6 +99,27 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+      # The release certificate from the repository secrets (docs/mac-signing.md) must load and sign, so a wrong or
+      # missing secret shows here and not on release day. No secrets in pull requests: the step is skipped there.
+      - name: Release certificate
+        if: github.event_name != 'pull_request'
+        timeout-minutes: 5
+        env:
+          MAC_SIGNING_CERT: ${{ secrets.MAC_SIGNING_CERT }}
+          MAC_SIGNING_PASSWORD: ${{ secrets.MAC_SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$MAC_SIGNING_CERT" ] || [ -z "$MAC_SIGNING_PASSWORD" ]; then
+            echo "::warning::MAC_SIGNING_CERT or MAC_SIGNING_PASSWORD is not set: a release would be ad-hoc signed."
+            exit 0
+          fi
+          rm -f "$RUNNER_TEMP/signing.env"
+          GITHUB_ENV="$RUNNER_TEMP/signing.env" ./Scripts/signing-keychain.sh
+          set -a; . "$RUNNER_TEMP/signing.env"; set +a
+          ./Scripts/package-dmg.sh debug | tee "$RUNNER_TEMP/package.log"
+          grep 'identifier "com.dockhub.mac" and certificate leaf = H"' "$RUNNER_TEMP/package.log"
+          security delete-keychain "$MAC_SIGNING_KEYCHAIN"
+          echo "The release certificate works." >> "$GITHUB_STEP_SUMMARY"
+
       # A look at the real app on a real Mac: the dock, the notch (as a pill: the runner has no notch), every layout
       # of every widget, the panels and the settings, light and dark, in English and Turkish, plus a video.
       # The app takes the screenshots itself (DockHub --showcase); bash, which starts it, may record the screen

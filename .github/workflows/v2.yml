@@ -24,13 +24,14 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      # The widget process goes into its own folder, so the two programs never overwrite each other's DLLs.
+      # Both programs share one folder and one copy of the .NET runtime. The dock goes second, so where a file
+      # exists in both, the dock's copy is the one kept.
       - name: Publish
         shell: pwsh
         run: |
-          dotnet publish src/v2/Spike/DockHub.Spike/DockHub.Spike.csproj -c Release -r win-x64 -o artifacts/spike
+          dotnet publish src/v2/Spike/DockHub.Spike.WidgetHost/DockHub.Spike.WidgetHost.csproj -c Release -r win-x64 -o artifacts/spike
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet publish src/v2/Spike/DockHub.Spike.WidgetHost/DockHub.Spike.WidgetHost.csproj -c Release -r win-x64 -o artifacts/spike/widgets
+          dotnet publish src/v2/Spike/DockHub.Spike/DockHub.Spike.csproj -c Release -r win-x64 -o artifacts/spike
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $mb = [math]::Round(((Get-ChildItem artifacts/spike -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)
           "Published size: $mb MB" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
@@ -67,6 +68,20 @@ jobs:
           if ($m.firstFrameMs -gt 1000) { Write-Output "::warning::First frame after $($m.firstFrameMs) ms (budget 1000 ms)" }
           if ($m.workingSetMb -gt 150) { Write-Output "::warning::Working set $($m.workingSetMb) MB (budget 150 MB)" }
           if ($m.idleCpuPercent -gt 0.5) { Write-Output "::warning::Idle CPU $($m.idleCpuPercent)% (budget 0.5%)" }
+
+      # Base64 in the log as well, for readers that can fetch logs but not artifacts.
+      - name: Print the screenshots
+        if: always()
+        shell: pwsh
+        run: |
+          $shots = Join-Path $env:RUNNER_TEMP 'shots'
+          if (-not (Test-Path $shots)) { exit 0 }
+          Get-ChildItem $shots -Filter *.png | ForEach-Object {
+            $text = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
+            Write-Output "SHOT-BEGIN $($_.Name)"
+            for ($i = 0; $i -lt $text.Length; $i += 2000) { Write-Output ('SHOT ' + $text.Substring($i, [Math]::Min(2000, $text.Length - $i))) }
+            Write-Output "SHOT-END $($_.Name)"
+          }
 
       - name: Upload the spike
         uses: actions/upload-artifact@v4

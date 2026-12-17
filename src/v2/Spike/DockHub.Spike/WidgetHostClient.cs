@@ -78,9 +78,7 @@ internal sealed class WidgetHostClient : IDisposable
         _cts = new CancellationTokenSource();
         _running = false;
         _startedAt = DateTime.UtcNow;
-        // The widget process is published into its own folder next to the dock, so the two never share DLLs.
-        string exe = Path.Combine(AppContext.BaseDirectory, "widgets", "DockHub.Spike.WidgetHost.exe");
-        if (!File.Exists(exe)) exe = Path.Combine(AppContext.BaseDirectory, "DockHub.Spike.WidgetHost.exe");
+        string exe = Path.Combine(AppContext.BaseDirectory, "DockHub.Spike.WidgetHost.exe");
         try
         {
             _process = Process.Start(new ProcessStartInfo(exe, (string[])["--pipe", name, "--parent", Environment.ProcessId.ToString()])

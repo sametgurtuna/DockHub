@@ -1,3 +1,4 @@
+using Microsoft.Graphics.Canvas.Effects;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Xaml;
@@ -77,7 +78,6 @@ internal sealed class ShapedGlassBackdrop : SystemBackdrop
         try
         {
             var c = SystemCompositor.Instance;
-            var backdrop = c.CreateHostBackdropBrush();
             _geometry = c.CreateRoundedRectangleGeometry();
             var sprite = c.CreateSpriteShape(_geometry);
             sprite.FillBrush = c.CreateColorBrush(Windows.UI.Color.FromArgb(255, 255, 255, 255));
@@ -87,12 +87,10 @@ internal sealed class ShapedGlassBackdrop : SystemBackdrop
             _surface.SourceVisual = _shapes;
             var mask = c.CreateSurfaceBrush(_surface);
             mask.Stretch = SysComp.CompositionStretch.Fill;
-            var brush = c.CreateMaskBrush();
-            brush.Source = backdrop;
-            brush.Mask = mask;
+            var brush = CreateMaskedBackdrop(c, mask);
             target.SystemBackdrop = brush;
             Apply();
-            Status = "ok";
+            Status = "ok (" + Way + ")";
         }
         catch (Exception e)
         {
@@ -101,6 +99,68 @@ internal sealed class ShapedGlassBackdrop : SystemBackdrop
             target.SystemBackdrop = SystemCompositor.Instance.CreateColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0));
         }
     }
+
+    /// <summary>
+    /// A mask brush won't take a backdrop brush as its source, so the cut is done by an effect. Tried in order, the
+    /// first that the compositor accepts wins (Status says which).
+    /// </summary>
+    private SysComp.CompositionBrush CreateMaskedBackdrop(SysComp.Compositor c, SysComp.CompositionBrush mask)
+    {
+        var attempts = new (string Name, Func<SysComp.CompositionBrush> Create)[]
+        {
+            ("alpha mask", () =>
+            {
+                var effect = new AlphaMaskEffect
+                {
+                    Source = new SysComp.CompositionEffectSourceParameter("backdrop"),
+                    AlphaMask = new SysComp.CompositionEffectSourceParameter("mask"),
+                };
+                var brush = c.CreateEffectFactory(effect).CreateBrush();
+                brush.SetSourceParameter("backdrop", c.CreateHostBackdropBrush());
+                brush.SetSourceParameter("mask", mask);
+                return brush;
+            }),
+            ("composite", () =>
+            {
+                var effect = new CompositeEffect { Mode = Microsoft.Graphics.Canvas.CanvasComposite.DestinationIn };
+                effect.Sources.Add(new SysComp.CompositionEffectSourceParameter("backdrop"));
+                effect.Sources.Add(new SysComp.CompositionEffectSourceParameter("mask"));
+                var brush = c.CreateEffectFactory(effect).CreateBrush();
+                brush.SetSourceParameter("backdrop", c.CreateHostBackdropBrush());
+                brush.SetSourceParameter("mask", mask);
+                return brush;
+            }),
+            ("mask over effect", () =>
+            {
+                var effect = new OpacityEffect { Opacity = 1, Source = new SysComp.CompositionEffectSourceParameter("backdrop") };
+                var inner = c.CreateEffectFactory(effect).CreateBrush();
+                inner.SetSourceParameter("backdrop", c.CreateHostBackdropBrush());
+                var brush = c.CreateMaskBrush();
+                brush.Source = inner;
+                brush.Mask = mask;
+                return brush;
+            }),
+        };
+        var failures = new List<string>();
+        foreach (var (name, create) in attempts)
+        {
+            try
+            {
+                var brush = create();
+                Way = name;
+                if (failures.Count > 0) Log.Write("shaped glass: " + string.Join("; ", failures));
+                return brush;
+            }
+            catch (Exception e)
+            {
+                failures.Add($"{name}: {e.Message.Split('\n')[^1].Trim()}");
+            }
+        }
+        throw new InvalidOperationException(string.Join("; ", failures));
+    }
+
+    /// <summary>Which effect made the cut.</summary>
+    public string Way { get; private set; } = "";
 
     protected override void OnTargetDisconnected(ICompositionSupportsSystemBackdrop target)
     {

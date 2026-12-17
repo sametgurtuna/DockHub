@@ -82,6 +82,8 @@ internal static class Native
 
     // ---------------------------------------------------------------- DWM and the 1.x blur
 
+    /// <summary>Lets a host backdrop brush show the blurred desktop behind this window.</summary>
+    public const int DWMWA_USE_HOSTBACKDROPBRUSH = 17;
     public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
     public const int DWMWA_BORDER_COLOR = 34;
 

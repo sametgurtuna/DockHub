@@ -5,6 +5,11 @@
     <AssemblyName>DockHub.Spike.WidgetHost</AssemblyName>
     <RootNamespace>DockHub.Spike.WidgetHost</RootNamespace>
     <SelfContained>true</SelfContained>
+    <!-- Plain .NET without the Windows projections: it is published into the dock's folder and shares its runtime
+         files, which are the same ones; nothing it loads can differ from what the dock loads. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <TargetPlatformMinVersion></TargetPlatformMinVersion>
+    <SupportedOSPlatformVersion></SupportedOSPlatformVersion>
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>

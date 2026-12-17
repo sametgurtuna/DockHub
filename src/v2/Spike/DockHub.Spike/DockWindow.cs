@@ -104,6 +104,8 @@ internal sealed partial class DockWindow
         Native.AddExStyle(Hwnd, Native.WS_EX_TOOLWINDOW | Native.WS_EX_NOACTIVATE, Native.WS_EX_APPWINDOW);
         int noBorder = unchecked((int)0xFFFFFFFE);
         Native.DwmSetWindowAttribute(Hwnd, Native.DWMWA_BORDER_COLOR, ref noBorder, sizeof(int));
+        int hostBackdrop = 1;
+        Native.DwmSetWindowAttribute(Hwnd, Native.DWMWA_USE_HOSTBACKDROPBRUSH, ref hostBackdrop, sizeof(int));
         _subclass = WndProc;
         Native.SetWindowSubclass(Hwnd, _subclass, 1, 0);
 

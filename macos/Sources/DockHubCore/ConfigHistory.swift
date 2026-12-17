@@ -119,6 +119,10 @@ public final class ConfigHistory: @unchecked Sendable {
         item.pinnedEnd = snapshot.pinnedEnd
         item.display = snapshot.display
         item.surface = snapshot.surface
+        item.desktopSize = snapshot.desktopSize
+        item.stackId = snapshot.stackId
+        item.stackFront = snapshot.stackFront
+        item.stackSmart = snapshot.stackSmart
         item.groupName = snapshot.groupName
         item.groupAccent = snapshot.groupAccent
         item.children = snapshot.children?.map { reuse($0, live) }

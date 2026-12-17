@@ -26,7 +26,8 @@ public extension AppConfig {
             }
         }
         var kopya = self
-        kopya.items = ayarsiz(items)
+        // Masaustu widget'lari dock'un yerlesimi degil: tasinmalari dock'u yeniden kurdurmasin (1.7).
+        kopya.items = ayarsiz(items.filter { !$0.isOnDesktop })
         return (try? JSONStore.encoder.encode(kopya)) ?? Data()
     }
 }

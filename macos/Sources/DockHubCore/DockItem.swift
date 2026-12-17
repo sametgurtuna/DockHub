@@ -24,6 +24,18 @@ public struct DockItem: Codable, Sendable, Identifiable, Equatable {
     public var surface: String?
     /// Yalniz widget'lar: gosterecek bir sey yokken kucuk kutucuk olarak durur.
     public var collapseWhenIdle: Bool
+    /// Masaustu widget'lari (1.7, Windows'ta 1.5): ekranin calisma alaninin sol ust kosesinden uzaklik (nokta).
+    /// nil: henuz yerlestirilmedi.
+    public var desktopX: Double?
+    public var desktopY: Double?
+    /// "small", "medium" ya da "large" (`DesktopCells`). nil: dock'taki gibi.
+    public var desktopSize: String?
+    /// Ayni karta birakilan widget'larin yigini. nil: tek basina.
+    public var stackId: String?
+    /// Yiginda ondeki widget.
+    public var stackFront: Bool = false
+    /// Yigin o an onemli olana kendiliginden doner (`StackRules`).
+    public var stackSmart: Bool = false
     /// Yalniz gruplar (klasor).
     public var groupName: String?
     /// WPF firca anahtari ("AccentBlueBrush" vb.). Dosya Windows'la ortak
@@ -34,6 +46,10 @@ public struct DockItem: Codable, Sendable, Identifiable, Equatable {
 
     /// C#: DockItem.BarSurface
     public static let barSurface = "bar"
+    /// C#: DockItem.DesktopSurface. Pencerelerin altinda masaustunde; `display` ekrani.
+    public static let desktopSurface = "desktop"
+
+    public var isOnDesktop: Bool { kind == .widget && surface == DockItem.desktopSurface }
 
     public init(id: String = DockItem.newId(), kind: DockItemKind,
                 path: String? = nil, arguments: String? = nil, name: String? = nil,
@@ -64,6 +80,12 @@ public struct DockItem: Codable, Sendable, Identifiable, Equatable {
         display = r.optional("display")
         surface = r.optional("surface")
         collapseWhenIdle = r("collapseWhenIdle", false)
+        desktopX = r.optional("desktopX")
+        desktopY = r.optional("desktopY")
+        desktopSize = r.optional("desktopSize")
+        stackId = r.optional("stackId")
+        stackFront = r("stackFront", false)
+        stackSmart = r("stackSmart", false)
         groupName = r.optional("groupName")
         groupAccent = r.optional("groupAccent")
         children = r.optional("children")
@@ -84,6 +106,12 @@ public struct DockItem: Codable, Sendable, Identifiable, Equatable {
         try w.unlessNil("display", display)
         try w.unlessNil("surface", surface)
         try w.unlessFalse("collapseWhenIdle", collapseWhenIdle)
+        try w.unlessNil("desktopX", desktopX)
+        try w.unlessNil("desktopY", desktopY)
+        try w.unlessNil("desktopSize", desktopSize)
+        try w.unlessNil("stackId", stackId)
+        try w.unlessFalse("stackFront", stackFront)
+        try w.unlessFalse("stackSmart", stackSmart)
         try w.unlessNil("groupName", groupName)
         try w.unlessNil("groupAccent", groupAccent)
         try w.unlessNil("children", children)

@@ -7,6 +7,7 @@
     <RootNamespace>DockHub.Spike</RootNamespace>
     <DisableXamlGeneratedMain>true</DisableXamlGeneratedMain>
     <SelfContained>true</SelfContained>
+    <WindowsAppSDKSelfContained>$(IsWindowsBuild)</WindowsAppSDKSelfContained>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <PublishReadyToRun Condition="'$(IsWindowsBuild)' == 'true'">true</PublishReadyToRun>
   </PropertyGroup>

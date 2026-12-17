@@ -4,7 +4,6 @@
   <PropertyGroup>
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
-    <WindowsAppSDKSelfContained>$(IsWindowsBuild)</WindowsAppSDKSelfContained>
     <AppxGeneratePriEnabled>$(IsWindowsBuild)</AppxGeneratePriEnabled>
   </PropertyGroup>
   <ItemGroup>

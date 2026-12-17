@@ -7,6 +7,9 @@
     <RootNamespace>DockHub</RootNamespace>
     <DisableXamlGeneratedMain>true</DisableXamlGeneratedMain>
     <SelfContained>true</SelfContained>
+    <!-- The Windows App SDK travels with the app (no runtime install). Only for the app: the SDK refuses it on a
+         class library. -->
+    <WindowsAppSDKSelfContained>$(IsWindowsBuild)</WindowsAppSDKSelfContained>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <PublishReadyToRun Condition="'$(IsWindowsBuild)' == 'true'">true</PublishReadyToRun>
   </PropertyGroup>

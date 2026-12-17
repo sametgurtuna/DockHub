@@ -164,6 +164,14 @@ public sealed class WidgetRunner : IDisposable
     /// <summary>Waits until the widget thread has run what was posted so far (tests).</summary>
     internal void Drain() => _loop.Drain(TimeSpan.FromSeconds(5));
 
+    /// <summary>The periods of a widget's timers right now (tests).</summary>
+    internal IReadOnlyList<TimeSpan> PeriodsOf(string id)
+    {
+        Instance? instance;
+        lock (_gate) _instances.TryGetValue(id, out instance);
+        return instance?.Periods ?? [];
+    }
+
     public void Dispose()
     {
         lock (_gate)
@@ -253,6 +261,11 @@ public sealed class WidgetRunner : IDisposable
             lock (_tickers) foreach (var ticker in _tickers) ticker.Retime();
         }
 
+        public IReadOnlyList<TimeSpan> Periods
+        {
+            get { lock (_tickers) return [.. _tickers.Select(t => t.Period)]; }
+        }
+
         public void StopTimers()
         {
             lock (_tickers)
@@ -282,9 +295,12 @@ public sealed class WidgetRunner : IDisposable
                 Retime();
             }
 
+            public TimeSpan Period { get; private set; }
+
             public void Retime()
             {
                 var period = _followsPower && _owner.PowerSaving ? _interval * 3 : _interval;
+                Period = period;
                 try { _timer.Change(period, period); }
                 catch (ObjectDisposedException) { }
             }

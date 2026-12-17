@@ -188,12 +188,14 @@ public class WidgetRunnerTests
     {
         using var h = new Harness();
         h.Run(("t", "ticking", null));
-        Thread.Sleep(350);
+        // Waits for two ticks (timers come late on a busy machine), then removes the widget.
+        var until = DateTime.UtcNow.AddSeconds(5);
+        while (h.Of(WidgetProtocol.View).Count < 2 && DateTime.UtcNow < until) Thread.Sleep(20);
+        Assert.True(h.Of(WidgetProtocol.View).Count >= 2);
         h.Run();
-        Thread.Sleep(100);
+        Assert.Empty(h.Runner.PeriodsOf("t"));
         int count = h.Of(WidgetProtocol.View).Count;
-        Assert.InRange(count, 2, 6);
-        Thread.Sleep(300);
+        Thread.Sleep(400);
         Assert.Equal(count, h.Of(WidgetProtocol.View).Count);
     }
 
@@ -202,17 +204,17 @@ public class WidgetRunnerTests
     {
         using var h = new Harness();
         h.Run(("t", "ticking", null));
-        Thread.Sleep(300);
-        int start = h.Of(WidgetProtocol.View).Count;
-        Thread.Sleep(1000);
-        int fast = h.Of(WidgetProtocol.View).Count - start;
+        Assert.Equal([TimeSpan.FromMilliseconds(100)], h.Runner.PeriodsOf("t"));
+
         h.Runner.Handle(WidgetProtocol.Message(WidgetProtocol.Power, m => m["saving"] = true));
+        Assert.Equal([TimeSpan.FromMilliseconds(300)], h.Runner.PeriodsOf("t"));
+        // Timers can only come late on a busy machine, never early: at most 5 ticks in 1.2 s at 300 ms.
         int before = h.Of(WidgetProtocol.View).Count;
         Thread.Sleep(1200);
-        int slow = h.Of(WidgetProtocol.View).Count - before;
-        // Every 300 ms while saving: at most 5 ticks in 1.2 s however busy the machine is.
-        Assert.InRange(slow, 1, 5);
-        Assert.True(fast >= slow + 2, $"{slow} ticks while saving, {fast} before");
+        Assert.InRange(h.Of(WidgetProtocol.View).Count - before, 0, 5);
+
+        h.Runner.Handle(WidgetProtocol.Message(WidgetProtocol.Power, m => m["saving"] = false));
+        Assert.Equal([TimeSpan.FromMilliseconds(100)], h.Runner.PeriodsOf("t"));
     }
 
     [Fact]

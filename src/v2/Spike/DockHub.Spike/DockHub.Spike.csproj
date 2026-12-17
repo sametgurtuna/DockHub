@@ -1,26 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\..\build\WinUI.props" />
   <!-- Faz 0 (plans/v2.0-yol-haritasi.md): a throwaway dock that tests WinUI 3 for DockHub 2.0. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <AssemblyName>DockHub.Spike</AssemblyName>
     <RootNamespace>DockHub.Spike</RootNamespace>
-    <UseWinUI>true</UseWinUI>
-    <WindowsPackageType>None</WindowsPackageType>
     <DisableXamlGeneratedMain>true</DisableXamlGeneratedMain>
     <SelfContained>true</SelfContained>
-    <WindowsAppSDKSelfContained>$(IsWindowsBuild)</WindowsAppSDKSelfContained>
-    <AppxGeneratePriEnabled>$(IsWindowsBuild)</AppxGeneratePriEnabled>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <PublishReadyToRun Condition="'$(IsWindowsBuild)' == 'true'">true</PublishReadyToRun>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Only the WinUI part of the Windows App SDK (it brings Foundation and Interactive Experiences): the meta
-         package also carries AI, ML, search and widgets runtimes, hundreds of MB the dock doesn't use. -->
-    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
-    <!-- Off Windows the build is framework dependent (see Directory.Build.props), which needs the runtime package. -->
-    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" Condition="'$(IsWindowsBuild)' != 'true'" />
     <!-- Effect descriptions for the compositor (the shaped glass). -->
-    <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
+    <PackageReference Include="Microsoft.Graphics.Win2D" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../Shared/*.cs" />

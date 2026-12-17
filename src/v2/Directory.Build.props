@@ -1,17 +1,17 @@
 <Project>
-  <!-- DockHub 2.0 (plans/v2.0-yol-haritasi.md). Windows 11 only, code-only WinUI 3 (no .xaml files). -->
+  <!-- DockHub 2.0 (plans/v2.0-yol-haritasi.md). Settings every project shares. Windows projects also import
+       build/Windows.props; the portable ones (Core, the widget SDK, tests) build and test on any OS. -->
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
-    <TargetPlatformMinVersion>10.0.22000.0</TargetPlatformMinVersion>
-    <SupportedOSPlatformVersion>10.0.22000.0</SupportedOSPlatformVersion>
-    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <Version>2.0.0</Version>
+    <Company>DockHub</Company>
+    <Product>DockHub</Product>
     <!-- True on Windows. Off on Linux and macOS, where the Windows-only manifest and PRI tools of the Windows App SDK
-         can't run: there the build only checks that the code compiles. -->
+         can't run: there a Windows project's build only checks that the code compiles. -->
     <IsWindowsBuild>false</IsWindowsBuild>
     <IsWindowsBuild Condition="'$(OS)' == 'Windows_NT'">true</IsWindowsBuild>
   </PropertyGroup>

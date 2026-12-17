@@ -1,0 +1,17 @@
+<Project>
+  <!-- A WinUI 3 project: code-only (no .xaml), unpackaged, the Windows App SDK carried along. -->
+  <Import Project="Windows.props" />
+  <PropertyGroup>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>$(IsWindowsBuild)</WindowsAppSDKSelfContained>
+    <AppxGeneratePriEnabled>$(IsWindowsBuild)</AppxGeneratePriEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Only the WinUI part of the Windows App SDK (it brings Foundation and Interactive Experiences): the meta
+         package also carries AI, ML, search and widgets runtimes, hundreds of MB DockHub doesn't use. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" />
+    <!-- Off Windows the build is framework dependent, which needs the runtime package. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Condition="'$(IsWindowsBuild)' != 'true'" />
+  </ItemGroup>
+</Project>

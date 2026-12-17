@@ -1,0 +1,72 @@
+using System.Text.Json.Nodes;
+
+namespace DockHub.Core.Settings;
+
+/// <summary>
+/// One entry of config.json's "items": an app, a widget, a separator or a group. A view over the JSON object itself:
+/// reading and writing go straight to it, so fields this version doesn't know are kept.
+/// </summary>
+public sealed class DockItemNode
+{
+    public DockItemNode(JsonObject node) => Node = node;
+
+    public JsonObject Node { get; }
+
+    public string Id
+    {
+        get => Node.GetString("id") ?? "";
+        set => Node["id"] = value;
+    }
+
+    public DockItemKind Kind
+    {
+        get => Node.GetEnum("kind", DockItemKind.App);
+        set => Node["kind"] = value.ToString();
+    }
+
+    public string? Path { get => Node.GetString("path"); set => Node.SetOrRemove("path", value); }
+
+    public string? Arguments { get => Node.GetString("arguments"); set => Node.SetOrRemove("arguments", value); }
+
+    public string? Name { get => Node.GetString("name"); set => Node.SetOrRemove("name", value); }
+
+    /// <summary>A widget's type, such as "clock" or "weather".</summary>
+    public string? Widget { get => Node.GetString("widget"); set => Node.SetOrRemove("widget", value); }
+
+    public string? Variant { get => Node.GetString("variant"); set => Node.SetOrRemove("variant", value); }
+
+    /// <summary>A widget's own settings, as the widget wrote them.</summary>
+    public JsonObject? Settings => Node["settings"] as JsonObject;
+
+    /// <summary>"bar" (on the dock), "desktop", or null for the dock's default place.</summary>
+    public string? Surface { get => Node.GetString("surface"); set => Node.SetOrRemove("surface", value); }
+
+    public bool PinnedEnd { get => Node.GetBool("pinnedEnd", false); set => Node.SetOrRemove("pinnedEnd", value ? true : null); }
+
+    public string? GroupName { get => Node.GetString("groupName"); set => Node.SetOrRemove("groupName", value); }
+
+    public IReadOnlyList<DockItemNode> Children =>
+        Node["children"] is JsonArray children ? children.OfType<JsonObject>().Select(c => new DockItemNode(c)).ToList() : [];
+
+    /// <summary>Ten hex digits, as 1.x makes them.</summary>
+    public static string NewId() => Guid.NewGuid().ToString("N")[..10];
+
+    public static DockItemNode App(string path, string? name = null, string? arguments = null)
+    {
+        var item = new DockItemNode(new JsonObject { ["id"] = NewId(), ["kind"] = nameof(DockItemKind.App) }) { Path = path };
+        item.Name = name;
+        item.Arguments = arguments;
+        return item;
+    }
+
+    public static DockItemNode NewWidget(string widget, string? variant = null)
+    {
+        var item = new DockItemNode(new JsonObject { ["id"] = NewId(), ["kind"] = nameof(DockItemKind.Widget) }) { Widget = widget };
+        item.Variant = variant;
+        return item;
+    }
+
+    public static DockItemNode Separator() => new(new JsonObject { ["id"] = NewId(), ["kind"] = nameof(DockItemKind.Separator) });
+
+    public override string ToString() => $"{Kind} {Id} {Path ?? Widget ?? GroupName}";
+}

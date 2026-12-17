@@ -1,0 +1,47 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+
+namespace DockHub.Core.Protocol;
+
+/// <summary>Builders for view trees (see <see cref="ViewTree"/>), for widget authors.</summary>
+public static class View
+{
+    public static JsonObject Row(double gap, params JsonObject?[] children) => Stack("h", gap, children);
+
+    public static JsonObject Column(double gap, params JsonObject?[] children) => Stack("v", gap, children);
+
+    public static JsonObject Stack(string orientation, double gap, IEnumerable<JsonObject?> children, string align = "center")
+    {
+        var array = new JsonArray();
+        foreach (var child in children)
+            if (child is not null) array.Add(child);
+        return new JsonObject { ["k"] = "stack", ["o"] = orientation, ["gap"] = gap, ["align"] = align, ["children"] = array };
+    }
+
+    public static JsonObject Text(string text, string style = "body", string tone = "default")
+        => new() { ["k"] = "text", ["text"] = text, ["style"] = style, ["tone"] = tone };
+
+    public static JsonObject Bar(double value, string tone = "accent") => new() { ["k"] = "bar", ["value"] = Math.Clamp(value, 0, 1), ["tone"] = tone };
+
+    public static JsonObject Ring(double value, double size = 32, string tone = "accent", JsonObject? child = null)
+    {
+        var ring = new JsonObject { ["k"] = "ring", ["value"] = Math.Clamp(value, 0, 1), ["size"] = size, ["tone"] = tone };
+        if (child is not null) ring["child"] = child;
+        return ring;
+    }
+
+    public static JsonObject Spark(IEnumerable<double> values, string tone = "accent")
+    {
+        var array = new JsonArray();
+        foreach (double v in values) array.Add(Math.Clamp(v, 0, 1));
+        return new JsonObject { ["k"] = "spark", ["values"] = array, ["tone"] = tone };
+    }
+
+    /// <summary>A Segoe Fluent Icons glyph by its code point, such as 0xE7F4.</summary>
+    public static JsonObject Glyph(int code, double size = 16, string tone = "default")
+        => new() { ["k"] = "glyph", ["code"] = code.ToString("X4", CultureInfo.InvariantCulture), ["size"] = size, ["tone"] = tone };
+
+    public static JsonObject Spacer(double size) => new() { ["k"] = "spacer", ["size"] = size };
+
+    public static JsonObject Button(string action, JsonObject child) => new() { ["k"] = "button", ["action"] = action, ["child"] = child };
+}

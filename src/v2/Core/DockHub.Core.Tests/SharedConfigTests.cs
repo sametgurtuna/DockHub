@@ -1,0 +1,109 @@
+using System.Text.Json.Nodes;
+using DockHub.Core.Settings;
+
+namespace DockHub.Core.Tests;
+
+public class SharedConfigTests
+{
+    private static SharedConfig Fixture() => new(JsonNode.Parse(File.ReadAllText(TempHome.Fixture("config-windows.json")))!.AsObject());
+
+    [Fact]
+    public void Reads_1x_settings_by_their_1x_names()
+    {
+        var c = Fixture();
+        Assert.Equal(2, c.FileVersion);
+        Assert.Equal(ThemePreference.System, c.Theme);
+        Assert.Equal(BackdropKind.Transparent, c.Backdrop);
+        Assert.Equal(0.3, c.TintOpacity);
+        Assert.Equal(DockSize.Large, c.Size);
+        Assert.Equal(DockEdge.Left, c.Edge);
+        Assert.Equal(DockLayout.Attached, c.Layout);
+        Assert.Equal(30, c.Magnification);
+        Assert.Equal(MotionPreference.Reduced, c.Motion);
+        Assert.Equal(UiLanguage.Turkish, c.Language);
+        Assert.Equal(TaskbarMode.ShowBoth, c.TaskbarMode);
+        Assert.True(c.AutoHide);
+        Assert.True(c.AssistantEnabled);
+    }
+
+    [Fact]
+    public void Missing_settings_mean_1x_defaults()
+    {
+        var c = new SharedConfig(new JsonObject());
+        Assert.Equal(ThemePreference.Dark, c.Theme);
+        Assert.Equal(BackdropKind.Blur, c.Backdrop);
+        Assert.Equal(0.55, c.TintOpacity);
+        Assert.Equal(16, c.Magnification);
+        Assert.Equal(TaskbarMode.Replace, c.TaskbarMode);
+        Assert.False(c.AssistantEnabled);
+        Assert.True(c.HideOnFullscreen);
+        Assert.Empty(c.Items);
+    }
+
+    [Fact]
+    public void Old_and_wrong_values_fall_back_safely()
+    {
+        var c = new SharedConfig(new JsonObject
+        {
+            ["version"] = 1,
+            ["backdrop"] = "Transparent",
+            ["taskbarMode"] = "HideTaskbar",
+            ["theme"] = "Purple",
+            ["magnification"] = 400,
+            ["tintOpacity"] = "0.7",
+        });
+        Assert.Equal(BackdropKind.Solid, c.Backdrop); // before 0.3, Transparent meant solid
+        Assert.Equal(TaskbarMode.Replace, c.TaskbarMode);
+        Assert.Equal(ThemePreference.Dark, c.Theme);
+        Assert.Equal(40, c.Magnification);
+        Assert.Equal(0.7, c.TintOpacity);
+
+        var mica = new SharedConfig(new JsonObject { ["version"] = 2, ["backdrop"] = "mica" });
+        Assert.Equal(BackdropKind.Blur, mica.Backdrop);
+    }
+
+    [Fact]
+    public void Items_keep_fields_this_version_does_not_know()
+    {
+        var c = Fixture();
+        var items = c.Items;
+        Assert.Equal(5, items.Count);
+        Assert.Equal("This PC", items[0].Name);
+        Assert.Equal(DockItemKind.Widget, items[1].Kind);
+        Assert.Equal("weather", items[1].Widget);
+        Assert.Equal("Ankara", items[1].Settings!["city"]!.GetValue<string>());
+        Assert.Equal("Claude", items[4].Children[0].Name);
+
+        items[1].Variant = "forecast";
+        Assert.True(items[1].Node["collapseWhenIdle"]!.GetValue<bool>());
+        Assert.Equal("forecast", c.Root["items"]![1]!["variant"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Adding_and_removing_items_raises_changed()
+    {
+        var c = new SharedConfig(new JsonObject());
+        var changes = new List<string>();
+        c.Changed += changes.Add;
+        var app = DockItemNode.App(@"C:\Windows\notepad.exe");
+        c.AddItem(app);
+        c.AddItem(DockItemNode.Separator(), 0);
+        Assert.Equal(DockItemKind.Separator, c.Items[0].Kind);
+        Assert.True(c.RemoveItem(app.Id));
+        Assert.False(c.RemoveItem("nope"));
+        Assert.Equal(["items", "items", "items"], changes);
+        Assert.Equal(10, app.Id.Length);
+    }
+
+    [Fact]
+    public void Setting_the_same_value_is_not_a_change()
+    {
+        var c = new SharedConfig(new JsonObject { ["theme"] = "Light" });
+        int changes = 0;
+        c.Changed += _ => changes++;
+        c.Theme = ThemePreference.Light;
+        Assert.Equal(0, changes);
+        c.Theme = ThemePreference.Dark;
+        Assert.Equal(1, changes);
+    }
+}

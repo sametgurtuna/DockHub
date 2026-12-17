@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>DockHub.Core.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DockHub.Core\DockHub.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The settings file 1.x writes, with every setting in use (shared with 1.x's and the Mac's tests). -->
+    <None Include="..\..\..\..\tests\fixtures\config-windows.json" Link="Fixtures\config-windows.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

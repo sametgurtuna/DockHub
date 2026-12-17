@@ -1,0 +1,218 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace DockHub.Core.Protocol;
+
+/// <summary>
+/// A widget's view: a small tree of nodes that says what to show, never how it looks. The dock draws it with its own
+/// design (DockHub.UI), so every widget, built-in or from the community store, looks like part of DockHub.
+///
+/// Nodes ("k" is the kind):
+/// <list type="bullet">
+/// <item>stack: o ("h" or "v"), gap (0-32), align ("start", "center", "end"), children</item>
+/// <item>text: text, style ("display", "title", "body", "caption"), tone</item>
+/// <item>bar: value (0-1), tone</item>
+/// <item>ring: value (0-1), size (12-64), tone, child (optional, drawn inside)</item>
+/// <item>spark: values (up to 60 numbers, 0-1), tone</item>
+/// <item>glyph: code (hex code point of a Segoe Fluent Icons glyph), size (10-40), tone</item>
+/// <item>spacer: size (0-64)</item>
+/// <item>button: action (letters, digits, "-", "_", ":", up to 40), child</item>
+/// </list>
+/// Tones: "default", "dim", "accent", "good", "warn", "bad".
+/// </summary>
+public static class ViewTree
+{
+    public const int MaxDepth = 8;
+    public const int MaxNodes = 200;
+    public const int MaxChildren = 32;
+    public const int MaxText = 200;
+    public const int MaxTotalText = 2000;
+    public const int MaxSpark = 60;
+
+    private static readonly string[] Tones = ["default", "dim", "accent", "good", "warn", "bad"];
+    private static readonly string[] Styles = ["display", "title", "body", "caption"];
+    private static readonly string[] Aligns = ["start", "center", "end"];
+
+    /// <summary>
+    /// Checks a tree from a widget and returns a clean copy: only known kinds and fields, values clamped to their
+    /// ranges, defaults filled in. Null with a reason when the tree breaks a rule (too deep, too big, unknown kind).
+    /// </summary>
+    public static JsonObject? Validate(JsonNode? root, out string? error)
+    {
+        var budget = new Budget();
+        try
+        {
+            var clean = Clean(root, 1, budget);
+            error = null;
+            return clean;
+        }
+        catch (InvalidViewException e)
+        {
+            error = e.Message;
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The tree's structure without its data: equal shapes mean the drawn elements can be kept and only their text,
+    /// values and glyphs changed (the usual update), instead of drawing the widget anew.
+    /// </summary>
+    public static string Shape(JsonObject root)
+    {
+        var shape = new StringBuilder();
+        AppendShape(root, shape);
+        return shape.ToString();
+    }
+
+    private static void AppendShape(JsonObject node, StringBuilder shape)
+    {
+        string kind = Str(node, "k");
+        shape.Append(kind);
+        switch (kind)
+        {
+            case "stack":
+                shape.Append(':').Append(Str(node, "o")).Append(':').Append(Str(node, "align")).Append('[');
+                if (node["children"] is JsonArray children)
+                    foreach (var child in children.OfType<JsonObject>())
+                    {
+                        AppendShape(child, shape);
+                        shape.Append(',');
+                    }
+                shape.Append(']');
+                break;
+            case "text":
+                shape.Append(':').Append(Str(node, "style")).Append(':').Append(Str(node, "tone"));
+                break;
+            case "ring":
+                shape.Append(':').Append(Num(node, "size")).Append(':').Append(Str(node, "tone")).Append('(');
+                if (node["child"] is JsonObject inner) AppendShape(inner, shape);
+                shape.Append(')');
+                break;
+            case "button":
+                shape.Append(':').Append(Str(node, "action")).Append('(');
+                if (node["child"] is JsonObject content) AppendShape(content, shape);
+                shape.Append(')');
+                break;
+            case "glyph":
+                shape.Append(':').Append(Num(node, "size")).Append(':').Append(Str(node, "tone"));
+                break;
+            case "spacer":
+                shape.Append(':').Append(Num(node, "size"));
+                break;
+            default:
+                shape.Append(':').Append(Str(node, "tone"));
+                break;
+        }
+    }
+
+    private sealed class Budget
+    {
+        public int Nodes;
+        public int Text;
+    }
+
+    private sealed class InvalidViewException(string message) : Exception(message);
+
+    private static JsonObject Clean(JsonNode? node, int depth, Budget budget)
+    {
+        if (node is not JsonObject o) throw new InvalidViewException("a node is not an object");
+        if (depth > MaxDepth) throw new InvalidViewException($"deeper than {MaxDepth}");
+        if (++budget.Nodes > MaxNodes) throw new InvalidViewException($"more than {MaxNodes} nodes");
+
+        string kind = Str(o, "k");
+        var clean = new JsonObject { ["k"] = kind };
+        switch (kind)
+        {
+            case "stack":
+            {
+                clean["o"] = Str(o, "o") == "h" ? "h" : "v";
+                clean["gap"] = Clamp(Num(o, "gap", 4), 0, 32);
+                clean["align"] = OneOf(Str(o, "align"), Aligns, "center");
+                var children = new JsonArray();
+                if (o["children"] is JsonArray list)
+                {
+                    if (list.Count > MaxChildren) throw new InvalidViewException($"a stack has more than {MaxChildren} children");
+                    foreach (var child in list) children.Add(Clean(child, depth + 1, budget));
+                }
+                clean["children"] = children;
+                break;
+            }
+            case "text":
+            {
+                string text = Str(o, "text");
+                if (text.Length > MaxText) text = text[..MaxText];
+                budget.Text += text.Length;
+                if (budget.Text > MaxTotalText) throw new InvalidViewException($"more than {MaxTotalText} characters of text");
+                clean["text"] = text;
+                clean["style"] = OneOf(Str(o, "style"), Styles, "body");
+                clean["tone"] = OneOf(Str(o, "tone"), Tones, "default");
+                break;
+            }
+            case "bar":
+                clean["value"] = Clamp(Num(o, "value", 0), 0, 1);
+                clean["tone"] = OneOf(Str(o, "tone"), Tones, "accent");
+                break;
+            case "ring":
+                clean["value"] = Clamp(Num(o, "value", 0), 0, 1);
+                clean["size"] = Clamp(Num(o, "size", 32), 12, 64);
+                clean["tone"] = OneOf(Str(o, "tone"), Tones, "accent");
+                if (o["child"] is JsonObject inner) clean["child"] = Clean(inner, depth + 1, budget);
+                break;
+            case "spark":
+            {
+                var values = new JsonArray();
+                if (o["values"] is JsonArray list)
+                    foreach (var v in list.TakeLast(MaxSpark))
+                        values.Add(Clamp(NumberOf(v) ?? 0, 0, 1));
+                clean["values"] = values;
+                clean["tone"] = OneOf(Str(o, "tone"), Tones, "accent");
+                break;
+            }
+            case "glyph":
+            {
+                string code = Str(o, "code");
+                if (!int.TryParse(code, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int point) || point < 0x20 || point > 0x10FFFF
+                    || point is >= 0xD800 and <= 0xDFFF)
+                    throw new InvalidViewException($"glyph code \"{code}\" is not a character");
+                clean["code"] = point.ToString("X4", CultureInfo.InvariantCulture);
+                clean["size"] = Clamp(Num(o, "size", 16), 10, 40);
+                clean["tone"] = OneOf(Str(o, "tone"), Tones, "default");
+                break;
+            }
+            case "spacer":
+                clean["size"] = Clamp(Num(o, "size", 4), 0, 64);
+                break;
+            case "button":
+            {
+                string action = Str(o, "action");
+                if (action.Length is 0 or > 40 || !action.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or ':'))
+                    throw new InvalidViewException($"button action \"{action}\" is not a valid name");
+                clean["action"] = action;
+                clean["child"] = Clean(o["child"], depth + 1, budget);
+                break;
+            }
+            default:
+                throw new InvalidViewException($"unknown node kind \"{kind}\"");
+        }
+        return clean;
+    }
+
+    private static string Str(JsonObject o, string name) => o[name] is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : "";
+
+    private static double Num(JsonObject o, string name, double fallback = 0) => NumberOf(o[name]) ?? fallback;
+
+    /// <summary>A finite number, whether it came from parsed JSON or was set in code.</summary>
+    private static double? NumberOf(JsonNode? node)
+    {
+        if (node is not JsonValue v || v.GetValueKind() != JsonValueKind.Number) return null;
+        double? d = v.TryGetValue(out double a) ? a : v.TryGetValue(out int b) ? b : v.TryGetValue(out long c) ? c
+            : v.TryGetValue(out float f) ? f : v.TryGetValue(out decimal m) ? (double)m : null;
+        return d is double x && double.IsFinite(x) ? x : null;
+    }
+
+    private static double Clamp(double value, double min, double max) => double.IsFinite(value) ? Math.Clamp(value, min, max) : min;
+
+    private static string OneOf(string value, string[] allowed, string fallback) => Array.IndexOf(allowed, value) >= 0 ? value : fallback;
+}

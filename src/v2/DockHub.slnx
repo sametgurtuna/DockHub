@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/Core/">
+    <Project Path="Core/DockHub.Core/DockHub.Core.csproj" />
+    <Project Path="Core/DockHub.Core.Tests/DockHub.Core.Tests.csproj" />
+  </Folder>
+</Solution>

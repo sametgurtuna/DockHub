@@ -1,0 +1,77 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace DockHub.Core.Settings;
+
+/// <summary>How the glass behind the dock is made (plans/v2.0-yol-haritasi.md, Faz 0).</summary>
+public enum GlassKind
+{
+    /// <summary>The blurred desktop cut to the bar's shape; the rest of the window is see-through.</summary>
+    Shaped,
+    /// <summary>Windows Acrylic over the whole window.</summary>
+    Acrylic,
+    /// <summary>1.x's blur.</summary>
+    Accent,
+    /// <summary>No blur, a translucent color. Works everywhere.</summary>
+    Color,
+}
+
+/// <summary>When DockHub saves power: fewer effects, slower widget updates.</summary>
+public enum BatterySaving
+{
+    /// <summary>On battery, or when Windows' energy saver is on.</summary>
+    Auto,
+    Always,
+    Never,
+}
+
+/// <summary>What the Start button and the Windows key open.</summary>
+public enum StartMenuChoice { DockHub, Windows }
+
+/// <summary>config.v2.json: settings only DockHub 2.0 has. Names it doesn't know (from a newer 2.x) are kept.</summary>
+public sealed class V2Settings
+{
+    public const int CurrentSchema = 1;
+
+    public int Schema { get; set; } = CurrentSchema;
+
+    /// <summary>Set once, when 2.0 first started over 1.x's settings.</summary>
+    public MigrationRecord? Migration { get; set; }
+
+    public GlassKind Glass { get; set; } = GlassKind.Shaped;
+
+    public BatterySaving BatterySaving { get; set; } = BatterySaving.Auto;
+
+    public StartMenuChoice StartMenu { get; set; } = StartMenuChoice.DockHub;
+
+    /// <summary>The first-run tour was finished or skipped.</summary>
+    public bool TourDone { get; set; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Unknown { get; set; }
+
+    public V2Settings Clone() => JsonSerializer.Deserialize(JsonSerializer.Serialize(this, V2SettingsJson.Default.V2Settings), V2SettingsJson.Default.V2Settings)!;
+}
+
+/// <summary>When and from what 1.x's settings were taken over, and where the copy made before it is.</summary>
+public sealed class MigrationRecord
+{
+    public DateTimeOffset At { get; set; }
+
+    /// <summary>config.json's version before 2.0 touched it (2 for 1.x).</summary>
+    public int FromVersion { get; set; }
+
+    /// <summary>The copy of config.json made before anything changed, relative to the settings folder.</summary>
+    public string? Backup { get; set; }
+}
+
+[JsonSourceGenerationOptions(
+    WriteIndented = true,
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    PropertyNameCaseInsensitive = true,
+    UseStringEnumConverter = true,
+    ReadCommentHandling = JsonCommentHandling.Skip,
+    AllowTrailingCommas = true,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+[JsonSerializable(typeof(V2Settings))]
+internal sealed partial class V2SettingsJson : JsonSerializerContext;

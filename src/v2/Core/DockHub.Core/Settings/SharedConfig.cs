@@ -1,0 +1,156 @@
+using System.Text.Json.Nodes;
+
+namespace DockHub.Core.Settings;
+
+/// <summary>
+/// config.json, the settings document DockHub 1.x, 2.0 and DockHub for Mac share. Kept as a JSON tree: 2.0 reads and
+/// changes the settings it knows and writes every other one back untouched, so settings of features 2.0 hasn't
+/// rebuilt yet, and of newer versions, are never lost. Defaults are 1.x's, so a missing name means what it meant there.
+/// </summary>
+public sealed class SharedConfig
+{
+    /// <summary>1.x writes 2. 2.0 writes 3: 1.7 and DockHub for Mac 1.7 read it, as neither refuses a higher number.</summary>
+    public const int WrittenVersion = 3;
+
+    public SharedConfig(JsonObject root) => Root = root;
+
+    public JsonObject Root { get; }
+
+    /// <summary>Raised with the setting's name whenever a setting changes through this class.</summary>
+    public event Action<string>? Changed;
+
+    /// <summary>The version that wrote the file: 0 before 0.3, 2 for 1.x, 3 for 2.0.</summary>
+    public int FileVersion => Root.GetInt("version", 0);
+
+    public static SharedConfig CreateDefault(IEnumerable<DockItemNode>? items = null)
+    {
+        var array = new JsonArray();
+        foreach (var item in items ?? []) array.Add(item.Node);
+        return new SharedConfig(new JsonObject { ["version"] = WrittenVersion, ["items"] = array });
+    }
+
+    // ------------------------------------------------------------------ Look
+
+    public ThemePreference Theme { get => Root.GetEnum("theme", ThemePreference.Dark); set => SetEnum("theme", value); }
+
+    public BackdropKind Backdrop
+    {
+        // Before 0.3 "Transparent" meant a solid dock, and "Mica" became Blur.
+        get => FileVersion < 2 && Root.GetString("backdrop") is { } old && old.Equals("Transparent", StringComparison.OrdinalIgnoreCase)
+            ? BackdropKind.Solid
+            : Root.GetEnum("backdrop", BackdropKind.Blur, ("Mica", BackdropKind.Blur));
+        set => SetEnum("backdrop", value);
+    }
+
+    /// <summary>How strongly the dock's color covers the glass, 0 to 1.</summary>
+    public double TintOpacity { get => Math.Clamp(Root.GetDouble("tintOpacity", 0.55), 0, 1); set => SetNumber("tintOpacity", Math.Clamp(value, 0, 1)); }
+
+    public DockSize Size { get => Root.GetEnum("size", DockSize.Small); set => SetEnum("size", value); }
+
+    public DockEdge Edge { get => Root.GetEnum("edge", DockEdge.Bottom); set => SetEnum("edge", value); }
+
+    public DockLayout Layout { get => Root.GetEnum("layout", DockLayout.Floating); set => SetEnum("layout", value); }
+
+    public DockWidthMode WidthMode { get => Root.GetEnum("widthMode", DockWidthMode.Full); set => SetEnum("widthMode", value); }
+
+    public DockAlignment Alignment { get => Root.GetEnum("alignment", DockAlignment.Center); set => SetEnum("alignment", value); }
+
+    /// <summary>Space between the floating dock and the screen edge, in DIP.</summary>
+    public double EdgeMargin { get => Math.Clamp(Root.GetDouble("edgeMargin", 6), 0, 64); set => SetNumber("edgeMargin", Math.Clamp(value, 0, 64)); }
+
+    /// <summary>How much icons grow under the pointer, in percent (0 to 40). 1.x's default is 16.</summary>
+    public double Magnification
+    {
+        get => Math.Clamp(Math.Round(Root.GetDouble("magnification", 16)), 0, 40);
+        set => SetNumber("magnification", Math.Clamp(Math.Round(value), 0, 40));
+    }
+
+    public MotionPreference Motion { get => Root.GetEnum("motion", MotionPreference.System); set => SetEnum("motion", value); }
+
+    public UiLanguage Language { get => Root.GetEnum("language", UiLanguage.System); set => SetEnum("language", value); }
+
+    // ------------------------------------------------------------------ Behavior
+
+    public TaskbarMode TaskbarMode
+    {
+        get => Root.GetEnum("taskbarMode", TaskbarMode.Replace, ("HideTaskbar", TaskbarMode.Replace));
+        set => SetEnum("taskbarMode", value);
+    }
+
+    public bool AutoHide { get => Root.GetBool("autoHide", false); set => SetBool("autoHide", value); }
+
+    public bool HideOnFullscreen { get => Root.GetBool("hideOnFullscreen", true); set => SetBool("hideOnFullscreen", value); }
+
+    public bool StartWithWindows { get => Root.GetBool("startWithWindows", true); set => SetBool("startWithWindows", value); }
+
+    public bool ShowStartButton { get => Root.GetBool("showStartButton", true); set => SetBool("showStartButton", value); }
+
+    public bool ShowRunningApps { get => Root.GetBool("showRunningApps", true); set => SetBool("showRunningApps", value); }
+
+    /// <summary>The assistant is off unless the user turns it on.</summary>
+    public bool AssistantEnabled { get => Root.GetBool("assistantEnabled", false); set => SetBool("assistantEnabled", value); }
+
+    // ------------------------------------------------------------------ Items
+
+    /// <summary>The dock's items, in order. Entries that aren't objects are skipped (and kept in the file).</summary>
+    public IReadOnlyList<DockItemNode> Items => ItemsArray.OfType<JsonObject>().Select(o => new DockItemNode(o)).ToList();
+
+    public JsonArray ItemsArray
+    {
+        get
+        {
+            if (Root["items"] is JsonArray array) return array;
+            array = [];
+            Root["items"] = array;
+            return array;
+        }
+    }
+
+    public void AddItem(DockItemNode item, int? index = null)
+    {
+        var array = ItemsArray;
+        if (index is int i && i >= 0 && i <= array.Count) array.Insert(i, item.Node);
+        else array.Add(item.Node);
+        Changed?.Invoke("items");
+    }
+
+    public bool RemoveItem(string id)
+    {
+        var array = ItemsArray;
+        for (int i = 0; i < array.Count; i++)
+        {
+            if (array[i] is JsonObject o && o.GetString("id") == id)
+            {
+                array.RemoveAt(i);
+                Changed?.Invoke("items");
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>For code that changed an item through its DockItemNode.</summary>
+    public void NotifyItemsChanged() => Changed?.Invoke("items");
+
+    // ------------------------------------------------------------------ Writing
+
+    /// <summary>The text to write: the whole tree, stamped with 2.0's version.</summary>
+    public string ToJson()
+    {
+        Root["version"] = WrittenVersion;
+        return Root.ToJsonString(JsonFiles.Indented);
+    }
+
+    private void SetEnum<T>(string name, T value) where T : struct, Enum => Set(name, JsonValue.Create(value.ToString()));
+
+    private void SetBool(string name, bool value) => Set(name, JsonValue.Create(value));
+
+    private void SetNumber(string name, double value) => Set(name, JsonValue.Create(value));
+
+    private void Set(string name, JsonValue value)
+    {
+        if (Root[name] is JsonValue old && JsonNode.DeepEquals(old, value)) return;
+        Root[name] = value;
+        Changed?.Invoke(name);
+    }
+}

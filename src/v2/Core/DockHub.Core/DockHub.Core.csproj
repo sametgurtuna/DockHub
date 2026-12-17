@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What DockHub 2.0 is made of, without Windows: settings and their migration from 1.x, the widget protocol,
+       motion and layout math, power policy. Builds and tests on any OS. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>DockHub.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DockHub.Core.Tests" />
+  </ItemGroup>
+</Project>

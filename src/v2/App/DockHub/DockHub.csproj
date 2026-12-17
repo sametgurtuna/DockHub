@@ -12,6 +12,8 @@
     <WindowsAppSDKSelfContained>$(IsWindowsBuild)</WindowsAppSDKSelfContained>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <PublishReadyToRun Condition="'$(IsWindowsBuild)' == 'true'">true</PublishReadyToRun>
+    <!-- A dock is idle almost always and its heap is small: no background GC thread and the memory it keeps. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Windows\DockHub.UI\DockHub.UI.csproj" />

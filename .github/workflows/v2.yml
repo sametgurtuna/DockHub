@@ -92,9 +92,9 @@ jobs:
             '',
             '### A new install',
             '',
-            '| First frame | Own startup | Widgets shown | Idle CPU | Memory | Widget process | Crash recovery | Hang recovery | Frames > 25 ms | Taskbar hidden | Screen space back |',
+            '| First frame | Own startup | Widgets shown | Idle CPU | Memory (after trim) | Widget process | Crash recovery | Hang recovery | Frames > 25 ms | Taskbar hidden | Screen space back |',
             '|---|---|---|---|---|---|---|---|---|---|---|',
-            "| $($m.firstFrameMs) ms | $($m.ownStartupMs) ms | $($m.widgetsShownMs) ms | $($m.idleCpuPercent)% ($($m.idleCpuMsPerSecond) ms/s, widgets $($m.widgetIdleCpuMsPerSecond) ms/s) | $($m.workingSetMb) MB | $($m.widgetProcessMb) MB | $($recovery.crash) ms | $($recovery.hang) ms | $($m.framesOver25Ms) of $($m.animationFrames) | $($m.taskbarHiddenWhileRunning) | $restored |",
+            "| $($m.firstFrameMs) ms | $($m.ownStartupMs) ms | $($m.widgetsShownMs) ms | $($m.idleCpuPercent)% ($($m.idleCpuMsPerSecond) ms/s, widgets $($m.widgetIdleCpuMsPerSecond) ms/s) | $($m.workingSetMb) MB ($($m.workingSetTrimmedMb) MB) | $($m.widgetProcessMb) MB | $($recovery.crash) ms | $($recovery.hang) ms | $($m.framesOver25Ms) of $($m.animationFrames) | $($m.taskbarHiddenWhileRunning) | $restored |",
             '',
             "Glass: $($m.glass) ($($m.glassStatus)). Items: $($m.items -join ', '). Widgets: $($m.widgetTypes -join ', '). Windows $($m.windows), scale $($m.dpiScale)."
           ) | Add-Content $env:GITHUB_STEP_SUMMARY

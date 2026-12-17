@@ -66,12 +66,14 @@ internal sealed partial class DockWindow
     /// <summary>Room beyond the bar while the pointer is on it or an icon hops.</summary>
     private double GrowRoom => Math.Max(Metrics.Headroom, Math.Ceiling(Metrics.Icon * 0.45));
 
-    /// <summary>How much icons grow: the setting, within the bar when the glass covers the whole window, none with reduced motion.</summary>
+    /// <summary>
+    /// How much icons grow: the setting, within the bar when the glass covers the whole window. As in 1.x it doesn't
+    /// depend on the motion setting; with less motion icons grow at once instead of easing in.
+    /// </summary>
     private double Magnify
     {
         get
         {
-            if (Motion != MotionLevel.Full) return 0;
             var m = Metrics;
             return SeeThrough ? m.Magnify : Math.Min(m.Magnify, Math.Max(0, (m.Pad - 2) / m.Icon));
         }

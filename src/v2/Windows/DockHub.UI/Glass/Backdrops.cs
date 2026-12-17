@@ -46,6 +46,12 @@ public sealed class ClearBackdrop : SystemBackdrop
         old?.Dispose();
         base.OnTargetDisconnected(target);
     }
+
+    // The base implementation asks WinUI about the target again and throws "The parameter is incorrect" when the
+    // theme changes (seen on Windows Server 2025). This glass has no theme of its own: nothing to do.
+    protected override void OnDefaultSystemBackdropConfigurationChanged(ICompositionSupportsSystemBackdrop target, XamlRoot xamlRoot)
+    {
+    }
 }
 
 /// <summary>
@@ -152,6 +158,12 @@ public sealed class ShapedGlassBackdrop : SystemBackdrop
         base.OnTargetDisconnected(target);
     }
 
+    // The base implementation asks WinUI about the target again and throws "The parameter is incorrect" when the
+    // theme changes (seen on Windows Server 2025). This glass has no theme of its own: nothing to do.
+    protected override void OnDefaultSystemBackdropConfigurationChanged(ICompositionSupportsSystemBackdrop target, XamlRoot xamlRoot)
+    {
+    }
+
     /// <summary>The glass rectangle and the window's size, in physical pixels.</summary>
     public void SetShape(float x, float y, float w, float h, float radius, float windowW, float windowH)
     {
@@ -200,5 +212,22 @@ public sealed class AlwaysOnAcrylicBackdrop : SystemBackdrop
         _controller?.Dispose();
         _controller = null;
         base.OnTargetDisconnected(target);
+    }
+
+    // Follows the theme (light or dark acrylic), staying "active" so it never fades to a flat color. The base
+    // implementation throws on theme changes (seen on Windows Server 2025), so it isn't called.
+    protected override void OnDefaultSystemBackdropConfigurationChanged(ICompositionSupportsSystemBackdrop target, XamlRoot xamlRoot)
+    {
+        if (_controller is null) return;
+        try
+        {
+            var config = GetDefaultSystemBackdropConfiguration(target, xamlRoot);
+            config.IsInputActive = true;
+            _controller.SetSystemBackdropConfiguration(config);
+        }
+        catch (Exception e)
+        {
+            DockHub.Core.Diagnostics.Log.Warn("acrylic theme: " + e.Message);
+        }
     }
 }

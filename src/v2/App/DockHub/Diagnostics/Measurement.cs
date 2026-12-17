@@ -52,15 +52,24 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
 
             if (!quick)
             {
+                // Idle first, while the widget process is settled: right after a restart its start-up would count.
+                await Idle(result);
                 host.Widgets.Fault("crash");
                 await Until(() => host.Widgets.RecoveryMs.ContainsKey("crash"), TimeSpan.FromSeconds(10));
                 host.Widgets.Fault("hang");
                 await Until(() => host.Widgets.RecoveryMs.ContainsKey("hang"), TimeSpan.FromSeconds(10));
                 await Task.Delay(1500);
-                await Idle(result);
             }
             result["taskbarHiddenWhileRunning"] = host.Taskbar.IsHidden;
             foreach (var (key, value) in Report.Build(host)) result[key] = value?.DeepClone();
+            if (!quick)
+            {
+                // What Task Manager shows once DockHub has given back what start-up left behind (as it does by itself
+                // two minutes after start). workingSetMb above is before.
+                IdleMemory.Trim("measurement");
+                await Task.Delay(1000);
+                result["workingSetTrimmedMb"] = Math.Round(Environment.WorkingSet / 1048576.0, 1);
+            }
         }
         catch (Exception e)
         {

@@ -45,6 +45,7 @@ internal sealed class AppHost
     public WidgetHostClient Widgets { get; }
     public Taskbar Taskbar { get; }
     public Power Power { get; } = new();
+    public IdleMemory? IdleMemory { get; private set; }
     public PowerState PowerState { get; private set; } = PowerState.PluggedIn;
     public PowerProfile PowerProfile { get; private set; }
     public DockWindow Dock { get; private set; } = null!;
@@ -98,6 +99,9 @@ internal sealed class AppHost
         backup.IsRepeating = false;
         backup.Tick += (_, _) => DailyBackup();
         backup.Start();
+
+        IdleMemory = new IdleMemory(_ui);
+        IdleMemory.Start();
 
         if (Program.Options.MeasurePath is { } path)
             _ = new Diagnostics.Measurement(this, path, Program.Options.ScreenshotDir, Program.Options.Quick).RunAsync();
@@ -248,6 +252,7 @@ internal sealed class AppHost
         _exiting = true;
         Log.Info("exiting: " + reason);
         _saveTimer.Stop();
+        IdleMemory?.Stop();
         SaveNow();
         Emergency();
         Dock.Close();

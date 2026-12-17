@@ -38,6 +38,7 @@ internal sealed partial class DockWindow
         _pointer = main;
         if (Magnify <= 0) return;
         _factor.Target = 1;
+        if (Motion != MotionLevel.Full) _factor.Snap();
         if (!_grown && SeeThrough && Metrics.Headroom > 0)
         {
             // Room beyond the bar for the grown icons, only while the pointer is on the dock.
@@ -62,6 +63,7 @@ internal sealed partial class DockWindow
     {
         if (_factor.Target == 0 && !_grown) return;
         _factor.Target = 0;
+        if (Motion != MotionLevel.Full) _factor.Snap();
         Animate();
     }
 

@@ -141,6 +141,8 @@ internal sealed partial class DockWindow
 
     // ---------------------------------------------------------------- Menu
 
+    private bool _menuOpen;
+
     private void ShowMenu(Point at, DockItemView? item)
     {
         App.Current.EnsureControlResources();
@@ -216,9 +218,17 @@ internal sealed partial class DockWindow
 
         // A menu needs a window that can be active; the dock is made activatable only while it is open.
         _noActivate = false;
+        _menuOpen = true;
         WindowStyles.SetActivatable(Hwnd, true);
         menu.Closed += (_, _) =>
         {
+            _menuOpen = false;
+            if (InKeyboardMode)
+            {
+                // Back to the dock's keys after a menu opened from them.
+                _keySink.Focus(Microsoft.UI.Xaml.FocusState.Programmatic);
+                return;
+            }
             _noActivate = true;
             WindowStyles.SetActivatable(Hwnd, false);
             EndHover();
@@ -230,6 +240,7 @@ internal sealed partial class DockWindow
         catch (Exception e)
         {
             Log.Error("menu", e);
+            _menuOpen = false;
             _noActivate = true;
             WindowStyles.SetActivatable(Hwnd, false);
         }

@@ -52,6 +52,17 @@ internal static class Strings
     public static string CloseWindows(int count) => T($"Close {count} windows", $"{count} pencereyi kapat");
     public static string Minimized => T("Minimized", "Simge durumunda");
     public static string PreviewPeek => T("Peek at windows", "Pencerelere göz at");
+    public static string WinNumbers => T("Win+1 to Win+9 open dock apps", "Win+1 ile Win+9 dock uygulamalarını açar");
+    public static string WinNumbersHint => T("While DockHub has the taskbar's place. Shift opens a new window.", "DockHub görev çubuğunun yerindeyken. Shift ile yeni pencere açılır.");
+    public static string ShortcutOff => T("Off", "Kapalı");
+    public static string ShortcutName(string action) => action switch
+    {
+        "toggle-dock" => T("Show the dock", "Dock'u göster"),
+        "focus-dock" => T("Move focus to the dock", "Odağı dock'a taşı"),
+        "open-settings" => T("Open DockHub settings", "DockHub ayarlarını aç"),
+        "toggle-auto-hide" => T("Turn auto-hide on or off", "Otomatik gizlemeyi aç ya da kapat"),
+        _ => action,
+    };
     public static string PreviewPeekHint => T("Resting on a window preview shows that window alone.", "Bir pencere önizlemesinin üstünde durunca yalnız o pencere görünür.");
     public static string ShowRunningApps => T("Show running apps", "Çalışan uygulamaları göster");
     public static string Variant => T("Look", "Görünüm");

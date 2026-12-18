@@ -72,6 +72,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_drop is not null) result["drop"] = _drop;
             if (_settings is not null) result["settings"] = _settings;
             if (_preview is not null) result["preview"] = _preview;
+            if (_keyboard is not null) result["keyboard"] = _keyboard;
             if (_labels.Count > 0) result["labels"] = new JsonArray([.. _labels.Select(l => (JsonNode)l)]);
             foreach (var (key, value) in Report.Build(host)) result[key] = value?.DeepClone();
             if (!quick)
@@ -143,6 +144,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         }
         await PinByDrop();
         await SettingsPages();
+        await Keyboard();
         await AutoHide();
     }
 
@@ -178,6 +180,53 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     }
 
     private string? _settings;
+
+    /// <summary>
+    /// The "Move focus to the dock" shortcut (Win+Alt+T, typed as a user would), two Rights, then Esc. Typed keys
+    /// reach global shortcuts; the Win+number hook ignores typed keys by design, so only its state is reported.
+    /// </summary>
+    private async Task Keyboard()
+    {
+        var dock = host.Dock;
+        try
+        {
+            Type(Win32.VK_LWIN, 0x12 /* Alt */, (byte)'T');
+            await Until(() => dock.InKeyboardMode, TimeSpan.FromSeconds(3));
+            bool entered = dock.InKeyboardMode;
+            string? first = entered ? dock.LabelText : null;
+            if (entered)
+            {
+                Type(0x27);
+                await Task.Delay(250);
+                Type(0x27);
+                await Task.Delay(700);
+                Shot("dock-keyboard");
+            }
+            string? moved = dock.InKeyboardMode ? dock.LabelText : null;
+            Type(0x1B);
+            await Until(() => !dock.InKeyboardMode, TimeSpan.FromSeconds(2));
+            _keyboard = $"shortcut entered: {entered}, first: {first ?? "(none)"}, after two Rights: {moved ?? "(none)"}, Esc left: {!dock.InKeyboardMode}, Win+number hook: {dock.WinNumbersOn}";
+        }
+        catch (Exception e)
+        {
+            _keyboard = "failed: " + e.Message.Split('\n')[0].Trim();
+            Log.Error("measurement: keyboard", e);
+        }
+        finally
+        {
+            dock.LeaveKeyboardMode(restore: false);
+        }
+        await Task.Delay(500);
+    }
+
+    /// <summary>Presses the keys in order and lets them go in reverse, as a hand would.</summary>
+    private static void Type(params byte[] keys)
+    {
+        foreach (byte key in keys) Win32.keybd_event(key, 0, 0, 0);
+        for (int i = keys.Length - 1; i >= 0; i--) Win32.keybd_event(keys[i], 0, Win32.KEYEVENTF_KEYUP, 0);
+    }
+
+    private string? _keyboard;
 
     /// <summary>A file dropped at the start of the bar is pinned first; dropping it again pins nothing more.</summary>
     private async Task PinByDrop()

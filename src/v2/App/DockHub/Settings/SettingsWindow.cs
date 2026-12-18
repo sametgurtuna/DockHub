@@ -242,6 +242,13 @@ internal sealed class SettingsWindow
         p.Children.Add(Row(Strings.ShowStartButton, null, Toggle(Shared.ShowStartButton, on => Shared.ShowStartButton = on)));
         p.Children.Add(Row(Strings.ShowRunningApps, Strings.ShowRunningAppsHint, Toggle(Shared.ShowRunningApps, on => Shared.ShowRunningApps = on)));
         p.Children.Add(Row(Strings.PreviewPeek, Strings.PreviewPeekHint, Toggle(Shared.PreviewPeek, on => Shared.PreviewPeek = on)));
+        p.Children.Add(Row(Strings.WinNumbers, Strings.WinNumbersHint, Toggle(Shared.WinNumberHotkeys, on => Shared.WinNumberHotkeys = on)));
+        // The shortcuts as set (in 1.x's settings or here, later); changing them comes with the shortcut recorder.
+        foreach (var action in DockHub.Core.Input.HotkeyActions.All)
+        {
+            string shown = Shared.HotkeyFor(action.Id)?.ToString() ?? Strings.ShortcutOff;
+            p.Children.Add(Row(Strings.ShortcutName(action.Id), null, new TextBlock { Text = shown, Opacity = 0.8 }));
+        }
         p.Children.Add(Row(Strings.StartWithWindows, Strings.StartWithWindowsHint, Toggle(Shared.StartWithWindows && Startup.IsThisApp(), on =>
         {
             if (Shared.StartWithWindows == on) Startup.Set(on);

@@ -121,6 +121,7 @@ internal sealed class AppHost
             case "taskbarMode":
                 ApplyTaskbar();
                 Dock.Relayout(snap: true);
+                Dock.OnSettingChanged(name);
                 break;
             case "autoHide":
                 // The dock gives its edge back (or takes it again) and hides or shows itself.

@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using DockHub.Core.Input;
 
 namespace DockHub.Core.Settings;
 
@@ -193,6 +194,36 @@ public sealed class SharedConfig
 
     /// <summary>For code that changed an item through its DockItemNode.</summary>
     public void NotifyItemsChanged() => Changed?.Invoke("items");
+
+    // ------------------------------------------------------------------ Keyboard
+
+    /// <summary>Win+1..9 and Win+0 open and switch the dock's apps while the taskbar is hidden. 1.x's "winNumberHotkeys".</summary>
+    public bool WinNumberHotkeys { get => Root.GetBool("winNumberHotkeys", true); set => SetBool("winNumberHotkeys", value); }
+
+    /// <summary>
+    /// The shortcut for an action (<see cref="HotkeyActions"/>), from 1.x's "hotkeys" map: a missing entry means the
+    /// default, an empty one that the shortcut is off.
+    /// </summary>
+    public Hotkey? HotkeyFor(string action)
+    {
+        if (Root["hotkeys"] is JsonObject map && map.ContainsKey(action))
+            return map[action] is JsonValue value && value.TryGetValue<string>(out var text) ? Hotkey.Parse(text) : null;
+        return Hotkey.Parse(HotkeyActions.All.FirstOrDefault(a => a.Id == action)?.DefaultShortcut);
+    }
+
+    /// <summary>Sets a shortcut; null turns it off (written as "", as 1.x does).</summary>
+    public void SetHotkey(string action, Hotkey? hotkey)
+    {
+        if (Root["hotkeys"] is not JsonObject map)
+        {
+            map = new JsonObject();
+            Root["hotkeys"] = map;
+        }
+        string text = hotkey?.ToString() ?? "";
+        if (map[action] is JsonValue old && old.TryGetValue<string>(out var was) && was == text) return;
+        map[action] = text;
+        Changed?.Invoke("hotkeys");
+    }
 
     // ------------------------------------------------------------------ Writing
 

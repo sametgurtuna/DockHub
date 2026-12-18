@@ -56,6 +56,7 @@ internal sealed partial class DockWindow
         HookAutoHide();
         HookLabel();
         HookDrag();
+        HookKeyboard();
     }
 
     public Window Window { get; }
@@ -92,6 +93,7 @@ internal sealed partial class DockWindow
         WindowStyles.MakeToolWindow(Hwnd);
         _subclass = WndProc;
         Win32.SetWindowSubclass(Hwnd, _subclass, 1, 0);
+        RegisterHotkeys();
         WindowStyles.MakeFrameless(Hwnd);
         WindowStyles.AllowHostBackdrop(Hwnd);
         _taskbarCreated = Win32.RegisterWindowMessage("TaskbarCreated");
@@ -147,6 +149,8 @@ internal sealed partial class DockWindow
         ReleaseEdge();
         _host.Taskbar.StopWatching();
         _preview?.Close();
+        _hotkeys?.Dispose();
+        _winNumbers?.Dispose();
         Window.Close();
     }
 
@@ -167,6 +171,12 @@ internal sealed partial class DockWindow
                 break;
             case "showRunningApps":
                 SyncItems();
+                break;
+            case "hotkeys" or "winNumberHotkeys":
+                RegisterHotkeys();
+                break;
+            case "taskbarMode":
+                UpdateWinNumbers();
                 break;
             case "runningIndicator":
                 UpdateIndicators();
@@ -313,6 +323,10 @@ internal sealed partial class DockWindow
                     bool fullscreen = lParam != 0;
                     _ui.TryEnqueue(() => SetFullscreen(fullscreen));
                 }
+                return 0;
+            case GlobalHotkeys.WM_HOTKEY:
+                int hotkey = (int)wParam;
+                _ui.TryEnqueue(() => OnHotkey(hotkey));
                 return 0;
             // The whole window is client area: nothing is left for a frame.
             case Win32.WM_NCCALCSIZE when wParam != 0:

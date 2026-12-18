@@ -1,0 +1,253 @@
+using System.Numerics;
+using DockHub.Core.Diagnostics;
+using DockHub.Core.Input;
+using DockHub.Core.Motion;
+using DockHub.Core.Settings;
+using DockHub.Platform;
+using DockHub.UI.Design;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Windows.System;
+
+namespace DockHub.Dock;
+
+/// <summary>
+/// The keyboard, as 1.x has it: global shortcuts from its "hotkeys" map, keyboard mode on the dock ("Move focus to
+/// the dock": arrows, Enter, the menu key, Esc), and Win+1..9 for the dock's apps while the taskbar is hidden.
+/// </summary>
+internal sealed partial class DockWindow
+{
+    private const int HotkeyIdBase = 0x4400;
+
+    private GlobalHotkeys? _hotkeys;
+    private WinNumberKeys? _winNumbers;
+    private readonly ContentControl _keySink = new()
+    {
+        IsTabStop = true,
+        Width = 1,
+        Height = 1,
+        Opacity = 0,
+        UseSystemFocusVisuals = false,
+    };
+    private readonly Border _focusRing = new()
+    {
+        IsHitTestVisible = false,
+        Opacity = 0,
+        BorderThickness = new Thickness(2),
+    };
+    private DockItemView? _keyItem;
+    private nint _beforeKeyboard;
+
+    /// <summary>The item keyboard mode is on (measurement), or null.</summary>
+    public DockItemView? KeyboardItem => _keyItem;
+
+    public bool InKeyboardMode => _keyItem is not null;
+
+    /// <summary>Whether the Win+number hook is in place (measurement).</summary>
+    public bool WinNumbersOn => _winNumbers?.Enabled == true;
+
+    private void HookKeyboard()
+    {
+        _root.Children.Add(_keySink);
+        _root.Children.Add(_focusRing);
+        _keySink.KeyDown += OnKey;
+        Window.Activated += (_, e) =>
+        {
+            // Another window took the keys (a click elsewhere, Alt+Tab): keyboard mode ends where it is.
+            if (e.WindowActivationState == WindowActivationState.Deactivated && InKeyboardMode && !_menuOpen)
+                LeaveKeyboardMode(restore: false);
+        };
+    }
+
+    // ---------------------------------------------------------------- Global shortcuts
+
+    /// <summary>(Re)registers the shortcuts the settings name. A shortcut another app holds is logged and skipped.</summary>
+    private void RegisterHotkeys()
+    {
+        _hotkeys ??= new GlobalHotkeys(Hwnd);
+        _hotkeys.Clear();
+        var actions = HotkeyActions.All;
+        for (int i = 0; i < actions.Count; i++)
+        {
+            if (Shared.HotkeyFor(actions[i].Id) is not { } hotkey) continue;
+            if (!_hotkeys.Register(HotkeyIdBase + i, hotkey.Modifiers, hotkey.VirtualKey))
+                Log.Warn($"shortcut {hotkey} for {actions[i].Id} is taken by another app");
+        }
+        UpdateWinNumbers();
+    }
+
+    private void OnHotkey(int id)
+    {
+        int index = id - HotkeyIdBase;
+        if (index < 0 || index >= HotkeyActions.All.Count) return;
+        switch (HotkeyActions.All[index].Id)
+        {
+            case HotkeyActions.ToggleDock:
+                // Brings the dock up; with auto-hide, a second press sends it away again.
+                if (AutoHides && !_hidden && !_pointerOver) HideNow();
+                else Greet();
+                break;
+            case HotkeyActions.FocusDock:
+                EnterKeyboardMode();
+                break;
+            case HotkeyActions.OpenSettings:
+                DockHub.Settings.SettingsWindow.Open(_host);
+                break;
+            case HotkeyActions.ToggleAutoHide:
+                Shared.AutoHide = !Shared.AutoHide;
+                break;
+        }
+    }
+
+    // ---------------------------------------------------------------- Win+number
+
+    /// <summary>On while DockHub has the taskbar's place (replace mode) and the setting allows it, as in 1.x.</summary>
+    private void UpdateWinNumbers()
+    {
+        bool want = Shared.WinNumberHotkeys && Shared.TaskbarMode == TaskbarMode.Replace;
+        if (!want)
+        {
+            _winNumbers?.Disable();
+            return;
+        }
+        _winNumbers ??= new WinNumberKeys((place, shift) => _ui.TryEnqueue(() => OpenByNumber(place, shift)));
+        if (!_winNumbers.Enabled && !_winNumbers.Enable()) Log.Warn("Win+number: the keyboard hook was refused");
+    }
+
+    /// <summary>The apps in the order Win+1..9 count them: pins and running apps, as on the taskbar.</summary>
+    private List<DockItemView> NumberedItems() =>
+        [.. LayoutOrder.Where(i => i.Kind is ItemKind.App or ItemKind.Running && !double.IsNaN(i.Pos.Value))];
+
+    /// <summary>Win+N: the Nth app comes forward or starts (Shift: a new one), as Win+N does on the taskbar.</summary>
+    public void OpenByNumber(int place, bool newOne)
+    {
+        var items = NumberedItems();
+        if (place < 0 || place >= items.Count) return;
+        var item = items[place];
+        Reveal();
+        if (newOne)
+        {
+            string? path = item.Node?.Path ?? item.App?.Exe;
+            if (path is not null && ShellLaunch.Start(path, item.Node?.Arguments)) Hop(item, 1);
+        }
+        else
+        {
+            Press(item, default);
+        }
+    }
+
+    // ---------------------------------------------------------------- Keyboard mode
+
+    public void EnterKeyboardMode()
+    {
+        var first = KeyboardItems().FirstOrDefault();
+        if (first is null || Hwnd == 0) return;
+        _beforeKeyboard = Win32.GetForegroundWindow();
+        Reveal();
+        _noActivate = false;
+        WindowStyles.SetActivatable(Hwnd, true);
+        Window.Activate();
+        _keySink.Focus(FocusState.Programmatic);
+        // Activation can land a moment later than the call: focus is asked for again once it has.
+        _ui.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (InKeyboardMode) _keySink.Focus(FocusState.Programmatic);
+        });
+        MoveKeyboardTo(first);
+        Log.Info("keyboard mode");
+    }
+
+    public void LeaveKeyboardMode(bool restore)
+    {
+        if (_keyItem is null) return;
+        _keyItem = null;
+        _focusRing.Opacity = 0;
+        HidePreview();
+        EndHover();
+        if (!_menuOpen)
+        {
+            _noActivate = true;
+            WindowStyles.SetActivatable(Hwnd, false);
+        }
+        if (restore && _beforeKeyboard != 0) WindowTracker.Activate(_beforeKeyboard);
+        _beforeKeyboard = 0;
+    }
+
+    private List<DockItemView> KeyboardItems() =>
+        [.. LayoutOrder.Where(i => i.Kind is not ItemKind.Separator && !double.IsNaN(i.Pos.Value))];
+
+    /// <summary>The item gets the ring and is grown and named as if the pointer were on it.</summary>
+    private void MoveKeyboardTo(DockItemView item)
+    {
+        _keyItem = item;
+        _focusRing.BorderBrush = Brushes.Of(_palette.Accent);
+        _focusRing.Opacity = 1;
+        Hover(item.Pos.Value + item.Length / 2);
+        PlaceFocusRing();
+    }
+
+    private void OnKey(object sender, KeyRoutedEventArgs e)
+    {
+        if (_keyItem is not { } item) return;
+        var items = KeyboardItems();
+        int index = items.IndexOf(item);
+        bool shift = ShiftDown;
+        switch (e.Key)
+        {
+            case VirtualKey.Left or VirtualKey.Up:
+                if (index > 0) MoveKeyboardTo(items[index - 1]);
+                break;
+            case VirtualKey.Right or VirtualKey.Down or VirtualKey.Tab:
+                if (index >= 0 && index < items.Count - 1) MoveKeyboardTo(items[index + 1]);
+                else if (e.Key == VirtualKey.Tab && items.Count > 0) MoveKeyboardTo(items[0]);
+                break;
+            case VirtualKey.Home:
+                if (items.Count > 0) MoveKeyboardTo(items[0]);
+                break;
+            case VirtualKey.End:
+                if (items.Count > 0) MoveKeyboardTo(items[^1]);
+                break;
+            case VirtualKey.Enter or VirtualKey.Space:
+                LeaveKeyboardMode(restore: false);
+                Press(item, default);
+                break;
+            case VirtualKey.Application:
+            case VirtualKey.F10 when shift:
+                ShowMenu(MenuPointOf(item), item);
+                break;
+            case VirtualKey.Escape:
+                LeaveKeyboardMode(restore: true);
+                break;
+            default:
+                return;
+        }
+        e.Handled = true;
+    }
+
+    /// <summary>Where a menu opened from the keyboard appears: the item's far side, in the hit area's coordinates.</summary>
+    private Windows.Foundation.Point MenuPointOf(DockItemView item) => GroupPoint(item);
+
+    /// <summary>Around the item as it is drawn now. Called with every frame while keyboard mode is on.</summary>
+    private void PlaceFocusRing()
+    {
+        if (_keyItem is not { } item) return;
+        if (!_items.Contains(item) || double.IsNaN(item.Pos.Value))
+        {
+            LeaveKeyboardMode(restore: false);
+            return;
+        }
+        var m = Metrics;
+        var (w, h) = WindowDip;
+        var (ax, ay) = DockGeometry.Anchor(Edge, w, h);
+        double grow = item.Scale - 1;
+        double length = item.Length * item.Scale + 6, depth = item.Depth * item.Scale + 6;
+        double main = item.Pos.Value + item.Offset - grow * item.Length / 2 - 3;
+        double cross = BarCross + (m.Thickness - item.Depth) / 2 - 3;
+        var box = DockGeometry.Place(Edge, main, length, cross, depth);
+        _focusRing.Width = box.Width;
+        _focusRing.Height = box.Height;
+        _focusRing.CornerRadius = new CornerRadius(Math.Min(box.Width, box.Height) * 0.26);
+        _focusRing.Translation = new Vector3((float)Math.Round(ax + box.X), (float)Math.Round(ay + box.Y), 0);
+    }
+}

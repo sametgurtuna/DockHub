@@ -62,6 +62,9 @@ internal sealed class AppHost
     /// <summary>1.x's media notch, while it is on.</summary>
     public NotchWindow? Notch { get; private set; }
 
+    /// <summary>1.x's volume and brightness indicator at the right edge, while its setting is on.</summary>
+    public SideIndicatorWindow? SideIndicator { get; private set; }
+
     /// <summary>Wi-Fi and Bluetooth, made when the control center first opens.</summary>
     public Radios Radios => _radios ??= new Radios(action => _ui.TryEnqueue(() => action()));
 
@@ -117,6 +120,9 @@ internal sealed class AppHost
         DragZones = new Zones.DragZones(this);
         DragZones.Sync();
         SyncNotch();
+        // An earlier run that hid Windows' volume indicator and could not bring it back (a crash): back now.
+        if (!Shared.VolumeIndicator || !Shared.HideWindowsVolumeOsd) VolumeOsd.Restore(evenIfNotHiddenHere: true);
+        SyncSideIndicator();
 
         RunWidgets();
         _ui.TryEnqueue(DispatcherQueuePriority.Low, Widgets.Start);
@@ -197,6 +203,13 @@ internal sealed class AppHost
                 break;
             case "mediaNotchStyle":
                 Notch?.Recolor();
+                SideIndicator?.Recolor();
+                break;
+            case "volumeIndicator":
+                SyncSideIndicator();
+                break;
+            case "hideWindowsVolumeOsd":
+                if (!Shared.HideWindowsVolumeOsd) VolumeOsd.Restore();
                 break;
             case "notchLyricsOff":
                 Notch?.OnLyricsSettingChanged();
@@ -283,6 +296,26 @@ internal sealed class AppHost
             return;
         }
         _ = media.StartAsync();
+    }
+
+    /// <summary>Opens the side indicator, or closes it, as the setting says. Nothing of it is made while it is off.</summary>
+    private void SyncSideIndicator()
+    {
+        if (!Shared.VolumeIndicator)
+        {
+            SideIndicator?.Close();
+            SideIndicator = null;
+            return;
+        }
+        if (SideIndicator is not null) return;
+        try
+        {
+            SideIndicator = new SideIndicatorWindow(this);
+        }
+        catch (Exception e)
+        {
+            Log.Error("side indicator", e);
+        }
     }
 
     public void ChangeV2(Action<V2Settings> change)
@@ -432,6 +465,7 @@ internal sealed class AppHost
         Emergency();
         DragZones?.Dispose();
         Notch?.Close();
+        SideIndicator?.Close();
         ControlCenter.ControlCenterWindow.Current?.Close();
         Bar?.Close();
         Dock.Close();

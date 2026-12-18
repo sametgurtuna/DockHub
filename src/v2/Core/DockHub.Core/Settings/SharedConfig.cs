@@ -255,6 +255,12 @@ public sealed class SharedConfig
     /// <summary>1.x's: the media part of the notch only while the desktop is in front (notices still come).</summary>
     public bool MediaNotchDesktopOnly { get => Root.GetBool("mediaNotchDesktopOnly", false); set => SetBool("mediaNotchDesktopOnly", value); }
 
+    /// <summary>1.x's side indicator: a pill at the right edge shows volume, brightness and microphone changes (off by default).</summary>
+    public bool VolumeIndicator { get => Root.GetBool("volumeIndicator", false); set => SetBool("volumeIndicator", value); }
+
+    /// <summary>Windows' own volume indicator is kept out of sight while the side indicator stands in for it.</summary>
+    public bool HideWindowsVolumeOsd { get => Root.GetBool("hideWindowsVolumeOsd", false); set => SetBool("hideWindowsVolumeOsd", value); }
+
     /// <summary>The display the notch is on (device name); null for the dock's display. 1.x's "mediaNotchDisplay".</summary>
     public string? MediaNotchDisplay
     {

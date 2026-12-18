@@ -7,6 +7,8 @@
     <PackageVersion Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
     <PackageVersion Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" />
     <PackageVersion Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
+    <!-- WMI: the brightness of laptop panels (the side indicator), as 1.x reads and sets it. -->
+    <PackageVersion Include="System.Management" Version="10.0.12" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.10.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />

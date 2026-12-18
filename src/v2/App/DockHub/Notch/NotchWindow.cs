@@ -311,6 +311,9 @@ internal sealed class NotchWindow
     /// <summary>The pill now, in physical pixels on the screen (measurement).</summary>
     public RectInt32 PillRect => new(Rect.X + _region.X, Rect.Y + _region.Y, Math.Max(0, _region.W), Math.Max(0, _region.H));
 
+    /// <summary>The cover's color now (the side indicator takes its colors from it, as in 1.x).</summary>
+    public uint? CoverColor => _coverColor;
+
     public bool HasCover => _coverBytes is not null && _covers.Count > 0 && _covers[0].Background is ImageBrush;
     public uint PillColor { get; private set; } = BlackPill;
 

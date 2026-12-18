@@ -262,21 +262,29 @@ internal sealed class SettingsWindow
         // 1.x's media notch, with its settings while it is on.
         p.Children.Add(new TextBlock { Text = Strings.Notch, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 16, 0, 4) });
         p.Children.Add(Row(Strings.MediaNotch, Strings.MediaNotchHint, Toggle(Shared.MediaNotch, on => Shared.MediaNotch = on)));
-        if (!Shared.MediaNotch) return;
-        p.Children.Add(Row(Strings.NotchSize, null, Choice(Shared.MediaNotchSize, [
-            (NotchSize.Small, Strings.Small), (NotchSize.Medium, Strings.Medium), (NotchSize.Large, Strings.Large)], v => Shared.MediaNotchSize = v)));
-        p.Children.Add(Row(Strings.NotchColors, Strings.NotchColorsHint, Choice(Shared.MediaNotchStyle, [
-            (NotchStyle.CoverColor, Strings.FromTheCover), (NotchStyle.Black, Strings.Black), (NotchStyle.Theme, Strings.LikeTheTheme)], v => Shared.MediaNotchStyle = v)));
-        p.Children.Add(Row(Strings.ShowLyrics, Strings.ShowLyricsHint, Toggle(!Shared.NotchLyricsOff, on => Shared.NotchLyricsOff = !on)));
-        p.Children.Add(Row(Strings.NotchNotices, Strings.NotchNoticesHint, Toggle(!Shared.MediaNotchNoActivities, on => Shared.MediaNotchNoActivities = !on)));
-        p.Children.Add(Row(Strings.NotchDesktopOnly, Strings.NotchDesktopOnlyHint, Toggle(Shared.MediaNotchDesktopOnly, on => Shared.MediaNotchDesktopOnly = on)));
-        var displays = Displays.All();
-        if (displays.Count > 1)
+        if (Shared.MediaNotch)
         {
-            var options = new[] { ("", Strings.SameAsTheDock) }
-                .Concat(displays.Select((d, i) => (d.Device, Strings.DisplayNumber(i + 1, d.Primary)))).ToArray();
-            p.Children.Add(Row(Strings.NotchDisplay, null, Choice(Shared.MediaNotchDisplay ?? "", options, v => Shared.MediaNotchDisplay = v.Length == 0 ? null : v)));
+            p.Children.Add(Row(Strings.NotchSize, null, Choice(Shared.MediaNotchSize, [
+                (NotchSize.Small, Strings.Small), (NotchSize.Medium, Strings.Medium), (NotchSize.Large, Strings.Large)], v => Shared.MediaNotchSize = v)));
+            p.Children.Add(Row(Strings.NotchColors, Strings.NotchColorsHint, Choice(Shared.MediaNotchStyle, [
+                (NotchStyle.CoverColor, Strings.FromTheCover), (NotchStyle.Black, Strings.Black), (NotchStyle.Theme, Strings.LikeTheTheme)], v => Shared.MediaNotchStyle = v)));
+            p.Children.Add(Row(Strings.ShowLyrics, Strings.ShowLyricsHint, Toggle(!Shared.NotchLyricsOff, on => Shared.NotchLyricsOff = !on)));
+            p.Children.Add(Row(Strings.NotchNotices, Strings.NotchNoticesHint, Toggle(!Shared.MediaNotchNoActivities, on => Shared.MediaNotchNoActivities = !on)));
+            p.Children.Add(Row(Strings.NotchDesktopOnly, Strings.NotchDesktopOnlyHint, Toggle(Shared.MediaNotchDesktopOnly, on => Shared.MediaNotchDesktopOnly = on)));
+            var displays = Displays.All();
+            if (displays.Count > 1)
+            {
+                var options = new[] { ("", Strings.SameAsTheDock) }
+                    .Concat(displays.Select((d, i) => (d.Device, Strings.DisplayNumber(i + 1, d.Primary)))).ToArray();
+                p.Children.Add(Row(Strings.NotchDisplay, null, Choice(Shared.MediaNotchDisplay ?? "", options, v => Shared.MediaNotchDisplay = v.Length == 0 ? null : v)));
+            }
         }
+
+        // 1.x's volume and brightness indicator at the right edge, with its mixer.
+        p.Children.Add(new TextBlock { Text = Strings.SideIndicator, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 16, 0, 4) });
+        p.Children.Add(Row(Strings.SideIndicator, Strings.SideIndicatorHint, Toggle(Shared.VolumeIndicator, on => Shared.VolumeIndicator = on)));
+        if (Shared.VolumeIndicator)
+            p.Children.Add(Row(Strings.HideWindowsVolume, Strings.HideWindowsVolumeHint, Toggle(Shared.HideWindowsVolumeOsd, on => Shared.HideWindowsVolumeOsd = on)));
     }
 
     private void Keyboard(StackPanel p)

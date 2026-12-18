@@ -202,6 +202,11 @@ public static class Win32
     [DllImport("gdi32.dll")]
     public static extern nint CreateRectRgn(int left, int top, int right, int bottom);
 
+    public const int RGN_OR = 2;
+
+    [DllImport("gdi32.dll")]
+    public static extern int CombineRgn(nint destination, nint first, nint second, int mode);
+
     [DllImport("gdi32.dll")]
     public static extern nint CreateSolidBrush(uint color);
 

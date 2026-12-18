@@ -11,6 +11,9 @@ namespace DockHub.Platform;
 /// </summary>
 public static class Volume
 {
+    /// <summary>Marks the changes DockHub makes itself, so the side indicator can tell them from the keys and other apps.</summary>
+    public static readonly Guid Context = new("6F1E3C2A-8B4D-4E5F-9A7B-D0C4E2F81A93");
+
     /// <summary>The level (null without an output) and mute, with one look at the device.</summary>
     public static (float? Level, bool Muted) Read()
     {
@@ -64,7 +67,7 @@ public static class Volume
         if (Endpoint() is not { } endpoint) return;
         try
         {
-            var context = Guid.Empty;
+            var context = Context;
             endpoint.SetMasterVolumeLevelScalar(Math.Clamp(level, 0f, 1f), ref context);
             if (level > 0) endpoint.SetMute(false, ref context);
         }
@@ -79,7 +82,7 @@ public static class Volume
         if (Endpoint() is not { } endpoint) return;
         try
         {
-            var context = Guid.Empty;
+            var context = Context;
             endpoint.SetMute(muted, ref context);
         }
         finally
@@ -227,14 +230,17 @@ public static class AppVolume
 internal static class CoreAudio
 {
     /// <summary>An interface of the default output (render, multimedia), or null without one.</summary>
-    public static T? Activate<T>() where T : class
+    public static T? Activate<T>() where T : class => Activate<T>(0 /* render */, 1 /* multimedia */);
+
+    /// <summary>An interface of the default device of a flow (0 render, 1 capture) for a role, or null without one.</summary>
+    public static T? Activate<T>(int flow, int role) where T : class
     {
         IMMDeviceEnumerator? enumerator = null;
         IMMDevice? device = null;
         try
         {
             enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
-            if (enumerator.GetDefaultAudioEndpoint(0 /* render */, 1 /* multimedia */, out device) != 0 || device is null) return null;
+            if (enumerator.GetDefaultAudioEndpoint(flow, role, out device) != 0 || device is null) return null;
             var iid = typeof(T).GUID;
             return device.Activate(ref iid, 23 /* CLSCTX_ALL */, 0, out object instance) == 0 ? instance as T : null;
         }
@@ -316,6 +322,38 @@ internal static class CoreAudio
         [PreserveSig] int GetProcessId(out uint pid);
         [PreserveSig] int IsSystemSoundsSession();
         [PreserveSig] int SetDuckingPreference([MarshalAs(UnmanagedType.Bool)] bool optOut);
+    }
+
+    [ComImport, Guid("657804FA-D6AD-4496-8A60-352752AF4F89"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IAudioEndpointVolumeCallback
+    {
+        [PreserveSig] int OnNotify(nint data);
+    }
+
+    [ComImport, Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IAudioMeterInformation
+    {
+        [PreserveSig] int GetPeakValue(out float peak);
+    }
+
+    /// <summary>Windows' own (undocumented, stable since Windows 7) way to choose the default output, as the Sound settings do.</summary>
+    [ComImport, Guid("870af99c-171d-4f9e-af0d-e63df40c2bc9")]
+    internal class PolicyConfigClient;
+
+    [ComImport, Guid("f8679f50-850a-41cf-9c72-430f290290c8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IPolicyConfig
+    {
+        [PreserveSig] int GetMixFormat();
+        [PreserveSig] int GetDeviceFormat();
+        [PreserveSig] int ResetDeviceFormat();
+        [PreserveSig] int SetDeviceFormat();
+        [PreserveSig] int GetProcessingPeriod();
+        [PreserveSig] int SetProcessingPeriod();
+        [PreserveSig] int GetShareMode();
+        [PreserveSig] int SetShareMode();
+        [PreserveSig] int GetPropertyValue();
+        [PreserveSig] int SetPropertyValue();
+        [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string deviceId, int role);
     }
 
     [ComImport, Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

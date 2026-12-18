@@ -75,6 +75,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_preview is not null) result["preview"] = _preview;
             if (_keyboard is not null) result["keyboard"] = _keyboard;
             if (_notch is not null) result["notch"] = _notch;
+            if (_indicator is not null) result["indicator"] = _indicator;
             if (_controlCenter is not null) result["controlCenter"] = _controlCenter;
             if (_topBar is not null) result["topBar"] = _topBar;
             if (_snap is not null) result["snap"] = _snap;
@@ -152,6 +153,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await SettingsPages();
         await Keyboard();
         await NotchTest();
+        await SideIndicatorTest();
         await ControlCenterTest();
         await TopBarTest();
         await AutoHide();
@@ -409,6 +411,64 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     }
 
     private string? _notch;
+
+    /// <summary>
+    /// 1.x's volume and brightness indicator, turned on for the test: what it can listen to on this machine, a made-up
+    /// change (the CI machine has no output and no panel), the mixer, and the pill going back into the edge.
+    /// </summary>
+    private async Task SideIndicatorTest()
+    {
+        var shared = host.Shared;
+        bool was = shared.VolumeIndicator;
+        var parts = new List<string>();
+        try
+        {
+            shared.VolumeIndicator = true;
+            await Task.Delay(1200);
+            if (host.SideIndicator is not { } indicator)
+            {
+                _indicator = "not made";
+                return;
+            }
+            parts.Add($"listens: {indicator.Watching}");
+            parts.Add($"at rest {indicator.Mode} {indicator.PillRect.Width}x{indicator.PillRect.Height}");
+            indicator.SimulateLevel("\uE994", 0.42, "42%", Strings.Volume);
+            await Task.Delay(900);
+            var column = indicator.PillRect;
+            parts.Add($"a change: {indicator.Mode} '{indicator.Caption}' {column.Width}x{column.Height} at the right edge: {column.X + column.Width == indicator.Rect.X + indicator.Rect.Width}");
+            ShotIndicator("indicator", indicator);
+            indicator.ToggleMixer();
+            await Task.Delay(1400);
+            var mixer = indicator.PillRect;
+            parts.Add($"mixer: {indicator.Mode} {mixer.Width}x{mixer.Height}, {indicator.MixerApps} apps");
+            ShotIndicator("indicator-mixer", indicator);
+            indicator.ToggleMixer();
+            await Task.Delay(SideIndicatorRulesShowFor + 1500);
+            parts.Add($"back in the edge after a while: {indicator.Mode} {indicator.PillRect.Width}x{indicator.PillRect.Height}");
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: side indicator", e);
+        }
+        finally
+        {
+            shared.VolumeIndicator = was;
+            await Task.Delay(300);
+            parts.Add($"off: gone {host.SideIndicator is null}");
+            _indicator = string.Join(", ", parts);
+        }
+    }
+
+    private static readonly int SideIndicatorRulesShowFor = (int)Core.Media.SideIndicatorRules.ShowFor.TotalMilliseconds;
+
+    private void ShotIndicator(string name, Notch.SideIndicatorWindow indicator)
+    {
+        var r = indicator.Rect;
+        Save(name, new Win32.RECT { Left = r.X, Top = r.Y, Right = r.X + r.Width, Bottom = r.Y + r.Height });
+    }
+
+    private string? _indicator;
 
     /// <summary>
     /// The control center opened with its shortcut (moved to a key nobody uses for the test), what its tiles read on

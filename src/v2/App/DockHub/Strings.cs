@@ -82,6 +82,17 @@ internal static class Strings
     public static string NotchDesktopOnlyHint => T("The notch shows what plays only while no app is in front; notices still come.",
         "Çentik çalanı yalnızca önde bir uygulama yokken gösterir; bildirimler yine gelir.");
     public static string Volume => T("Volume", "Ses");
+    public static string SideIndicator => T("Volume and brightness indicator", "Ses ve parlaklık göstergesi");
+    public static string SideIndicatorHint => T("A pill in the notch's style grows out of the right edge of the screen when the volume, the brightness or the microphone's mute changes. Point at the middle of that edge to open it yourself. Scroll or drag on it to adjust, and its button opens the volume of every app and the audio output.",
+        "Ses, parlaklık veya mikrofonun sessiz durumu değiştiğinde ekranın sağ kenarından çentik tarzında bir hap büyüyerek çıkar. Kendin açmak için o kenarın ortasına gel. Üzerinde tekerleği çevirerek veya sürükleyerek ayarla; düğmesi her uygulamanın sesini ve ses çıkışını açar.");
+    public static string HideWindowsVolume => T("Hide the Windows volume indicator", "Windows ses göstergesini gizle");
+    public static string HideWindowsVolumeHint => T("Windows' own indicator stays away while DockHub's shows the change. It comes back when this is off or DockHub closes. Some newer Windows 11 versions do not allow hiding it.",
+        "DockHub'ın göstergesi değişikliği gösterirken Windows'un kendi göstergesi çıkmaz. Bu kapatıldığında veya DockHub kapandığında geri gelir. Bazı yeni Windows 11 sürümleri gizlenmesine izin vermez.");
+    public static string VolumeMixer => T("Volume mixer", "Ses karıştırıcı");
+    public static string NoAppsPlaying => T("No apps currently playing audio", "Şu anda ses çalan uygulama yok");
+    public static string SystemSounds => T("System sounds", "Sistem sesleri");
+    public static string Microphone => T("Microphone", "Mikrofon");
+    public static string Brightness => T("Brightness", "Parlaklık");
 
     /// <summary>A percent as each language writes it: "40%", "%40".</summary>
     public static string Percent(int value) => T($"{value}%", $"%{value}");

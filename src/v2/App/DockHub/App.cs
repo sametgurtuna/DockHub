@@ -1,12 +1,25 @@
 using DockHub.Core.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Markup;
+using Microsoft.UI.Xaml.XamlTypeInfo;
 
 namespace DockHub;
 
-internal sealed class App : Application
+internal sealed class App : Application, IXamlMetadataProvider
 {
     private bool? _controlResources;
+
+    // A XAML app gets this from its generated code. Without it the control styles (themeresources.xaml) can't
+    // name the types of WinUI's control library, the parse stops halfway and later keys are missing.
+    private XamlControlsXamlMetaDataProvider? _controls;
+    private XamlControlsXamlMetaDataProvider Controls => _controls ??= new XamlControlsXamlMetaDataProvider();
+
+    public IXamlType GetXamlType(Type type) => Controls.GetXamlType(type);
+
+    public IXamlType GetXamlType(string fullName) => Controls.GetXamlType(fullName);
+
+    public XmlnsDefinition[] GetXmlnsDefinitions() => Controls.GetXmlnsDefinitions();
 
     public App()
     {

@@ -84,8 +84,17 @@ internal sealed class SettingsWindow
     public Window Window => _window;
 
     /// <summary>Opens the settings (or brings them forward), on a page if given.</summary>
-    public static SettingsWindow Open(AppHost host, string? page = null)
+    /// <summary>
+    /// Opens the window, or brings it forward. Null when WinUI's control styles didn't load: its controls would
+    /// fail while drawing, so the settings folder opens instead and the dock stays up.
+    /// </summary>
+    public static SettingsWindow? Open(AppHost host, string? page = null)
     {
+        if (!App.Current.EnsureControlResources())
+        {
+            ShellLaunch.Start(host.Store.Paths.Root);
+            return null;
+        }
         Current ??= new SettingsWindow(host);
         if (page is not null) Current.Show(page);
         Current._window.Activate();

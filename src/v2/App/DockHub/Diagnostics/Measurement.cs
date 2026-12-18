@@ -148,6 +148,11 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         try
         {
             var window = DockHub.Settings.SettingsWindow.Open(host);
+            if (window is null)
+            {
+                _settings = "not opened: control styles missing";
+                return;
+            }
             await Task.Delay(1200);
             foreach (string page in new[] { "dock", "look", "behavior", "about" })
             {

@@ -515,7 +515,15 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (center.ToggleSection("wifi"))
             {
                 await Task.Delay(2500);
-                parts.Add($"wi-fi list opened: panel {closedHeight} -> {center.Rect.Height} px high");
+                // Windows may ask about location access first (Wi-Fi names need it): the panel stays open under the
+                // question, and Esc answers it no.
+                bool asked = !center.Active && ControlCenter.ControlCenterWindow.Current is not null;
+                if (asked)
+                {
+                    Type(0x1B);
+                    await Task.Delay(2000);
+                }
+                parts.Add($"wi-fi list opened{(asked ? " after Windows asked about location (answered no), panel still open " + (ControlCenter.ControlCenterWindow.Current is not null) : "")}: panel {closedHeight} -> {center.Rect.Height} px high");
                 center.ToggleSection("bluetooth");
                 await Task.Delay(2500);
                 r = center.Rect;

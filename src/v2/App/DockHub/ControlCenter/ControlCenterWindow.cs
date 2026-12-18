@@ -54,6 +54,7 @@ internal sealed class ControlCenterWindow
     private static int? s_brightness;
     private static readonly WifiNetworks s_wifi = new();
     private readonly Dictionary<string, Action> _sections = [];
+    private int _holdOpen;
 
     /// <summary>Measurement: opens (or closes) the "wifi" or "bluetooth" section as a tap would.</summary>
     public bool ToggleSection(string id)
@@ -134,7 +135,8 @@ internal sealed class ControlCenterWindow
         {
             if (e.WindowActivationState == WindowActivationState.Deactivated)
             {
-                if (_activated) _host.Ui.TryEnqueue(Close);
+                // Windows' own question (location access before a Wi-Fi scan) takes the focus: the panel waits for it.
+                if (_activated && _holdOpen == 0) _host.Ui.TryEnqueue(Close);
                 return;
             }
             _activated = true;
@@ -844,10 +846,23 @@ internal sealed class ControlCenterWindow
 
     private async Task FillNetworks(StackPanel list, Action fit)
     {
-        var networks = await s_wifi.ScanAsync();
+        IReadOnlyList<WifiNetwork> networks;
+        _holdOpen++;
+        try
+        {
+            networks = await s_wifi.ScanAsync();
+        }
+        finally
+        {
+            _holdOpen--;
+        }
         if (_closed) return;
+        // Back in front after Windows asked about location access.
+        if (!Active) WindowTracker.Activate(_hwnd);
         list.Children.Clear();
         if (networks.Count == 0) list.Children.Add(Note(s_wifi.Available ? Strings.NoNetworks : Strings.NoNetworkAccess));
+        // Windows tells network names only with location access: its page is a tap away.
+        if (!s_wifi.Available) list.Children.Add(ListLine("\uE81D", false, Strings.LocationSettings, false, null, false, () => OpenSettings("ms-settings:privacy-location")));
         foreach (var network in networks.Take(8))
         {
             var holder = new StackPanel();

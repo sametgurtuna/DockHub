@@ -268,6 +268,7 @@ internal static class Strings
     public static string Looking => T("Looking…", "Aranıyor…");
     public static string NoNetworks => T("No networks found", "Ağ bulunamadı");
     public static string NoNetworkAccess => T("Windows didn't let DockHub see the networks", "Windows, DockHub'ın ağları görmesine izin vermedi");
+    public static string LocationSettings => T("Location access settings", "Konum erişimi ayarları");
     public static string MoreWifiSettings => T("More Wi-Fi settings", "Diğer Wi-Fi ayarları");
     public static string MoreBluetoothSettings => T("More Bluetooth settings", "Diğer Bluetooth ayarları");
     public static string Connecting => T("Connecting…", "Bağlanıyor…");

@@ -59,6 +59,23 @@ internal sealed class AppHost
     /// <summary>1.x's top bar, while it is on: a second dock window with the widgets placed on it and a clock.</summary>
     public DockWindow? Bar { get; private set; }
 
+    /// <summary>1.x's "Show on all displays": a dock on each display but the main dock's, by device name.</summary>
+    public IReadOnlyCollection<DockWindow> SecondaryDocks => _secondaryDocks.Values;
+
+    /// <summary>The displays that have (or are getting) a dock of their own; widgets placed there leave the main dock.</summary>
+    public IReadOnlyCollection<string> SecondaryDisplays => _secondaryDisplays;
+
+    private readonly Dictionary<string, DockWindow> _secondaryDocks = new(StringComparer.OrdinalIgnoreCase);
+    private HashSet<string> _secondaryDisplays = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _failedDisplays = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (double Width, JsonObject Root)> _widgetViews = [];
+
+    /// <summary>Every dock but the bar: the main one, then the other displays'.</summary>
+    public IEnumerable<DockWindow> Docks => _secondaryDocks.Count == 0 ? new[] { Dock } : _secondaryDocks.Values.Prepend(Dock);
+
+    /// <summary>What a widget last drew (a dock that gets the widget later shows it at once).</summary>
+    public (double Width, JsonObject Root)? LastWidgetView(string id) => _widgetViews.TryGetValue(id, out var v) ? v : null;
+
     /// <summary>1.x's media notch, while it is on.</summary>
     public NotchWindow? Notch { get; private set; }
 
@@ -108,6 +125,8 @@ internal sealed class AppHost
         PowerProfile = PowerPolicy.Decide(V2.BatterySaving, PowerState);
 
         Dock = new DockWindow(this);
+        // Known before the dock shows, so it never draws, even briefly, a widget placed on another display's dock.
+        _secondaryDisplays = WantedSecondaryDisplays();
         // Made before the dock shows, so the dock leaves the bar's widgets to it from the first frame.
         if (Shared.TopBar.Enabled) Bar = new DockWindow(this, Core.Settings.DockRole.Bar);
         Dock.Show();
@@ -126,6 +145,9 @@ internal sealed class AppHost
 
         RunWidgets();
         _ui.TryEnqueue(DispatcherQueuePriority.Low, Widgets.Start);
+        // The other displays' docks come after the first frame; they follow the displays from then on.
+        _ui.TryEnqueue(DispatcherQueuePriority.Low, SyncSecondaryDocks);
+        Dock.DisplaysChanged += SyncSecondaryDocks;
 
         Program.Instance.Listen(
             onActivate: () => _ui.TryEnqueue(() => Dock.Greet()),
@@ -163,19 +185,22 @@ internal sealed class AppHost
         switch (name)
         {
             case "items":
-                Dock.SyncItems();
+                foreach (var dock in Docks) dock.SyncItems();
                 Bar?.OnSettingChanged(name);
                 RunWidgets();
                 break;
             case "taskbarMode":
                 ApplyTaskbar();
-                Dock.Relayout(snap: true);
-                Dock.OnSettingChanged(name);
+                foreach (var dock in Docks)
+                {
+                    dock.Relayout(snap: true);
+                    dock.OnSettingChanged(name);
+                }
                 Bar?.OnSettingChanged(name);
                 break;
             case "autoHide":
                 // The dock gives its edge back (or takes it again) and hides or shows itself.
-                Dock.OnSettingChanged(name);
+                foreach (var dock in Docks) dock.OnSettingChanged(name);
                 Bar?.OnSettingChanged(name);
                 break;
             case "timeFormat":
@@ -184,16 +209,22 @@ internal sealed class AppHost
                 break;
             case "language":
                 // The dock's words, then the widgets'.
-                Dock.OnSettingChanged(name);
+                foreach (var dock in Docks) dock.OnSettingChanged(name);
                 Bar?.OnSettingChanged(name);
                 RunWidgets();
                 break;
             case "edge":
-                Dock.OnSettingChanged(name);
+                foreach (var dock in Docks) dock.OnSettingChanged(name);
                 Bar?.OnSettingChanged(name);
                 // The bar may have moved after the dock placed itself beside it.
                 if (Bar is not null) Dock.Relayout(snap: true);
                 RunWidgets();
+                break;
+            case "showOnAllDisplays":
+                SyncSecondaryDocks();
+                break;
+            case "runningAppsOnOwnDisplay":
+                foreach (var dock in Docks) dock.SyncItems();
                 break;
             case "mediaNotch":
                 SyncNotch();
@@ -229,11 +260,93 @@ internal sealed class AppHost
                 Startup.Set(Shared.StartWithWindows);
                 break;
             default:
-                Dock.OnSettingChanged(name);
+                foreach (var dock in Docks) dock.OnSettingChanged(name);
                 Bar?.OnSettingChanged(name);
-                if (name == "monitorDevice") Notch?.Place();
+                if (name == "monitorDevice")
+                {
+                    Notch?.Place();
+                    // The main dock moved: the display it left may get a dock of its own, the one it took loses its.
+                    SyncSecondaryDocks();
+                }
                 break;
         }
+    }
+
+    // ---------------------------------------------------------------- Docks on every display
+
+    /// <summary>Every connected display but the main dock's, while 1.x's "Show on all displays" is on, minus failed ones.</summary>
+    private HashSet<string> WantedSecondaryDisplays()
+    {
+        var wanted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!Shared.ShowOnAllDisplays) return wanted;
+        nint main = Dock.Monitor;
+        foreach (var display in Displays.All())
+            if (display.Monitor != main && !_failedDisplays.Contains(display.Device)) wanted.Add(display.Device);
+        return wanted;
+    }
+
+    /// <summary>
+    /// Measurement: the CI machine has one display, so a dock "for another display" is opened on it (it stands above
+    /// the main dock), to see widgets and running apps split between docks. Null closes it.
+    /// </summary>
+    public DockWindow? TestDisplayDock(string? device)
+    {
+        foreach (var gone in _secondaryDocks.Keys.ToList())
+        {
+            _secondaryDocks[gone].Close();
+            _secondaryDocks.Remove(gone);
+        }
+        _secondaryDisplays = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        DockWindow? dock = null;
+        if (device is not null)
+        {
+            _secondaryDisplays.Add(device);
+            dock = new DockWindow(this, Core.Settings.DockRole.Main, device);
+            _secondaryDocks[device] = dock;
+            dock.Show();
+        }
+        foreach (var d in Docks) d.SyncItems();
+        return dock;
+    }
+
+    /// <summary>Opens a dock on every display other than the main one, or closes them, as 1.x does.</summary>
+    private void SyncSecondaryDocks()
+    {
+        if (_exiting) return;
+        // A display that comes back is tried again.
+        _failedDisplays.RemoveWhere(d => Displays.All().All(x => !string.Equals(x.Device, d, StringComparison.OrdinalIgnoreCase)));
+        _secondaryDisplays = WantedSecondaryDisplays();
+        bool changed = false;
+        foreach (var device in _secondaryDocks.Keys.Where(d => !_secondaryDisplays.Contains(d)).ToList())
+        {
+            try { _secondaryDocks[device].Close(); } catch (Exception e) { Log.Error($"dock on {device}: close", e); }
+            _secondaryDocks.Remove(device);
+            changed = true;
+        }
+        foreach (var device in _secondaryDisplays.Where(d => !_secondaryDocks.ContainsKey(d)).ToList())
+        {
+            DockWindow? dock = null;
+            try
+            {
+                dock = new DockWindow(this, Core.Settings.DockRole.Main, device);
+                _secondaryDocks[device] = dock;
+                dock.Show();
+                Log.Info($"dock on {device}");
+            }
+            catch (Exception e)
+            {
+                // Its widgets go back to the main dock; the display is tried again when it is plugged in again.
+                Log.Error($"dock on {device}", e);
+                _secondaryDocks.Remove(device);
+                _failedDisplays.Add(device);
+                _secondaryDisplays.Remove(device);
+                try { dock?.Close(); } catch (Exception) { }
+            }
+            changed = true;
+        }
+        // Widgets move between docks, and running apps are split by display only while several docks exist.
+        if (changed)
+            foreach (var dock in Docks) dock.SyncItems();
     }
 
     /// <summary>Opens the top bar, or closes it, as 1.x's setting says; the dock takes back or gives up its widgets.</summary>
@@ -322,7 +435,7 @@ internal sealed class AppHost
     {
         change(V2);
         Store.NotifyV2Changed();
-        Dock.OnV2Changed();
+        foreach (var dock in Docks) dock.OnV2Changed();
         Bar?.OnV2Changed();
         Widgets.SetPower(PowerProfile.Saving);
     }
@@ -426,7 +539,8 @@ internal sealed class AppHost
         switch (e)
         {
             case WidgetViewEvent view:
-                Dock.ShowWidget(view.Id, view.Width, view.Root);
+                _widgetViews[view.Id] = (view.Width, view.Root);
+                foreach (var dock in Docks) dock.ShowWidget(view.Id, view.Width, view.Root);
                 Bar?.ShowWidget(view.Id, view.Width, view.Root);
                 break;
             case WidgetSaveEvent save:
@@ -439,13 +553,14 @@ internal sealed class AppHost
             case WidgetErrorEvent error:
                 if (error.Disabled)
                 {
-                    Dock.WidgetStopped(error.Id);
+                    _widgetViews.Remove(error.Id);
+                    foreach (var dock in Docks) dock.WidgetStopped(error.Id);
                     Bar?.WidgetStopped(error.Id);
                 }
                 break;
             case HostStateEvent state:
                 Log.Info($"widget process: {state.State}" + (state.Reason is { } why ? $" ({why})" : ""));
-                Dock.OnWidgetHostState(state.State);
+                foreach (var dock in Docks) dock.OnWidgetHostState(state.State);
                 Bar?.OnWidgetHostState(state.State);
                 break;
         }
@@ -468,6 +583,7 @@ internal sealed class AppHost
         SideIndicator?.Close();
         ControlCenter.ControlCenterWindow.Current?.Close();
         Bar?.Close();
+        foreach (var dock in _secondaryDocks.Values) dock.Close();
         Dock.Close();
         Program.Session.Ended();
         Application.Current.Exit();
@@ -487,6 +603,8 @@ internal sealed class AppHost
         try { Taskbar.Restore(); } catch (Exception e) { Log.Error("taskbar restore", e); }
         try { Dock?.ReleaseEdge(); } catch (Exception e) { Log.Error("appbar remove", e); }
         try { Bar?.ReleaseEdge(); } catch (Exception e) { Log.Error("bar appbar remove", e); }
+        foreach (var dock in _secondaryDocks.Values.ToArray())
+            try { dock.ReleaseEdge(); } catch (Exception e) { Log.Error("display dock appbar remove", e); }
         try { Widgets.Dispose(); } catch (Exception e) { Log.Error("widget process stop", e); }
         try { Power.Dispose(); } catch (Exception e) { Log.Error("power", e); }
     }

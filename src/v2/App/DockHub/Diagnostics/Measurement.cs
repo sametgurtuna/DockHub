@@ -78,6 +78,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_indicator is not null) result["indicator"] = _indicator;
             if (_controlCenter is not null) result["controlCenter"] = _controlCenter;
             if (_topBar is not null) result["topBar"] = _topBar;
+            if (_displayDocks is not null) result["displayDocks"] = _displayDocks;
             if (_snap is not null) result["snap"] = _snap;
             if (_zones is not null) result["zones"] = _zones;
             if (_labels.Count > 0) result["labels"] = new JsonArray([.. _labels.Select(l => (JsonNode)l)]);
@@ -156,6 +157,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await SideIndicatorTest();
         await ControlCenterTest();
         await TopBarTest();
+        await DisplayDocksTest();
         await AutoHide();
     }
 
@@ -638,6 +640,73 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     }
 
     private string? _topBar;
+
+    /// <summary>
+    /// 1.x's docks on every display. The CI machine has one display: the setting is turned on (no dock should open),
+    /// then a dock "for another display" is opened on it, a widget is moved there and back, and it closes.
+    /// </summary>
+    private async Task DisplayDocksTest()
+    {
+        var shared = host.Shared;
+        var parts = new List<string>();
+        var widget = shared.Items.FirstOrDefault(i => i.Kind == DockItemKind.Widget && i.Surface is null);
+        try
+        {
+            shared.ShowOnAllDisplays = true;
+            await Task.Delay(800);
+            parts.Add($"displays {Displays.All().Count}, docks on other displays {host.SecondaryDocks.Count}");
+            string device = Displays.All()[0].Device;
+            var other = host.TestDisplayDock(device);
+            if (other is null)
+            {
+                _displayDocks = string.Join(", ", parts) + ", test dock not made";
+                return;
+            }
+            await Until(() => other.FirstFrame is not null, TimeSpan.FromSeconds(4));
+            await Task.Delay(1200);
+            var r = other.WindowRect;
+            var main = host.Dock.WindowRect;
+            parts.Add($"test dock at {r.X},{r.Y} {r.Width}x{r.Height} (main {main.X},{main.Y} {main.Width}x{main.Height}), items: {string.Join(" ", other.ItemIds)}");
+            if (widget is not null)
+            {
+                widget.Display = device;
+                shared.NotifyItemsChanged();
+                await Task.Delay(1500);
+                string id = "widget:" + widget.Widget;
+                parts.Add($"{widget.Widget} moved: on the test dock {other.ItemIds.Contains(id)}, left the main dock {!host.Dock.ItemIds.Contains(id)}");
+                ShotScreen("screen-display-docks");
+                widget.Display = null;
+                shared.NotifyItemsChanged();
+                await Task.Delay(900);
+                parts.Add($"back: on the main dock {host.Dock.ItemIds.Contains(id)}, off the test dock {!other.ItemIds.Contains(id)}");
+            }
+            else
+            {
+                ShotScreen("screen-display-docks");
+            }
+            host.TestDisplayDock(null);
+            await Task.Delay(600);
+            parts.Add($"closed: {host.SecondaryDocks.Count == 0}, main dock {host.Dock.WindowRect.Width}x{host.Dock.WindowRect.Height}");
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: display docks", e);
+        }
+        finally
+        {
+            if (widget is not null && widget.Display is not null)
+            {
+                widget.Display = null;
+                shared.NotifyItemsChanged();
+            }
+            if (host.SecondaryDocks.Count > 0) host.TestDisplayDock(null);
+            shared.ShowOnAllDisplays = false;
+            _displayDocks = string.Join(", ", parts);
+        }
+    }
+
+    private string? _displayDocks;
 
     /// <summary>A file dropped at the start of the bar is pinned first; dropping it again pins nothing more.</summary>
     private async Task PinByDrop()

@@ -40,15 +40,18 @@ internal sealed partial class DockWindow
     private TaskCompletionSource? _firstFrame = new();
     private DisplayArea? _display;
     private string? _displayDevice;
+    private nint _monitor;
 
-    public DockWindow(AppHost host, DockRole role = DockRole.Main)
+    /// <param name="display">For a dock on another display (1.x's "Show on all displays"): that display's device name.</param>
+    public DockWindow(AppHost host, DockRole role = DockRole.Main, string? display = null)
     {
         _host = host;
+        SecondaryDevice = role == DockRole.Main ? display : null;
         _surface = new DockSurface(host.Shared, role);
         _ui = DispatcherQueue.GetForCurrentThread();
         _loop = new FrameLoop(Step);
         Strings.Apply(Shared.Language);
-        Window = new Window { Title = IsBar ? "DockHub top bar" : "DockHub" };
+        Window = new Window { Title = IsBar ? "DockHub top bar" : IsSecondary ? "DockHub " + SecondaryDevice : "DockHub" };
         _root.Children.Add(_tintHost);
         _root.Children.Add(_hitArea);
         _root.SizeChanged += (_, _) => ApplyFrame();
@@ -78,6 +81,11 @@ internal sealed partial class DockWindow
     /// <summary>The dock, or 1.x's top bar: the same window with its own settings and items.</summary>
     public DockRole Role => _surface.Role;
     public bool IsBar => _surface.IsBar;
+
+    /// <summary>A dock on another display than the main one: its device name; null for the main dock and the bar.</summary>
+    public string? SecondaryDevice { get; }
+
+    public bool IsSecondary => SecondaryDevice is not null;
 
     /// <summary>The edge this window stands on.</summary>
     public DockEdge EdgeOf => Edge;
@@ -161,7 +169,7 @@ internal sealed partial class DockWindow
         StopTracking();
         _loop.Stop();
         ReleaseEdge();
-        if (!IsBar) _host.Taskbar.StopWatching();
+        if (!IsBar && !IsSecondary) _host.Taskbar.StopWatching();
         StopClock();
         _preview?.Close();
         _hotkeys?.Dispose();
@@ -266,7 +274,7 @@ internal sealed partial class DockWindow
         }
 
         // A dock on a side starts below the top bar's strip (and ends above one at the bottom), as on a Mac.
-        var span = !IsBar && _host.Bar is { ReservedStrip: { } barStrip } bar ? DockGeometry.Beside(outer, Edge, bar.EdgeOf, barStrip) : outer;
+        var span = !IsBar && !IsSecondary && _host.Bar is { ReservedStrip: { } barStrip } bar ? DockGeometry.Beside(outer, Edge, bar.EdgeOf, barStrip) : outer;
         double mainDip = WindowMainLength(DockGeometry.MainLength(Edge, span) / DpiScale);
         // The name's room comes only with the pointer (a hop alone grows the window less).
         _labelRoomPlaced = SeeThrough && _grown && _pointerOver;
@@ -299,12 +307,14 @@ internal sealed partial class DockWindow
             if (_display is not null) return _display;
             _display = DisplayArea.Primary;
             _displayDevice = null;
-            if (Shared.MonitorDevice is { } wanted && Displays.Find(wanted) is { Primary: false } found)
+            _monitor = Displays.Find(null)?.Monitor ?? 0;
+            if ((SecondaryDevice ?? Shared.MonitorDevice) is { } wanted && Displays.Find(wanted) is { Primary: false } found)
             {
                 try
                 {
                     _display = DisplayArea.GetFromDisplayId(Win32Interop.GetDisplayIdFromMonitor(found.Monitor)) ?? DisplayArea.Primary;
                     _displayDevice = found.Device;
+                    _monitor = found.Monitor;
                 }
                 catch (Exception e)
                 {
@@ -312,6 +322,16 @@ internal sealed partial class DockWindow
                 }
             }
             return _display;
+        }
+    }
+
+    /// <summary>The monitor handle of the display the dock stands on.</summary>
+    public nint Monitor
+    {
+        get
+        {
+            _ = Display;
+            return _monitor;
         }
     }
 
@@ -390,7 +410,7 @@ internal sealed partial class DockWindow
                 break;
             case WM_QUERYENDSESSION:
                 return 1;
-            case WM_ENDSESSION when wParam != 0:
+            case WM_ENDSESSION when wParam != 0 && !IsSecondary:
                 // Windows is shutting down or signing out: there may be no later moment to give things back.
                 _host.Exit("Windows is ending the session");
                 return 0;

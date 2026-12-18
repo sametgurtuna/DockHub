@@ -14,7 +14,7 @@ namespace DockHub.Platform;
 /// </summary>
 public sealed class WindowTracker : IDisposable
 {
-    private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
+    private const uint EVENT_SYSTEM_FOREGROUND = 0x0003, EVENT_SYSTEM_MOVESIZEEND = 0x000B;
     private const uint EVENT_SYSTEM_MINIMIZESTART = 0x0016, EVENT_SYSTEM_MINIMIZEEND = 0x0017;
     private const uint EVENT_OBJECT_SHOW = 0x8002, EVENT_OBJECT_HIDE = 0x8003;
     private const uint EVENT_OBJECT_CLOAKED = 0x8017, EVENT_OBJECT_UNCLOAKED = 0x8018;
@@ -44,6 +44,8 @@ public sealed class WindowTracker : IDisposable
         _changed = changed;
         _eventProc = OnEvent;
         Hook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND);
+        // A window dragged to another display: docks on every display list apps by display.
+        Hook(EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZEEND);
         Hook(EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND);
         Hook(EVENT_OBJECT_SHOW, EVENT_OBJECT_HIDE);
         Hook(EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED);

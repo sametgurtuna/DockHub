@@ -41,6 +41,12 @@ public sealed class DockItemNode
     /// <summary>A widget's place: "bar" (the top bar), "desktop", or null for the dock (see WidgetPlacement).</summary>
     public string? Surface { get => Node.GetString("surface"); set => Node.SetOrRemove("surface", value); }
 
+    /// <summary>
+    /// Widgets only: the display (device name, "\\.\DISPLAY2") whose dock shows the widget while 1.x's "Show on all
+    /// displays" is on. Null, or a display without a dock, means the main dock.
+    /// </summary>
+    public string? Display { get => Node.GetString("display"); set => Node.SetOrRemove("display", value); }
+
     public bool PinnedEnd { get => Node.GetBool("pinnedEnd", false); set => Node.SetOrRemove("pinnedEnd", value ? true : null); }
 
     public string? GroupName { get => Node.GetString("groupName"); set => Node.SetOrRemove("groupName", value); }

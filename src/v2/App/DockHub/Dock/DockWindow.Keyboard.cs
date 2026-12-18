@@ -66,7 +66,8 @@ internal sealed partial class DockWindow
     private void RegisterHotkeys()
     {
         // Shortcuts and the Win+number keys are the dock's; the top bar takes none.
-        if (IsBar) return;
+        // Docks on other displays take none either: one dock answers them.
+        if (IsBar || IsSecondary) return;
         _hotkeys ??= new GlobalHotkeys(Hwnd);
         _hotkeys.Clear();
         var actions = HotkeyActions.All;

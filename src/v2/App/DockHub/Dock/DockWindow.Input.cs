@@ -180,6 +180,29 @@ internal sealed partial class DockWindow
                     menu.Items.Add(look);
                 }
             }
+            // With docks on other displays a widget can move to one of them (1.x's "Show on").
+            if (item.Kind == ItemKind.Widget && !IsBar && _host.SecondaryDocks.Count > 0)
+            {
+                var all = Displays.All();
+                var showOn = new MenuFlyoutSubItem { Text = Strings.ShowOn };
+                var choices = new List<(string? Device, string Label)> { (null, Strings.MainDock) };
+                foreach (var dock in _host.SecondaryDocks)
+                {
+                    int number = all.ToList().FindIndex(d => string.Equals(d.Device, dock.SecondaryDevice, StringComparison.OrdinalIgnoreCase)) + 1;
+                    choices.Add((dock.SecondaryDevice, Strings.DisplayNumber(number, false)));
+                }
+                foreach (var (device, label) in choices)
+                {
+                    var choice = new RadioMenuFlyoutItem { Text = label, GroupName = "showOn", IsChecked = string.Equals(device, SecondaryDevice, StringComparison.OrdinalIgnoreCase) };
+                    choice.Click += (_, _) =>
+                    {
+                        node.Display = device;
+                        Shared.NotifyItemsChanged();
+                    };
+                    showOn.Items.Add(choice);
+                }
+                menu.Items.Add(showOn);
+            }
             if (item.Kind == ItemKind.Widget && _host.Bar is not null)
                 menu.Items.Add(Item(IsBar ? Strings.MoveToDock : Strings.MoveToBar, () =>
                 {
@@ -274,7 +297,10 @@ internal sealed partial class DockWindow
         var all = Displays.All();
         if (all.Count < 2) return null;
         var sub = new MenuFlyoutSubItem { Text = Strings.Display };
-        string? current = DisplayDevice;
+        sub.Items.Add(Toggle(Strings.ShowOnAllDisplays, Shared.ShowOnAllDisplays, on => Shared.ShowOnAllDisplays = on));
+        sub.Items.Add(new MenuFlyoutSeparator());
+        // The main dock's display (a dock on another display answers for the main one too).
+        string? current = _host.Dock.DisplayDevice;
         for (int i = 0; i < all.Count; i++)
         {
             var display = all[i];

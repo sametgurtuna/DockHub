@@ -250,6 +250,12 @@ internal static class Strings
         "Diğer kenarda widget'lar, saat ve kontrol merkezi için ince bir çubuk, Mac'teki menü çubuğu gibi.");
     public static string ShowClock => T("Show the clock", "Saati göster");
     public static string ShowControlCenterButton => T("Show the control center button", "Kontrol merkezi düğmesini göster");
+    public static string ShowOnAllDisplays => T("Show on all displays", "Tüm ekranlarda göster");
+    public static string ShowOnAllDisplaysHint => T("A dock on every display, with the same apps", "Her ekranda aynı uygulamalarla bir dock");
+    public static string RunningOnOwnDisplay => T("Each dock lists its display's apps", "Her dock kendi ekranındaki uygulamaları gösterir");
+    public static string RunningOnOwnDisplayHint => T("A running app shows on the dock of the display its windows are on", "Çalışan uygulama, penceresinin olduğu ekranın dock'unda görünür");
+    public static string ShowOn => T("Show on", "Göster");
+    public static string MainDock => T("Main dock", "Ana dock");
     public static string MoveToBar => T("Move to the top bar", "Üst çubuğa taşı");
     public static string MoveToDock => T("Move to the dock", "Dock'a taşı");
     public static string RemoveFromBar => T("Remove from the top bar", "Üst çubuktan kaldır");

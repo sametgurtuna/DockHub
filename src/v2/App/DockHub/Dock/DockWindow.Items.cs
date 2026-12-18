@@ -95,15 +95,18 @@ internal sealed partial class DockWindow
         var wanted = new List<(string Id, ItemKind Kind, DockItemNode? Node)>();
         if (_surface.ShowStartButton) wanted.Add((StartId, ItemKind.Start, null));
         bool barOn = _host.Bar is not null;
-        var nodes = Shared.Items.Where(n => WidgetPlacement.ShowsOn(n, Role, barOn)).ToList();
+        var docks = _host.SecondaryDisplays;
+        var nodes = Shared.Items.Where(n => WidgetPlacement.ShowsOn(n, Role, barOn, SecondaryDevice, docks)).ToList();
         MatchRunning();
+        var unpinned = UnpinnedShown;
+        _shownRunning = unpinned.Select(a => a.Key).ToList();
         foreach (var node in nodes.Where(n => !n.PinnedEnd))
             AddWanted(node);
         // Running apps without a pin follow the dock's own items, as in 1.x; items pinned to the end stay last.
-        if (UnpinnedShown.Count > 0)
+        if (unpinned.Count > 0)
         {
             wanted.Add((RunningSeparatorId, ItemKind.Separator, null));
-            foreach (var app in UnpinnedShown) wanted.Add((RunningPrefix + app.Key, ItemKind.Running, null));
+            foreach (var app in unpinned) wanted.Add((RunningPrefix + app.Key, ItemKind.Running, null));
         }
         foreach (var node in nodes.Where(n => n.PinnedEnd))
             AddWanted(node);
@@ -129,6 +132,7 @@ internal sealed partial class DockWindow
         }
 
         var old = _items.ToDictionary(i => i.Id);
+        var newWidgets = new List<string>();
         _items.Clear();
         foreach (var (id, kind, node) in wanted)
         {
@@ -139,11 +143,15 @@ internal sealed partial class DockWindow
             }
             if (existing is not null) Leave(existing);
             _items.Add(Create(id, kind, node));
+            if (kind == ItemKind.Widget) newWidgets.Add(id);
         }
         foreach (var gone in old.Values) Leave(gone);
         UpdateIndicators();
         Relayout(snap);
         if (IsBar) SyncClock();
+        // A widget that came here from another dock (another display) shows what it last drew until it draws again.
+        foreach (string id in newWidgets)
+            if (_host.LastWidgetView(id) is { } view) ShowWidget(id, view.Width, view.Root);
     }
 
     private void Leave(DockItemView item)

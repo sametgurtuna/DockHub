@@ -239,6 +239,12 @@ public sealed class SharedConfig
 
     // ------------------------------------------------------------------ Notch
 
+    /// <summary>A dock on every display, not only the main one (off by default). 1.x's "showOnAllDisplays".</summary>
+    public bool ShowOnAllDisplays { get => Root.GetBool("showOnAllDisplays", false); set => SetBool("showOnAllDisplays", value); }
+
+    /// <summary>With docks on several displays, each lists only the apps whose windows are on it. 1.x's "runningAppsOnOwnDisplay" (on).</summary>
+    public bool RunningAppsOnOwnDisplay { get => Root.GetBool("runningAppsOnOwnDisplay", true); set => SetBool("runningAppsOnOwnDisplay", value); }
+
     /// <summary>The media notch at the top of the screen (off by default). 1.x's "mediaNotch".</summary>
     public bool MediaNotch { get => Root.GetBool("mediaNotch", false); set => SetBool("mediaNotch", value); }
 

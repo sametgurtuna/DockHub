@@ -209,6 +209,11 @@ internal sealed class SettingsWindow
             string current = _host.Dock.DisplayDevice ?? "";
             p.Children.Add(Row(Strings.Display, Strings.DisplayHint, Choice(current, options, v => Shared.MonitorDevice = v.Length == 0 ? null : v)));
         }
+        // 1.x's docks on every display: the same items, each display's own widgets and running apps.
+        p.Children.Add(Row(Strings.ShowOnAllDisplays, Strings.ShowOnAllDisplaysHint, Toggle(Shared.ShowOnAllDisplays, on => Shared.ShowOnAllDisplays = on)));
+        if (Shared.ShowOnAllDisplays)
+            p.Children.Add(Row(Strings.RunningOnOwnDisplay, Strings.RunningOnOwnDisplayHint,
+                Toggle(Shared.RunningAppsOnOwnDisplay, on => Shared.RunningAppsOnOwnDisplay = on)));
         p.Children.Add(Row(Strings.Size, Strings.SizeHint, Choice(Shared.Size, [
             (DockSize.Small, Strings.Small), (DockSize.Medium, Strings.Medium), (DockSize.Large, Strings.Large)], v => Shared.Size = v)));
         p.Children.Add(Row(Strings.Layout, Strings.LayoutHint, Choice(Shared.Layout, [

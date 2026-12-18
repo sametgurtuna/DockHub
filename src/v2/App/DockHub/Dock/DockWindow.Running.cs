@@ -81,16 +81,29 @@ internal sealed partial class DockWindow
             Log.Error("window list", e);
             return;
         }
-        if (_running.Update(windows) == RunningChange.None) return;
-        var shownBefore = UnpinnedShown.Select(a => a.Key).ToList();
+        // With docks on every display a window that only moved can change which dock lists its app.
+        if (_running.Update(windows) == RunningChange.None && !ByDisplay) return;
         MatchRunning();
-        if (!shownBefore.SequenceEqual(UnpinnedShown.Select(a => a.Key))) SyncItems();
+        if (!_shownRunning.SequenceEqual(UnpinnedShown.Select(a => a.Key))) SyncItems();
         else UpdateIndicators();
         RefreshPreview();
     }
 
     /// <summary>The running apps that get their own place on the dock.</summary>
-    private IReadOnlyList<RunningApp> UnpinnedShown => Shared.ShowRunningApps ? _match.Unpinned : [];
+    private IReadOnlyList<RunningApp> UnpinnedShown =>
+        !Shared.ShowRunningApps ? [] : ByDisplay ? _match.Unpinned.Where(OnThisDisplay).ToArray() : _match.Unpinned;
+
+    /// <summary>The running apps' places the dock shows now (to see whether a new window list changes them).</summary>
+    private List<string> _shownRunning = [];
+
+    /// <summary>1.x's rule: with docks on several displays, each lists only the apps that have a window on it.</summary>
+    private bool ByDisplay => !IsBar && Shared.ShowOnAllDisplays && Shared.RunningAppsOnOwnDisplay && _host.SecondaryDocks.Count > 0;
+
+    private bool OnThisDisplay(RunningApp app)
+    {
+        nint mine = Monitor;
+        return app.Windows.Any(w => Displays.MonitorOf(w.Handle) == mine);
+    }
 
     /// <summary>Matches again. Before the first window list (at start-up) there is nothing to match: no shortcut is read.</summary>
     private void MatchRunning() => _match = _running.Apps.Count == 0 ? RunningMatch.Empty : RunningMatch.Of(PinKeys(), _running.Apps);

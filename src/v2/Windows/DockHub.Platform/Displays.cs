@@ -36,6 +36,9 @@ public static class Displays
         return all.Count > 0 ? all[0] : null;
     }
 
+    /// <summary>The monitor handle of the display a window is on (most of it).</summary>
+    public static nint MonitorOf(nint hwnd) => MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+
     /// <summary>The display a window is on (most of it).</summary>
     public static string? DeviceOf(nint hwnd)
     {

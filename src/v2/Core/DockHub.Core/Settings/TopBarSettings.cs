@@ -81,6 +81,22 @@ public static class WidgetPlacement
         return role == DockRole.Bar ? onBar : !onBar;
     }
 
+    /// <summary>
+    /// 1.x's rule with docks on several displays: a widget whose display has a dock of its own shows on that dock only;
+    /// every other widget on the main dock. Items other than widgets show on every dock; the bar keeps its own.
+    /// </summary>
+    /// <param name="dockDevice">The dock's display; null for the main dock.</param>
+    /// <param name="secondaryDocks">Displays that have (or are getting) a dock of their own.</param>
+    public static bool ShowsOn(DockItemNode node, DockRole role, bool barOn, string? dockDevice, IReadOnlyCollection<string> secondaryDocks)
+    {
+        if (!ShowsOn(node, role, barOn)) return false;
+        if (role == DockRole.Bar || node.Kind != DockItemKind.Widget) return true;
+        // A bar widget while the bar is off: on the main dock, whatever display it had.
+        if (string.Equals(node.Surface, BarSurface, StringComparison.OrdinalIgnoreCase)) return dockDevice is null;
+        bool onSecondary = node.Display is { } display && secondaryDocks.Contains(display, StringComparer.OrdinalIgnoreCase);
+        return dockDevice is null ? !onSecondary : onSecondary && string.Equals(node.Display, dockDevice, StringComparison.OrdinalIgnoreCase);
+    }
+
     public static bool OnBar(DockItemNode node) =>
         node.Kind == DockItemKind.Widget && string.Equals(node.Surface, BarSurface, StringComparison.OrdinalIgnoreCase);
 }

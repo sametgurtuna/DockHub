@@ -48,6 +48,10 @@ internal sealed class DockItemView
     public FrameworkElement? Indicator { get; set; }
     public string? IndicatorLook { get; set; }
 
+    /// <summary>The count or dot on the icon (from the app's window titles), and what it was drawn for.</summary>
+    public FrameworkElement? Badge { get; set; }
+    public string? BadgeLook { get; set; }
+
     /// <summary>Along the bar, and out from the edge, in DIP.</summary>
     public double Length { get; set; }
     public double Depth { get; set; }

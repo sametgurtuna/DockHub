@@ -220,11 +220,14 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         int before = dock.RunningAppCount;
         string system = Environment.GetFolderPath(Environment.SpecialFolder.System);
         var started = new List<Process>();
-        foreach (string exe in new[] { "notepad.exe", "charmap.exe" })
+        // Notepad opens a file whose name carries a count, as mail and chat apps put one in their titles: its pin gets a badge.
+        string note = Path.Combine(Path.GetTempPath(), "(3) DockHub badge.txt");
+        File.WriteAllText(note, "DockHub");
+        foreach (var (exe, args) in new[] { ("notepad.exe", $"\"{note}\""), ("charmap.exe", "") })
         {
             try
             {
-                if (Process.Start(new ProcessStartInfo(Path.Combine(system, exe)) { UseShellExecute = true }) is { } process) started.Add(process);
+                if (Process.Start(new ProcessStartInfo(Path.Combine(system, exe), args) { UseShellExecute = true }) is { } process) started.Add(process);
             }
             catch (Exception e)
             {
@@ -254,6 +257,14 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 // Gone already.
             }
             process.Dispose();
+        }
+        try
+        {
+            File.Delete(note);
+        }
+        catch (IOException)
+        {
+            // Notepad may still hold it for a moment; it is in the temp folder.
         }
         await Task.Delay(1500);
     }

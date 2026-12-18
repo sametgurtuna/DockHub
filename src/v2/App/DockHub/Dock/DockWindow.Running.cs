@@ -89,7 +89,8 @@ internal sealed partial class DockWindow
 
     /// <summary>For the measurement: each running app, and the dock item it shows on.</summary>
     public IEnumerable<string> RunningSummary() => _running.Apps.Select(app =>
-        $"{app.Key} ({app.Windows.Count}) on " + (_match.ByItem.FirstOrDefault(p => p.Value == app).Key ?? (UnpinnedShown.Contains(app) ? "its own place" : "nothing")));
+        $"{app.Key} ({app.Windows.Count}) on " + (_match.ByItem.FirstOrDefault(p => p.Value == app).Key ?? (UnpinnedShown.Contains(app) ? "its own place" : "nothing"))
+        + (AppBadge.FromTitles(app.Windows.Select(w => w.Title)) is { Shown: true } badge ? $", badge {badge.Count ?? "dot"}" : ""));
 
     private IEnumerable<(string ItemId, IReadOnlyList<string> Keys)> PinKeys()
     {
@@ -128,7 +129,71 @@ internal sealed partial class DockWindow
 
     private void UpdateIndicators()
     {
-        foreach (var item in _items) SetIndicator(item, RunningOf(item));
+        foreach (var item in _items)
+        {
+            var app = RunningOf(item);
+            SetIndicator(item, app);
+            SetBadge(item, app);
+        }
+    }
+
+    /// <summary>A notification red, the same in both themes (1.x's).</summary>
+    private const uint BadgeRed = 0xFFFF3B30;
+
+    /// <summary>A count ("(3) Inbox") or a dot ("*draft") from the app's window titles, on the icon's far corner.</summary>
+    private void SetBadge(DockItemView item, RunningApp? app)
+    {
+        var badge = app is null ? AppBadge.None : AppBadge.FromTitles(app.Windows.Select(w => w.Title));
+        if (!badge.Shown)
+        {
+            if (item.Badge is not null) item.Badge.Visibility = Visibility.Collapsed;
+            item.BadgeLook = null;
+            return;
+        }
+        string look = $"{badge.Count}|{badge.Dot}|{Edge}|{Shared.Size}";
+        if (look == item.BadgeLook && item.Badge is { Parent: not null })
+        {
+            item.Badge.Visibility = Visibility.Visible;
+            return;
+        }
+        item.BadgeLook = look;
+        if (item.Badge?.Parent is Panel old) old.Children.Remove(item.Badge);
+
+        double icon = Metrics.Icon;
+        double size = badge.Count is null ? Math.Round(icon * 0.24) : Math.Round(Math.Max(14, icon * 0.36));
+        var border = new Border
+        {
+            MinWidth = size,
+            Height = size,
+            CornerRadius = new CornerRadius(size / 2),
+            Background = Brushes.Of(BadgeRed),
+            BorderBrush = Brushes.Of(0xE6FFFFFF),
+            BorderThickness = new Thickness(1),
+            Padding = badge.Count is null ? new Thickness(0) : new Thickness(Math.Round(size / 4), 0, Math.Round(size / 4), 0),
+            IsHitTestVisible = false,
+        };
+        if (badge.Count is { } count)
+            border.Child = new TextBlock
+            {
+                Text = count,
+                FontSize = Math.Round(size * 0.62),
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = Brushes.Of(0xFFFFFFFF),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextLineBounds = TextLineBounds.Tight,
+            };
+        double nudge = -Math.Round(size / 5);
+        // On the corner away from the screen edge (and away from the running mark).
+        (border.HorizontalAlignment, border.VerticalAlignment, border.Margin) = Edge switch
+        {
+            DockEdge.Top => (HorizontalAlignment.Right, VerticalAlignment.Bottom, new Thickness(0, 0, nudge, nudge)),
+            DockEdge.Right => (HorizontalAlignment.Left, VerticalAlignment.Top, new Thickness(nudge, nudge, 0, 0)),
+            _ => (HorizontalAlignment.Right, VerticalAlignment.Top, new Thickness(0, nudge, nudge, 0)),
+        };
+        item.Badge = border;
+        // Inside the scaled part: it grows with the icon.
+        item.Inner.Children.Add(border);
     }
 
     private void SetIndicator(DockItemView item, RunningApp? app)

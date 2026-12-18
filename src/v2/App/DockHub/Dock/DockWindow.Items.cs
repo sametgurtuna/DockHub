@@ -178,6 +178,7 @@ internal sealed partial class DockWindow
                 else if (item.Kind == ItemKind.Running) item.Replace(AppIcon(item.App is { } app ? IconPathOf(app) ?? "" : ""));
                 else item.Replace(GroupIcon(item.Node!));
                 item.IndicatorLook = null;
+                item.BadgeLook = null;
                 break;
             case ItemKind.Separator:
                 item.Length = Math.Max(9, m.Gap + 4);

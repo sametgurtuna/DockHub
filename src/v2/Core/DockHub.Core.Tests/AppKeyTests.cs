@@ -160,3 +160,29 @@ public class RunningAppsTests
         Assert.True(RunningMatch.Of([("np", keys)], running.Apps).ByItem.ContainsKey("np"));
     }
 }
+
+public class AppBadgeTests
+{
+    [Theory]
+    [InlineData("(3) Inbox - Mail", "3")]
+    [InlineData("Chat [12+]", "12+")]
+    [InlineData("Discord (120)", "120")]
+    [InlineData("5", "5")]
+    public void Counts_come_from_titles(string title, string count)
+    {
+        var badge = AppBadge.FromTitles([title]);
+        Assert.Equal(count, badge.Count);
+        Assert.True(badge.Shown);
+    }
+
+    [Fact]
+    public void Marked_titles_get_a_dot_and_plain_ones_nothing()
+    {
+        Assert.True(AppBadge.FromTitles(["*notes.txt - Notepad"]).Dot);
+        Assert.True(AppBadge.FromTitles(["Slack • General"]).Dot);
+        Assert.False(AppBadge.FromTitles(["Windows 11 (version 24H2) notes"]).Shown);
+        Assert.False(AppBadge.FromTitles(["Document1 - Word", null, ""]).Shown);
+        Assert.Equal("2", AppBadge.FromTitles(["*draft", "(2) Inbox"]).Count);
+    }
+}
+

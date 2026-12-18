@@ -1,5 +1,6 @@
 using DockHub.Core.Diagnostics;
 using DockHub.Core.Settings;
+using DockHub.Core.Windowing;
 using DockHub.Platform;
 using Microsoft.UI;
 using Microsoft.UI.Text;
@@ -247,6 +248,22 @@ internal sealed class SettingsWindow
         p.Children.Add(new TextBlock { Text = Strings.ShortcutHint, Opacity = 0.7, Margin = new Thickness(2, 12, 0, 4), TextWrapping = TextWrapping.Wrap });
         foreach (var action in DockHub.Core.Input.HotkeyActions.All)
             p.Children.Add(Row(Strings.ShortcutName(action.Id), null, ShortcutRecorder(action.Id)));
+
+        // 1.x's drag zones: on or off, and a layout for each display.
+        p.Children.Add(new TextBlock { Text = Strings.Dragging, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 16, 0, 4) });
+        p.Children.Add(Row(Strings.DragZones, Strings.DragZonesHint, Toggle(!Shared.DragZonesOff, on => Shared.DragZonesOff = !on)));
+        var displays = Displays.All();
+        for (int i = 0; i < displays.Count; i++)
+        {
+            var display = displays[i];
+            var screen = ScreenBox.FromEdges(display.Bounds.Left, display.Bounds.Top, display.Bounds.Right, display.Bounds.Bottom);
+            string device = display.Device;
+            p.Children.Add(Row(Strings.ZonesOn(Strings.DisplayNumber(i + 1, display.Primary)), Strings.Pixels(screen.Width, screen.Height),
+                Choice(Shared.ZoneLayoutFor(device, screen), [
+                    (ZoneLayout.Halves, Strings.TwoHalves), (ZoneLayout.Thirds, Strings.ThreeColumns),
+                    (ZoneLayout.Quarters, Strings.FourCorners), (ZoneLayout.Wide, Strings.WideCenter)],
+                    v => Shared.SetZoneLayout(device, v))));
+        }
     }
 
     private void Behavior(StackPanel p)

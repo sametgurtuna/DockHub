@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using DockHub.Core.Settings;
+using DockHub.Core.Windowing;
 
 namespace DockHub.Core.Tests;
 
@@ -49,6 +50,34 @@ public class SharedConfigTests
         Assert.False(c.PreviewPeek);
         c.PreviewPeek = true;
         Assert.True(root["previewPeek"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public void Drag_zones_read_and_write_1xs_keys()
+    {
+        var root = new JsonObject
+        {
+            ["zoneLayouts"] = new JsonObject { [@"\\.\DISPLAY1"] = "Thirds", [@"\\.\DISPLAY3"] = "Sideways" },
+        };
+        var c = new SharedConfig(root);
+        var screen = new ScreenBox(0, 0, 1920, 1080);
+        var wide = new ScreenBox(0, 0, 3440, 1440);
+        Assert.False(c.DragZonesOff);
+        Assert.Equal(ZoneLayout.Thirds, c.ZoneLayoutFor(@"\\.\display1", screen));
+        Assert.Equal(ZoneLayout.Halves, c.ZoneLayoutFor(@"\\.\DISPLAY2", screen));
+        Assert.Equal(ZoneLayout.Wide, c.ZoneLayoutFor(@"\\.\DISPLAY2", wide));
+        Assert.Equal(ZoneLayout.Halves, c.ZoneLayoutFor(@"\\.\DISPLAY3", screen));
+
+        var changed = new List<string>();
+        c.Changed += changed.Add;
+        c.SetZoneLayout(@"\\.\display1", ZoneLayout.Quarters);
+        c.SetZoneLayout(@"\\.\DISPLAY1", ZoneLayout.Quarters);
+        c.DragZonesOff = true;
+        var map = root["zoneLayouts"]!.AsObject();
+        Assert.Equal("Quarters", map[@"\\.\DISPLAY1"]!.GetValue<string>());
+        Assert.Equal(2, map.Count);
+        Assert.True(root["dragZonesOff"]!.GetValue<bool>());
+        Assert.Equal(new[] { "zoneLayouts", "dragZonesOff" }, changed);
     }
 
     [Fact]

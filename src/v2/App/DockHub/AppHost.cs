@@ -50,6 +50,7 @@ internal sealed class AppHost
     public PowerState PowerState { get; private set; } = PowerState.PluggedIn;
     public PowerProfile PowerProfile { get; private set; }
     public DockWindow Dock { get; private set; } = null!;
+    public Zones.DragZones DragZones { get; private set; } = null!;
     public SharedConfig Shared => Store.Shared;
     public V2Settings V2 => Store.V2;
 
@@ -86,6 +87,9 @@ internal sealed class AppHost
         Dock.Show();
         ApplyTaskbar();
         Power.Register(Dock.Hwnd);
+
+        DragZones = new Zones.DragZones(this);
+        DragZones.Sync();
 
         RunWidgets();
         _ui.TryEnqueue(DispatcherQueuePriority.Low, Widgets.Start);
@@ -138,6 +142,12 @@ internal sealed class AppHost
             case "edge":
                 Dock.OnSettingChanged(name);
                 RunWidgets();
+                break;
+            case "dragZonesOff":
+                DragZones.Sync();
+                break;
+            case "zoneLayouts":
+                // Read at every drag.
                 break;
             case "startWithWindows":
                 // Written when the setting changes, not at every start: a 2.0 build being tried doesn't take
@@ -281,6 +291,7 @@ internal sealed class AppHost
         IdleMemory?.Stop();
         SaveNow();
         Emergency();
+        DragZones?.Dispose();
         Dock.Close();
         Program.Session.Ended();
         Application.Current.Exit();

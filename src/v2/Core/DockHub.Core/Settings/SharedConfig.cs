@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using DockHub.Core.Input;
+using DockHub.Core.Windowing;
 
 namespace DockHub.Core.Settings;
 
@@ -229,6 +230,40 @@ public sealed class SharedConfig
     public void ResetHotkey(string action)
     {
         if (Root["hotkeys"] is JsonObject map && map.Remove(action)) Changed?.Invoke("hotkeys");
+    }
+
+    // ------------------------------------------------------------------ Drag zones
+
+    /// <summary>Holding Shift while dragging a window shows no zones. 1.x's "dragZonesOff".</summary>
+    public bool DragZonesOff { get => Root.GetBool("dragZonesOff", false); set => SetBool("dragZonesOff", value); }
+
+    /// <summary>
+    /// The drag zone layout of a display by device name, from 1.x's "zoneLayouts" map (local only); a display without
+    /// one uses <see cref="WindowLayout.DefaultLayout"/>.
+    /// </summary>
+    public ZoneLayout ZoneLayoutFor(string device, ScreenBox screen)
+    {
+        if (Root["zoneLayouts"] is JsonObject map)
+            foreach (var (name, value) in map)
+                if (string.Equals(name, device, StringComparison.OrdinalIgnoreCase) && value is JsonValue v &&
+                    v.TryGetValue<string>(out var text) && Enum.TryParse<ZoneLayout>(text, true, out var layout) &&
+                    Enum.IsDefined(layout))
+                    return layout;
+        return WindowLayout.DefaultLayout(screen);
+    }
+
+    /// <summary>Sets a display's drag zone layout, written as 1.x does ("Halves", "Thirds", ...).</summary>
+    public void SetZoneLayout(string device, ZoneLayout layout)
+    {
+        if (Root["zoneLayouts"] is not JsonObject map)
+        {
+            map = new JsonObject();
+            Root["zoneLayouts"] = map;
+        }
+        var key = map.Select(p => p.Key).FirstOrDefault(k => string.Equals(k, device, StringComparison.OrdinalIgnoreCase)) ?? device;
+        if (map[key] is JsonValue old && old.TryGetValue<string>(out var was) && was == layout.ToString()) return;
+        map[key] = layout.ToString();
+        Changed?.Invoke("zoneLayouts");
     }
 
     // ------------------------------------------------------------------ Writing

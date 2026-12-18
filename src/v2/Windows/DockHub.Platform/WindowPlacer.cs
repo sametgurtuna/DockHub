@@ -6,7 +6,8 @@ namespace DockHub.Platform;
 /// <summary>
 /// 1.x's window shortcuts: the window in front goes to a half, a third, a corner, the middle or another display.
 /// Works in screen pixels on the visible frame (the invisible resize border around Windows 11 windows is added back),
-/// so windows meet edge to edge on every display and DPI. A port of 1.x's WindowManager, without its drag zones.
+/// so windows meet edge to edge on every display and DPI. A port of 1.x's WindowManager; its drag zones are
+/// <see cref="WindowDrags"/> and the app's zone overlay.
 /// </summary>
 public static class WindowPlacer
 {
@@ -117,7 +118,8 @@ public static class WindowPlacer
         return ok;
     }
 
-    private static void Remember(nint hwnd)
+    /// <summary>Keeps where a window is before DockHub moves it, so Center pressed twice puts it back.</summary>
+    public static void Remember(nint hwnd)
     {
         // Only the place before the first move counts; snapping again keeps it.
         if (Before.ContainsKey(hwnd) && _last.Window == hwnd) return;

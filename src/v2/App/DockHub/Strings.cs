@@ -60,6 +60,16 @@ internal static class Strings
     public static string ShortcutPress => T("Press the keys...", "Tuşlara basın...");
     public static string ShortcutNeedsModifier => T("Add Ctrl, Alt or Win", "Ctrl, Alt ya da Win ekleyin");
     public static string ShortcutDefault => T("Default", "Varsayılan");
+    public static string Dragging => T("Dragging", "Sürükleme");
+    public static string DragZones => T("Zones while dragging", "Sürüklerken bölgeler");
+    public static string DragZonesHint => T("Hold Shift while you drag a window: the zones of that display appear, and the window takes the one you drop it on.",
+        "Bir pencereyi sürüklerken Shift'e basılı tut: o ekranın bölgeleri belirir, pencere bıraktığın bölgeye oturur.");
+    public static string ZonesOn(string display) => T($"Zones on {display}", $"{display} bölgeleri");
+    public static string Pixels(int width, int height) => T($"{width} × {height} pixels", $"{width} × {height} piksel");
+    public static string TwoHalves => T("Two halves", "İki yarım");
+    public static string ThreeColumns => T("Three columns", "Üç sütun");
+    public static string FourCorners => T("Four corners", "Dört köşe");
+    public static string WideCenter => T("Wide center (1/4, 1/2, 1/4)", "Geniş orta (1/4, 1/2, 1/4)");
     public static string ShortcutName(string action) => action switch
     {
         "toggle-dock" => T("Show the dock", "Dock'u göster"),

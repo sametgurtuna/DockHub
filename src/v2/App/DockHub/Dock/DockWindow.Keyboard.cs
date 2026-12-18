@@ -215,8 +215,11 @@ internal sealed partial class DockWindow
         foreach (var (tag, item) in _numberTags)
         {
             if (double.IsNaN(item.Pos.Value)) continue;
-            double center = item.Pos.Value + item.Offset + item.Length / 2;
-            double cross = BarCross + m.Thickness / 2 + (item.Scale - 1) * item.Depth / 2;
+            // On the icon's corner toward the screen edge and the start of the bar: the icon stays recognizable,
+            // and the badge (the far corner) and the running mark (the middle) stay clear.
+            double half = m.Icon * item.Scale / 2;
+            double center = item.Pos.Value + item.Offset + item.Length / 2 - half + 5;
+            double cross = BarCross + m.Thickness / 2 + (item.Scale - 1) * item.Depth / 2 - half + 5;
             var point = DockGeometry.Place(Edge, center, 0, cross, 0);
             tag.Translation = new Vector3((float)Math.Round(ax + point.X - 9), (float)Math.Round(ay + point.Y - 9), 0);
         }

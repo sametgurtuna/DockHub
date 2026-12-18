@@ -75,6 +75,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_preview is not null) result["preview"] = _preview;
             if (_keyboard is not null) result["keyboard"] = _keyboard;
             if (_snap is not null) result["snap"] = _snap;
+            if (_zones is not null) result["zones"] = _zones;
             if (_labels.Count > 0) result["labels"] = new JsonArray([.. _labels.Select(l => (JsonNode)l)]);
             foreach (var (key, value) in Report.Build(host)) result[key] = value?.DeepClone();
             if (!quick)
@@ -348,6 +349,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         }
         await Preview();
         await SnapWindow();
+        await DragZonesTest();
         foreach (var process in started)
         {
             try
@@ -449,6 +451,79 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         }
     }
 
+    /// <summary>
+    /// 1.x's drag zones: Notepad moved with Shift held (the system's own Move, as Alt+Space starts it, so no mouse
+    /// button is needed) shows the zones of its display; Enter over the right half lets go, and Notepad fills it.
+    /// </summary>
+    private async Task DragZonesTest()
+    {
+        var dock = host.Dock;
+        var zones = host.DragZones;
+        nint notepad = dock.WindowOfExe("notepad.exe");
+        if (notepad == 0)
+        {
+            _zones = "no Notepad window";
+            return;
+        }
+        if (!zones.Watching)
+        {
+            _zones = "not watching: the move hook was not set";
+            return;
+        }
+        const byte Shift = 0x10, Enter = 0x0D;
+        bool shiftDown = false;
+        try
+        {
+            WindowTracker.Activate(notepad);
+            await Task.Delay(400);
+            var area = WindowPlacer.WorkAreaOf(notepad);
+            var frame = WindowPlacer.VisibleFrame(notepad);
+            SetCursorPos(frame.X + frame.Width / 2, frame.Y + 12);
+            int seen = zones.DragsSeen;
+            PostMessageW(notepad, 0x0112 /* WM_SYSCOMMAND */, 0xF010 /* SC_MOVE */, 0);
+            await Task.Delay(600);
+            bool started = zones.DragsSeen > seen;
+            Win32.keybd_event(Shift, 0, 0, 0);
+            shiftDown = true;
+            int x = area.X + area.Width * 3 / 4, y = area.Y + area.Height / 2;
+            SetCursorPos(x - 20, y - 20);
+            await Task.Delay(120);
+            SetCursorPos(x, y);
+            await Task.Delay(700);
+            var overlay = zones.Overlay;
+            bool shown = overlay?.Shown == true;
+            var chosen = overlay?.Chosen;
+            if (shown) ShotScreen("screen-zones");
+            Win32.keybd_event(Enter, 0, 0, 0);
+            Win32.keybd_event(Enter, 0, Win32.KEYEVENTF_KEYUP, 0);
+            await Task.Delay(100);
+            Win32.keybd_event(Shift, 0, Win32.KEYEVENTF_KEYUP, 0);
+            shiftDown = false;
+            await Task.Delay(900);
+            var after = WindowPlacer.VisibleFrame(notepad);
+            bool placed = chosen is { } c && after.Near(c, 3);
+            string zone = chosen is { } z ? $"{z.X},{z.Y} {z.Width}x{z.Height}" : "none";
+            _zones = $"drag seen: {started}, zones shown: {shown} ({overlay?.Rect.Width}x{overlay?.Rect.Height}), chosen: {zone}, " +
+                $"placed: {placed} ({after.X},{after.Y} {after.Width}x{after.Height})";
+        }
+        catch (Exception e)
+        {
+            _zones = "failed: " + e.Message.Split('\n')[0].Trim();
+            Log.Error("measurement: zones", e);
+        }
+        finally
+        {
+            if (shiftDown) Win32.keybd_event(Shift, 0, Win32.KEYEVENTF_KEYUP, 0);
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetCursorPos(int x, int y);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool PostMessageW(nint hwnd, uint msg, nint wParam, nint lParam);
+
+    private string? _zones;
     private string? _snap;
     private string? _preview;
     private List<string> _running = [];

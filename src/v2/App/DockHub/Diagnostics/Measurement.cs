@@ -126,7 +126,15 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await Task.Delay(1500);
 
         await RunningApps();
-        await Group();
+        try
+        {
+            await Group();
+        }
+        catch (Exception e)
+        {
+            _group = "failed: " + e.Message.Split('\n')[0].Trim();
+            Log.Error("measurement: group", e);
+        }
         await AutoHide();
     }
 
@@ -139,15 +147,21 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         var group = DockItemNode.Group("Tools", new[] { "notepad.exe", "charmap.exe", "calc.exe", "mspaint.exe", "cmd.exe" }
             .Select(exe => DockItemNode.App(Path.Combine(system, exe))));
         shared.AddItem(group);
-        await Task.Delay(1200);
-        bool opened = dock.OpenFirstGroup();
-        await Task.Delay(1000);
-        ShotAbove("dock-group", 320);
-        _group = $"opened: {opened}, shown: {dock.OpenGroupName ?? "(none)"}";
-        dock.CloseGroup();
-        await Task.Delay(400);
-        shared.RemoveItem(group.Id);
-        await Task.Delay(1000);
+        try
+        {
+            await Task.Delay(1200);
+            bool opened = dock.OpenFirstGroup();
+            await Task.Delay(1000);
+            ShotAbove("dock-group", 320);
+            _group = $"opened: {opened}, shown: {dock.OpenGroupName ?? "(none)"}, control styles: {App.Current.EnsureControlResources()}";
+            dock.CloseGroup();
+            await Task.Delay(400);
+        }
+        finally
+        {
+            shared.RemoveItem(group.Id);
+            await Task.Delay(1000);
+        }
     }
 
     private string? _group;

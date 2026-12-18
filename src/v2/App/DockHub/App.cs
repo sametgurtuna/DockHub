@@ -6,7 +6,7 @@ namespace DockHub;
 
 internal sealed class App : Application
 {
-    private bool _controlResources;
+    private bool? _controlResources;
 
     public App()
     {
@@ -30,12 +30,23 @@ internal sealed class App : Application
     /// The WinUI control styles (menus need them) load on first use, not at startup: the dock draws with plain
     /// elements and its own colors, so the first frame doesn't wait for them.
     /// </summary>
-    public void EnsureControlResources()
+    public bool EnsureControlResources()
     {
-        if (_controlResources) return;
-        _controlResources = true;
+        if (_controlResources is { } loaded) return loaded;
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        Resources.MergedDictionaries.Add(new XamlControlsResources());
-        Log.Info($"control styles loaded in {clock.ElapsedMilliseconds} ms");
+        try
+        {
+            Resources.MergedDictionaries.Add(new XamlControlsResources());
+            _controlResources = true;
+            Log.Info($"control styles loaded in {clock.ElapsedMilliseconds} ms");
+        }
+        catch (Exception e)
+        {
+            // The styles come from the app's resource index (DockHub.pri). Without them menus draw with WinUI's
+            // built-in look, if at all: logged once, and the dock goes on.
+            _controlResources = false;
+            Log.Error("control styles", e);
+        }
+        return _controlResources.Value;
     }
 }

@@ -210,7 +210,16 @@ internal sealed partial class DockWindow
             WindowStyles.SetActivatable(Hwnd, false);
             EndHover();
         };
-        menu.ShowAt(_hitArea, new FlyoutShowOptions { Position = at, Placement = FlyoutPlacementMode.Auto });
+        try
+        {
+            menu.ShowAt(_hitArea, new FlyoutShowOptions { Position = at, Placement = FlyoutPlacementMode.Auto });
+        }
+        catch (Exception e)
+        {
+            Log.Error("menu", e);
+            _noActivate = true;
+            WindowStyles.SetActivatable(Hwnd, false);
+        }
     }
 
     /// <summary>Which display the dock stands on, when there is more than one.</summary>

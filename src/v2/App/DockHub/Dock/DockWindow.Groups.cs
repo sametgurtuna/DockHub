@@ -60,8 +60,19 @@ internal sealed partial class DockWindow
             WindowStyles.SetActivatable(Hwnd, false);
             EndHover();
         };
-        flyout.ShowAt(_hitArea, new FlyoutShowOptions { Position = GroupPoint(item), Placement = GroupPlacement });
-        Log.Info($"group opened: {children.Count} apps");
+        try
+        {
+            flyout.ShowAt(_hitArea, new FlyoutShowOptions { Position = GroupPoint(item), Placement = GroupPlacement });
+            Log.Info($"group opened: {children.Count} apps");
+        }
+        catch (Exception e)
+        {
+            Log.Error("group", e);
+            _groupFlyout = null;
+            OpenGroupName = null;
+            _noActivate = true;
+            WindowStyles.SetActivatable(Hwnd, false);
+        }
     }
 
     /// <summary>Measurement: opens the first group on the dock; false if there is none.</summary>

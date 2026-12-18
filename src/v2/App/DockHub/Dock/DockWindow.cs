@@ -184,6 +184,9 @@ internal sealed partial class DockWindow
             case "tintOpacity" or "backdrop":
                 ApplyTint();
                 break;
+            case "glass":
+                ApplyGlass();
+                break;
             case "showRunningApps":
                 SyncItems();
                 break;
@@ -353,10 +356,10 @@ internal sealed partial class DockWindow
                 return 0;
             case Win32.WM_MOUSEACTIVATE when _noActivate:
                 return Win32.MA_NOACTIVATE;
-            case Win32.WM_ERASEBKGND when _host.Glass != GlassKind.Acrylic:
+            case Win32.WM_ERASEBKGND when Glass != GlassKind.Acrylic:
                 if (WindowStyles.EraseTransparent(hwnd, wParam)) return 1;
                 break;
-            case Win32.WM_DWMCOMPOSITIONCHANGED when _host.Glass != GlassKind.Acrylic:
+            case Win32.WM_DWMCOMPOSITIONCHANGED when Glass != GlassKind.Acrylic:
                 WindowStyles.MakeSeeThrough(hwnd);
                 break;
             case Win32.WM_DISPLAYCHANGE or Win32.WM_DPICHANGED:

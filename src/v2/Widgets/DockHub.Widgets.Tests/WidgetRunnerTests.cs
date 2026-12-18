@@ -282,6 +282,24 @@ public class WidgetRunnerTests
     }
 
     [Fact]
+    public void A_widget_on_a_bar_across_the_screen_draws_wide_while_the_dock_stands_on_a_side()
+    {
+        using var h = new Harness();
+        var list = new JsonArray
+        {
+            new JsonObject { ["id"] = "dock", ["type"] = "clock", ["variant"] = "digital" },
+            new JsonObject { ["id"] = "bar", ["type"] = "clock", ["variant"] = "digital", ["place"] = "bar", ["compact"] = false },
+        };
+        h.Runner.Handle(WidgetProtocol.Message(WidgetProtocol.Run, m => { m["instances"] = list; m["globals"] = new WidgetGlobals("TwentyFourHour", "System", Compact: true).ToJson(); }));
+        h.Runner.Drain();
+        Assert.Empty(h.Of(WidgetProtocol.Error));
+        var views = h.Of(WidgetProtocol.View);
+        double Width(string id) => views.Last(v => v.GetString("id") == id)["width"]!.GetValue<double>();
+        Assert.True(Width("dock") <= 44, $"the dock's clock asked for {Width("dock")}");
+        Assert.True(Width("bar") > 44, $"the bar's clock asked for {Width("bar")}");
+    }
+
+    [Fact]
     public void Clock_formats_follow_the_setting()
     {
         var time = new DateTime(2026, 12, 18, 21, 5, 9);

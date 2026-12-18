@@ -250,6 +250,10 @@ internal sealed class SettingsWindow
                 (DockEdge.Top, Strings.Top), (DockEdge.Bottom, Strings.Bottom)], v => bar.Edge = v)));
             p.Children.Add(Row(Strings.Size, null, Choice(bar.Size, [
                 (DockSize.Small, Strings.Small), (DockSize.Medium, Strings.Medium), (DockSize.Large, Strings.Large)], v => bar.Size = v)));
+            // 1.x's own glass for the bar, in its words (1.x and the Mac read them): its blur is the shaped glass here.
+            p.Children.Add(Row(Strings.Glass, null, Choice(bar.Backdrop is BackdropKind.Transparent ? BackdropKind.Solid : bar.Backdrop, [
+                ((BackdropKind?)null, Strings.GlassSameAsDock), (BackdropKind.Blur, Strings.GlassShaped),
+                (BackdropKind.Acrylic, Strings.GlassAcrylic), (BackdropKind.Solid, Strings.GlassColor)], v => bar.Backdrop = v)));
             p.Children.Add(Row(Strings.ShowClock, null, Toggle(bar.ShowClock, on => bar.ShowClock = on)));
             p.Children.Add(Row(Strings.ShowControlCenterButton, null, Toggle(!Shared.HideControlCenterButton, on => Shared.HideControlCenterButton = !on)));
             p.Children.Add(Row(Strings.TopBarHides, null, Toggle(bar.AutoHide, on => bar.AutoHide = on)));

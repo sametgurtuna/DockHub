@@ -207,7 +207,13 @@ public sealed class WidgetRunner : IDisposable
 
         public JsonObject Settings { get; } = entry["settings"] is JsonObject s ? (JsonObject)s.DeepClone() : [];
 
-        public WidgetGlobals Globals => Runner._globals;
+        /// <summary>The app's globals, with this widget's own small layout if the dock sent one (a top bar across
+        /// the screen while the dock stands on a side).</summary>
+        public WidgetGlobals Globals => _compact is { } compact && compact != Runner._globals.Compact
+            ? Runner._globals with { Compact = compact }
+            : Runner._globals;
+
+        private readonly bool? _compact = entry["compact"] is JsonValue c && c.TryGetValue<bool>(out bool value) ? value : null;
 
         public bool PowerSaving => Runner._saving;
 

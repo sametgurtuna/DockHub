@@ -27,13 +27,16 @@ internal sealed partial class DockWindow
     public Palette Palette => _palette;
     public bool IsDark => ReferenceEquals(_palette, Palette.Dark);
 
+    /// <summary>The glass this window has: the dock's, or the top bar's own.</summary>
+    public GlassKind Glass => _surface.GlassOf(_host.Glass, _host.GlassForced);
+
     /// <summary>See-through window, glass only behind the bar (Shaped, Color); otherwise the glass covers the whole window.</summary>
-    private bool SeeThrough => _host.Glass is GlassKind.Shaped or GlassKind.Color;
+    private bool SeeThrough => Glass is GlassKind.Shaped or GlassKind.Color;
 
     /// <summary>The bar's distance from the window's edge side: the margin, when the window reaches the screen edge.</summary>
     private double BarCross => (SeeThrough ? Metrics.Margin : 0) - HideShift;
 
-    public string GlassStatus => _host.Glass switch
+    public string GlassStatus => Glass switch
     {
         GlassKind.Shaped => _shaped?.Status ?? "-",
         GlassKind.Acrylic => _acrylic?.Status ?? "-",
@@ -45,7 +48,7 @@ internal sealed partial class DockWindow
     private void ApplyGlass()
     {
         if (Hwnd == 0) return;
-        var glass = _host.Glass;
+        var glass = Glass;
         WindowStyles.SetAccent(Hwnd, 0, 0);
         _shaped = null;
         _acrylic = null;
@@ -100,7 +103,7 @@ internal sealed partial class DockWindow
         }
         UpdateIndicators();
         RestyleLabel();
-        if (_host.Glass == GlassKind.Accent && Hwnd != 0)
+        if (Glass == GlassKind.Accent && Hwnd != 0)
             WindowStyles.SetAccent(Hwnd, 4, WindowStyles.ToAbgr(_palette.TintWith(Shared.TintOpacity, solid: false)));
         PaletteChanged?.Invoke();
     }
@@ -142,7 +145,7 @@ internal sealed partial class DockWindow
     {
         if (_tintShape is null) return;
         var c = Compositor;
-        uint fill = _host.Glass switch
+        uint fill = Glass switch
         {
             GlassKind.Color => _palette.TintWith(Shared.TintOpacity, solid: true),
             // The 1.x blur carries its own tint.

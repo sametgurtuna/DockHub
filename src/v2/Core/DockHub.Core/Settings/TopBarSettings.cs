@@ -5,8 +5,8 @@ namespace DockHub.Core.Settings;
 /// <summary>
 /// 1.x's top bar ("topBar" in config.json): a second, thin dock on the dock's display that holds widgets and a clock,
 /// like the menu bar on a Mac. Apps, Start and running apps stay on the dock. Off until turned on. A view over the
-/// JSON object: fields this version doesn't use (its own backdrop) are kept. A change raises the shared settings'
-/// Changed with "topBar." and the field's name.
+/// JSON object: fields this version doesn't use are kept. A change raises the shared settings' Changed with "topBar."
+/// and the field's name.
 /// </summary>
 public sealed class TopBarSettings
 {
@@ -29,6 +29,16 @@ public sealed class TopBarSettings
 
     public bool ShowClock { get => Node?.GetBool("showClock", true) ?? true; set => Set("showClock", JsonValue.Create(value)); }
 
+    /// <summary>The bar's own glass in 1.x's words; null: the dock's. 1.x and the Mac write null, so null is written.</summary>
+    public BackdropKind? Backdrop
+    {
+        get => Node?["backdrop"] is JsonValue v && v.TryGetValue(out string? name)
+            ? name.Equals("Mica", StringComparison.OrdinalIgnoreCase) ? BackdropKind.Blur
+            : Enum.TryParse(name, ignoreCase: true, out BackdropKind kind) && Enum.IsDefined(kind) ? kind : null
+            : null;
+        set => Set("backdrop", value is { } kind ? JsonValue.Create(kind.ToString()) : null);
+    }
+
     /// <summary>The edge the bar uses: its own, unless the dock is there; then the opposite one.</summary>
     public static DockEdge EdgeFor(DockEdge barEdge, DockEdge dockEdge) => barEdge != dockEdge ? barEdge : Opposite(barEdge);
 
@@ -40,11 +50,12 @@ public sealed class TopBarSettings
         _ => DockEdge.Left,
     };
 
-    private void Set(string name, JsonValue value)
+    private void Set(string name, JsonValue? value)
     {
         var node = Node;
         if (node is null) _shared.Root["topBar"] = node = new JsonObject();
-        if (node[name] is JsonValue old && JsonNode.DeepEquals(old, value)) return;
+        // A missing field and null are the same (the bar follows the dock): nothing is written.
+        if (JsonNode.DeepEquals(node[name], value)) return;
         node[name] = value;
         _shared.Raise("topBar." + name);
     }

@@ -5,7 +5,8 @@ namespace DockHub.Dock;
 /// <summary>
 /// The layout settings one dock window follows. The dock reads them from config.json's own names; the top bar has its
 /// own ("topBar": edge, size, layout, auto-hide) and is always as wide as its edge with its widgets from the start, as
-/// in 1.x. The glass, the theme, the tint and the edge margin are shared.
+/// in 1.x. The theme, the tint and the edge margin are shared; the glass too, unless the bar has its own (1.x's
+/// "topBar.backdrop").
 /// </summary>
 internal sealed class DockSurface(SharedConfig shared, DockRole role)
 {
@@ -30,6 +31,10 @@ internal sealed class DockSurface(SharedConfig shared, DockRole role)
 
     public bool ShowStartButton => !IsBar && shared.ShowStartButton;
 
+    /// <summary>The dock's glass, or the bar's own. A glass asked for on the command line (--glass) is used by both.</summary>
+    public GlassKind GlassOf(GlassKind dockGlass, bool forced) =>
+        IsBar && !forced && shared.TopBar.Backdrop is { } own ? Migration1x.GlassFor(own) : dockGlass;
+
     /// <summary>
     /// What a change of a setting means to this window, as the dock's own name (null: nothing). The bar's own
     /// settings come as "topBar.edge" and so on; the dock's edge moves the bar too when they meet.
@@ -43,6 +48,7 @@ internal sealed class DockSurface(SharedConfig shared, DockRole role)
             "topBar.size" => "size",
             "topBar.layout" => "layout",
             "topBar.autoHide" => "autoHide",
+            "topBar.backdrop" => "glass",
             "topBar.showClock" or "hideControlCenterButton" or "timeFormat" => "items",
             "size" or "layout" or "autoHide" or "widthMode" or "alignment" or "magnification" or "showRunningApps" or "hotkeys"
                 or "winNumberHotkeys" or "runningIndicator" or "showStartButton" or "taskbarMode" => null,

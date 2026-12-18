@@ -468,6 +468,29 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             }
             else parts.Add("control center didn't open from the bar");
 
+            // 1.x's own glass for the bar: the bar changes, the dock keeps its own.
+            var glassBefore = bar.Glass;
+            shared.TopBar.Backdrop = BackdropKind.Acrylic;
+            await Task.Delay(1500);
+            parts.Add($"glass {glassBefore}, its own acrylic: {bar.Glass} ({bar.GlassStatus}), the dock's still {host.Dock.Glass}");
+            Save("bar-acrylic", new Win32.RECT { Left = screen.X, Top = screen.Y, Right = screen.X + screen.Width, Bottom = screen.Y + Math.Min(screen.Height, r.Height + (int)(60 * bar.DpiScale)) });
+            shared.TopBar.Backdrop = null;
+            await Task.Delay(1000);
+
+            // The dock on a side: the bar stays across the screen and its widget keeps its wide layout.
+            if (widget is not null)
+            {
+                var edge = shared.Edge;
+                int? wideBefore = bar.ScreenRectOf(widget.Id)?.Width;
+                shared.Edge = DockEdge.Left;
+                await Task.Delay(2500);
+                int? wideAfter = bar.ScreenRectOf(widget.Id)?.Width;
+                parts.Add($"dock on the left: bar on {bar.EdgeOf}, the bar's widget {wideBefore?.ToString() ?? "(none)"} -> {wideAfter?.ToString() ?? "(none)"} px wide");
+                ShotScreen("screen-bar-dock-left");
+                shared.Edge = edge;
+                await Task.Delay(1500);
+            }
+
             shared.TopBar.Enabled = false;
             await Until(() => host.Bar is null, TimeSpan.FromSeconds(2));
             await Task.Delay(1500);

@@ -211,4 +211,5 @@ internal static class Strings
     public static string RemoveFromBar => T("Remove from the top bar", "Üst çubuktan kaldır");
     public static string TurnOffTopBar => T("Turn off the top bar", "Üst çubuğu kapat");
     public static string TopBarHides => T("The top bar hides itself", "Üst çubuk kendini gizlesin");
+    public static string GlassSameAsDock => T("Same as the dock", "Dock'unki gibi");
 }

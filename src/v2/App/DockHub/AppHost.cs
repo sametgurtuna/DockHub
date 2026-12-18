@@ -77,6 +77,9 @@ internal sealed class AppHost
 
     private GlassKind? _glassOverride;
 
+    /// <summary>The glass was asked for on the command line: the top bar uses it too.</summary>
+    public bool GlassForced => _glassOverride is not null;
+
     public static void Start()
     {
         Current = new AppHost();
@@ -143,6 +146,8 @@ internal sealed class AppHost
             // 1.x's top bar: turned on or off here; its edge, size and the rest are the bar's own.
             if (name == "topBar.enabled") SyncBar();
             else Bar?.OnSettingChanged(name);
+            // A bar on a side edge (written by hand) draws its widgets small; nothing restarts if nothing changed.
+            if (name == "topBar.edge") RunWidgets();
             return;
         }
         switch (name)
@@ -271,6 +276,7 @@ internal sealed class AppHost
         change(V2);
         Store.NotifyV2Changed();
         Dock.OnV2Changed();
+        Bar?.OnV2Changed();
         Widgets.SetPower(PowerProfile.Saving);
     }
 
@@ -349,10 +355,14 @@ internal sealed class AppHost
     {
         // Desktop widgets have no place in 2.0 yet: they don't run.
         bool barOn = Bar is not null;
+        // The top bar lies across the screen while the dock may stand on a side: its widgets get their own layout.
+        bool barCompact = Bar is { } bar && DockGeometry.IsVertical(bar.EdgeOf);
         var instances = Shared.Items
             .Where(i => i.Kind == DockItemKind.Widget && !string.IsNullOrEmpty(i.Widget))
             .Where(i => WidgetPlacement.ShowsOn(i, DockRole.Main, barOn) || WidgetPlacement.ShowsOn(i, DockRole.Bar, barOn))
-            .Select(i => new WidgetInstance(i.Id, i.Widget!, i.Variant, i.Settings, barOn && WidgetPlacement.OnBar(i) ? WidgetPlacement.BarSurface : null))
+            .Select(i => barOn && WidgetPlacement.OnBar(i)
+                ? new WidgetInstance(i.Id, i.Widget!, i.Variant, i.Settings, WidgetPlacement.BarSurface, barCompact)
+                : new WidgetInstance(i.Id, i.Widget!, i.Variant, i.Settings))
             .ToList();
         var globals = new JsonObject
         {

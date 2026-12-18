@@ -39,6 +39,37 @@ public class TopBarTests
     }
 
     [Fact]
+    public void The_bars_own_glass_is_1xs_backdrop_and_null_follows_the_dock()
+    {
+        var root = JsonNode.Parse("""{ "topBar": { "enabled": true, "backdrop": "Solid" } }""")!.AsObject();
+        var shared = new SharedConfig(root);
+        var names = new List<string>();
+        shared.Changed += names.Add;
+        Assert.Equal(BackdropKind.Solid, shared.TopBar.Backdrop);
+        Assert.Equal(GlassKind.Color, Migration1x.GlassFor(shared.TopBar.Backdrop!.Value));
+
+        shared.TopBar.Backdrop = BackdropKind.Acrylic;
+        Assert.Equal("Acrylic", root["topBar"]!["backdrop"]!.GetValue<string>());
+        // Back to the dock's: written as null, as 1.x and the Mac do.
+        shared.TopBar.Backdrop = null;
+        Assert.True(root["topBar"]!.AsObject().ContainsKey("backdrop"));
+        Assert.Null(root["topBar"]!["backdrop"]);
+        Assert.Null(shared.TopBar.Backdrop);
+        shared.TopBar.Backdrop = null;
+        Assert.Equal(["topBar.backdrop", "topBar.backdrop"], names);
+
+        // Unknown or old names: 1.x's "Mica" was its blur; anything else follows the dock.
+        Assert.Equal(BackdropKind.Blur, new SharedConfig(JsonNode.Parse("""{ "topBar": { "backdrop": "Mica" } }""")!.AsObject()).TopBar.Backdrop);
+        Assert.Null(new SharedConfig(JsonNode.Parse("""{ "topBar": { "backdrop": "Plasma" } }""")!.AsObject()).TopBar.Backdrop);
+        Assert.Null(new SharedConfig(JsonNode.Parse("""{ "topBar": { } }""")!.AsObject()).TopBar.Backdrop);
+        var empty = new SharedConfig(JsonNode.Parse("{}")!.AsObject());
+        var none = new List<string>();
+        empty.Changed += none.Add;
+        empty.TopBar.Backdrop = null;
+        Assert.Empty(none);
+    }
+
+    [Fact]
     public void Setting_a_field_makes_the_object()
     {
         var root = new JsonObject();

@@ -112,6 +112,7 @@ public sealed class WidgetHostClient : IDisposable
             if (instance.Variant is not null) entry["variant"] = instance.Variant;
             if (instance.Settings is not null) entry["settings"] = instance.Settings.DeepClone();
             if (instance.Place is not null) entry["place"] = instance.Place;
+            if (instance.Compact is { } compact) entry["compact"] = compact;
             list.Add(entry);
         }
         lock (_gate)

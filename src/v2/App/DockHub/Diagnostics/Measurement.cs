@@ -67,6 +67,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_autoHide is not null) result["autoHide"] = _autoHide;
             if (_group is not null) result["group"] = _group;
             if (_drop is not null) result["drop"] = _drop;
+            if (_settings is not null) result["settings"] = _settings;
             if (_labels.Count > 0) result["labels"] = new JsonArray([.. _labels.Select(l => (JsonNode)l)]);
             foreach (var (key, value) in Report.Build(host)) result[key] = value?.DeepClone();
             if (!quick)
@@ -137,8 +138,37 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             Log.Error("measurement: group", e);
         }
         await PinByDrop();
+        await SettingsPages();
         await AutoHide();
     }
+
+    /// <summary>The settings window, page by page.</summary>
+    private async Task SettingsPages()
+    {
+        try
+        {
+            var window = DockHub.Settings.SettingsWindow.Open(host);
+            await Task.Delay(1200);
+            foreach (string page in new[] { "dock", "look", "behavior", "about" })
+            {
+                window.Show(page);
+                await Task.Delay(700);
+                var position = window.Window.AppWindow.Position;
+                var size = window.Window.AppWindow.Size;
+                Save("settings-" + page, new Win32.RECT { Left = position.X, Top = position.Y, Right = position.X + size.Width, Bottom = position.Y + size.Height });
+            }
+            window.Close();
+            _settings = "four pages shown";
+        }
+        catch (Exception e)
+        {
+            _settings = "failed: " + e.Message.Split('\n')[0].Trim();
+            Log.Error("measurement: settings", e);
+        }
+        await Task.Delay(600);
+    }
+
+    private string? _settings;
 
     /// <summary>A file dropped at the start of the bar is pinned first; dropping it again pins nothing more.</summary>
     private async Task PinByDrop()

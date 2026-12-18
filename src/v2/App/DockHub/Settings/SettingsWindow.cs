@@ -1,0 +1,323 @@
+using DockHub.Core.Diagnostics;
+using DockHub.Core.Settings;
+using DockHub.Platform;
+using Microsoft.UI;
+using Microsoft.UI.Text;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Windows.Graphics;
+
+namespace DockHub.Settings;
+
+/// <summary>
+/// DockHub's settings: the dock, its look, how it behaves, and about. Every setting here is the one in config.json that
+/// 1.x shares (or config.v2.json for 2.0's own), so a change shows on the dock at once, as from the dock's menu.
+/// Code-only WinUI, built when it opens and dropped when it closes: it costs nothing while it is shut.
+/// </summary>
+internal sealed class SettingsWindow
+{
+    private readonly AppHost _host;
+    private readonly Window _window;
+    private readonly NavigationView _nav;
+    private readonly ScrollViewer _scroll = new() { HorizontalScrollMode = ScrollMode.Disabled };
+    private string _page = "dock";
+    private bool _writing;
+    private bool _rebuildQueued;
+
+    private SettingsWindow(AppHost host)
+    {
+        _host = host;
+        App.Current.EnsureControlResources();
+        _window = new Window { Title = "DockHub " + Strings.Settings };
+        try
+        {
+            _window.SystemBackdrop = new MicaBackdrop();
+        }
+        catch (Exception e)
+        {
+            Log.Warn("settings backdrop: " + e.Message);
+        }
+
+        _nav = new NavigationView
+        {
+            PaneDisplayMode = NavigationViewPaneDisplayMode.Left,
+            IsBackButtonVisible = NavigationViewBackButtonVisible.Collapsed,
+            IsSettingsVisible = false,
+            IsPaneToggleButtonVisible = false,
+            OpenPaneLength = 220,
+            Content = _scroll,
+        };
+        foreach (var (tag, text, glyph) in new[]
+        {
+            ("dock", Strings.PageDock, "\uE8A9"),
+            ("look", Strings.PageLook, "\uE790"),
+            ("behavior", Strings.PageBehavior, "\uE713"),
+            ("about", Strings.PageAbout, "\uE946"),
+        })
+            _nav.MenuItems.Add(new NavigationViewItem { Content = text, Tag = tag, Icon = new FontIcon { Glyph = glyph } });
+        _nav.SelectionChanged += (_, e) =>
+        {
+            if (e.SelectedItem is NavigationViewItem { Tag: string tag })
+            {
+                _page = tag;
+                Build();
+            }
+        };
+        _nav.RequestedTheme = _host.Dock.IsDark ? ElementTheme.Dark : ElementTheme.Light;
+        _window.Content = _nav;
+
+        double scale = Win32.GetDpiForWindow(Win32Interop.GetWindowFromWindowId(_window.AppWindow.Id)) / 96.0;
+        _window.AppWindow.Resize(new SizeInt32((int)(900 * scale), (int)(680 * scale)));
+        _host.Shared.Changed += OnSettingChanged;
+        _window.Closed += (_, _) =>
+        {
+            _host.Shared.Changed -= OnSettingChanged;
+            if (ReferenceEquals(Current, this)) Current = null;
+        };
+        _nav.SelectedItem = _nav.MenuItems[0];
+    }
+
+    /// <summary>The window open now, if any.</summary>
+    public static SettingsWindow? Current { get; private set; }
+
+    public Window Window => _window;
+
+    /// <summary>Opens the settings (or brings them forward), on a page if given.</summary>
+    public static SettingsWindow Open(AppHost host, string? page = null)
+    {
+        Current ??= new SettingsWindow(host);
+        if (page is not null) Current.Show(page);
+        Current._window.Activate();
+        return Current;
+    }
+
+    public void Show(string page)
+    {
+        foreach (var item in _nav.MenuItems.OfType<NavigationViewItem>())
+            if (item.Tag as string == page) _nav.SelectedItem = item;
+    }
+
+    public void Close() => _window.Close();
+
+    /// <summary>A change made elsewhere (the dock's menu, 1.x) shows here too; this window's own don't rebuild it.</summary>
+    private void OnSettingChanged(string name)
+    {
+        // A new language rebuilds even when chosen here: every word changes.
+        if ((_writing && name != "language") || _rebuildQueued || name == "items") return;
+        _rebuildQueued = true;
+        _host.Ui.TryEnqueue(() =>
+        {
+            _rebuildQueued = false;
+            _nav.RequestedTheme = _host.Dock.IsDark ? ElementTheme.Dark : ElementTheme.Light;
+            Build();
+        });
+    }
+
+    private void Write(Action change)
+    {
+        _writing = true;
+        try
+        {
+            change();
+        }
+        finally
+        {
+            _writing = false;
+        }
+    }
+
+    // ---------------------------------------------------------------- Pages
+
+    private SharedConfig Shared => _host.Shared;
+
+    private void Build()
+    {
+        foreach (var item in _nav.MenuItems.OfType<NavigationViewItem>())
+            item.Content = item.Tag switch
+            {
+                "look" => Strings.PageLook,
+                "behavior" => Strings.PageBehavior,
+                "about" => Strings.PageAbout,
+                _ => Strings.PageDock,
+            };
+        _window.Title = "DockHub " + Strings.Settings;
+        var panel = new StackPanel { Spacing = 4, Margin = new Thickness(32, 24, 32, 32), MaxWidth = 820, HorizontalAlignment = HorizontalAlignment.Stretch };
+        switch (_page)
+        {
+            case "look":
+                Look(panel);
+                break;
+            case "behavior":
+                Behavior(panel);
+                break;
+            case "about":
+                About(panel);
+                break;
+            default:
+                Dock(panel);
+                break;
+        }
+        double offset = _scroll.VerticalOffset;
+        _scroll.Content = panel;
+        _scroll.ChangeView(null, offset, null, disableAnimation: true);
+    }
+
+    private void Dock(StackPanel p)
+    {
+        p.Children.Add(Header(Strings.PageDock));
+        p.Children.Add(Row(Strings.Edge, Strings.EdgeHint, Choice(Shared.Edge, [
+            (DockEdge.Bottom, Strings.Bottom), (DockEdge.Top, Strings.Top), (DockEdge.Left, Strings.Left), (DockEdge.Right, Strings.Right)], v => Shared.Edge = v)));
+        var displays = Displays.All();
+        if (displays.Count > 1)
+        {
+            var options = displays.Select((d, i) => (d.Primary ? "" : d.Device, Strings.DisplayNumber(i + 1, d.Primary))).ToArray();
+            string current = _host.Dock.DisplayDevice ?? "";
+            p.Children.Add(Row(Strings.Display, Strings.DisplayHint, Choice(current, options, v => Shared.MonitorDevice = v.Length == 0 ? null : v)));
+        }
+        p.Children.Add(Row(Strings.Size, Strings.SizeHint, Choice(Shared.Size, [
+            (DockSize.Small, Strings.Small), (DockSize.Medium, Strings.Medium), (DockSize.Large, Strings.Large)], v => Shared.Size = v)));
+        p.Children.Add(Row(Strings.Layout, Strings.LayoutHint, Choice(Shared.Layout, [
+            (DockLayout.Floating, Strings.Floating), (DockLayout.Attached, Strings.Attached)], v => Shared.Layout = v)));
+        p.Children.Add(Row(Strings.FullWidth, Strings.FullWidthHint, Toggle(Shared.WidthMode == DockWidthMode.Full,
+            on => Shared.WidthMode = on ? DockWidthMode.Full : DockWidthMode.Fit)));
+        if (Shared.WidthMode == DockWidthMode.Full)
+            p.Children.Add(Row(Strings.Alignment, null, Choice(Shared.Alignment, [
+                (DockAlignment.Start, Strings.AlignStart), (DockAlignment.Center, Strings.AlignCenter)], v => Shared.Alignment = v)));
+        if (Shared.Layout == DockLayout.Floating)
+            p.Children.Add(Row(Strings.EdgeMargin, null, Slider(Shared.EdgeMargin, 0, 32, 1, v => $"{v:0} px", v => Shared.EdgeMargin = v)));
+        p.Children.Add(Row(Strings.Magnification, Strings.MagnificationHint, Slider(Shared.Magnification, 0, 40, 1, v => $"{v:0}%", v => Shared.Magnification = v)));
+        p.Children.Add(Row(Strings.AutoHide, Strings.AutoHideHint, Toggle(Shared.AutoHide, on => Shared.AutoHide = on)));
+        p.Children.Add(Row(Strings.HideOnFullscreen, null, Toggle(Shared.HideOnFullscreen, on => Shared.HideOnFullscreen = on)));
+    }
+
+    private void Look(StackPanel p)
+    {
+        p.Children.Add(Header(Strings.PageLook));
+        p.Children.Add(Row(Strings.Glass, Strings.GlassHint, Choice(_host.Glass, [
+            (GlassKind.Shaped, Strings.GlassShaped), (GlassKind.Acrylic, Strings.GlassAcrylic),
+            (GlassKind.Accent, Strings.GlassAccent), (GlassKind.Color, Strings.GlassColor)], _host.SetGlass)));
+        p.Children.Add(Row(Strings.Theme, null, Choice(Shared.Theme is ThemePreference.Auto ? ThemePreference.System : Shared.Theme, [
+            (ThemePreference.Dark, Strings.Dark), (ThemePreference.Light, Strings.Light), (ThemePreference.System, Strings.FollowWindows)], v => Shared.Theme = v)));
+        p.Children.Add(Row(Strings.TintOpacity, null, Slider(Shared.TintOpacity * 100, 0, 100, 5, v => $"{v:0}%", v => Shared.TintOpacity = v / 100)));
+        p.Children.Add(Row(Strings.RunningMark, null, Choice(Shared.RunningIndicator, [
+            (RunningIndicatorStyle.Line, Strings.MarkLine), (RunningIndicatorStyle.Dots, Strings.MarkDots), (RunningIndicatorStyle.Off, Strings.MarkOff)], v => Shared.RunningIndicator = v)));
+        p.Children.Add(Row(Strings.Motion, null, Choice(Shared.Motion, [
+            (MotionPreference.System, Strings.MotionSystem), (MotionPreference.Full, Strings.MotionFull),
+            (MotionPreference.Reduced, Strings.MotionReduced), (MotionPreference.Off, Strings.MotionOff)], v => Shared.Motion = v)));
+    }
+
+    private void Behavior(StackPanel p)
+    {
+        p.Children.Add(Header(Strings.PageBehavior));
+        p.Children.Add(Row(Strings.ReplaceTaskbar, Strings.ReplaceTaskbarHint, Toggle(Shared.TaskbarMode == TaskbarMode.Replace,
+            on => Shared.TaskbarMode = on ? TaskbarMode.Replace : TaskbarMode.ShowBoth)));
+        p.Children.Add(Row(Strings.ShowStartButton, null, Toggle(Shared.ShowStartButton, on => Shared.ShowStartButton = on)));
+        p.Children.Add(Row(Strings.ShowRunningApps, Strings.ShowRunningAppsHint, Toggle(Shared.ShowRunningApps, on => Shared.ShowRunningApps = on)));
+        p.Children.Add(Row(Strings.StartWithWindows, Strings.StartWithWindowsHint, Toggle(Shared.StartWithWindows && Startup.IsThisApp(), on =>
+        {
+            if (Shared.StartWithWindows == on) Startup.Set(on);
+            else Shared.StartWithWindows = on;
+        })));
+        p.Children.Add(Row(Strings.BatterySaving, Strings.BatterySavingHint, Choice(_host.V2.BatterySaving, [
+            (BatterySaving.Auto, Strings.BatteryAuto), (BatterySaving.Always, Strings.BatteryAlways), (BatterySaving.Never, Strings.BatteryNever)],
+            v => _host.ChangeV2(s => s.BatterySaving = v))));
+        p.Children.Add(Row(Strings.Language, null, Choice(Shared.Language, [
+            (UiLanguage.System, Strings.LanguageSystem), (UiLanguage.English, "English"), (UiLanguage.Turkish, "Türkçe"),
+            (UiLanguage.German, "Deutsch"), (UiLanguage.Spanish, "Español")], v => Shared.Language = v)));
+        p.Children.Add(Row(Strings.TimeFormat, null, Choice(Shared.TimeFormat, [
+            ("System", Strings.LanguageSystem), ("TwentyFourHour", Strings.Time24), ("TwelveHour", Strings.Time12)], v => Shared.TimeFormat = v)));
+    }
+
+    private void About(StackPanel p)
+    {
+        p.Children.Add(Header("DockHub"));
+        string version = typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) ?? "2.0";
+        p.Children.Add(new TextBlock { Text = Strings.Version(version), Opacity = 0.8, Margin = new Thickness(0, 0, 0, 8) });
+        p.Children.Add(new TextBlock { Text = Strings.SharedWith1x, TextWrapping = TextWrapping.Wrap, Opacity = 0.8, Margin = new Thickness(0, 0, 0, 16) });
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        buttons.Children.Add(Button(Strings.SettingsFolder, () => ShellLaunch.Start(_host.Store.Paths.Root)));
+        buttons.Children.Add(Button(Strings.CopyReport, () => _host.Dock.CopyReport()));
+        p.Children.Add(buttons);
+    }
+
+    // ---------------------------------------------------------------- Parts
+
+    private static TextBlock Header(string text) => new()
+    {
+        Text = text,
+        FontSize = 28,
+        FontWeight = FontWeights.SemiBold,
+        Margin = new Thickness(0, 0, 0, 16),
+    };
+
+    /// <summary>One setting: its name and a line about it on the left, the control on the right.</summary>
+    private static Border Row(string title, string? hint, FrameworkElement control)
+    {
+        var grid = new Grid { ColumnSpacing = 16, MinHeight = 64, Padding = new Thickness(16, 10, 16, 10) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
+        text.Children.Add(new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap });
+        if (hint is not null) text.Children.Add(new TextBlock { Text = hint, FontSize = 12, Opacity = 0.7, TextWrapping = TextWrapping.Wrap });
+        control.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(control, 1);
+        grid.Children.Add(text);
+        grid.Children.Add(control);
+        return new Border
+        {
+            Child = grid,
+            CornerRadius = new CornerRadius(8),
+            BorderThickness = new Thickness(1),
+            Background = Resource("CardBackgroundFillColorDefaultBrush", 0x0DFFFFFF),
+            BorderBrush = Resource("CardStrokeColorDefaultBrush", 0x19000000),
+        };
+    }
+
+    private static Brush Resource(string key, uint fallback) =>
+        Application.Current.Resources.TryGetValue(key, out var value) && value is Brush brush ? brush : DockHub.UI.Design.Brushes.Of(fallback);
+
+    private FrameworkElement Toggle(bool on, Action<bool> set)
+    {
+        var toggle = new ToggleSwitch { IsOn = on, OnContent = "", OffContent = "", MinWidth = 0 };
+        toggle.Toggled += (_, _) => Write(() => set(toggle.IsOn));
+        return toggle;
+    }
+
+    private FrameworkElement Choice<T>(T current, (T Value, string Label)[] options, Action<T> set)
+    {
+        var box = new ComboBox { MinWidth = 220 };
+        foreach (var (_, label) in options) box.Items.Add(label);
+        box.SelectedIndex = Array.FindIndex(options, o => EqualityComparer<T>.Default.Equals(o.Value, current));
+        box.SelectionChanged += (_, _) =>
+        {
+            if (box.SelectedIndex < 0) return;
+            var value = options[box.SelectedIndex].Value;
+            if (!EqualityComparer<T>.Default.Equals(value, current)) Write(() => set(value));
+            current = value;
+        };
+        return box;
+    }
+
+    private FrameworkElement Slider(double value, double min, double max, double step, Func<double, string> show, Action<double> set)
+    {
+        var label = new TextBlock { Text = show(value), MinWidth = 44, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        var slider = new Microsoft.UI.Xaml.Controls.Slider { Minimum = min, Maximum = max, StepFrequency = step, Value = value, Width = 200 };
+        slider.ValueChanged += (_, e) =>
+        {
+            label.Text = show(e.NewValue);
+            Write(() => set(e.NewValue));
+        };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        row.Children.Add(slider);
+        row.Children.Add(label);
+        return row;
+    }
+
+    private static Button Button(string text, Action click)
+    {
+        var button = new Button { Content = text };
+        button.Click += (_, _) => click();
+        return button;
+    }
+}

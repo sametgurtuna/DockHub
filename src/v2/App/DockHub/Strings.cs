@@ -58,6 +58,55 @@ internal static class Strings
     public static string ExitDockHub => T("Exit DockHub", "DockHub'dan çık");
     public static string Start => T("Start", "Başlat");
 
+    // Settings window
+    public static string Settings => T("Settings", "Ayarlar");
+    public static string SettingsMenu => T("Settings...", "Ayarlar...");
+    public static string PageDock => T("Dock", "Dock");
+    public static string PageLook => T("Look", "Görünüm");
+    public static string PageBehavior => T("Behavior", "Davranış");
+    public static string PageAbout => T("About", "Hakkında");
+    public static string EdgeHint => T("The screen edge the dock stands on.", "Dock'un durduğu ekran kenarı.");
+    public static string DisplayHint => T("With several displays, the one the dock is on.", "Birden çok ekran varsa dock'un olduğu ekran.");
+    public static string SizeHint => T("How big the icons are.", "İkonların büyüklüğü.");
+    public static string LayoutHint => T("Floating keeps a gap to the edge; attached sits on it like the taskbar.", "Yüzen kenarla arada boşluk bırakır; yapışık görev çubuğu gibi kenarda durur.");
+    public static string FullWidthHint => T("The bar runs along the whole edge.", "Çubuk kenar boyunca uzanır.");
+    public static string Alignment => T("Icons", "İkonlar");
+    public static string AlignStart => T("At the start", "Başta");
+    public static string AlignCenter => T("In the middle", "Ortada");
+    public static string EdgeMargin => T("Gap to the edge", "Kenara uzaklık");
+    public static string Magnification => T("Magnification", "Büyütme");
+    public static string MagnificationHint => T("How much icons grow under the pointer.", "İşaretçinin altındaki ikonların ne kadar büyüdüğü.");
+    public static string AutoHide => T("Hide automatically", "Otomatik gizle");
+    public static string AutoHideHint => T("The dock slides away and comes back when the pointer reaches the edge.", "Dock kayarak gizlenir, işaretçi kenara gelince geri gelir.");
+    public static string HideOnFullscreen => T("Step aside for full-screen apps", "Tam ekran uygulamalara yer aç");
+    public static string GlassHint => T("What is behind the bar.", "Çubuğun arkasında ne olduğu.");
+    public static string TintOpacity => T("Tint", "Renk yoğunluğu");
+    public static string RunningMark => T("Running mark", "Çalışma işareti");
+    public static string MarkLine => T("Line", "Çizgi");
+    public static string MarkDots => T("A dot per window", "Pencere başına nokta");
+    public static string MarkOff => T("None", "Yok");
+    public static string Motion => T("Motion", "Hareket");
+    public static string MotionSystem => T("As Windows", "Windows gibi");
+    public static string MotionFull => T("Full", "Tam");
+    public static string MotionReduced => T("Reduced", "Azaltılmış");
+    public static string MotionOff => T("Off", "Kapalı");
+    public static string ReplaceTaskbarHint => T("DockHub takes the taskbar's place; it always comes back when DockHub exits.", "DockHub görev çubuğunun yerini alır; DockHub kapanınca görev çubuğu hep geri gelir.");
+    public static string ShowStartButton => T("Show the Start button", "Başlat düğmesini göster");
+    public static string ShowRunningAppsHint => T("Apps with windows and no pin get a place after your own items.", "Penceresi olan ama sabitlenmemiş uygulamalar kendi öğelerinden sonra yer alır.");
+    public static string StartWithWindowsHint => T("DockHub starts when you sign in.", "Oturum açınca DockHub başlar.");
+    public static string BatterySaving => T("Battery saving", "Pil tasarrufu");
+    public static string BatterySavingHint => T("Less motion and fewer widget updates.", "Daha az hareket ve daha seyrek widget güncellemesi.");
+    public static string BatteryAuto => T("On battery or energy saver", "Pilde ya da enerji tasarrufunda");
+    public static string BatteryAlways => T("Always", "Her zaman");
+    public static string BatteryNever => T("Never", "Hiçbir zaman");
+    public static string Language => T("Language", "Dil");
+    public static string LanguageSystem => T("As Windows", "Windows gibi");
+    public static string TimeFormat => T("Clock", "Saat biçimi");
+    public static string Time24 => T("24-hour", "24 saat");
+    public static string Time12 => T("12-hour", "12 saat");
+    public static string Version(string version) => T($"Version {version} (in development)", $"Sürüm {version} (geliştiriliyor)");
+    public static string SharedWith1x => T("Your dock, widgets and most settings are shared with DockHub 1.x; settings only 2.0 has are kept apart.", "Dock'un, widget'ların ve çoğu ayar DockHub 1.x ile ortak; yalnız 2.0'da olan ayarlar ayrı tutulur.");
+
     public static string Widget(string type) => type switch
     {
         "clock" => T("Clock", "Saat"),

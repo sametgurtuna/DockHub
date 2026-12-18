@@ -126,7 +126,12 @@ internal sealed class AppHost
                 // The dock gives its edge back (or takes it again) and hides or shows itself.
                 Dock.OnSettingChanged(name);
                 break;
-            case "timeFormat" or "language":
+            case "timeFormat":
+                RunWidgets();
+                break;
+            case "language":
+                // The dock's words, then the widgets'.
+                Dock.OnSettingChanged(name);
                 RunWidgets();
                 break;
             case "edge":

@@ -204,6 +204,7 @@ internal sealed partial class DockWindow
         }));
 
         menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(Item(Strings.SettingsMenu, () => DockHub.Settings.SettingsWindow.Open(_host)));
         menu.Items.Add(Item(Strings.SettingsFolder, () => ShellLaunch.Start(_host.Store.Paths.Root)));
         menu.Items.Add(Item(Strings.CopyReport, CopyReport));
         menu.Items.Add(Item(Strings.ExitDockHub, () => _host.Exit("chosen from the menu")));
@@ -282,7 +283,7 @@ internal sealed partial class DockWindow
         return sub;
     }
 
-    private void CopyReport()
+    public void CopyReport()
     {
         var package = new DataPackage();
         package.SetText(Diagnostics.Report.Build(_host).ToJsonString(new JsonSerializerOptions { WriteIndented = true }));

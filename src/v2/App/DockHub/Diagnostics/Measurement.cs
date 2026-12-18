@@ -509,6 +509,22 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             var r = center.Rect;
             int pad = (int)(20 * host.Dock.DpiScale);
             Save("control-center", new Win32.RECT { Left = r.X - pad, Top = r.Y - pad, Right = r.X + r.Width + pad, Bottom = r.Y + r.Height + pad });
+            parts.Add($"tiles {center.Tiles}");
+            // The lists 1.x's networks tile opens: the CI machine has no Wi-Fi and no Bluetooth, so they say so.
+            int closedHeight = center.Rect.Height;
+            if (center.ToggleSection("wifi"))
+            {
+                await Task.Delay(2500);
+                parts.Add($"wi-fi list opened: panel {closedHeight} -> {center.Rect.Height} px high");
+                center.ToggleSection("bluetooth");
+                await Task.Delay(2500);
+                r = center.Rect;
+                parts.Add($"bluetooth list opened: {r.Height} px high");
+                Save("control-center-lists", new Win32.RECT { Left = r.X - pad, Top = r.Y - pad, Right = r.X + r.Width + pad, Bottom = r.Y + r.Height + pad });
+                center.ToggleSection("bluetooth");
+                await Task.Delay(400);
+                parts.Add($"closed again: {center.Rect.Height == closedHeight}");
+            }
             Type(0x1B);
             await Until(() => ControlCenter.ControlCenterWindow.Current is null, TimeSpan.FromSeconds(2));
             parts.Add($"Esc closed: {ControlCenter.ControlCenterWindow.Current is null}");

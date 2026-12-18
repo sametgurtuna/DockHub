@@ -31,7 +31,8 @@ namespace DockHub.ControlCenter;
 /// 1.x's control center, its core: Wi-Fi, Bluetooth and dark mode, the volume, the power mode, what plays, and a row of
 /// shortcuts, in one panel by the dock's far end. Opens with Win+Alt+C (1.x's shortcut) or from the dock's menu, and
 /// closes when it loses the focus or on Esc, as a popup does. The tiles follow 1.x's order and hidden tiles
-/// ("controlCenterTiles"); the Wi-Fi list, the Bluetooth devices and the brightness come later.
+/// ("controlCenterTiles"): the Wi-Fi networks to join and the paired Bluetooth devices, each listed when its section
+/// opens, and the screen's brightness on screens that let it be set.
 /// <para>
 /// Every tile has a fixed height, so the panel's size is known before it is drawn and it opens in one frame at its
 /// place. Nothing of it exists while it is shut: it is made when it opens and dropped when it closes.
@@ -42,10 +43,29 @@ internal sealed class ControlCenterWindow
     private const double PanelWidth = 360, Pad = 12, Gap = 8, TilePad = 10;
     private const double HeaderHeight = 34, ToggleHeight = 98, SoundHeight = 80, PowerHeight = 84, BatteryLine = 20;
     private const double MediaHeight = 76, ShortcutsHeight = 66;
+    private const double SectionHeight = 32, ListRow = 30, DisplayHeight = 74;
     private const double Inner = PanelWidth - 2 * Pad - 2 * TilePad;
     private static readonly FontFamily Glyphs = new("Segoe Fluent Icons, Segoe MDL2 Assets");
     private static readonly string[] Drawable =
-        [ControlCenterLayout.Connectivity, ControlCenterLayout.Sound, ControlCenterLayout.Power, ControlCenterLayout.Media, ControlCenterLayout.Shortcuts];
+        [ControlCenterLayout.Connectivity, ControlCenterLayout.Networks, ControlCenterLayout.Display, ControlCenterLayout.Sound,
+         ControlCenterLayout.Power, ControlCenterLayout.Media, ControlCenterLayout.Shortcuts];
+
+    /// <summary>The screen's brightness as last read (null: unknown yet; -1: it can't be set here). Read once per run.</summary>
+    private static int? s_brightness;
+    private static readonly WifiNetworks s_wifi = new();
+    private readonly Dictionary<string, Action> _sections = [];
+
+    /// <summary>Measurement: opens (or closes) the "wifi" or "bluetooth" section as a tap would.</summary>
+    public bool ToggleSection(string id)
+    {
+        if (!_sections.TryGetValue(id, out var toggle)) return false;
+        toggle();
+        return true;
+    }
+
+    /// <summary>Measurement: the tiles drawn, in order, and the panel's height.</summary>
+    public string Tiles => string.Join(" ", ControlCenterLayout.Shown(_host.Shared.ControlCenterTiles, Drawable)
+        .Where(id => id != ControlCenterLayout.Display || s_brightness >= 0)) + $", height {Math.Round(_height)}";
 
     private readonly AppHost _host;
     private readonly Window _window = new();
@@ -348,9 +368,13 @@ internal sealed class ControlCenterWindow
         bool powerNote = battery || PowerModes.Current() is null;
         foreach (string id in ControlCenterLayout.Shown(_host.Shared.ControlCenterTiles, Drawable))
         {
+            // The brightness only where it can be set (a laptop's panel), as in 1.x.
+            if (id == ControlCenterLayout.Display && s_brightness is not >= 0) continue;
             FrameworkElement tile = id switch
             {
                 ControlCenterLayout.Connectivity => Toggles(),
+                ControlCenterLayout.Networks => NetworksTile(),
+                ControlCenterLayout.Display => DisplayTile(),
                 ControlCenterLayout.Sound => SoundTile(),
                 ControlCenterLayout.Power => PowerTile(powerNote),
                 ControlCenterLayout.Media => MediaTile(),
@@ -361,6 +385,28 @@ internal sealed class ControlCenterWindow
         }
         _height = height;
         Render();
+        if (s_brightness is null) _ = ReadBrightnessAsync();
+    }
+
+    /// <summary>The height again after a tile grew or shrank (a list opened), and the panel placed for it.</summary>
+    private void Resize()
+    {
+        if (_closed) return;
+        double height = 4 + HeaderHeight + Pad;
+        foreach (var child in _body.Children.OfType<FrameworkElement>().Skip(1)) height += child.Height + Gap;
+        if (Math.Abs(height - _height) < 0.5) return;
+        _height = height;
+        Place();
+    }
+
+    /// <summary>The first opening reads the brightness off the UI thread (WMI); a panel that can set it gets its tile.</summary>
+    private async Task ReadBrightnessAsync()
+    {
+        int? level = await Task.Run(Platform.Brightness.Read);
+        s_brightness = level ?? -1;
+        if (level is null || _closed) return;
+        Build();
+        Place();
     }
 
     private void Render()
@@ -700,6 +746,255 @@ internal sealed class ControlCenterWindow
         if (key != _coverKey || _closed) return;
         _cover = brush;
         Render();
+    }
+
+    // Wi-Fi networks and Bluetooth devices
+
+    /// <summary>
+    /// Two sections, as in 1.x: the Wi-Fi networks in range (tap one to join, with its password when Windows doesn't
+    /// know it; tap the one in use to leave) and the paired Bluetooth devices. Each is listed when it opens.
+    /// </summary>
+    private FrameworkElement NetworksTile()
+    {
+        var panel = new StackPanel();
+        var tile = Tile(panel, 2 * SectionHeight + 2 * TilePad);
+        var wifiList = new StackPanel();
+        var btList = new StackPanel();
+        string? open = null;
+        void Fit()
+        {
+            double h = 2 * SectionHeight + 2 * TilePad;
+            foreach (var list in new[] { wifiList, btList })
+                foreach (var row in list.Children.OfType<FrameworkElement>()) h += row.Height;
+            tile.Height = h;
+            Resize();
+        }
+        FrameworkElement Section(string id, string name, StackPanel list, Func<StackPanel, Action, Task> fill)
+        {
+            var title = Text(12.5, _palette.Text, bold: true);
+            title.Text = name;
+            title.VerticalAlignment = VerticalAlignment.Center;
+            var chevron = Glyph("", 11, _palette.TextDim);
+            chevron.HorizontalAlignment = HorizontalAlignment.Right;
+            var header = new Border
+            {
+                Height = SectionHeight,
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(4, 0, 6, 0),
+                Background = Brushes.Of(0x00000000),
+                Child = new Grid { Children = { title, chevron } },
+            };
+            void Toggle()
+            {
+                bool opening = open != id;
+                open = opening ? id : null;
+                wifiList.Children.Clear();
+                btList.Children.Clear();
+                if (opening)
+                {
+                    list.Children.Add(Note(Strings.Looking));
+                    _ = fill(list, Fit);
+                }
+                Fit();
+                Render();
+            }
+            Clickable(header, Toggle, () => 0x00000000);
+            _sections[id] = Toggle;
+            _renders.Add(() => chevron.Glyph = open == id ? "" : "");
+            return new StackPanel { Children = { header, list } };
+        }
+        panel.Children.Add(Section("wifi", Strings.WifiNetworks, wifiList, FillNetworks));
+        panel.Children.Add(Section("bluetooth", Strings.BluetoothDevices, btList, FillDevices));
+        return tile;
+    }
+
+    private TextBlock Note(string text)
+    {
+        var note = Text(11.5, _palette.TextDim, width: Inner - 8);
+        note.Text = text;
+        note.Height = ListRow;
+        note.Padding = new Thickness(6, 7, 0, 0);
+        return note;
+    }
+
+    private Border ListLine(string glyph, bool accent, string name, bool bold, string? state, bool stateIsGlyph, Action? action)
+    {
+        var icon = Glyph(glyph, 13, accent ? _palette.Accent : _palette.TextDim);
+        icon.Width = 22;
+        var label = Text(12, _palette.Text, bold: bold);
+        label.Text = name;
+        label.VerticalAlignment = VerticalAlignment.Center;
+        var grid = new Grid { ColumnSpacing = 6 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.Children.Add(icon);
+        Grid.SetColumn(label, 1);
+        grid.Children.Add(label);
+        if (state is { Length: > 0 })
+        {
+            FrameworkElement right = stateIsGlyph ? Glyph(state, 11, _palette.TextDim) : new TextBlock { Text = state, FontSize = 11.5, Foreground = Brushes.Of(_palette.TextDim), VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(right, 2);
+            grid.Children.Add(right);
+        }
+        var line = new Border { Height = ListRow, CornerRadius = new CornerRadius(8), Padding = new Thickness(4, 0, 6, 0), Background = Brushes.Of(0x00000000), Child = grid };
+        if (action is not null) Clickable(line, action, () => 0x00000000);
+        return line;
+    }
+
+    private async Task FillNetworks(StackPanel list, Action fit)
+    {
+        var networks = await s_wifi.ScanAsync();
+        if (_closed) return;
+        list.Children.Clear();
+        if (networks.Count == 0) list.Children.Add(Note(s_wifi.Available ? Strings.NoNetworks : Strings.NoNetworkAccess));
+        foreach (var network in networks.Take(8))
+        {
+            var holder = new StackPanel();
+            holder.Children.Add(ListLine(NetworkLists.SignalGlyph(network.Bars), network.Connected, network.Ssid, network.Connected,
+                network.Connected ? Strings.ConnectedNow : network.Secured ? "" : null, !network.Connected && network.Secured,
+                () => _ = Join(holder, list, network, null, fit)));
+            holder.Height = ListRow;
+            list.Children.Add(holder);
+        }
+        list.Children.Add(ListLine("", false, Strings.MoreWifiSettings, false, null, false, () => OpenSettings("ms-settings:network-wifi")));
+        fit();
+    }
+
+    /// <summary>Joins (or, for the network in use, leaves); asks for the password under the network's line when needed.</summary>
+    private async Task Join(StackPanel holder, StackPanel list, WifiNetwork network, string? password, Action fit)
+    {
+        while (holder.Children.Count > 1) holder.Children.RemoveAt(1);
+        void Grow()
+        {
+            holder.Height = holder.Children.OfType<FrameworkElement>().Sum(c => c.Height is double h && !double.IsNaN(h) ? h : ListRow);
+            fit();
+        }
+        if (network.Connected)
+        {
+            await s_wifi.DisconnectAsync();
+            if (!_closed) await FillNetworks(list, fit);
+            return;
+        }
+        holder.Children.Add(Note(Strings.Connecting));
+        Grow();
+        var result = await s_wifi.JoinAsync(network, password);
+        if (_closed) return;
+        holder.Children.RemoveAt(1);
+        switch (result)
+        {
+            case WifiNetworks.JoinResult.Joined:
+                await FillNetworks(list, fit);
+                return;
+            case WifiNetworks.JoinResult.NeedsPassword or WifiNetworks.JoinResult.WrongPassword:
+                if (result == WifiNetworks.JoinResult.WrongPassword) holder.Children.Add(Note(Strings.WrongPassword));
+                var box = new PasswordBox { Height = 32, Width = Inner - 52, PlaceholderText = Strings.Password };
+                var go = new Border { Width = 32, Height = 32, CornerRadius = new CornerRadius(8), Background = Brushes.Of(_palette.Accent), Child = Glyph("", 12, 0xFFFFFFFF) };
+                void Submit()
+                {
+                    if (box.Password.Length > 0) _ = Join(holder, list, network, box.Password, fit);
+                }
+                Clickable(go, Submit, () => _palette.Accent);
+                box.KeyDown += (_, e) =>
+                {
+                    if (e.Key != VirtualKey.Enter) return;
+                    e.Handled = true;
+                    Submit();
+                };
+                holder.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Height = 40, Padding = new Thickness(26, 4, 0, 4), Children = { box, go } });
+                Grow();
+                box.Focus(FocusState.Programmatic);
+                return;
+            default:
+                holder.Children.Add(Note(Strings.CouldNotConnect));
+                Grow();
+                return;
+        }
+    }
+
+    private async Task FillDevices(StackPanel list, Action fit)
+    {
+        var devices = await PairedDevices.ListAsync();
+        if (_closed) return;
+        list.Children.Clear();
+        if (devices.Count == 0) list.Children.Add(Note(Strings.NoPairedDevices));
+        // Windows lets an app connect a device only from its own page: a tap opens it, as in 1.x.
+        foreach (var device in devices.Take(8))
+            list.Children.Add(ListLine(NetworkLists.DeviceGlyph(device.Name), device.Connected, device.Name, false,
+                device.Connected ? Strings.ConnectedNow : Strings.NotConnected, false, () => OpenSettings("ms-settings:bluetooth")));
+        list.Children.Add(ListLine("", false, Strings.MoreBluetoothSettings, false, null, false, () => OpenSettings("ms-settings:bluetooth")));
+        fit();
+    }
+
+    private void OpenSettings(string uri)
+    {
+        Close();
+        ShellLaunch.Start(uri);
+    }
+
+    // Brightness
+
+    private FrameworkElement DisplayTile()
+    {
+        const double sun = 32, trackWidth = Inner - sun - 12;
+        var title = Text(12.5, _palette.Text, bold: true);
+        title.Text = Strings.Brightness;
+        var value = Text(12, _palette.TextDim);
+        value.HorizontalAlignment = HorizontalAlignment.Right;
+        var top = new Grid { Height = 20, Children = { title, value } };
+        var disc = new Border { Width = sun, Height = sun, CornerRadius = new CornerRadius(sun / 2), Background = Brushes.Of(_palette.Track), Child = Glyph("", 14, _palette.Text) };
+        var track = new Rectangle { Width = trackWidth, Height = 4, RadiusX = 2, RadiusY = 2, Fill = Brushes.Of(_palette.Track) };
+        var fill = new Rectangle { Height = 4, RadiusX = 2, RadiusY = 2, Fill = Brushes.Of(_palette.Accent) };
+        var knob = new Ellipse { Width = 16, Height = 16, Fill = Brushes.Of(0xFFFFFFFF), Stroke = Brushes.Of(_palette.Separator), StrokeThickness = 1 };
+        var slider = new Canvas { Width = trackWidth, Height = sun, Background = Brushes.Of(0x00000000) };
+        Canvas.SetTop(track, sun / 2 - 2);
+        Canvas.SetTop(fill, sun / 2 - 2);
+        Canvas.SetTop(knob, sun / 2 - 8);
+        slider.Children.Add(track);
+        slider.Children.Add(fill);
+        slider.Children.Add(knob);
+        bool dragging = false;
+        void SetTo(int level)
+        {
+            level = Math.Clamp(level, 0, 100);
+            if (s_brightness == level) return;
+            s_brightness = level;
+            _ = Platform.Brightness.SetAsync(level);
+            Render();
+        }
+        slider.PointerPressed += (_, e) =>
+        {
+            dragging = slider.CapturePointer(e.Pointer);
+            SetTo((int)Math.Round(e.GetCurrentPoint(slider).Position.X / trackWidth * 100));
+            e.Handled = true;
+        };
+        slider.PointerMoved += (_, e) =>
+        {
+            if (dragging) SetTo((int)Math.Round(e.GetCurrentPoint(slider).Position.X / trackWidth * 100));
+        };
+        slider.PointerReleased += (_, e) =>
+        {
+            dragging = false;
+            slider.ReleasePointerCapture(e.Pointer);
+        };
+        slider.PointerCaptureLost += (_, _) => dragging = false;
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(0, 8, 0, 0), Children = { disc, slider } };
+        var tile = Tile(new StackPanel { Children = { top, row } }, DisplayHeight);
+        tile.PointerWheelChanged += (_, e) =>
+        {
+            if (s_brightness is not >= 0) return;
+            e.Handled = true;
+            SetTo((s_brightness ?? 0) + Math.Sign(e.GetCurrentPoint(tile).Properties.MouseWheelDelta) * 5);
+        };
+        _renders.Add(() =>
+        {
+            int level = Math.Max(0, s_brightness ?? 0);
+            double x = level / 100.0 * trackWidth;
+            fill.Width = Math.Max(0, x);
+            Canvas.SetLeft(knob, Math.Clamp(x - 8, 0, trackWidth - 16));
+            value.Text = Strings.Percent(level);
+        });
+        return tile;
     }
 
     // Shortcuts

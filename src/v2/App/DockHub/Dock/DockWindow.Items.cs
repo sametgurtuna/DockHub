@@ -212,7 +212,13 @@ internal sealed partial class DockWindow
         var element = item.Widget!.Element;
         if (element.Parent is Panel panel) panel.Children.Remove(element);
         else if (element.Parent is Viewbox box) box.Child = null;
-        if (!Vertical) return element;
+        if (!Vertical)
+        {
+            // Back from a side edge: the size set for the small layout there goes; the item's box sizes it again.
+            element.ClearValue(FrameworkElement.WidthProperty);
+            element.ClearValue(FrameworkElement.HeightProperty);
+            return element;
+        }
         // On a side edge a widget is drawn at its own width and scaled to fit the bar's thickness.
         element.Width = _widgetWidths.GetValueOrDefault(WidthKey(item.Id), CompactWidgetLength);
         element.Height = Metrics.WidgetHeight;
@@ -405,8 +411,14 @@ internal sealed partial class DockWindow
         double bar = FullWidth ? Math.Max(FullLength(_displayMain), content) : content;
         double start = FullWidth && Shared.Alignment == DockAlignment.Start ? -bar / 2 + m.Pad : -content / 2 + m.Pad;
         bool instant = snap || Motion == MotionLevel.Off;
-        foreach (var item in _items)
+        foreach (var item in LayoutOrder)
         {
+            if (ReferenceEquals(item, _dragged))
+            {
+                // It follows the pointer; its place in the order is kept free for it.
+                start += item.Length + m.Gap;
+                continue;
+            }
             item.Pos.Target = start;
             start += item.Length + m.Gap;
             if (instant || double.IsNaN(item.Pos.Value)) item.Pos.Snap();
@@ -478,7 +490,8 @@ internal sealed partial class DockWindow
     private void ApplyFrame()
     {
         if (WindowRect.Width <= 0) return;
-        double amount = Magnify * _factor.Value;
+        // No growing while an item is dragged: the places stay where the pointer expects them.
+        double amount = _dragged is null ? Magnify * _factor.Value : 0;
         double extra = 0;
         foreach (var item in _items)
         {
@@ -488,7 +501,7 @@ internal sealed partial class DockWindow
             extra += (item.Scale - 1) * item.Length;
         }
         double before = 0;
-        foreach (var item in _items)
+        foreach (var item in LayoutOrder)
         {
             double own = (item.Scale - 1) * item.Length;
             item.Offset = (before - (extra - before - own)) / 2;
@@ -514,7 +527,7 @@ internal sealed partial class DockWindow
         var (ax, ay) = DockGeometry.Anchor(Edge, w, h);
         var box = DockGeometry.Place(Edge, item.Pos.Value + item.Offset, item.Length, BarCross + (m.Thickness - item.Depth) / 2, item.Depth);
         item.Container.Translation = new Vector3((float)(ax + box.X), (float)(ay + box.Y), 0);
-        item.Container.Opacity = Math.Clamp(item.Opacity.Value, 0, 1);
+        item.Container.Opacity = Math.Clamp(item.Opacity.Value, 0, 1) * (ReferenceEquals(item, _dragged) ? 0.85 : 1);
         item.Inner.Scale = new Vector3((float)item.Scale, (float)item.Scale, 1);
     }
 

@@ -21,6 +21,7 @@ internal sealed partial class DockWindow
         _hitArea.PointerCanceled += (_, _) => EndHover();
         _hitArea.Tapped += (_, e) =>
         {
+            if (TakeDragTap()) return;
             var point = e.GetPosition(_root);
             if (ItemAt(MainOf(point)) is { } item) Press(item, point);
         };

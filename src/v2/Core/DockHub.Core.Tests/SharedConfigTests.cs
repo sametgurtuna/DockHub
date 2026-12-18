@@ -96,6 +96,38 @@ public class SharedConfigTests
     }
 
     [Fact]
+    public void Items_move_and_are_added_before_others()
+    {
+        var c = new SharedConfig(new JsonObject());
+        var a = DockItemNode.App("a.exe");
+        var b = DockItemNode.App("b.exe");
+        var d = DockItemNode.App("d.exe");
+        c.AddItem(a);
+        c.AddItem(b);
+        c.ItemsArray.Add(JsonValue.Create("not an item"));
+        c.AddItem(d);
+        var changes = new List<string>();
+        c.Changed += changes.Add;
+
+        Assert.True(c.MoveItem(d.Id, a.Id));
+        Assert.Equal([d.Id, a.Id, b.Id], c.Items.Select(i => i.Id));
+        Assert.True(c.MoveItem(d.Id, null, b.Id));
+        Assert.Equal([a.Id, b.Id, d.Id], c.Items.Select(i => i.Id));
+        Assert.False(c.MoveItem(a.Id, b.Id));
+        Assert.False(c.MoveItem("nope", a.Id));
+        Assert.True(c.MoveItem(a.Id, null));
+        Assert.Equal([b.Id, d.Id, a.Id], c.Items.Select(i => i.Id));
+        Assert.Equal(4, c.ItemsArray.Count);
+
+        var e = DockItemNode.App("e.exe");
+        c.AddItemBefore(e, d.Id);
+        Assert.Equal([b.Id, e.Id, d.Id, a.Id], c.Items.Select(i => i.Id));
+        c.AddItemBefore(DockItemNode.App("f.exe"), "gone");
+        Assert.Equal("f.exe", c.Items[^1].Path);
+        Assert.Equal(5, changes.Count);
+    }
+
+    [Fact]
     public void The_display_is_read_and_written_as_1x_does()
     {
         var root = JsonNode.Parse("""{ "monitorDevice": "\\\\.\\DISPLAY2" }""")!.AsObject();

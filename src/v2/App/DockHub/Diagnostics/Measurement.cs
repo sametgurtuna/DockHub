@@ -66,6 +66,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_running.Count > 0) result["runningWhileTesting"] = new JsonArray([.. _running.Select(r => (JsonNode)r)]);
             if (_autoHide is not null) result["autoHide"] = _autoHide;
             if (_group is not null) result["group"] = _group;
+            if (_drop is not null) result["drop"] = _drop;
             if (_labels.Count > 0) result["labels"] = new JsonArray([.. _labels.Select(l => (JsonNode)l)]);
             foreach (var (key, value) in Report.Build(host)) result[key] = value?.DeepClone();
             if (!quick)
@@ -135,8 +136,30 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             _group = "failed: " + e.Message.Split('\n')[0].Trim();
             Log.Error("measurement: group", e);
         }
+        await PinByDrop();
         await AutoHide();
     }
+
+    /// <summary>A file dropped at the start of the bar is pinned first; dropping it again pins nothing more.</summary>
+    private async Task PinByDrop()
+    {
+        var dock = host.Dock;
+        var shared = host.Shared;
+        string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "charmap.exe");
+        int before = shared.Items.Count;
+        dock.PinPaths([path], -100000);
+        dock.PinPaths([path], 0);
+        await Task.Delay(1000);
+        var first = shared.Items.FirstOrDefault(i => !i.PinnedEnd);
+        bool pinnedFirst = string.Equals(first?.Path, path, StringComparison.OrdinalIgnoreCase);
+        int added = shared.Items.Count - before;
+        Shot("dock-dropped");
+        if (first is not null && pinnedFirst) shared.RemoveItem(first.Id);
+        await Task.Delay(800);
+        _drop = $"pinned first: {pinnedFirst}, added: {added}";
+    }
+
+    private string? _drop;
 
     /// <summary>A group of three system apps: a click opens it as a grid beyond the dock.</summary>
     private async Task Group()

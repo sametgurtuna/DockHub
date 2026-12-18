@@ -152,6 +152,42 @@ public sealed class SharedConfig
         return false;
     }
 
+    /// <summary>Where the item is in the array (entries that aren't objects count too), or -1.</summary>
+    public int IndexOf(string id)
+    {
+        var array = ItemsArray;
+        for (int i = 0; i < array.Count; i++)
+            if (array[i] is JsonObject o && o.GetString("id") == id) return i;
+        return -1;
+    }
+
+    /// <summary>Adds an item just before another one (at the end when that one isn't there).</summary>
+    public void AddItemBefore(DockItemNode item, string? beforeId)
+    {
+        int index = beforeId is null ? -1 : IndexOf(beforeId);
+        AddItem(item, index >= 0 ? index : null);
+    }
+
+    /// <summary>
+    /// Moves an item just before <paramref name="beforeId"/>, or else just after <paramref name="afterId"/>, or else
+    /// to the end. False when the item isn't there or nothing changed.
+    /// </summary>
+    public bool MoveItem(string id, string? beforeId, string? afterId = null)
+    {
+        var array = ItemsArray;
+        int from = IndexOf(id);
+        if (from < 0 || id == beforeId || id == afterId) return false;
+        var node = array[from]!;
+        array.RemoveAt(from);
+        int to = beforeId is not null && IndexOf(beforeId) is >= 0 and var before ? before
+            : afterId is not null && IndexOf(afterId) is >= 0 and var after ? after + 1
+            : array.Count;
+        array.Insert(to, node);
+        if (to == from) return false;
+        Changed?.Invoke("items");
+        return true;
+    }
+
     /// <summary>For code that changed an item through its DockItemNode.</summary>
     public void NotifyItemsChanged() => Changed?.Invoke("items");
 

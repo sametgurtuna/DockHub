@@ -55,6 +55,7 @@ internal sealed partial class DockWindow
         HookPointer();
         HookAutoHide();
         HookLabel();
+        HookDrag();
     }
 
     public Window Window { get; }

@@ -18,4 +18,15 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Windows\DockHub.UI\DockHub.UI.csproj" />
   </ItemGroup>
+  <!-- The app's resource index (DockHub.pri, with WinUI's control styles merged in) is built next to the exe but
+       dotnet publish leaves it out of an unpackaged app: without it menus can't find their styles. -->
+  <Target Name="PublishResourceIndex" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(IsWindowsBuild)' == 'true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(TargetDir)$(TargetName).pri" Condition="Exists('$(TargetDir)$(TargetName).pri')">
+        <RelativePath>$(TargetName).pri</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+    <Warning Condition="!Exists('$(TargetDir)$(TargetName).pri')" Text="$(TargetName).pri wasn't built: menus will lack WinUI's styles." />
+  </Target>
 </Project>

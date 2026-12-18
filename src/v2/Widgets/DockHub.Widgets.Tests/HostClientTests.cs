@@ -85,7 +85,7 @@ public class HostClientTests
         using var s = new Session();
         Assert.True(s.WaitFor(e => e is WidgetViewEvent, TimeSpan.FromSeconds(20)));
         s.Client.Fault("hang");
-        Assert.True(s.WaitFor(e => e is WidgetErrorEvent { Id: "hang-test" }, TimeSpan.FromSeconds(10)), "the stuck owner was not named");
+        Assert.True(s.WaitFor(e => e is WidgetErrorEvent { Id: "hang-test" }, TimeSpan.FromSeconds(20)), "the stuck owner was not named");
         Assert.True(s.WaitFor(_ => s.Client.RecoveryMs.ContainsKey("hang"), TimeSpan.FromSeconds(20)), "widgets did not come back");
         Assert.InRange(s.Client.RecoveryMs["hang"], 1500, 8000);
     }

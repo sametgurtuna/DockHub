@@ -96,6 +96,20 @@ public class SharedConfigTests
     }
 
     [Fact]
+    public void A_new_group_is_written_as_1x_writes_one()
+    {
+        var group = DockItemNode.Group("Tools", [DockItemNode.App(@"C:\Windows\notepad.exe"), DockItemNode.App(@"C:\Windows\System32\calc.exe", "Calc")]);
+        var json = group.Node;
+        Assert.Equal("Group", json["kind"]!.GetValue<string>());
+        Assert.Equal("Tools", json["groupName"]!.GetValue<string>());
+        Assert.Equal("AccentBlueBrush", json["groupAccent"]!.GetValue<string>());
+        Assert.Equal(DockItemKind.Group, group.Kind);
+        Assert.Equal(2, group.Children.Count);
+        Assert.Equal("Calc", group.Children[1].Name);
+        Assert.Equal(@"C:\Windows\notepad.exe", group.Children[0].Path);
+    }
+
+    [Fact]
     public void Setting_the_same_value_is_not_a_change()
     {
         var c = new SharedConfig(new JsonObject { ["theme"] = "Light" });

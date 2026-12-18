@@ -124,7 +124,7 @@ internal sealed partial class DockWindow
                 else PressRunning(item, app);
                 break;
             case ItemKind.Group:
-                Hop(item, 1);
+                OpenGroup(item);
                 break;
             case ItemKind.Widget when item.Widget is { } widget:
                 var t = item.Container.Translation;

@@ -206,7 +206,7 @@ internal sealed partial class DockWindow
         var app = RunningOf(item);
         if (app is null) return;
         if (item.Kind == ItemKind.Running && IconPathOf(app) is { } path)
-            menu.Items.Add(Item(Strings.PinToDock, () => Shared.AddItem(DockItemNode.App(path, app.Title))));
+            menu.Items.Add(Item(Strings.PinToDock, () => Shared.AddItem(DockItemNode.App(path, NameOf(app)))));
         if (app.Windows.Count > 0)
         {
             var windows = app.Windows.ToList();

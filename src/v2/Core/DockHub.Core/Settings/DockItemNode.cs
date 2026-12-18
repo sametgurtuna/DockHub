@@ -66,6 +66,20 @@ public sealed class DockItemNode
         return item;
     }
 
+    /// <summary>A group as 1.x makes one (its accent too, so 1.x draws it the same).</summary>
+    public static DockItemNode Group(string name, IEnumerable<DockItemNode> children)
+    {
+        var item = new DockItemNode(new JsonObject
+        {
+            ["id"] = NewId(),
+            ["kind"] = nameof(DockItemKind.Group),
+            ["groupAccent"] = "AccentBlueBrush",
+            ["children"] = new JsonArray([.. children.Select(c => (JsonNode)c.Node)]),
+        });
+        item.GroupName = name;
+        return item;
+    }
+
     public static DockItemNode Separator() => new(new JsonObject { ["id"] = NewId(), ["kind"] = nameof(DockItemKind.Separator) });
 
     public override string ToString() => $"{Kind} {Id} {Path ?? Widget ?? GroupName}";

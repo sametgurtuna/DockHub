@@ -65,6 +65,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             result["taskbarHiddenWhileRunning"] = host.Taskbar.IsHidden;
             if (_running.Count > 0) result["runningWhileTesting"] = new JsonArray([.. _running.Select(r => (JsonNode)r)]);
             if (_autoHide is not null) result["autoHide"] = _autoHide;
+            if (_group is not null) result["group"] = _group;
             if (_labels.Count > 0) result["labels"] = new JsonArray([.. _labels.Select(l => (JsonNode)l)]);
             foreach (var (key, value) in Report.Build(host)) result[key] = value?.DeepClone();
             if (!quick)
@@ -125,8 +126,31 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await Task.Delay(1500);
 
         await RunningApps();
+        await Group();
         await AutoHide();
     }
+
+    /// <summary>A group of three system apps: a click opens it as a grid beyond the dock.</summary>
+    private async Task Group()
+    {
+        var dock = host.Dock;
+        var shared = host.Shared;
+        string system = Environment.GetFolderPath(Environment.SpecialFolder.System);
+        var group = DockItemNode.Group("Tools", new[] { "notepad.exe", "charmap.exe", "calc.exe", "mspaint.exe", "cmd.exe" }
+            .Select(exe => DockItemNode.App(Path.Combine(system, exe))));
+        shared.AddItem(group);
+        await Task.Delay(1200);
+        bool opened = dock.OpenFirstGroup();
+        await Task.Delay(1000);
+        ShotAbove("dock-group", 320);
+        _group = $"opened: {opened}, shown: {dock.OpenGroupName ?? "(none)"}";
+        dock.CloseGroup();
+        await Task.Delay(400);
+        shared.RemoveItem(group.Id);
+        await Task.Delay(1000);
+    }
+
+    private string? _group;
 
     /// <summary>Auto-hide on: the dock should slide away by itself, come back when asked, and stay when it goes off.</summary>
     private async Task AutoHide()
@@ -242,6 +266,19 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         int left = Math.Clamp(w.X + w.Width / 2 - width / 2, screen.X, screen.X + screen.Width - width);
         int top = Math.Clamp(w.Y + w.Height / 2 - height / 2, screen.Y, screen.Y + screen.Height - height);
         Save(name, new Win32.RECT { Left = left, Top = top, Right = left + width, Bottom = top + height });
+    }
+
+    /// <summary>The dock and the room beyond it (for what opens from it), in DIP.</summary>
+    private void ShotAbove(string name, double room)
+    {
+        var dock = host.Dock;
+        var w = dock.WindowRect;
+        var screen = DisplayArea.Primary.OuterBounds;
+        int width = (int)Math.Min(Math.Max(w.Width + 80 * dock.DpiScale, 900 * dock.DpiScale), screen.Width);
+        int left = Math.Clamp(w.X + w.Width / 2 - width / 2, screen.X, screen.X + screen.Width - width);
+        int top = Math.Max(screen.Y, w.Y - (int)(room * dock.DpiScale));
+        int bottom = Math.Min(screen.Y + screen.Height, w.Y + w.Height + (int)(20 * dock.DpiScale));
+        Save(name, new Win32.RECT { Left = left, Top = top, Right = left + width, Bottom = bottom });
     }
 
     private void Save(string name, Win32.RECT rect)

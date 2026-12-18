@@ -68,6 +68,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_group is not null) result["group"] = _group;
             if (_drop is not null) result["drop"] = _drop;
             if (_settings is not null) result["settings"] = _settings;
+            if (_preview is not null) result["preview"] = _preview;
             if (_labels.Count > 0) result["labels"] = new JsonArray([.. _labels.Select(l => (JsonNode)l)]);
             foreach (var (key, value) in Report.Build(host)) result[key] = value?.DeepClone();
             if (!quick)
@@ -281,6 +282,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             dock.EndHover();
             await Task.Delay(600);
         }
+        await Preview();
         foreach (var process in started)
         {
             try
@@ -304,6 +306,44 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await Task.Delay(1500);
     }
 
+    /// <summary>The windows of a running app as live pictures beyond the dock.</summary>
+    private async Task Preview()
+    {
+        var dock = host.Dock;
+        try
+        {
+            if (dock.SimulatePreview() is not { } shown)
+            {
+                _preview = "nothing to show";
+                return;
+            }
+            await Task.Delay(900);
+            var w = dock.WindowRect;
+            var r = shown.Rect;
+            int pad = (int)(12 * dock.DpiScale);
+            Save("dock-preview", new Win32.RECT
+            {
+                Left = Math.Min(w.X, r.X) - pad,
+                Top = Math.Min(w.Y, r.Y) - pad,
+                Right = Math.Max(w.X + w.Width, r.X + r.Width) + pad,
+                Bottom = Math.Max(w.Y + w.Height, r.Y + r.Height) + pad,
+            });
+            _preview = $"cards: {shown.Cards}, live pictures: {shown.Pictures}, at {r.X},{r.Y} {r.Width}x{r.Height}";
+        }
+        catch (Exception e)
+        {
+            _preview = "failed: " + e.Message.Split('\n')[0].Trim();
+            Log.Error("measurement: preview", e);
+        }
+        finally
+        {
+            dock.HidePreview();
+            dock.EndHover();
+        }
+        await Task.Delay(500);
+    }
+
+    private string? _preview;
     private List<string> _running = [];
     private readonly List<string> _labels = [];
 

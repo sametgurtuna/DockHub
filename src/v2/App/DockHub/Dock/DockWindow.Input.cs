@@ -54,7 +54,9 @@ internal sealed partial class DockWindow
         }
         if (!_loop.Running) ApplyFrame();
         if (magnify) Animate();
-        UpdateLabel(ItemAt(main));
+        var item = ItemAt(main);
+        UpdateLabel(PreviewShown ? null : item);
+        UpdatePreview(item);
     }
 
     /// <summary>Measurement: the pointer over the app at this index.</summary>
@@ -79,6 +81,7 @@ internal sealed partial class DockWindow
     {
         _pointerOver = false;
         HideLabel();
+        UpdatePreview(null);
         if (AutoHides) ScheduleHide(HideAfter);
         if (_factor.Target == 0 && !_grown) return;
         _factor.Target = 0;
@@ -108,6 +111,7 @@ internal sealed partial class DockWindow
 
     private void Press(DockItemView item, Point rootPoint)
     {
+        HidePreview();
         switch (item.Kind)
         {
             case ItemKind.Start:
@@ -141,6 +145,7 @@ internal sealed partial class DockWindow
     {
         App.Current.EnsureControlResources();
         HideLabel();
+        HidePreview();
         var menu = new MenuFlyout();
 
         if (item is not null) AddRunningMenu(menu, item);

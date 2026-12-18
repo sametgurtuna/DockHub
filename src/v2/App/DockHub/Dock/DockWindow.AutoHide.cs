@@ -63,7 +63,7 @@ internal sealed partial class DockWindow
     private void HideNow()
     {
         // Not while a menu is open or the pointer is on the dock.
-        if (!AutoHides || _hidden || !_noActivate || _pointerOver) return;
+        if (!AutoHides || _hidden || !_noActivate || _pointerOver || PreviewShown) return;
         _hidden = true;
         _hide.Target = 1;
         if (Motion != MotionLevel.Full) _hide.Snap();

@@ -64,7 +64,7 @@ internal sealed class SettingsWindow
                 Build();
             }
         };
-        _nav.RequestedTheme = _host.Dock.IsDark ? ElementTheme.Dark : ElementTheme.Light;
+        ApplyTheme();
         _window.Content = _nav;
 
         double scale = Win32.GetDpiForWindow(Win32Interop.GetWindowFromWindowId(_window.AppWindow.Id)) / 96.0;
@@ -118,9 +118,24 @@ internal sealed class SettingsWindow
         _host.Ui.TryEnqueue(() =>
         {
             _rebuildQueued = false;
-            _nav.RequestedTheme = _host.Dock.IsDark ? ElementTheme.Dark : ElementTheme.Light;
+            ApplyTheme();
             Build();
         });
+    }
+
+    /// <summary>The dock's theme, title bar included.</summary>
+    private void ApplyTheme()
+    {
+        bool dark = _host.Dock.IsDark;
+        _nav.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
+        try
+        {
+            _window.AppWindow.TitleBar.PreferredTheme = dark ? Microsoft.UI.Windowing.TitleBarTheme.Dark : Microsoft.UI.Windowing.TitleBarTheme.Light;
+        }
+        catch (Exception e)
+        {
+            Log.Warn($"settings title bar theme: {e.Message}");
+        }
     }
 
     private void Write(Action change)
@@ -261,7 +276,7 @@ internal sealed class SettingsWindow
     };
 
     /// <summary>One setting: its name and a line about it on the left, the control on the right.</summary>
-    private static Border Row(string title, string? hint, FrameworkElement control)
+    private Border Row(string title, string? hint, FrameworkElement control)
     {
         var grid = new Grid { ColumnSpacing = 16, MinHeight = 64, Padding = new Thickness(16, 10, 16, 10) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -278,13 +293,12 @@ internal sealed class SettingsWindow
             Child = grid,
             CornerRadius = new CornerRadius(8),
             BorderThickness = new Thickness(1),
-            Background = Resource("CardBackgroundFillColorDefaultBrush", 0x0DFFFFFF),
-            BorderBrush = Resource("CardStrokeColorDefaultBrush", 0x19000000),
+            // WinUI's card colors for each theme. Looked up in the app's resources they would follow Windows' theme,
+            // not the one this window shows.
+            Background = DockHub.UI.Design.Brushes.Of(_host.Dock.IsDark ? 0x0DFFFFFFu : 0xB3FFFFFFu),
+            BorderBrush = DockHub.UI.Design.Brushes.Of(_host.Dock.IsDark ? 0x19000000u : 0x0F000000u),
         };
     }
-
-    private static Brush Resource(string key, uint fallback) =>
-        Application.Current.Resources.TryGetValue(key, out var value) && value is Brush brush ? brush : DockHub.UI.Design.Brushes.Of(fallback);
 
     private FrameworkElement Toggle(bool on, Action<bool> set)
     {

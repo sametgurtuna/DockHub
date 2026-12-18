@@ -89,6 +89,7 @@ internal sealed partial class DockWindow
         _dragged = item;
         _dragOrder = [.. _items];
         HideLabel();
+        HidePreview();
     }
 
     /// <summary>The dragged item follows the pointer; it takes the place of the neighbors it passes in its section.</summary>

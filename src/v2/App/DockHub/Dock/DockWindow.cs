@@ -146,6 +146,7 @@ internal sealed partial class DockWindow
         _loop.Stop();
         ReleaseEdge();
         _host.Taskbar.StopWatching();
+        _preview?.Close();
         Window.Close();
     }
 

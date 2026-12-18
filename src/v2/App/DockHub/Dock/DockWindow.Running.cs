@@ -79,6 +79,7 @@ internal sealed partial class DockWindow
         MatchRunning();
         if (!shownBefore.SequenceEqual(UnpinnedShown.Select(a => a.Key))) SyncItems();
         else UpdateIndicators();
+        RefreshPreview();
     }
 
     /// <summary>The running apps that get their own place on the dock.</summary>

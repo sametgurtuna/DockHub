@@ -115,6 +115,15 @@ public static class Win32
         keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, 0);
     }
 
+    /// <summary>Win plus a key, as a hand presses it (Win+N: the notification center).</summary>
+    public static void PressWindowsKeyWith(byte key)
+    {
+        keybd_event(VK_LWIN, 0, 0, 0);
+        keybd_event(key, 0, 0, 0);
+        keybd_event(key, 0, KEYEVENTF_KEYUP, 0);
+        keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, 0);
+    }
+
     // ---------------------------------------------------------------- Window events
 
     public delegate void WinEventProc(nint hook, uint eventType, nint hwnd, int idObject, int idChild, uint thread, uint time);

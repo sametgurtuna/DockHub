@@ -76,6 +76,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_keyboard is not null) result["keyboard"] = _keyboard;
             if (_notch is not null) result["notch"] = _notch;
             if (_controlCenter is not null) result["controlCenter"] = _controlCenter;
+            if (_topBar is not null) result["topBar"] = _topBar;
             if (_snap is not null) result["snap"] = _snap;
             if (_zones is not null) result["zones"] = _zones;
             if (_labels.Count > 0) result["labels"] = new JsonArray([.. _labels.Select(l => (JsonNode)l)]);
@@ -152,6 +153,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await Keyboard();
         await NotchTest();
         await ControlCenterTest();
+        await TopBarTest();
         await AutoHide();
     }
 
@@ -413,6 +415,84 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     }
 
     private string? _controlCenter;
+
+    /// <summary>
+    /// 1.x's top bar turned on with the system monitor placed on it: the bar's strip and items, the dock without that
+    /// widget, the control center opened from the bar's button below it, and everything back when the bar goes off.
+    /// </summary>
+    private async Task TopBarTest()
+    {
+        var shared = host.Shared;
+        bool was = shared.TopBar.Enabled;
+        var parts = new List<string>();
+        var widget = shared.Items.FirstOrDefault(i => i.Kind == DockItemKind.Widget && i.Widget == "system")
+            ?? shared.Items.FirstOrDefault(i => i.Kind == DockItemKind.Widget);
+        string? surface = widget?.Surface;
+        try
+        {
+            int workTop = host.Dock.Display.WorkArea.Y;
+            if (widget is not null)
+            {
+                widget.Surface = WidgetPlacement.BarSurface;
+                shared.NotifyItemsChanged();
+            }
+            shared.TopBar.Enabled = true;
+            await Until(() => host.Bar is { FirstFrame: not null }, TimeSpan.FromSeconds(4));
+            await Task.Delay(2500);
+            if (host.Bar is not { } bar)
+            {
+                _topBar = "not made";
+                return;
+            }
+            var r = bar.WindowRect;
+            int workTopNow = host.Dock.Display.WorkArea.Y;
+            parts.Add($"bar on {bar.EdgeOf} at {r.X},{r.Y} {r.Width}x{r.Height}, reserving {bar.Reserving}, work area top {workTop} -> {workTopNow}");
+            parts.Add($"bar items: {string.Join(" ", bar.ItemIds)}, clock \"{bar.ClockText}\"");
+            parts.Add($"widget left the dock: {!host.Dock.ItemIds.Contains("widget:" + widget?.Widget)}");
+            var screen = DisplayArea.Primary.OuterBounds;
+            Save("bar", new Win32.RECT { Left = screen.X, Top = screen.Y, Right = screen.X + screen.Width, Bottom = screen.Y + Math.Min(screen.Height, r.Height + (int)(60 * bar.DpiScale)) });
+            ShotScreen("screen-bar");
+
+            var button = bar.ScreenRectOf(Dock.DockWindow.ControlCenterItem);
+            bar.SimulatePress(Dock.DockWindow.ControlCenterItem);
+            await Until(() => ControlCenter.ControlCenterWindow.Current is not null, TimeSpan.FromSeconds(3));
+            await Task.Delay(700);
+            if (ControlCenter.ControlCenterWindow.Current is { } center)
+            {
+                var c = center.Rect;
+                parts.Add($"control center from the bar's button {(button is { } b ? $"{b.X},{b.Y} {b.Width}x{b.Height}" : "(none)")}: at {c.X},{c.Y}, below the bar: {c.Y >= r.Y + r.Height}");
+                ShotScreen("screen-bar-control-center");
+                bar.SimulatePress(Dock.DockWindow.ControlCenterItem);
+                await Until(() => ControlCenter.ControlCenterWindow.Current is null, TimeSpan.FromSeconds(2));
+                parts.Add($"second press closed: {ControlCenter.ControlCenterWindow.Current is null}");
+            }
+            else parts.Add("control center didn't open from the bar");
+
+            shared.TopBar.Enabled = false;
+            await Until(() => host.Bar is null, TimeSpan.FromSeconds(2));
+            await Task.Delay(1500);
+            parts.Add($"off: bar gone {host.Bar is null}, work area top {host.Dock.Display.WorkArea.Y}, widget back on the dock {host.Dock.ItemIds.Contains("widget:" + widget?.Widget)}");
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: top bar", e);
+        }
+        finally
+        {
+            ControlCenter.ControlCenterWindow.Current?.Close();
+            shared.TopBar.Enabled = was;
+            if (widget is not null && widget.Surface != surface)
+            {
+                widget.Surface = surface;
+                shared.NotifyItemsChanged();
+            }
+            _topBar ??= string.Join(", ", parts);
+        }
+        await Task.Delay(500);
+    }
+
+    private string? _topBar;
 
     /// <summary>A file dropped at the start of the bar is pinned first; dropping it again pins nothing more.</summary>
     private async Task PinByDrop()

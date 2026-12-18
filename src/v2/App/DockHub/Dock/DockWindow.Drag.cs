@@ -25,7 +25,8 @@ internal sealed partial class DockWindow
 
     private void HookDrag()
     {
-        _hitArea.AllowDrop = true;
+        // Files are pinned on the dock; the top bar holds widgets only.
+        _hitArea.AllowDrop = !IsBar;
         _hitArea.DragOver += (_, e) =>
         {
             if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;

@@ -26,7 +26,7 @@ internal sealed partial class DockWindow
 
     public bool Hidden => _hidden;
 
-    private bool AutoHides => Shared.AutoHide && !_fullscreenHidden;
+    private bool AutoHides => _surface.AutoHide && !_fullscreenHidden;
 
     /// <summary>How far the bar has moved past the screen edge, in DIP (0 when shown).</summary>
     private double HideShift => SeeThrough ? _hide.Value * (Metrics.Margin + Metrics.Thickness + 4) : 0;

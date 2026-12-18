@@ -483,6 +483,10 @@ internal sealed class NotchWindow
             if (cover.Background is not ImageBrush) cover.Background = Brushes.Of(_faint);
     }
 
+    /// <summary>Above the top bar, which sits on the same edge and is topmost too: the notch is drawn over it.</summary>
+    public void BringToFront() =>
+        Win32.SetWindowPos(_hwnd, -1 /* HWND_TOPMOST */, 0, 0, 0, 0, Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOACTIVATE);
+
     public void Close()
     {
         if (_closed) return;

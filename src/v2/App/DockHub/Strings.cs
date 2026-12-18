@@ -199,4 +199,16 @@ internal static class Strings
     public static string Screenshot => T("Screenshot", "Ekran resmi");
     public static string Lock => T("Lock", "Kilitle");
     public static string WindowsSettings => T("Windows", "Windows");
+
+    // Top bar
+    public static string TopBar => T("Top bar", "Üst çubuk");
+    public static string TopBarHint => T("A thin bar on the other edge for widgets, the clock and the control center, like a Mac's menu bar.",
+        "Diğer kenarda widget'lar, saat ve kontrol merkezi için ince bir çubuk, Mac'teki menü çubuğu gibi.");
+    public static string ShowClock => T("Show the clock", "Saati göster");
+    public static string ShowControlCenterButton => T("Show the control center button", "Kontrol merkezi düğmesini göster");
+    public static string MoveToBar => T("Move to the top bar", "Üst çubuğa taşı");
+    public static string MoveToDock => T("Move to the dock", "Dock'a taşı");
+    public static string RemoveFromBar => T("Remove from the top bar", "Üst çubuktan kaldır");
+    public static string TurnOffTopBar => T("Turn off the top bar", "Üst çubuğu kapat");
+    public static string TopBarHides => T("The top bar hides itself", "Üst çubuk kendini gizlesin");
 }

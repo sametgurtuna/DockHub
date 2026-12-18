@@ -41,13 +41,14 @@ internal sealed partial class DockWindow
     private DisplayArea? _display;
     private string? _displayDevice;
 
-    public DockWindow(AppHost host)
+    public DockWindow(AppHost host, DockRole role = DockRole.Main)
     {
         _host = host;
+        _surface = new DockSurface(host.Shared, role);
         _ui = DispatcherQueue.GetForCurrentThread();
         _loop = new FrameLoop(Step);
         Strings.Apply(Shared.Language);
-        Window = new Window { Title = "DockHub" };
+        Window = new Window { Title = IsBar ? "DockHub top bar" : "DockHub" };
         _root.Children.Add(_tintHost);
         _root.Children.Add(_hitArea);
         _root.SizeChanged += (_, _) => ApplyFrame();
@@ -69,13 +70,21 @@ internal sealed partial class DockWindow
     public bool Reserving => _appBar.Registered;
     public Win32.RECT ReservedRect => _appBar.Rect;
 
-    private SharedConfig Shared => _host.Shared;
-    private DockEdge Edge => Shared.Edge;
-    private bool Vertical => DockGeometry.IsVertical(Edge);
-    private DockMetrics Metrics => DockMetrics.For(Shared.Size, Shared.Layout, Shared.EdgeMargin, Shared.Magnification);
+    /// <summary>The dock, or 1.x's top bar: the same window with its own settings and items.</summary>
+    public DockRole Role => _surface.Role;
+    public bool IsBar => _surface.IsBar;
 
-    /// <summary>The dock reserves its edge unless it hides itself (auto-hide comes with Faz 3).</summary>
-    private bool WantsReserve => !Shared.AutoHide;
+    /// <summary>The edge this window stands on.</summary>
+    public DockEdge EdgeOf => Edge;
+
+    private readonly DockSurface _surface;
+    private SharedConfig Shared => _host.Shared;
+    private DockEdge Edge => _surface.Edge;
+    private bool Vertical => DockGeometry.IsVertical(Edge);
+    private DockMetrics Metrics => DockMetrics.For(_surface.Size, _surface.Layout, Shared.EdgeMargin, _surface.Magnification);
+
+    /// <summary>The dock reserves its edge unless it hides itself.</summary>
+    private bool WantsReserve => !_surface.AutoHide;
 
     public void Show()
     {
@@ -147,7 +156,8 @@ internal sealed partial class DockWindow
         StopTracking();
         _loop.Stop();
         ReleaseEdge();
-        _host.Taskbar.StopWatching();
+        if (!IsBar) _host.Taskbar.StopWatching();
+        StopClock();
         _preview?.Close();
         _hotkeys?.Dispose();
         _winNumbers?.Dispose();
@@ -156,10 +166,15 @@ internal sealed partial class DockWindow
 
     // ---------------------------------------------------------------- Settings
 
-    public void OnSettingChanged(string name)
+    public void OnSettingChanged(string setting)
     {
+        if (_surface.Concerns(setting) is not { } name) return;
         switch (name)
         {
+            case "items":
+                SyncItems();
+                if (IsBar) TickClock();
+                break;
             case "theme":
                 ApplyTheme();
                 break;

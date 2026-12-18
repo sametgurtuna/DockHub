@@ -131,6 +131,13 @@ internal sealed partial class DockWindow
             case ItemKind.Group:
                 OpenGroup(item);
                 break;
+            case ItemKind.ControlCenter:
+                DockHub.ControlCenter.ControlCenterWindow.Toggle(_host);
+                break;
+            case ItemKind.Clock:
+                // Windows' notification center and calendar, as 1.x's clock opens them.
+                Win32.PressWindowsKeyWith(0x4E /* N */);
+                break;
             case ItemKind.Widget when item.Widget is { } widget:
                 var t = item.Container.Translation;
                 string? action = Vertical ? widget.SoleAction : widget.ActionAt(new Point(rootPoint.X - t.X, rootPoint.Y - t.Y)) ?? widget.SoleAction;
@@ -173,49 +180,18 @@ internal sealed partial class DockWindow
                     menu.Items.Add(look);
                 }
             }
-            menu.Items.Add(Item(Strings.RemoveFromDock, () => Shared.RemoveItem(node.Id)));
+            if (item.Kind == ItemKind.Widget && _host.Bar is not null)
+                menu.Items.Add(Item(IsBar ? Strings.MoveToDock : Strings.MoveToBar, () =>
+                {
+                    node.Surface = IsBar ? null : WidgetPlacement.BarSurface;
+                    Shared.NotifyItemsChanged();
+                }));
+            menu.Items.Add(Item(IsBar ? Strings.RemoveFromBar : Strings.RemoveFromDock, () => Shared.RemoveItem(node.Id)));
             menu.Items.Add(new MenuFlyoutSeparator());
         }
 
-        var types = _host.Widgets.Types;
-        if (types.Count > 0)
-        {
-            var add = new MenuFlyoutSubItem { Text = Strings.AddWidget };
-            foreach (string type in types.Order())
-                add.Items.Add(Item(Strings.Widget(type), () => Shared.AddItem(DockItemNode.NewWidget(type, _host.Widgets.VariantsOf(type).FirstOrDefault()))));
-            menu.Items.Add(add);
-        }
-
-        menu.Items.Add(Choice(Strings.Glass, _host.Glass, [
-            (GlassKind.Shaped, Strings.GlassShaped), (GlassKind.Acrylic, Strings.GlassAcrylic),
-            (GlassKind.Accent, Strings.GlassAccent), (GlassKind.Color, Strings.GlassColor)], _host.SetGlass));
-        menu.Items.Add(Choice(Strings.Size, Shared.Size, [
-            (DockSize.Small, Strings.Small), (DockSize.Medium, Strings.Medium), (DockSize.Large, Strings.Large)], v => Shared.Size = v));
-        menu.Items.Add(Choice(Strings.Edge, Shared.Edge, [
-            (DockEdge.Bottom, Strings.Bottom), (DockEdge.Top, Strings.Top), (DockEdge.Left, Strings.Left), (DockEdge.Right, Strings.Right)], v => Shared.Edge = v));
-        if (DisplayMenu() is { } displays) menu.Items.Add(displays);
-        menu.Items.Add(Choice(Strings.Layout, Shared.Layout, [
-            (DockLayout.Floating, Strings.Floating), (DockLayout.Attached, Strings.Attached)], v => Shared.Layout = v));
-        menu.Items.Add(Choice(Strings.Theme, Shared.Theme is ThemePreference.Auto ? ThemePreference.System : Shared.Theme, [
-            (ThemePreference.Dark, Strings.Dark), (ThemePreference.Light, Strings.Light), (ThemePreference.System, Strings.FollowWindows)], v => Shared.Theme = v));
-        menu.Items.Add(Toggle(Strings.FullWidth, Shared.WidthMode == DockWidthMode.Full,
-            on => Shared.WidthMode = on ? DockWidthMode.Full : DockWidthMode.Fit));
-        menu.Items.Add(Toggle(Strings.ShowRunningApps, Shared.ShowRunningApps, on => Shared.ShowRunningApps = on));
-        menu.Items.Add(Toggle(Strings.ReplaceTaskbar, Shared.TaskbarMode == TaskbarMode.Replace,
-            on => Shared.TaskbarMode = on ? TaskbarMode.Replace : TaskbarMode.ShowBoth));
-        menu.Items.Add(Toggle(Strings.StartWithWindows, Shared.StartWithWindows && Startup.IsThisApp(), on =>
-        {
-            // Turning it on when the setting already says on (1.x wrote it) still points sign-in at this build.
-            if (Shared.StartWithWindows == on) Startup.Set(on);
-            else Shared.StartWithWindows = on;
-        }));
-
-        menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Item(Strings.ControlCenter, () => DockHub.ControlCenter.ControlCenterWindow.Open(_host)));
-        menu.Items.Add(Item(Strings.SettingsMenu, () => DockHub.Settings.SettingsWindow.Open(_host)));
-        menu.Items.Add(Item(Strings.SettingsFolder, () => ShellLaunch.Start(_host.Store.Paths.Root)));
-        menu.Items.Add(Item(Strings.CopyReport, CopyReport));
-        menu.Items.Add(Item(Strings.ExitDockHub, () => _host.Exit("chosen from the menu")));
+        if (IsBar) AddBarMenu(menu);
+        else AddDockMenu(menu);
 
         // A menu needs a window that can be active; the dock is made activatable only while it is open.
         _noActivate = false;
@@ -245,6 +221,51 @@ internal sealed partial class DockWindow
             _noActivate = true;
             WindowStyles.SetActivatable(Hwnd, false);
         }
+    }
+
+    /// <summary>The dock's own menu: widgets to add, its look and place, and DockHub.</summary>
+    private void AddDockMenu(MenuFlyout menu)
+    {
+        var types = _host.Widgets.Types;
+        if (types.Count > 0)
+        {
+            var add = new MenuFlyoutSubItem { Text = Strings.AddWidget };
+            foreach (string type in types.Order())
+                add.Items.Add(Item(Strings.Widget(type), () => Shared.AddItem(DockItemNode.NewWidget(type, _host.Widgets.VariantsOf(type).FirstOrDefault()))));
+            menu.Items.Add(add);
+        }
+
+        menu.Items.Add(Choice(Strings.Glass, _host.Glass, [
+            (GlassKind.Shaped, Strings.GlassShaped), (GlassKind.Acrylic, Strings.GlassAcrylic),
+            (GlassKind.Accent, Strings.GlassAccent), (GlassKind.Color, Strings.GlassColor)], _host.SetGlass));
+        menu.Items.Add(Choice(Strings.Size, Shared.Size, [
+            (DockSize.Small, Strings.Small), (DockSize.Medium, Strings.Medium), (DockSize.Large, Strings.Large)], v => Shared.Size = v));
+        menu.Items.Add(Choice(Strings.Edge, Shared.Edge, [
+            (DockEdge.Bottom, Strings.Bottom), (DockEdge.Top, Strings.Top), (DockEdge.Left, Strings.Left), (DockEdge.Right, Strings.Right)], v => Shared.Edge = v));
+        if (DisplayMenu() is { } displays) menu.Items.Add(displays);
+        menu.Items.Add(Choice(Strings.Layout, Shared.Layout, [
+            (DockLayout.Floating, Strings.Floating), (DockLayout.Attached, Strings.Attached)], v => Shared.Layout = v));
+        menu.Items.Add(Choice(Strings.Theme, Shared.Theme is ThemePreference.Auto ? ThemePreference.System : Shared.Theme, [
+            (ThemePreference.Dark, Strings.Dark), (ThemePreference.Light, Strings.Light), (ThemePreference.System, Strings.FollowWindows)], v => Shared.Theme = v));
+        menu.Items.Add(Toggle(Strings.FullWidth, Shared.WidthMode == DockWidthMode.Full,
+            on => Shared.WidthMode = on ? DockWidthMode.Full : DockWidthMode.Fit));
+        menu.Items.Add(Toggle(Strings.ShowRunningApps, Shared.ShowRunningApps, on => Shared.ShowRunningApps = on));
+        menu.Items.Add(Toggle(Strings.TopBar, Shared.TopBar.Enabled, on => Shared.TopBar.Enabled = on));
+        menu.Items.Add(Toggle(Strings.ReplaceTaskbar, Shared.TaskbarMode == TaskbarMode.Replace,
+            on => Shared.TaskbarMode = on ? TaskbarMode.Replace : TaskbarMode.ShowBoth));
+        menu.Items.Add(Toggle(Strings.StartWithWindows, Shared.StartWithWindows && Startup.IsThisApp(), on =>
+        {
+            // Turning it on when the setting already says on (1.x wrote it) still points sign-in at this build.
+            if (Shared.StartWithWindows == on) Startup.Set(on);
+            else Shared.StartWithWindows = on;
+        }));
+
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(Item(Strings.ControlCenter, () => DockHub.ControlCenter.ControlCenterWindow.Open(_host)));
+        menu.Items.Add(Item(Strings.SettingsMenu, () => DockHub.Settings.SettingsWindow.Open(_host)));
+        menu.Items.Add(Item(Strings.SettingsFolder, () => ShellLaunch.Start(_host.Store.Paths.Root)));
+        menu.Items.Add(Item(Strings.CopyReport, CopyReport));
+        menu.Items.Add(Item(Strings.ExitDockHub, () => _host.Exit("chosen from the menu")));
     }
 
     /// <summary>Which display the dock stands on, when there is more than one.</summary>

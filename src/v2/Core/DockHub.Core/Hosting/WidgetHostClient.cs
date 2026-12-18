@@ -111,6 +111,7 @@ public sealed class WidgetHostClient : IDisposable
             var entry = new JsonObject { ["id"] = instance.Id, ["type"] = instance.Type };
             if (instance.Variant is not null) entry["variant"] = instance.Variant;
             if (instance.Settings is not null) entry["settings"] = instance.Settings.DeepClone();
+            if (instance.Place is not null) entry["place"] = instance.Place;
             list.Add(entry);
         }
         lock (_gate)

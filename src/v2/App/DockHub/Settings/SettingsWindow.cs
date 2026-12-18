@@ -118,8 +118,8 @@ internal sealed class SettingsWindow
     /// <summary>A change made elsewhere (the dock's menu, 1.x) shows here too; this window's own don't rebuild it.</summary>
     private void OnSettingChanged(string name)
     {
-        // A new language rebuilds even when chosen here: every word changes. The notch's switch shows or hides its rows.
-        if ((_writing && name is not ("language" or "mediaNotch")) || _rebuildQueued || name == "items") return;
+        // A new language rebuilds even when chosen here: every word changes. The notch's and the bar's switches show or hide their rows.
+        if ((_writing && name is not ("language" or "mediaNotch" or "topBar.enabled")) || _rebuildQueued || name == "items") return;
         _rebuildQueued = true;
         _host.Ui.TryEnqueue(() =>
         {
@@ -239,6 +239,21 @@ internal sealed class SettingsWindow
         p.Children.Add(Row(Strings.Motion, null, Choice(Shared.Motion, [
             (MotionPreference.System, Strings.MotionSystem), (MotionPreference.Full, Strings.MotionFull),
             (MotionPreference.Reduced, Strings.MotionReduced), (MotionPreference.Off, Strings.MotionOff)], v => Shared.Motion = v)));
+
+        // 1.x's top bar, with its settings while it is on.
+        var bar = Shared.TopBar;
+        p.Children.Add(new TextBlock { Text = Strings.TopBar, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 16, 0, 4) });
+        p.Children.Add(Row(Strings.TopBar, Strings.TopBarHint, Toggle(bar.Enabled, on => bar.Enabled = on)));
+        if (bar.Enabled)
+        {
+            p.Children.Add(Row(Strings.Edge, null, Choice(bar.Edge is DockEdge.Bottom ? DockEdge.Bottom : DockEdge.Top, [
+                (DockEdge.Top, Strings.Top), (DockEdge.Bottom, Strings.Bottom)], v => bar.Edge = v)));
+            p.Children.Add(Row(Strings.Size, null, Choice(bar.Size, [
+                (DockSize.Small, Strings.Small), (DockSize.Medium, Strings.Medium), (DockSize.Large, Strings.Large)], v => bar.Size = v)));
+            p.Children.Add(Row(Strings.ShowClock, null, Toggle(bar.ShowClock, on => bar.ShowClock = on)));
+            p.Children.Add(Row(Strings.ShowControlCenterButton, null, Toggle(!Shared.HideControlCenterButton, on => Shared.HideControlCenterButton = !on)));
+            p.Children.Add(Row(Strings.TopBarHides, null, Toggle(bar.AutoHide, on => bar.AutoHide = on)));
+        }
 
         // 1.x's media notch, with its settings while it is on.
         p.Children.Add(new TextBlock { Text = Strings.Notch, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 16, 0, 4) });

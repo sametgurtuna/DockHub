@@ -49,7 +49,7 @@ internal sealed partial class DockWindow
         WindowStyles.SetAccent(Hwnd, 0, 0);
         _shaped = null;
         _acrylic = null;
-        WindowStyles.SetCorners(Hwnd, rounded: !SeeThrough && Shared.Layout == DockLayout.Floating);
+        WindowStyles.SetCorners(Hwnd, rounded: !SeeThrough && _surface.Layout == DockLayout.Floating);
         if (glass == GlassKind.Acrylic) WindowStyles.ResetSeeThrough(Hwnd);
         else WindowStyles.MakeSeeThrough(Hwnd);
         switch (glass)
@@ -95,7 +95,7 @@ internal sealed partial class DockWindow
         ApplyTint();
         foreach (var item in _items)
         {
-            if (item.Kind is ItemKind.Start or ItemKind.Separator or ItemKind.Group) SizeItem(item);
+            if (item.Kind is ItemKind.Start or ItemKind.Separator or ItemKind.Group or ItemKind.Clock or ItemKind.ControlCenter) SizeItem(item);
             item.Widget?.Restyle(_palette);
         }
         UpdateIndicators();

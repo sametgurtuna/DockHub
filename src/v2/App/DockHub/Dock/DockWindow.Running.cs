@@ -36,6 +36,8 @@ internal sealed partial class DockWindow
     /// <summary>Starts following the open windows. After the first frame: it isn't needed to draw the dock.</summary>
     private void StartTracking()
     {
+        // Running apps are the dock's; the top bar has widgets only.
+        if (IsBar) return;
         if (_tracker is not null || Hwnd == 0) return;
         _runningTimer = _ui.CreateTimer();
         _runningTimer.Interval = TimeSpan.FromMilliseconds(120);

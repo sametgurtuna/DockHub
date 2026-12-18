@@ -65,6 +65,8 @@ internal sealed partial class DockWindow
     /// <summary>(Re)registers the shortcuts the settings name. A shortcut another app holds is logged and skipped.</summary>
     private void RegisterHotkeys()
     {
+        // Shortcuts and the Win+number keys are the dock's; the top bar takes none.
+        if (IsBar) return;
         _hotkeys ??= new GlobalHotkeys(Hwnd);
         _hotkeys.Clear();
         var actions = HotkeyActions.All;

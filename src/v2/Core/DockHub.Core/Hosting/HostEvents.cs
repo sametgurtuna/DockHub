@@ -3,7 +3,9 @@ using System.Text.Json.Nodes;
 namespace DockHub.Core.Hosting;
 
 /// <summary>A widget to run: its id in config.json, its type and variant, and its settings.</summary>
-public sealed record WidgetInstance(string Id, string Type, string? Variant, JsonObject? Settings);
+/// <param name="Place">"bar" on the top bar, null on the dock. Added within protocol 1 (older hosts ignore it): a
+/// widget that moves starts again and draws at once in its new place.</param>
+public sealed record WidgetInstance(string Id, string Type, string? Variant, JsonObject? Settings, string? Place = null);
 
 public enum HostState
 {

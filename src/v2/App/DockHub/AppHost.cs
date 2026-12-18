@@ -56,6 +56,9 @@ internal sealed class AppHost
     /// <summary>What plays, from Windows' media controls (made when the notch is first turned on).</summary>
     public MediaSessions? Media { get; private set; }
 
+    /// <summary>1.x's top bar, while it is on: a second dock window with the widgets placed on it and a clock.</summary>
+    public DockWindow? Bar { get; private set; }
+
     /// <summary>1.x's media notch, while it is on.</summary>
     public NotchWindow? Notch { get; private set; }
 
@@ -99,7 +102,10 @@ internal sealed class AppHost
         PowerProfile = PowerPolicy.Decide(V2.BatterySaving, PowerState);
 
         Dock = new DockWindow(this);
+        // Made before the dock shows, so the dock leaves the bar's widgets to it from the first frame.
+        if (Shared.TopBar.Enabled) Bar = new DockWindow(this, Core.Settings.DockRole.Bar);
         Dock.Show();
+        ShowBar();
         ApplyTaskbar();
         Power.Register(Dock.Hwnd);
 
@@ -132,31 +138,44 @@ internal sealed class AppHost
 
     private void OnSettingChanged(string name)
     {
+        if (name.StartsWith("topBar.", StringComparison.Ordinal))
+        {
+            // 1.x's top bar: turned on or off here; its edge, size and the rest are the bar's own.
+            if (name == "topBar.enabled") SyncBar();
+            else Bar?.OnSettingChanged(name);
+            return;
+        }
         switch (name)
         {
             case "items":
                 Dock.SyncItems();
+                Bar?.OnSettingChanged(name);
                 RunWidgets();
                 break;
             case "taskbarMode":
                 ApplyTaskbar();
                 Dock.Relayout(snap: true);
                 Dock.OnSettingChanged(name);
+                Bar?.OnSettingChanged(name);
                 break;
             case "autoHide":
                 // The dock gives its edge back (or takes it again) and hides or shows itself.
                 Dock.OnSettingChanged(name);
+                Bar?.OnSettingChanged(name);
                 break;
             case "timeFormat":
                 RunWidgets();
+                Bar?.OnSettingChanged(name);
                 break;
             case "language":
                 // The dock's words, then the widgets'.
                 Dock.OnSettingChanged(name);
+                Bar?.OnSettingChanged(name);
                 RunWidgets();
                 break;
             case "edge":
                 Dock.OnSettingChanged(name);
+                Bar?.OnSettingChanged(name);
                 RunWidgets();
                 break;
             case "mediaNotch":
@@ -181,8 +200,46 @@ internal sealed class AppHost
                 break;
             default:
                 Dock.OnSettingChanged(name);
+                Bar?.OnSettingChanged(name);
                 if (name == "monitorDevice") Notch?.Place();
                 break;
+        }
+    }
+
+    /// <summary>Opens the top bar, or closes it, as 1.x's setting says; the dock takes back or gives up its widgets.</summary>
+    private void SyncBar()
+    {
+        if (!Shared.TopBar.Enabled)
+        {
+            if (Bar is null) return;
+            Bar.Close();
+            Bar = null;
+            Dock.SyncItems();
+            RunWidgets();
+            return;
+        }
+        if (Bar is not null) return;
+        Bar = new DockWindow(this, Core.Settings.DockRole.Bar);
+        ShowBar();
+        Dock.SyncItems();
+        RunWidgets();
+        Notch?.Place();
+        Notch?.BringToFront();
+    }
+
+    private void ShowBar()
+    {
+        if (Bar is null) return;
+        try
+        {
+            Bar.Show();
+        }
+        catch (Exception e)
+        {
+            // The dock stays up without it.
+            Log.Error("top bar", e);
+            try { Bar.Close(); } catch (Exception) { }
+            Bar = null;
         }
     }
 
@@ -290,9 +347,12 @@ internal sealed class AppHost
     /// <summary>Tells the widget process exactly which widgets the dock has (it starts, stops and restarts what differs).</summary>
     public void RunWidgets()
     {
+        // Desktop widgets have no place in 2.0 yet: they don't run.
+        bool barOn = Bar is not null;
         var instances = Shared.Items
             .Where(i => i.Kind == DockItemKind.Widget && !string.IsNullOrEmpty(i.Widget))
-            .Select(i => new WidgetInstance(i.Id, i.Widget!, i.Variant, i.Settings))
+            .Where(i => WidgetPlacement.ShowsOn(i, DockRole.Main, barOn) || WidgetPlacement.ShowsOn(i, DockRole.Bar, barOn))
+            .Select(i => new WidgetInstance(i.Id, i.Widget!, i.Variant, i.Settings, barOn && WidgetPlacement.OnBar(i) ? WidgetPlacement.BarSurface : null))
             .ToList();
         var globals = new JsonObject
         {
@@ -310,6 +370,7 @@ internal sealed class AppHost
         {
             case WidgetViewEvent view:
                 Dock.ShowWidget(view.Id, view.Width, view.Root);
+                Bar?.ShowWidget(view.Id, view.Width, view.Root);
                 break;
             case WidgetSaveEvent save:
                 // Into the item in config.json, where 1.x keeps a widget's settings too.
@@ -319,11 +380,16 @@ internal sealed class AppHost
                 Shared.NotifyItemsChanged();
                 break;
             case WidgetErrorEvent error:
-                if (error.Disabled) Dock.WidgetStopped(error.Id);
+                if (error.Disabled)
+                {
+                    Dock.WidgetStopped(error.Id);
+                    Bar?.WidgetStopped(error.Id);
+                }
                 break;
             case HostStateEvent state:
                 Log.Info($"widget process: {state.State}" + (state.Reason is { } why ? $" ({why})" : ""));
                 Dock.OnWidgetHostState(state.State);
+                Bar?.OnWidgetHostState(state.State);
                 break;
         }
     }
@@ -343,6 +409,7 @@ internal sealed class AppHost
         DragZones?.Dispose();
         Notch?.Close();
         ControlCenter.ControlCenterWindow.Current?.Close();
+        Bar?.Close();
         Dock.Close();
         Program.Session.Ended();
         Application.Current.Exit();
@@ -361,6 +428,7 @@ internal sealed class AppHost
         }
         try { Taskbar.Restore(); } catch (Exception e) { Log.Error("taskbar restore", e); }
         try { Dock?.ReleaseEdge(); } catch (Exception e) { Log.Error("appbar remove", e); }
+        try { Bar?.ReleaseEdge(); } catch (Exception e) { Log.Error("bar appbar remove", e); }
         try { Widgets.Dispose(); } catch (Exception e) { Log.Error("widget process stop", e); }
         try { Power.Dispose(); } catch (Exception e) { Log.Error("power", e); }
     }

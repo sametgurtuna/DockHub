@@ -217,6 +217,9 @@ internal sealed class ControlCenterWindow
 
     private MediaInfo Media => _simulated ?? _media.Current;
 
+    /// <summary>Beside the top bar's button while the bar is on (like a Mac's menu bar), else by the dock's far end.</summary>
+    private DockEdge Edge => _host.Bar?.EdgeOf ?? _host.Shared.Edge;
+
     private void Closed()
     {
         if (_closed) return;
@@ -278,13 +281,13 @@ internal sealed class ControlCenterWindow
 
     // ---------------------------------------------------------------- Place
 
-    /// <summary>By the dock's far end: the corner of its display's work area beside the dock.</summary>
+    /// <summary>The corner of the work area beside the top bar's button, or beside the dock's far end.</summary>
     private void Place()
     {
         double scale = Win32.GetDpiForWindow(_hwnd) is var dpi and > 0 ? dpi / 96.0 : 1;
         var area = _host.Dock.Display.WorkArea;
         int w = (int)Math.Ceiling(PanelWidth * scale), h = (int)Math.Ceiling(_height * scale), m = (int)(12 * scale);
-        var edge = _host.Shared.Edge;
+        var edge = Edge;
         int x = edge == DockEdge.Left ? area.X + m : area.X + area.Width - w - m;
         int y = edge == DockEdge.Top ? area.Y + m : area.Y + area.Height - h - m;
         Rect = new RectInt32(x, Math.Max(area.Y, y), w, Math.Min(h, area.Height));
@@ -298,7 +301,7 @@ internal sealed class ControlCenterWindow
         {
             var visual = ElementCompositionPreview.GetElementVisual(_root);
             var compositor = visual.Compositor;
-            var edge = _host.Shared.Edge;
+            var edge = Edge;
             visual.CenterPoint = new Vector3(edge == DockEdge.Left ? 0 : (float)PanelWidth, edge == DockEdge.Top ? 0 : (float)_height, 0);
             var ease = compositor.CreateCubicBezierEasingFunction(new Vector2(0.2f, 0.9f), new Vector2(0.3f, 1f));
             var fade = compositor.CreateScalarKeyFrameAnimation();

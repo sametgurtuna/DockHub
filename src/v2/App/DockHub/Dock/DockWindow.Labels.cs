@@ -117,6 +117,8 @@ internal sealed partial class DockWindow
     private string? NameOf(DockItemView item) => item.Kind switch
     {
         ItemKind.Start => Strings.Start,
+        ItemKind.ControlCenter => Strings.ControlCenter,
+        ItemKind.Clock => DateTime.Now.ToString("D", System.Globalization.CultureInfo.CurrentCulture),
         ItemKind.Group => item.Node?.GroupName ?? item.Node?.Name,
         ItemKind.Running when item.App is { } app => NameOf(app),
         ItemKind.App when item.Node is { } node => !string.IsNullOrWhiteSpace(node.Name) ? node.Name : NameOfPath(node.Path, RunningOf(item)),

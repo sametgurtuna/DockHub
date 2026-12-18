@@ -93,8 +93,9 @@ internal sealed partial class DockWindow
     {
         var known = _host.Widgets.Types;
         var wanted = new List<(string Id, ItemKind Kind, DockItemNode? Node)>();
-        if (Shared.ShowStartButton) wanted.Add((StartId, ItemKind.Start, null));
-        var nodes = Shared.Items;
+        if (_surface.ShowStartButton) wanted.Add((StartId, ItemKind.Start, null));
+        bool barOn = _host.Bar is not null;
+        var nodes = Shared.Items.Where(n => WidgetPlacement.ShowsOn(n, Role, barOn)).ToList();
         MatchRunning();
         foreach (var node in nodes.Where(n => !n.PinnedEnd))
             AddWanted(node);
@@ -106,6 +107,12 @@ internal sealed partial class DockWindow
         }
         foreach (var node in nodes.Where(n => n.PinnedEnd))
             AddWanted(node);
+        // The bar's end: the control center's button and the clock, as on 1.x's bar.
+        if (IsBar)
+        {
+            if (!Shared.HideControlCenterButton) wanted.Add((ControlCenterId, ItemKind.ControlCenter, null));
+            if (Shared.TopBar.ShowClock) wanted.Add((ClockId, ItemKind.Clock, null));
+        }
 
         void AddWanted(DockItemNode node)
         {
@@ -136,6 +143,7 @@ internal sealed partial class DockWindow
         foreach (var gone in old.Values) Leave(gone);
         UpdateIndicators();
         Relayout(snap);
+        if (IsBar) SyncClock();
     }
 
     private void Leave(DockItemView item)
@@ -149,6 +157,8 @@ internal sealed partial class DockWindow
         var item = new DockItemView(id, kind, node, kind switch
         {
             ItemKind.Start => StartMark(),
+            ItemKind.Clock => ClockContent(),
+            ItemKind.ControlCenter => ControlCenterMark(),
             ItemKind.Separator => new Border(),
             ItemKind.Widget => new Grid(),
             _ => new Grid(),
@@ -197,6 +207,16 @@ internal sealed partial class DockWindow
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center,
                 });
+                break;
+            case ItemKind.Clock:
+                item.Depth = m.Icon;
+                item.Replace(ClockContent());
+                item.Length = ClockLength(item);
+                break;
+            case ItemKind.ControlCenter:
+                item.Depth = m.Icon;
+                item.Length = Math.Round(m.Icon * 0.8);
+                item.Replace(ControlCenterMark());
                 break;
             case ItemKind.Widget:
                 item.Depth = m.WidgetHeight;
@@ -379,7 +399,7 @@ internal sealed partial class DockWindow
 
     // ---------------------------------------------------------------- Layout
 
-    private bool FullWidth => Shared.WidthMode == DockWidthMode.Full;
+    private bool FullWidth => _surface.WidthMode == DockWidthMode.Full;
 
     /// <summary>The bar's length with every item at rest, unmagnified.</summary>
     private double ContentLength
@@ -416,7 +436,18 @@ internal sealed partial class DockWindow
         var m = Metrics;
         double content = ContentLength;
         double bar = FullWidth ? Math.Max(FullLength(_displayMain), content) : content;
-        double start = FullWidth && Shared.Alignment == DockAlignment.Start ? -bar / 2 + m.Pad : -content / 2 + m.Pad;
+        double start = FullWidth && _surface.Alignment == DockAlignment.Start ? -bar / 2 + m.Pad : -content / 2 + m.Pad;
+        // On a full-width bar the clock and its neighbor rest at the far end.
+        double tail = 0;
+        int tailCount = 0;
+        if (FullWidth)
+            foreach (var item in _items)
+                if (item.AtEnd)
+                {
+                    tail += item.Length;
+                    tailCount++;
+                }
+        double end = bar / 2 - m.Pad - tail - Math.Max(0, tailCount - 1) * m.Gap;
         bool instant = snap || Motion == MotionLevel.Off;
         foreach (var item in LayoutOrder)
         {
@@ -426,8 +457,16 @@ internal sealed partial class DockWindow
                 start += item.Length + m.Gap;
                 continue;
             }
-            item.Pos.Target = start;
-            start += item.Length + m.Gap;
+            if (FullWidth && item.AtEnd)
+            {
+                item.Pos.Target = end;
+                end += item.Length + m.Gap;
+            }
+            else
+            {
+                item.Pos.Target = start;
+                start += item.Length + m.Gap;
+            }
             if (instant || double.IsNaN(item.Pos.Value)) item.Pos.Snap();
             if (instant || Motion == MotionLevel.Off) item.Opacity.Snap();
         }

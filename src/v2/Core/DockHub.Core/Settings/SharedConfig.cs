@@ -112,6 +112,9 @@ public sealed class SharedConfig
 
     public bool ShowStartButton { get => Root.GetBool("showStartButton", true); set => SetBool("showStartButton", value); }
 
+    /// <summary>1.x's switch for the control center's button (on the top bar).</summary>
+    public bool HideControlCenterButton { get => Root.GetBool("hideControlCenterButton", false); set => SetBool("hideControlCenterButton", value); }
+
     public bool ShowRunningApps { get => Root.GetBool("showRunningApps", true); set => SetBool("showRunningApps", value); }
 
     /// <summary>The mark under a running app: a line, a dot per window, or none.</summary>
@@ -254,6 +257,15 @@ public sealed class SharedConfig
             Changed?.Invoke("mediaNotchDisplay");
         }
     }
+
+    // ------------------------------------------------------------------ Top bar
+
+    /// <summary>1.x's top bar settings ("topBar").</summary>
+    public TopBarSettings TopBar => _topBar ??= new TopBarSettings(this);
+
+    private TopBarSettings? _topBar;
+
+    internal void Raise(string name) => Changed?.Invoke(name);
 
     // ------------------------------------------------------------------ Control center
 

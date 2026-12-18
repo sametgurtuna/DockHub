@@ -519,6 +519,7 @@ internal sealed partial class DockWindow
         PlaceBar();
         PlaceLabel();
         PlaceFocusRing();
+        PlaceNumbers();
     }
 
     private void Place(DockItemView item)

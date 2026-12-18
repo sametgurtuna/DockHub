@@ -57,15 +57,18 @@ public sealed class WinNumberKeys : IDisposable
     private const byte VK_UNASSIGNED = 0xE8;
 
     private readonly Action<int, bool> _pressed;
+    private readonly Action<bool>? _winHeld;
     private readonly HookProc _proc;
     private nint _hook;
     private bool _winDown;
     private bool _used;
 
     /// <param name="pressed">The app's place (0 for Win+1, 9 for Win+0) and whether Shift was down. Called on the hook's thread.</param>
-    public WinNumberKeys(Action<int, bool> pressed)
+    /// <param name="winHeld">True when Win goes down alone, false when it goes up or another key joins it (the numbers' hint).</param>
+    public WinNumberKeys(Action<int, bool> pressed, Action<bool>? winHeld = null)
     {
         _pressed = pressed;
+        _winHeld = winHeld;
         _proc = OnKey; // kept alive while hooked
     }
 
@@ -114,15 +117,18 @@ public sealed class WinNumberKeys : IDisposable
             {
                 _winDown = true;
                 _used = false;
+                _winHeld?.Invoke(true);
             }
             else if (up)
             {
                 _winDown = false;
+                _winHeld?.Invoke(false);
                 if (_used) TapUnassigned();
                 _used = false;
             }
             return false;
         }
+        if (_winDown && down && key.VirtualKey is < 0x30 or > 0x39) _winHeld?.Invoke(false); // Win+E, Win+Tab...
         if (!_winDown || !down || key.VirtualKey is < 0x30 or > 0x39) return false;
         int place = key.VirtualKey == 0x30 ? 9 : (int)key.VirtualKey - 0x31;
         _used = true;

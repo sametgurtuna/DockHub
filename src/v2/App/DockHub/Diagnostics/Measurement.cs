@@ -208,6 +208,11 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 await Task.Delay(700);
                 Shot("dock-keyboard");
             }
+            // Typed Win keys don't reach the hook (by design): the numbers are shown as if Win were held.
+            dock.ShowNumbers(true);
+            await Task.Delay(300);
+            Shot("dock-numbers");
+            dock.ShowNumbers(false);
             string? moved = dock.InKeyboardMode ? dock.LabelText : null;
             Type(0x1B);
             await Until(() => !dock.InKeyboardMode, TimeSpan.FromSeconds(2));

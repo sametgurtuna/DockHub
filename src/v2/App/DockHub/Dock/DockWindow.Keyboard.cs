@@ -115,7 +115,9 @@ internal sealed partial class DockWindow
             _winNumbers?.Disable();
             return;
         }
-        _winNumbers ??= new WinNumberKeys((place, shift) => _ui.TryEnqueue(() => OpenByNumber(place, shift)));
+        _winNumbers ??= new WinNumberKeys(
+            (place, shift) => _ui.TryEnqueue(() => OpenByNumber(place, shift)),
+            held => _ui.TryEnqueue(() => OnWinHeld(held)));
         if (!_winNumbers.Enabled && !_winNumbers.Enable()) Log.Warn("Win+number: the keyboard hook was refused");
     }
 
@@ -129,6 +131,7 @@ internal sealed partial class DockWindow
         var items = NumberedItems();
         if (place < 0 || place >= items.Count) return;
         var item = items[place];
+        ShowNumbers(false);
         Reveal();
         if (newOne)
         {
@@ -138,6 +141,84 @@ internal sealed partial class DockWindow
         else
         {
             Press(item, default);
+        }
+    }
+
+    // ---------------------------------------------------------------- Numbers while Win is held
+
+    private static readonly TimeSpan NumbersAfter = TimeSpan.FromMilliseconds(800);
+    private readonly List<(Border Tag, DockItemView Item)> _numberTags = [];
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _numbersTimer;
+
+    /// <summary>Win held alone for a moment shows which number opens which app, as the taskbar does.</summary>
+    private void OnWinHeld(bool held)
+    {
+        if (!held)
+        {
+            _numbersTimer?.Stop();
+            ShowNumbers(false);
+            return;
+        }
+        if (_numbersTimer is null)
+        {
+            _numbersTimer = _ui.CreateTimer();
+            _numbersTimer.Interval = NumbersAfter;
+            _numbersTimer.IsRepeating = false;
+            _numbersTimer.Tick += (_, _) => ShowNumbers(true);
+        }
+        _numbersTimer.Stop();
+        _numbersTimer.Start();
+    }
+
+    /// <summary>Puts the numbers on the apps (or takes them away). Public for the measurement.</summary>
+    public void ShowNumbers(bool show)
+    {
+        foreach (var (tag, _) in _numberTags) _root.Children.Remove(tag);
+        _numberTags.Clear();
+        if (!show || _hidden) return;
+        var items = NumberedItems();
+        for (int i = 0; i < Math.Min(10, items.Count); i++)
+        {
+            var tag = new Border
+            {
+                IsHitTestVisible = false,
+                MinWidth = 18,
+                Height = 18,
+                CornerRadius = new CornerRadius(9),
+                Background = Brushes.Of(_palette.Accent),
+                BorderBrush = Brushes.Of(0xFFFFFFFF),
+                BorderThickness = new Thickness(1),
+                Child = new TextBlock
+                {
+                    Text = i == 9 ? "0" : (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    FontSize = 11,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = Brushes.Of(0xFFFFFFFF),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(4, 0, 4, 1),
+                },
+            };
+            _root.Children.Add(tag);
+            _numberTags.Add((tag, items[i]));
+        }
+        PlaceNumbers();
+    }
+
+    /// <summary>Each number in the middle of its app, as the app is drawn now.</summary>
+    private void PlaceNumbers()
+    {
+        if (_numberTags.Count == 0) return;
+        var m = Metrics;
+        var (w, h) = WindowDip;
+        var (ax, ay) = DockGeometry.Anchor(Edge, w, h);
+        foreach (var (tag, item) in _numberTags)
+        {
+            if (double.IsNaN(item.Pos.Value)) continue;
+            double center = item.Pos.Value + item.Offset + item.Length / 2;
+            double cross = BarCross + m.Thickness / 2 + (item.Scale - 1) * item.Depth / 2;
+            var point = DockGeometry.Place(Edge, center, 0, cross, 0);
+            tag.Translation = new Vector3((float)Math.Round(ax + point.X - 9), (float)Math.Round(ay + point.Y - 9), 0);
         }
     }
 

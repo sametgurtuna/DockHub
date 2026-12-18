@@ -192,8 +192,9 @@ internal sealed partial class DockWindow
                 break;
             case ItemKind.Widget:
                 item.Depth = m.WidgetHeight;
-                if (Vertical) item.Length = m.WidgetHeight;
-                else if (double.IsNaN(item.Length) || item.Length <= 0) item.Length = DefaultWidgetLength;
+                // Along a side edge a widget is as long as the bar is thick; along the bottom or top, as wide as its
+                // view asked (kept from the last view, so coming back from a side edge doesn't cut it).
+                item.Length = Vertical ? m.WidgetHeight : _widgetWidths.GetValueOrDefault(item.Id, DefaultWidgetLength);
                 item.Replace(WidgetContent(item));
                 break;
         }

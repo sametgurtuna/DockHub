@@ -17,13 +17,18 @@ public sealed class Thumbnail : IDisposable
     {
         try
         {
-            return DwmpActivateLivePreview(window is null ? 0u : 1u, window ?? 0, from, 3, 0) == 0;
+            LastPeekResult = DwmpActivateLivePreview(window is null ? 0u : 1u, window ?? 0, from, 3, 0);
+            return LastPeekResult == 0;
         }
-        catch (Exception)
+        catch (Exception e)
         {
+            LastPeekResult = e.HResult;
             return false;
         }
     }
+
+    /// <summary>What DWM answered the last peek (0: done), for the log.</summary>
+    public static int LastPeekResult { get; private set; }
 
     [DllImport("dwmapi.dll", EntryPoint = "#113")]
     private static extern int DwmpActivateLivePreview(uint on, nint window, nint topmost, uint kind, nint reserved);

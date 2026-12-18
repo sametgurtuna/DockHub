@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using DockHub.Core.Diagnostics;
+using DockHub.Core.Input;
 using DockHub.Core.Hosting;
 using DockHub.Core.Settings;
 using DockHub.Platform;
@@ -182,15 +183,19 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     private string? _settings;
 
     /// <summary>
-    /// The "Move focus to the dock" shortcut (Win+Alt+T, typed as a user would), two Rights, then Esc. Typed keys
-    /// reach global shortcuts; the Win+number hook ignores typed keys by design, so only its state is reported.
+    /// The "Move focus to the dock" shortcut typed as a user would, two Rights, then Esc. Its default (Win+Alt+T, 1.x's)
+    /// may be held by another app (on the CI machine it is: Game Bar uses it), so a free one is set for the test and
+    /// the default comes back after. Typed keys reach global shortcuts; the Win+number hook ignores typed keys by
+    /// design, so only its state is reported.
     /// </summary>
     private async Task Keyboard()
     {
         var dock = host.Dock;
         try
         {
-            Type(Win32.VK_LWIN, 0x12 /* Alt */, (byte)'T');
+            host.Shared.SetHotkey(HotkeyActions.FocusDock, Hotkey.Parse("Ctrl+Alt+Shift+F11"));
+            await Task.Delay(300);
+            Type(0x11 /* Ctrl */, 0x12 /* Alt */, 0x10 /* Shift */, 0x7A /* F11 */);
             await Until(() => dock.InKeyboardMode, TimeSpan.FromSeconds(3));
             bool entered = dock.InKeyboardMode;
             string? first = entered ? dock.LabelText : null;
@@ -215,6 +220,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         finally
         {
             dock.LeaveKeyboardMode(restore: false);
+            host.Shared.ResetHotkey(HotkeyActions.FocusDock);
         }
         await Task.Delay(500);
     }
@@ -386,7 +392,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 await Task.Delay(700);
                 ShotScreen("screen-peek");
             }
-            _preview = $"cards: {shown.Cards}, live pictures: {shown.Pictures}, at {r.X},{r.Y} {r.Width}x{r.Height}, peek: {peeked}";
+            _preview = $"cards: {shown.Cards}, live pictures: {shown.Pictures}, at {r.X},{r.Y} {r.Width}x{r.Height}, peek: {peeked} (0x{Thumbnail.LastPeekResult:X8})";
         }
         catch (Exception e)
         {

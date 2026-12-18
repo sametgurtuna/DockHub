@@ -225,6 +225,12 @@ public sealed class SharedConfig
         Changed?.Invoke("hotkeys");
     }
 
+    /// <summary>Back to the default: the entry goes from the map.</summary>
+    public void ResetHotkey(string action)
+    {
+        if (Root["hotkeys"] is JsonObject map && map.Remove(action)) Changed?.Invoke("hotkeys");
+    }
+
     // ------------------------------------------------------------------ Writing
 
     /// <summary>The text to write: the whole tree, stamped with 2.0's version.</summary>

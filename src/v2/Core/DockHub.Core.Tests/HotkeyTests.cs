@@ -72,5 +72,9 @@ public class HotkeyTests
         Assert.Equal("Win+Alt+S", root["hotkeys"]!["open-settings"]!.GetValue<string>());
         Assert.Equal("Ctrl+Alt+Left", root["hotkeys"]!["snap-left"]!.GetValue<string>());
         Assert.Equal(["hotkeys", "hotkeys"], changes);
+
+        c.ResetHotkey(HotkeyActions.ToggleDock);
+        Assert.Equal("Ctrl+Alt+D", c.HotkeyFor(HotkeyActions.ToggleDock)?.ToString());
+        Assert.False(((JsonObject)root["hotkeys"]!).ContainsKey("toggle-dock"));
     }
 }

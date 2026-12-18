@@ -53,6 +53,7 @@ internal sealed class SettingsWindow
         foreach (var (tag, text, glyph) in new[]
         {
             ("dock", Strings.PageDock, "\uE8A9"),
+            ("items", Strings.PageItems, "\uE71D"),
             ("look", Strings.PageLook, "\uE790"),
             ("behavior", Strings.PageBehavior, "\uE713"),
             ("keyboard", Strings.PageKeyboard, "\uE765"),
@@ -119,7 +120,8 @@ internal sealed class SettingsWindow
     private void OnSettingChanged(string name)
     {
         // A new language rebuilds even when chosen here: every word changes. The notch's and the bar's switches show or hide their rows.
-        if ((_writing && name is not ("language" or "mediaNotch" or "topBar.enabled")) || _rebuildQueued || name == "items") return;
+        // The items page lists them: a change from the dock (a pin, a drag) shows there.
+        if ((_writing && name is not ("language" or "mediaNotch" or "topBar.enabled")) || _rebuildQueued || (name == "items" && _page != "items")) return;
         _rebuildQueued = true;
         _host.Ui.TryEnqueue(() =>
         {
@@ -167,6 +169,7 @@ internal sealed class SettingsWindow
             item.Content = item.Tag switch
             {
                 "look" => Strings.PageLook,
+                "items" => Strings.PageItems,
                 "behavior" => Strings.PageBehavior,
                 "keyboard" => Strings.PageKeyboard,
                 "about" => Strings.PageAbout,
@@ -178,6 +181,9 @@ internal sealed class SettingsWindow
         {
             case "look":
                 Look(panel);
+                break;
+            case "items":
+                Items(panel);
                 break;
             case "behavior":
                 Behavior(panel);
@@ -228,6 +234,130 @@ internal sealed class SettingsWindow
         p.Children.Add(Row(Strings.Magnification, Strings.MagnificationHint, Slider(Shared.Magnification, 0, 40, 1, v => $"{v:0}%", v => Shared.Magnification = v)));
         p.Children.Add(Row(Strings.AutoHide, Strings.AutoHideHint, Toggle(Shared.AutoHide, on => Shared.AutoHide = on)));
         p.Children.Add(Row(Strings.HideOnFullscreen, null, Toggle(Shared.HideOnFullscreen, on => Shared.HideOnFullscreen = on)));
+    }
+
+    /// <summary>
+    /// What the dock holds, in order, as config.json has it (1.x's Settings › Dock items): each item moves up or down
+    /// or goes; widgets choose their look and their place (the dock, the top bar, another display's dock). Apps,
+    /// widgets and separators are added here.
+    /// </summary>
+    private void Items(StackPanel p)
+    {
+        p.Children.Add(Header(Strings.PageItems));
+        var add = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 0, 0, 8) };
+        add.Children.Add(Button(Strings.AddApp, () => _ = AddAppAsync()));
+        var widgets = new MenuFlyout();
+        foreach (string type in _host.Widgets.Types.Order())
+        {
+            var item = new MenuFlyoutItem { Text = Strings.Widget(type) };
+            item.Click += (_, _) => Change(() => Shared.AddItem(DockItemNode.NewWidget(type, _host.Widgets.VariantsOf(type).FirstOrDefault())));
+            widgets.Items.Add(item);
+        }
+        if (widgets.Items.Count > 0) add.Children.Add(new DropDownButton { Content = Strings.AddWidget, Flyout = widgets });
+        add.Children.Add(Button(Strings.AddSeparator, () => Change(() => Shared.AddItem(DockItemNode.Separator()))));
+        p.Children.Add(add);
+
+        var items = Shared.Items;
+        if (items.Count == 0) p.Children.Add(new TextBlock { Text = Strings.NoItems, Opacity = 0.7, Margin = new Thickness(2, 8, 0, 0) });
+        for (int i = 0; i < items.Count; i++)
+        {
+            var node = items[i];
+            string? before = i > 0 ? items[i - 1].Id : null, after = i < items.Count - 1 ? items[i + 1].Id : null;
+            var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
+            if (node.Kind == DockItemKind.Widget && node.Widget is { } type)
+            {
+                var variants = _host.Widgets.VariantsOf(type);
+                if (variants.Count > 1)
+                    tools.Children.Add(Choice(node.Variant ?? variants[0], variants.Select(v => (v, Strings.WidgetVariant(v))).ToArray(), v => Change(() =>
+                    {
+                        node.Variant = v;
+                        Shared.NotifyItemsChanged();
+                    })));
+                if (Places() is { Length: > 1 } places)
+                    tools.Children.Add(Choice(PlaceOf(node), places, v => Change(() =>
+                    {
+                        node.Surface = v == "bar" ? WidgetPlacement.BarSurface : null;
+                        node.Display = v.StartsWith('\\') ? v : null;
+                        Shared.NotifyItemsChanged();
+                    })));
+            }
+            tools.Children.Add(IconButton("\uE70E", Strings.MoveUp, before is not null, () => Change(() => Shared.MoveItem(node.Id, before))));
+            tools.Children.Add(IconButton("\uE70D", Strings.MoveDown, after is not null, () => Change(() => Shared.MoveItem(node.Id, null, after))));
+            tools.Children.Add(IconButton("\uE74D", Strings.Remove, true, () => Change(() => Shared.RemoveItem(node.Id))));
+            p.Children.Add(Row(ItemName(node), ItemDetail(node), tools));
+        }
+    }
+
+    /// <summary>A change made on the items page, which then lists the items again.</summary>
+    private void Change(Action change)
+    {
+        Write(change);
+        Build();
+    }
+
+    private string ItemName(DockItemNode node) => node.Kind switch
+    {
+        DockItemKind.App => node.Name is { Length: > 0 } name ? name : System.IO.Path.GetFileNameWithoutExtension(node.Path ?? "") is { Length: > 0 } file ? file : Strings.App,
+        DockItemKind.Widget => Strings.Widget(node.Widget ?? "?"),
+        DockItemKind.Group => node.GroupName is { Length: > 0 } group ? group : Strings.Group,
+        DockItemKind.Separator => Strings.Separator,
+        _ => node.Kind.ToString(),
+    };
+
+    private string? ItemDetail(DockItemNode node) => node.Kind switch
+    {
+        DockItemKind.App => node.Path,
+        DockItemKind.Group => Strings.GroupOf(node.Children.Count),
+        DockItemKind.Widget when node.Widget is { } type && !_host.Widgets.Types.Contains(type) => Strings.WidgetNotIn2,
+        DockItemKind.Widget when string.Equals(node.Surface, WidgetPlacement.DesktopSurface, StringComparison.OrdinalIgnoreCase) => Strings.OnTheDesktop,
+        _ => null,
+    };
+
+    /// <summary>Where a widget can go: the dock, the top bar while it is on, the other displays' docks.</summary>
+    private (string Value, string Label)[] Places()
+    {
+        var places = new List<(string, string)> { ("", Strings.MainDock) };
+        if (_host.Bar is not null) places.Add(("bar", Strings.TopBar));
+        var all = Displays.All();
+        foreach (var dock in _host.SecondaryDocks)
+        {
+            int number = all.ToList().FindIndex(d => string.Equals(d.Device, dock.SecondaryDevice, StringComparison.OrdinalIgnoreCase)) + 1;
+            places.Add((dock.SecondaryDevice!, Strings.DisplayNumber(number, false)));
+        }
+        return places.ToArray();
+    }
+
+    private string PlaceOf(DockItemNode node)
+    {
+        if (WidgetPlacement.OnBar(node) && _host.Bar is not null) return "bar";
+        return node.Display is { } display && _host.SecondaryDisplays.Contains(display) ? display : "";
+    }
+
+    private async Task AddAppAsync()
+    {
+        try
+        {
+            var picker = new Windows.Storage.Pickers.FileOpenPicker();
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, Win32Interop.GetWindowFromWindowId(_window.AppWindow.Id));
+            picker.FileTypeFilter.Add(".exe");
+            picker.FileTypeFilter.Add(".lnk");
+            picker.SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.ComputerFolder;
+            var file = await picker.PickSingleFileAsync();
+            if (file is null) return;
+            Change(() => Shared.AddItem(DockItemNode.App(file.Path, System.IO.Path.GetFileNameWithoutExtension(file.Path))));
+        }
+        catch (Exception e)
+        {
+            Log.Warn("add app: " + e.Message);
+        }
+    }
+
+    private static Button IconButton(string glyph, string tip, bool enabled, Action click)
+    {
+        var button = new Button { Content = new FontIcon { Glyph = glyph, FontSize = 13 }, IsEnabled = enabled, Padding = new Thickness(8, 6, 8, 6) };
+        ToolTipService.SetToolTip(button, tip);
+        button.Click += (_, _) => click();
+        return button;
     }
 
     private void Look(StackPanel p)

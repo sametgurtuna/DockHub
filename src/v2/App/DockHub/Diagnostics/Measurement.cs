@@ -173,7 +173,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 return;
             }
             await Task.Delay(1200);
-            foreach (string page in new[] { "dock", "look", "behavior", "keyboard", "about" })
+            foreach (string page in new[] { "dock", "items", "look", "behavior", "keyboard", "about" })
             {
                 window.Show(page);
                 await Task.Delay(700);

@@ -437,6 +437,7 @@ internal sealed partial class DockWindow
     {
         bool moving = false;
         moving |= _factor.Step(SpringSpec.Snappy, dt, 0.002);
+        moving |= _hide.Step(SpringSpec.Smooth, dt, 0.002);
         moving |= _barLength.Step(SpringSpec.Smooth, dt, 0.05);
         foreach (var item in _items)
         {

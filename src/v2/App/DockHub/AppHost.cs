@@ -117,9 +117,13 @@ internal sealed class AppHost
                 Dock.SyncItems();
                 RunWidgets();
                 break;
-            case "taskbarMode" or "autoHide":
+            case "taskbarMode":
                 ApplyTaskbar();
                 Dock.Relayout(snap: true);
+                break;
+            case "autoHide":
+                // The dock gives its edge back (or takes it again) and hides or shows itself.
+                Dock.OnSettingChanged(name);
                 break;
             case "timeFormat" or "language":
                 RunWidgets();

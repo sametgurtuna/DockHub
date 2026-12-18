@@ -43,6 +43,7 @@ internal static class Report
             ["edge"] = host.Shared.Edge.ToString(),
             ["size"] = host.Shared.Size.ToString(),
             ["taskbarHidden"] = host.Taskbar.IsHidden,
+            ["dockHidden"] = dock.Hidden,
             ["appBar"] = dock.Reserving ? dock.ReservedRect.ToString() : "off",
             ["window"] = $"{dock.WindowRect.X},{dock.WindowRect.Y} {dock.WindowRect.Width}x{dock.WindowRect.Height}",
             ["items"] = items,

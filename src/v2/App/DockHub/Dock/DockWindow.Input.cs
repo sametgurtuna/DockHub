@@ -35,6 +35,8 @@ internal sealed partial class DockWindow
 
     private void Hover(double main)
     {
+        CancelHide();
+        _pointerOver = true;
         _pointer = main;
         if (Magnify <= 0) return;
         _factor.Target = 1;
@@ -61,6 +63,8 @@ internal sealed partial class DockWindow
 
     public void EndHover()
     {
+        _pointerOver = false;
+        if (AutoHides) ScheduleHide(HideAfter);
         if (_factor.Target == 0 && !_grown) return;
         _factor.Target = 0;
         if (Motion != MotionLevel.Full) _factor.Snap();

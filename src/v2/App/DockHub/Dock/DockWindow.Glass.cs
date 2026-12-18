@@ -31,7 +31,7 @@ internal sealed partial class DockWindow
     private bool SeeThrough => _host.Glass is GlassKind.Shaped or GlassKind.Color;
 
     /// <summary>The bar's distance from the window's edge side: the margin, when the window reaches the screen edge.</summary>
-    private double BarCross => SeeThrough ? Metrics.Margin : 0;
+    private double BarCross => (SeeThrough ? Metrics.Margin : 0) - HideShift;
 
     public string GlassStatus => _host.Glass switch
     {
@@ -176,6 +176,7 @@ internal sealed partial class DockWindow
             _tintGeometry.CornerRadius = new Vector2((float)corner, (float)corner);
         }
 
+        if (_hidden) PlaceTrigger();
         var hit = BarBox(withHeadroom: true);
         Canvas.SetLeft(_hitArea, hit.X);
         Canvas.SetTop(_hitArea, hit.Y);
@@ -201,6 +202,15 @@ internal sealed partial class DockWindow
     private void UpdateRegion(bool still)
     {
         if (Hwnd == 0) return;
+        if (_hidden && SeeThrough && still && !RegionOff)
+        {
+            // Hidden: only the strip at the screen edge takes the pointer.
+            var strip = TriggerBox().Scaled(DpiScale);
+            nint stripRegion = Win32.CreateRectRgn((int)Math.Floor(strip.X), (int)Math.Floor(strip.Y), (int)Math.Ceiling(strip.Right), (int)Math.Ceiling(strip.Bottom));
+            if (Win32.SetWindowRgn(Hwnd, stripRegion, true) != 0) _regionSet = true;
+            else Win32.DeleteObject(stripRegion);
+            return;
+        }
         if (!SeeThrough || RegionOff || !still || _grown)
         {
             ClearRegion();

@@ -51,6 +51,7 @@ internal sealed partial class DockWindow
         _root.SizeChanged += (_, _) => ApplyFrame();
         Window.Content = _root;
         HookPointer();
+        HookAutoHide();
     }
 
     public Window Window { get; }
@@ -99,6 +100,7 @@ internal sealed partial class DockWindow
 
         CompositionTarget.Rendering += OnFirstRendering;
         Window.AppWindow.Show(false); // shown without taking focus
+        if (AutoHides) ScheduleHide(HideAfterStart);
 
         // If nothing was drawn after a second and a half, the window may need a real activation to start rendering.
         var check = _ui.CreateTimer();
@@ -126,6 +128,7 @@ internal sealed partial class DockWindow
     public void Greet()
     {
         if (_fullscreenHidden) SetFullscreen(false);
+        Reveal();
         var start = _items.FirstOrDefault(i => i.Kind == ItemKind.Start) ?? _items.FirstOrDefault();
         if (start is not null) Hop(start, 1);
     }
@@ -178,6 +181,7 @@ internal sealed partial class DockWindow
                     if (WantsReserve) _appBar.Register(Hwnd);
                     else _appBar.Remove();
                     _stripDirty = true;
+                    ApplyAutoHide();
                 }
                 ResizeItems();
                 ApplyGlass();
@@ -225,6 +229,12 @@ internal sealed partial class DockWindow
         double mainDip = WindowMainLength(DockGeometry.MainLength(Edge, outer) / DpiScale);
         double depthDip = SeeThrough ? m.Margin + m.Thickness + (_grown ? GrowRoom : 0) : m.Thickness;
         double gapDip = SeeThrough ? 0 : m.Margin;
+        if (_hidden && !SeeThrough)
+        {
+            // Glass over the whole window: hidden, the window is just the strip at the screen edge.
+            depthDip = TriggerPixels / DpiScale;
+            gapDip = 0;
+        }
         var box = DockGeometry.Window(Edge, outer, edgeLine, Math.Round(gapDip * DpiScale),
             Math.Ceiling(mainDip * DpiScale), Math.Ceiling(depthDip * DpiScale));
         var rect = new RectInt32((int)box.X, (int)box.Y, (int)box.Width, (int)box.Height);

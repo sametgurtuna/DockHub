@@ -64,6 +64,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             }
             result["taskbarHiddenWhileRunning"] = host.Taskbar.IsHidden;
             if (_running.Count > 0) result["runningWhileTesting"] = new JsonArray([.. _running.Select(r => (JsonNode)r)]);
+            if (_autoHide is not null) result["autoHide"] = _autoHide;
             foreach (var (key, value) in Report.Build(host)) result[key] = value?.DeepClone();
             if (!quick)
             {
@@ -122,7 +123,29 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await Task.Delay(1500);
 
         await RunningApps();
+        await AutoHide();
     }
+
+    /// <summary>Auto-hide on: the dock should slide away by itself, come back when asked, and stay when it goes off.</summary>
+    private async Task AutoHide()
+    {
+        var dock = host.Dock;
+        var shared = host.Shared;
+        shared.AutoHide = true;
+        await Until(() => dock.Hidden, TimeSpan.FromSeconds(5));
+        bool hid = dock.Hidden;
+        await Task.Delay(900);
+        Shot("dock-autohide-hidden");
+        dock.Reveal();
+        await Task.Delay(900);
+        bool came = !dock.Hidden;
+        Shot("dock-autohide-shown");
+        shared.AutoHide = false;
+        await Task.Delay(2500);
+        _autoHide = $"hid by itself: {hid}, came back: {came}, stays after turning it off: {!dock.Hidden}";
+    }
+
+    private string? _autoHide;
 
     /// <summary>
     /// Opens Notepad (pinned on a new dock) and Character Map (not pinned): Notepad's pin gets a running mark and

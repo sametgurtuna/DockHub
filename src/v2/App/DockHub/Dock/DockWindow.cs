@@ -257,7 +257,7 @@ internal sealed partial class DockWindow
     /// The display the dock stands on: the one 1.x's setting names, or the primary one when it names none or that
     /// display isn't connected now. Looked up again when displays or the setting change.
     /// </summary>
-    private DisplayArea Display
+    public DisplayArea Display
     {
         get
         {

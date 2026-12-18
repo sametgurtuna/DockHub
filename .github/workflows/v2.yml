@@ -110,16 +110,17 @@ jobs:
             '',
             '### A new install',
             '',
-            '| First frame | Own startup | Widgets shown | Idle CPU | Memory (after trim) | Widget process | Crash recovery | Hang recovery | Frames > 25 ms | Taskbar hidden | Screen space back |',
+            '| First frame | Own startup | Widgets shown | Idle CPU | Memory: plain dock, after the tour (after trim) | Widget process | Crash recovery | Hang recovery | Frames > 25 ms | Taskbar hidden | Screen space back |',
             '|---|---|---|---|---|---|---|---|---|---|---|',
-            "| $($m.firstFrameMs) ms | $($m.ownStartupMs) ms | $($m.widgetsShownMs) ms | $($m.idleCpuPercent)% ($($m.idleCpuMsPerSecond) ms/s, widgets $($m.widgetIdleCpuMsPerSecond) ms/s) | $($m.workingSetMb) MB ($($m.workingSetTrimmedMb) MB) | $($m.widgetProcessMb) MB | $($recovery.crash) ms | $($recovery.hang) ms | $($m.framesOver25Ms) of $($m.animationFrames) | $($m.taskbarHiddenWhileRunning) | $restored |",
+            "| $($m.firstFrameMs) ms | $($m.ownStartupMs) ms | $($m.widgetsShownMs) ms | $($m.idleCpuPercent)% ($($m.idleCpuMsPerSecond) ms/s, widgets $($m.widgetIdleCpuMsPerSecond) ms/s) | $($m.workingSetBeforeTourMb) MB, $($m.workingSetMb) MB ($($m.workingSetTrimmedMb) MB) | $($m.widgetProcessMb) MB | $($recovery.crash) ms | $($recovery.hang) ms | $($m.framesOver25Ms) of $($m.animationFrames) | $($m.taskbarHiddenWhileRunning) | $restored |",
             '',
             "Glass: $($m.glass) ($($m.glassStatus)). Items: $($m.items -join ', '). Widgets: $($m.widgetTypes -join ', '). Windows $($m.windows), scale $($m.dpiScale)."
           ) | Add-Content $env:GITHUB_STEP_SUMMARY
           if ($m.error) { Write-Output "::warning::The measurement failed: $($m.error.Split("`n")[0])" }
           if ($m.warning) { Write-Output "::warning::$($m.warning)" }
           if ($m.firstFrameMs -gt 1000) { Write-Output "::warning::First frame after $($m.firstFrameMs) ms (budget 1000 ms)" }
-          if ($m.workingSetMb -gt 150) { Write-Output "::warning::Working set $($m.workingSetMb) MB (budget 150 MB)" }
+          if ($m.workingSetBeforeTourMb -gt 150) { Write-Output "::warning::Working set of the plain dock $($m.workingSetBeforeTourMb) MB (budget 150 MB)" }
+          if ($m.workingSetMb -gt 200) { Write-Output "::warning::Working set after the tour $($m.workingSetMb) MB (menus, groups, settings and previews loaded)" }
           if ($m.idleCpuPercent -gt 0.5) { Write-Output "::warning::Idle CPU $($m.idleCpuPercent)% (budget 0.5%)" }
 
       # A PC on 1.7: 2.0 takes its settings over, keeps a copy first and leaves config.json exactly as it was.

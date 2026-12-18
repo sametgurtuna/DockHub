@@ -44,6 +44,9 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 else
                 {
                     ShotScreen("screen");
+                    // The plain dock, before the tour opens menus, groups, settings and previews (each loads more of
+                    // WinUI, which stays loaded): workingSetMb at the end is after all of them.
+                    result["workingSetBeforeTourMb"] = Math.Round(Environment.WorkingSet / 1048576.0, 1);
                     await Screenshots();
                 }
                 _background.Close();

@@ -51,6 +51,8 @@ internal static class Strings
     public static string CloseWindow => T("Close window", "Pencereyi kapat");
     public static string CloseWindows(int count) => T($"Close {count} windows", $"{count} pencereyi kapat");
     public static string Minimized => T("Minimized", "Simge durumunda");
+    public static string PreviewPeek => T("Peek at windows", "Pencerelere göz at");
+    public static string PreviewPeekHint => T("Resting on a window preview shows that window alone.", "Bir pencere önizlemesinin üstünde durunca yalnız o pencere görünür.");
     public static string ShowRunningApps => T("Show running apps", "Çalışan uygulamaları göster");
     public static string Variant => T("Look", "Görünüm");
     public static string ReplaceTaskbar => T("Hide the Windows taskbar", "Windows görev çubuğunu gizle");

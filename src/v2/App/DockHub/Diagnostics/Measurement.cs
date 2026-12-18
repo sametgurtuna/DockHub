@@ -331,7 +331,13 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 Right = Math.Max(w.X + w.Width, r.X + r.Width) + pad,
                 Bottom = Math.Max(w.Y + w.Height, r.Y + r.Height) + pad,
             });
-            _preview = $"cards: {shown.Cards}, live pictures: {shown.Pictures}, at {r.X},{r.Y} {r.Width}x{r.Height}";
+            bool peeked = dock.SimulatePeek();
+            if (peeked)
+            {
+                await Task.Delay(700);
+                ShotScreen("screen-peek");
+            }
+            _preview = $"cards: {shown.Cards}, live pictures: {shown.Pictures}, at {r.X},{r.Y} {r.Width}x{r.Height}, peek: {peeked}";
         }
         catch (Exception e)
         {

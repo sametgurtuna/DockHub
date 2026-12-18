@@ -34,6 +34,9 @@ internal sealed class PreviewWindow
     private readonly Win32.SubclassProc _subclass;
     private readonly List<Thumbnail> _thumbnails = [];
     private Palette _palette = Palette.Dark;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _peekTimer;
+    private nint _peekNext;
+    private nint _peeking;
 
     public PreviewWindow()
     {
@@ -56,6 +59,9 @@ internal sealed class PreviewWindow
         _root.PointerEntered += (_, _) => { HasPointer = true; PointerEntered?.Invoke(); };
         _root.PointerExited += (_, _) => { HasPointer = false; PointerLeft?.Invoke(); };
     }
+
+    /// <summary>Resting on a card shows that window alone (1.x's "previewPeek").</summary>
+    public bool PeekEnabled { get; set; } = true;
 
     public bool Shown { get; private set; }
     public bool HasPointer { get; private set; }
@@ -96,6 +102,7 @@ internal sealed class PreviewWindow
             return;
         }
 
+        EndPeek();
         ClearPictures();
         _root.Children.Clear();
         _root.Background = Brushes.Of(palette.Surface);
@@ -149,6 +156,7 @@ internal sealed class PreviewWindow
 
     public void Hide()
     {
+        EndPeek();
         ClearPictures();
         if (!Shown) return;
         Shown = false;
@@ -216,6 +224,7 @@ internal sealed class PreviewWindow
         cross.Tapped += (_, e) =>
         {
             e.Handled = true;
+            EndPeek();
             WindowTracker.Close(window.Handle);
             Used?.Invoke(window.Handle, true);
         };
@@ -253,14 +262,61 @@ internal sealed class PreviewWindow
         };
         Canvas.SetLeft(card, x);
         Canvas.SetTop(card, y);
-        card.PointerEntered += (_, _) => card.Background = Brushes.Of(_palette.Track);
-        card.PointerExited += (_, _) => card.Background = Brushes.Of(window.Active ? _palette.Highlight : 0x00000000);
+        card.PointerEntered += (_, _) =>
+        {
+            card.Background = Brushes.Of(_palette.Track);
+            if (!window.Minimized) LaterPeek(window.Handle);
+        };
+        card.PointerExited += (_, _) =>
+        {
+            card.Background = Brushes.Of(window.Active ? _palette.Highlight : 0x00000000);
+            EndPeek();
+        };
         card.Tapped += (_, _) =>
         {
+            EndPeek();
             WindowTracker.Activate(window.Handle);
             Used?.Invoke(window.Handle, false);
         };
         return card;
+    }
+
+    // ---------------------------------------------------------------- Aero Peek
+
+    private void LaterPeek(nint window)
+    {
+        if (!PeekEnabled) return;
+        if (_peekTimer is null)
+        {
+            _peekTimer = _window.DispatcherQueue.CreateTimer();
+            _peekTimer.Interval = TimeSpan.FromMilliseconds(450);
+            _peekTimer.IsRepeating = false;
+            _peekTimer.Tick += (_, _) =>
+            {
+                if (!Shown || !HasPointer || _peekNext == 0) return;
+                if (Thumbnail.Peek(_peekNext, _hwnd)) _peeking = _peekNext;
+            };
+        }
+        _peekNext = window;
+        _peekTimer.Stop();
+        _peekTimer.Start();
+    }
+
+    /// <summary>Measurement: peeks at the first card's window at once.</summary>
+    public bool PeekFirst()
+    {
+        if (!Shown || Handles.Count == 0 || !Thumbnail.Peek(Handles[0], _hwnd)) return false;
+        _peeking = Handles[0];
+        return true;
+    }
+
+    private void EndPeek()
+    {
+        _peekTimer?.Stop();
+        _peekNext = 0;
+        if (_peeking == 0) return;
+        _peeking = 0;
+        Thumbnail.Peek(null, _hwnd);
     }
 
     private nint WndProc(nint hwnd, uint msg, nint wParam, nint lParam, nuint id, nuint data)

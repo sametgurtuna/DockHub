@@ -8,6 +8,26 @@ namespace DockHub.Platform;
 /// </summary>
 public sealed class Thumbnail : IDisposable
 {
+    /// <summary>
+    /// Shows one window alone, the others faded to glass, as the taskbar does when the pointer rests on a preview
+    /// (Aero Peek); <paramref name="from"/> stays on top. Off again with null. DWM has no documented call for this: the
+    /// taskbar's own (dwmapi #113) is used, and a failure only means no peek.
+    /// </summary>
+    public static bool Peek(nint? window, nint from)
+    {
+        try
+        {
+            return DwmpActivateLivePreview(window is null ? 0u : 1u, window ?? 0, from, 3, 0) == 0;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    [DllImport("dwmapi.dll", EntryPoint = "#113")]
+    private static extern int DwmpActivateLivePreview(uint on, nint window, nint topmost, uint kind, nint reserved);
+
     private nint _handle;
 
     private Thumbnail(nint handle) => _handle = handle;

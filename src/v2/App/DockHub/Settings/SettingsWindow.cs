@@ -241,6 +241,7 @@ internal sealed class SettingsWindow
             on => Shared.TaskbarMode = on ? TaskbarMode.Replace : TaskbarMode.ShowBoth)));
         p.Children.Add(Row(Strings.ShowStartButton, null, Toggle(Shared.ShowStartButton, on => Shared.ShowStartButton = on)));
         p.Children.Add(Row(Strings.ShowRunningApps, Strings.ShowRunningAppsHint, Toggle(Shared.ShowRunningApps, on => Shared.ShowRunningApps = on)));
+        p.Children.Add(Row(Strings.PreviewPeek, Strings.PreviewPeekHint, Toggle(Shared.PreviewPeek, on => Shared.PreviewPeek = on)));
         p.Children.Add(Row(Strings.StartWithWindows, Strings.StartWithWindowsHint, Toggle(Shared.StartWithWindows && Startup.IsThisApp(), on =>
         {
             if (Shared.StartWithWindows == on) Startup.Set(on);

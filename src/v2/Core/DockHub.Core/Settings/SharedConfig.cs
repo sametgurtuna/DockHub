@@ -101,6 +101,9 @@ public sealed class SharedConfig
 
     public bool HideOnFullscreen { get => Root.GetBool("hideOnFullscreen", true); set => SetBool("hideOnFullscreen", value); }
 
+    /// <summary>Resting on a window preview shows that window alone for a moment (Aero Peek). 1.x's "previewPeek".</summary>
+    public bool PreviewPeek { get => Root.GetBool("previewPeek", true); set => SetBool("previewPeek", value); }
+
     public bool StartWithWindows { get => Root.GetBool("startWithWindows", true); set => SetBool("startWithWindows", value); }
 
     public bool ShowStartButton { get => Root.GetBool("showStartButton", true); set => SetBool("showStartButton", value); }

@@ -85,6 +85,7 @@ internal sealed partial class DockWindow
             HideLabel();
             _previewFor = item;
             _previewNext = null;
+            _preview.PeekEnabled = Shared.PreviewPeek;
             _preview.Show(app, Edge, PreviewTip(item), Display.OuterBounds, _palette);
         }
         catch (Exception e)
@@ -143,6 +144,9 @@ internal sealed partial class DockWindow
             WindowRect.X + (int)Math.Round((ax + tip.X) * DpiScale),
             WindowRect.Y + (int)Math.Round((ay + tip.Y) * DpiScale));
     }
+
+    /// <summary>Measurement: Aero Peek at the shown preview's first window.</summary>
+    public bool SimulatePeek() => _preview?.PeekFirst() ?? false;
 
     /// <summary>Measurement: the preview of the first running app with a window, shown at once. Null if there is none.</summary>
     public (RectInt32 Rect, int Cards, int Pictures)? SimulatePreview()

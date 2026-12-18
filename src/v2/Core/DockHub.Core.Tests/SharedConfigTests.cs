@@ -37,7 +37,18 @@ public class SharedConfigTests
         Assert.Equal(TaskbarMode.Replace, c.TaskbarMode);
         Assert.False(c.AssistantEnabled);
         Assert.True(c.HideOnFullscreen);
+        Assert.True(c.PreviewPeek);
         Assert.Empty(c.Items);
+    }
+
+    [Fact]
+    public void Peek_setting_is_1xs_previewPeek()
+    {
+        var root = new JsonObject { ["previewPeek"] = false };
+        var c = new SharedConfig(root);
+        Assert.False(c.PreviewPeek);
+        c.PreviewPeek = true;
+        Assert.True(root["previewPeek"]!.GetValue<bool>());
     }
 
     [Fact]

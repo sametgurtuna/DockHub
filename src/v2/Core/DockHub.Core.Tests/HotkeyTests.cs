@@ -44,6 +44,20 @@ public class HotkeyTests
     public void Writes_what_it_reads(string text) => Assert.Equal(text, Hotkey.Parse(text)!.ToString());
 
     [Fact]
+    public void Window_shortcuts_have_1xs_defaults_and_actions()
+    {
+        var c = new SharedConfig(new JsonObject());
+        Assert.Equal("Ctrl+Alt+Left", c.HotkeyFor(HotkeyActions.SnapLeft)?.ToString());
+        Assert.Equal("Ctrl+Alt+Shift+Right", c.HotkeyFor(HotkeyActions.SnapNextDisplay)?.ToString());
+        Assert.Equal(DockHub.Core.Windowing.SnapAction.BottomRight, HotkeyActions.SnapOf(HotkeyActions.SnapBottomRight));
+        Assert.Null(HotkeyActions.SnapOf(HotkeyActions.ToggleDock));
+        // Every default reads back as itself, and no two actions share one.
+        var defaults = HotkeyActions.All.Select(a => a.DefaultShortcut).OfType<string>().ToList();
+        Assert.All(defaults, d => Assert.Equal(d, Hotkey.Parse(d)?.ToString()));
+        Assert.Equal(defaults.Count, defaults.Distinct().Count());
+    }
+
+    [Fact]
     public void Missing_means_default_and_empty_means_off()
     {
         var root = new JsonObject { ["hotkeys"] = new JsonObject { ["toggle-dock"] = "", ["focus-dock"] = "Ctrl+Alt+F" } };

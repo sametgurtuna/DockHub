@@ -74,6 +74,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_settings is not null) result["settings"] = _settings;
             if (_preview is not null) result["preview"] = _preview;
             if (_keyboard is not null) result["keyboard"] = _keyboard;
+            if (_snap is not null) result["snap"] = _snap;
             if (_labels.Count > 0) result["labels"] = new JsonArray([.. _labels.Select(l => (JsonNode)l)]);
             foreach (var (key, value) in Report.Build(host)) result[key] = value?.DeepClone();
             if (!quick)
@@ -161,7 +162,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 return;
             }
             await Task.Delay(1200);
-            foreach (string page in new[] { "dock", "look", "behavior", "about" })
+            foreach (string page in new[] { "dock", "look", "behavior", "keyboard", "about" })
             {
                 window.Show(page);
                 await Task.Delay(700);
@@ -170,7 +171,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 Save("settings-" + page, new Win32.RECT { Left = position.X, Top = position.Y, Right = position.X + size.Width, Bottom = position.Y + size.Height });
             }
             window.Close();
-            _settings = "four pages shown";
+            _settings = "five pages shown";
         }
         catch (Exception e)
         {
@@ -341,6 +342,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             await Task.Delay(600);
         }
         await Preview();
+        await SnapWindow();
         foreach (var process in started)
         {
             try
@@ -407,6 +409,42 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await Task.Delay(500);
     }
 
+    /// <summary>
+    /// 1.x's window shortcut typed as a user would: Ctrl+Alt+Left puts Notepad on the left half, again on a third.
+    /// </summary>
+    private async Task SnapWindow()
+    {
+        var dock = host.Dock;
+        nint notepad = dock.WindowOfExe("notepad.exe");
+        if (notepad == 0)
+        {
+            _snap = "no Notepad window";
+            return;
+        }
+        try
+        {
+            WindowTracker.Activate(notepad);
+            await Task.Delay(500);
+            var area = WindowPlacer.WorkAreaOf(notepad);
+            Type(0x11, 0x12, 0x25); // Ctrl+Alt+Left
+            await Task.Delay(600);
+            var half = WindowPlacer.VisibleFrame(notepad);
+            bool halfOk = half.Near(Core.Windowing.WindowLayout.Target(Core.Windowing.SnapAction.Left, area), 3);
+            ShotScreen("screen-snap");
+            Type(0x11, 0x12, 0x25);
+            await Task.Delay(600);
+            var third = WindowPlacer.VisibleFrame(notepad);
+            bool thirdOk = third.Near(Core.Windowing.WindowLayout.Target(Core.Windowing.SnapAction.Left, area, 1), 3);
+            _snap = $"left half: {halfOk} ({half.X},{half.Y} {half.Width}x{half.Height}), again a third: {thirdOk} ({third.Width}x{third.Height}), work area {area.Width}x{area.Height}";
+        }
+        catch (Exception e)
+        {
+            _snap = "failed: " + e.Message.Split('\n')[0].Trim();
+            Log.Error("measurement: snap", e);
+        }
+    }
+
+    private string? _snap;
     private string? _preview;
     private List<string> _running = [];
     private readonly List<string> _labels = [];

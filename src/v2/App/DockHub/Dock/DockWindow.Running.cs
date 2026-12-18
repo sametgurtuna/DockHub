@@ -28,6 +28,11 @@ internal sealed partial class DockWindow
 
     public int RunningAppCount => _running.Apps.Count;
 
+    /// <summary>Measurement: the first window of a running app by its file name ("notepad.exe"), or 0.</summary>
+    public nint WindowOfExe(string fileName) =>
+        _running.Apps.FirstOrDefault(a => a.Exe is { } exe && System.IO.Path.GetFileName(exe).Equals(fileName, StringComparison.OrdinalIgnoreCase))
+            ?.Windows.FirstOrDefault()?.Handle ?? 0;
+
     /// <summary>Starts following the open windows. After the first frame: it isn't needed to draw the dock.</summary>
     private void StartTracking()
     {

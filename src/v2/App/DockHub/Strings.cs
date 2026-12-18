@@ -55,6 +55,7 @@ internal static class Strings
     public static string WinNumbers => T("Win+1 to Win+9 open dock apps", "Win+1 ile Win+9 dock uygulamalarını açar");
     public static string WinNumbersHint => T("While DockHub has the taskbar's place. Shift opens a new window.", "DockHub görev çubuğunun yerindeyken. Shift ile yeni pencere açılır.");
     public static string ShortcutOff => T("Off", "Kapalı");
+    public static string PageKeyboard => T("Keyboard", "Klavye");
     public static string ShortcutHint => T("Click, then press the keys. Backspace turns it off.", "Tıklayıp tuşlara basın. Geri silme tuşu kapatır.");
     public static string ShortcutPress => T("Press the keys...", "Tuşlara basın...");
     public static string ShortcutNeedsModifier => T("Add Ctrl, Alt or Win", "Ctrl, Alt ya da Win ekleyin");
@@ -65,6 +66,17 @@ internal static class Strings
         "focus-dock" => T("Move focus to the dock", "Odağı dock'a taşı"),
         "open-settings" => T("Open DockHub settings", "DockHub ayarlarını aç"),
         "toggle-auto-hide" => T("Turn auto-hide on or off", "Otomatik gizlemeyi aç ya da kapat"),
+        "snap-left" => T("Window to the left", "Pencere sola"),
+        "snap-right" => T("Window to the right", "Pencere sağa"),
+        "snap-maximize" => T("Maximize the window", "Pencereyi ekranı kaplat"),
+        "snap-center" => T("Center the window", "Pencereyi ortala"),
+        "snap-top-left" => T("Window to the top left corner", "Pencere sol üst köşeye"),
+        "snap-top-right" => T("Window to the top right corner", "Pencere sağ üst köşeye"),
+        "snap-bottom-left" => T("Window to the bottom left corner", "Pencere sol alt köşeye"),
+        "snap-bottom-right" => T("Window to the bottom right corner", "Pencere sağ alt köşeye"),
+        "snap-toggle-maximize" => T("Maximize or restore the window", "Pencereyi kaplat ya da geri al"),
+        "snap-next-display" => T("Window to the next display", "Pencere sonraki ekrana"),
+        "snap-previous-display" => T("Window to the previous display", "Pencere önceki ekrana"),
         _ => action,
     };
     public static string PreviewPeekHint => T("Resting on a window preview shows that window alone.", "Bir pencere önizlemesinin üstünde durunca yalnız o pencere görünür.");

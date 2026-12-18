@@ -53,6 +53,7 @@ internal sealed class SettingsWindow
             ("dock", Strings.PageDock, "\uE8A9"),
             ("look", Strings.PageLook, "\uE790"),
             ("behavior", Strings.PageBehavior, "\uE713"),
+            ("keyboard", Strings.PageKeyboard, "\uE765"),
             ("about", Strings.PageAbout, "\uE946"),
         })
             _nav.MenuItems.Add(new NavigationViewItem { Content = text, Tag = tag, Icon = new FontIcon { Glyph = glyph } });
@@ -165,6 +166,7 @@ internal sealed class SettingsWindow
             {
                 "look" => Strings.PageLook,
                 "behavior" => Strings.PageBehavior,
+                "keyboard" => Strings.PageKeyboard,
                 "about" => Strings.PageAbout,
                 _ => Strings.PageDock,
             };
@@ -177,6 +179,9 @@ internal sealed class SettingsWindow
                 break;
             case "behavior":
                 Behavior(panel);
+                break;
+            case "keyboard":
+                Keyboard(panel);
                 break;
             case "about":
                 About(panel);
@@ -234,6 +239,16 @@ internal sealed class SettingsWindow
             (MotionPreference.Reduced, Strings.MotionReduced), (MotionPreference.Off, Strings.MotionOff)], v => Shared.Motion = v)));
     }
 
+    private void Keyboard(StackPanel p)
+    {
+        p.Children.Add(Header(Strings.PageKeyboard));
+        p.Children.Add(Row(Strings.WinNumbers, Strings.WinNumbersHint, Toggle(Shared.WinNumberHotkeys, on => Shared.WinNumberHotkeys = on)));
+        // The shortcuts, shared with 1.x: click, then press the keys (Backspace turns one off, Esc keeps it).
+        p.Children.Add(new TextBlock { Text = Strings.ShortcutHint, Opacity = 0.7, Margin = new Thickness(2, 12, 0, 4), TextWrapping = TextWrapping.Wrap });
+        foreach (var action in DockHub.Core.Input.HotkeyActions.All)
+            p.Children.Add(Row(Strings.ShortcutName(action.Id), null, ShortcutRecorder(action.Id)));
+    }
+
     private void Behavior(StackPanel p)
     {
         p.Children.Add(Header(Strings.PageBehavior));
@@ -242,10 +257,6 @@ internal sealed class SettingsWindow
         p.Children.Add(Row(Strings.ShowStartButton, null, Toggle(Shared.ShowStartButton, on => Shared.ShowStartButton = on)));
         p.Children.Add(Row(Strings.ShowRunningApps, Strings.ShowRunningAppsHint, Toggle(Shared.ShowRunningApps, on => Shared.ShowRunningApps = on)));
         p.Children.Add(Row(Strings.PreviewPeek, Strings.PreviewPeekHint, Toggle(Shared.PreviewPeek, on => Shared.PreviewPeek = on)));
-        p.Children.Add(Row(Strings.WinNumbers, Strings.WinNumbersHint, Toggle(Shared.WinNumberHotkeys, on => Shared.WinNumberHotkeys = on)));
-        // The shortcuts, shared with 1.x: click, then press the keys (Backspace turns one off, Esc keeps it).
-        foreach (var action in DockHub.Core.Input.HotkeyActions.All)
-            p.Children.Add(Row(Strings.ShortcutName(action.Id), Strings.ShortcutHint, ShortcutRecorder(action.Id)));
         p.Children.Add(Row(Strings.StartWithWindows, Strings.StartWithWindowsHint, Toggle(Shared.StartWithWindows && Startup.IsThisApp(), on =>
         {
             if (Shared.StartWithWindows == on) Startup.Set(on);

@@ -1,3 +1,5 @@
+using DockHub.Core.Windowing;
+
 namespace DockHub.Core.Input;
 
 /// <summary>
@@ -90,6 +92,19 @@ public static class HotkeyActions
     public const string OpenSettings = "open-settings";
     public const string ToggleAutoHide = "toggle-auto-hide";
 
+    // 1.x's window shortcuts.
+    public const string SnapLeft = "snap-left";
+    public const string SnapRight = "snap-right";
+    public const string SnapMaximize = "snap-maximize";
+    public const string SnapCenter = "snap-center";
+    public const string SnapTopLeft = "snap-top-left";
+    public const string SnapTopRight = "snap-top-right";
+    public const string SnapBottomLeft = "snap-bottom-left";
+    public const string SnapBottomRight = "snap-bottom-right";
+    public const string SnapToggleMaximize = "snap-toggle-maximize";
+    public const string SnapNextDisplay = "snap-next-display";
+    public const string SnapPreviousDisplay = "snap-previous-display";
+
     /// <summary>The ones 2.0 does so far; 1.x's others are kept in the file for it.</summary>
     public static IReadOnlyList<HotkeyAction> All { get; } = new[]
     {
@@ -97,5 +112,33 @@ public static class HotkeyActions
         new HotkeyAction(FocusDock, "Win+Alt+T"),
         new HotkeyAction(OpenSettings, null),
         new HotkeyAction(ToggleAutoHide, null),
+        new HotkeyAction(SnapLeft, "Ctrl+Alt+Left"),
+        new HotkeyAction(SnapRight, "Ctrl+Alt+Right"),
+        new HotkeyAction(SnapMaximize, "Ctrl+Alt+Up"),
+        new HotkeyAction(SnapCenter, "Ctrl+Alt+Down"),
+        new HotkeyAction(SnapTopLeft, "Ctrl+Alt+U"),
+        new HotkeyAction(SnapTopRight, "Ctrl+Alt+I"),
+        new HotkeyAction(SnapBottomLeft, "Ctrl+Alt+J"),
+        new HotkeyAction(SnapBottomRight, "Ctrl+Alt+K"),
+        new HotkeyAction(SnapToggleMaximize, "Ctrl+Alt+Enter"),
+        new HotkeyAction(SnapNextDisplay, "Ctrl+Alt+Shift+Right"),
+        new HotkeyAction(SnapPreviousDisplay, "Ctrl+Alt+Shift+Left"),
+    };
+
+    /// <summary>What a window shortcut does with the window in front; null for the dock's own actions.</summary>
+    public static SnapAction? SnapOf(string action) => action switch
+    {
+        SnapLeft => SnapAction.Left,
+        SnapRight => SnapAction.Right,
+        SnapMaximize => SnapAction.Maximize,
+        SnapCenter => SnapAction.Center,
+        SnapTopLeft => SnapAction.TopLeft,
+        SnapTopRight => SnapAction.TopRight,
+        SnapBottomLeft => SnapAction.BottomLeft,
+        SnapBottomRight => SnapAction.BottomRight,
+        SnapToggleMaximize => SnapAction.ToggleMaximize,
+        SnapNextDisplay => SnapAction.NextDisplay,
+        SnapPreviousDisplay => SnapAction.PreviousDisplay,
+        _ => null,
     };
 }

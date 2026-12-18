@@ -295,7 +295,29 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             var expanded = notch.PillRect;
             ShotNotch("notch-expanded", notch);
             parts.Add($"collapsed {collapsed.Width}x{collapsed.Height}, expanded {expanded.Width}x{expanded.Height} at {expanded.X},{expanded.Y}");
-            parts.Add($"cover: {notch.HasCover}, pill 0x{notch.PillColor:X8}");
+            parts.Add($"cover: {notch.HasCover}, pill 0x{notch.PillColor:X8}, volume {notch.VolumeText}");
+
+            // Made-up timed lyrics around the made-up song's 1:12, and two players: the pill grows for three lines.
+            var lyrics = Core.Media.Lyrics.ParseLrc("""
+                [01:02.00]Streetlights hum a quiet tune
+                [01:06.00]Headlights trace the empty road
+                [01:10.00]The radio keeps us awake
+                [01:14.00]Night drive, night drive
+                [01:18.00]Until the morning finds us
+                """);
+            notch.SimulateExtras(lyrics, players: 2);
+            await Task.Delay(1200);
+            var withLyrics = notch.PillRect;
+            var (line, lines, lyricsShown) = notch.LyricsState;
+            parts.Add($"lyrics: shown {lyricsShown}, line {line + 1} of {lines} lit, pill {withLyrics.Width}x{withLyrics.Height}, player list {notch.PlayerListShown}");
+            ShotNotch("notch-lyrics", notch);
+            notch.SimulateExtras(Core.Media.Lyrics.None, players: 1);
+
+            // LRCLIB itself, once: only what came back is reported, never the words.
+            var watch = Stopwatch.StartNew();
+            var found = await new Core.Media.LyricsSource(Path.Combine(Path.GetTempPath(), "dockhub-lyrics-check"))
+                .GetAsync("Queen", "Bohemian Rhapsody", "A Night at the Opera", TimeSpan.FromSeconds(355), CancellationToken.None);
+            parts.Add($"lrclib: {(found.IsEmpty ? "none" : found.Synced ? "timed" : "plain")} {found.Lines.Count} lines in {watch.ElapsedMilliseconds} ms");
             notch.Simulate(null);
             await Task.Delay(1200);
             parts.Add($"gone without a player: {!notch.Shown}");

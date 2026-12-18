@@ -71,6 +71,10 @@ internal static class Strings
     public static string Black => T("Black", "Siyah");
     public static string LikeTheTheme => T("Theme", "Tema");
     public static string NotchDisplay => T("Notch display", "Çentik ekranı");
+    public static string Playing => T("Playing", "Çalıyor");
+    public static string ShowLyrics => T("Show lyrics", "Şarkı sözlerini göster");
+    public static string ShowLyricsHint => T("Looked up on LRCLIB (lrclib.net) when the notch opens on a song.",
+        "Çentik bir şarkıda açılınca LRCLIB'de (lrclib.net) aranır.");
     public static string SameAsTheDock => T("Same as the dock", "Dock ile aynı");
     public static string Dragging => T("Dragging", "Sürükleme");
     public static string DragZones => T("Zones while dragging", "Sürüklerken bölgeler");

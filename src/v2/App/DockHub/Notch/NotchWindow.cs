@@ -14,6 +14,7 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -28,8 +29,9 @@ namespace DockHub.Notch;
 /// <summary>
 /// 1.x's media notch: a pill at the top center of a display that shows what plays (any player that reports to
 /// Windows' media controls). Collapsed it is a cover and level bars; resting the pointer on it shows the title; a click
-/// opens the cover, the progress and the controls. A new song opens the title for a moment; a paused player keeps the
-/// notch for half a minute. Off by default, as in 1.x.
+/// opens the cover, the progress (click or drag it to move in the song), the controls, the player's volume and the
+/// lyrics; with several players, the player's name opens a list to choose one. A new song opens the title for a moment;
+/// a paused player keeps the notch for half a minute. Off by default, as in 1.x.
 /// <para>
 /// The window is as large as the expanded pill and see-through around it; a window region the size of the pill makes
 /// only the pill take the pointer. The pill is a rounded rectangle whose size follows springs; the three views are laid
@@ -43,6 +45,7 @@ internal sealed class NotchWindow
     private const uint BlackPill = 0xFF0E0F12, GreenAccent = 0xFF63E68A;
     private static readonly double[] BarPeriods = [0.62, 0.48, 0.71];
     private static readonly FontFamily Glyphs = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+    private const double VolumeTop = 164, VolumeSliderLeft = 54;
 
     private readonly AppHost _host;
     private readonly MediaSessions _sessions;
@@ -56,7 +59,7 @@ internal sealed class NotchWindow
     private readonly nint _hwnd;
     private readonly Win32.SubclassProc _subclass;
     private readonly FrameLoop _loop;
-    private readonly DispatcherQueueTimer _hoverTimer, _leaveTimer, _peekTimer, _lingerTimer, _clockTimer;
+    private readonly DispatcherQueueTimer _hoverTimer, _leaveTimer, _peekTimer, _lingerTimer, _clockTimer, _lyricsTimer;
     private readonly NotchPresence _presence = new();
 
     private readonly List<Border> _covers = [];
@@ -67,6 +70,20 @@ internal sealed class NotchWindow
     private readonly Border _previous, _play, _next;
     private readonly FontIcon _playGlyph;
 
+    // The player's name (a list when several play), the place to seek, the volume row and the lyrics.
+    private readonly Border _player;
+    private readonly FontIcon _playerChevron;
+    private readonly Canvas _seekArea;
+    private readonly Border _mute;
+    private readonly FontIcon _muteGlyph;
+    private readonly Rectangle _volumeTrack, _volumeFill;
+    private readonly Ellipse _volumeKnob;
+    private readonly TextBlock _volumePercent;
+    private readonly FrameworkElement _volumeRow;
+    private readonly Canvas _lyricsHost;
+    private readonly StackPanel _lyricsLines = new();
+    private readonly Vector3Transition _lyricsSlide = new() { Duration = TimeSpan.FromMilliseconds(320) };
+
     private Spring _width = new(NotchRules.Hidden.Width), _height = new(NotchRules.Hidden.Height), _radius = new(NotchRules.Hidden.Radius);
     private NotchState _state = NotchState.Hidden;
     private MediaInfo _media = MediaInfo.None;
@@ -74,7 +91,14 @@ internal sealed class NotchWindow
     private string _coverKey = "";
     private byte[]? _coverBytes;
     private uint? _coverColor;
-    private bool _shown, _pointerIn, _peeking, _barsMoving, _closed;
+    private bool _shown, _pointerIn, _peeking, _barsMoving, _closed, _menuOpen, _seeking, _volumeDragging, _volumeMuted;
+    private float? _volume;
+    private Lyrics _lyrics = Lyrics.None;
+    private string _lyricsKey = "";
+    private int _lyricsIndex = int.MinValue;
+    private double _lyricsScroll;
+    private CancellationTokenSource? _lyricsSearch;
+    private LyricsSource? _lyricsSource;
     private float _barsStill = 0.3f;
     private double _scale = 1, _dpi = 1;
     private (int X, int Y, int W, int H) _region = (-1, -1, -1, -1);
@@ -108,7 +132,7 @@ internal sealed class NotchWindow
         var ui = host.Ui;
         _loop = new FrameLoop(Step);
         _hoverTimer = Timer(ui, 90, () => { if (_pointerIn && _state == NotchState.Collapsed) GoTo(NotchState.Compact); });
-        _leaveTimer = Timer(ui, 300, () => { if (!_pointerIn && _state is NotchState.Compact or NotchState.Expanded) GoTo(NotchState.Collapsed); });
+        _leaveTimer = Timer(ui, 300, () => { if (!_pointerIn && !_menuOpen && !_volumeDragging && !_seeking && _state is NotchState.Compact or NotchState.Expanded) GoTo(NotchState.Collapsed); });
         _peekTimer = Timer(ui, NotchRules.PeekFor.TotalMilliseconds, () =>
         {
             _peeking = false;
@@ -117,6 +141,8 @@ internal sealed class NotchWindow
         _lingerTimer = Timer(ui, 1000, Decide);
         _clockTimer = Timer(ui, 1000, UpdateClock);
         _clockTimer.IsRepeating = true;
+        _lyricsTimer = Timer(ui, 120, () => FollowLyrics(animate: true));
+        _lyricsTimer.IsRepeating = true;
 
         _scaled.Children.Add(_shape);
         _scaled.Children.Add(_views);
@@ -137,21 +163,40 @@ internal sealed class NotchWindow
         Place(_compact, _compactArtist, 56, 25);
         Place(_compact, Bars(), NotchRules.Compact.Width - 28, 19);
 
-        // Expanded: a larger cover, the words, the progress and the controls.
-        _expanded = View(NotchRules.Expanded);
+        // Expanded: a larger cover, the words, the progress, the controls, the volume and the lyrics below.
+        _expanded = View(NotchRules.ExpandedWithLyrics);
         var e = NotchRules.Expanded;
         Place(_expanded, Cover(64, 12), 18, 14);
         double textLeft = 96, textWidth = e.Width - textLeft - 18;
         _title = Text(15, bold: true, width: textWidth);
         _artist = Text(13, bold: false, width: textWidth);
         _app = Text(11, bold: false, width: textWidth);
+        _app.Width = double.NaN;
+        _app.MaxWidth = textWidth - 20;
+        _playerChevron = new FontIcon { Glyph = "\uE70D", FontFamily = Glyphs, FontSize = 9, Visibility = Visibility.Collapsed };
+        _player = new Border
+        {
+            Background = Brushes.Of(0x00000000),
+            Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Children = { _app, _playerChevron } },
+        };
+        // With several players the name opens the list; with one it is just its name.
+        _player.PointerReleased += (_, args) =>
+        {
+            if (_playerChevron.Visibility != Visibility.Visible) return;
+            args.Handled = true;
+            OpenPlayerMenu();
+        };
         Place(_expanded, _title, textLeft, 18);
         Place(_expanded, _artist, textLeft, 40);
-        Place(_expanded, _app, textLeft, 60);
+        Place(_expanded, _player, textLeft, 60);
         _track = new Rectangle { Width = e.Width - 36, Height = 4, RadiusX = 2, RadiusY = 2 };
         _fill = new Rectangle { Width = 0, Height = 4, RadiusX = 2, RadiusY = 2 };
         Place(_expanded, _track, 18, 92);
         Place(_expanded, _fill, 18, 92);
+        // A taller strip over the bar takes the pointer: a click or a drag moves in the song.
+        _seekArea = new Canvas { Width = e.Width - 36, Height = 18, Background = Brushes.Of(0x00000000) };
+        Place(_expanded, _seekArea, 18, 85);
+        HookSeek();
         _elapsed = Text(11, bold: false, width: 80);
         _length = Text(11, bold: false, width: 80);
         _length.TextAlignment = TextAlignment.Right;
@@ -165,6 +210,43 @@ internal sealed class NotchWindow
         Place(_expanded, _play, middle - 20, row - 2);
         Place(_expanded, _next, middle + 64 - 18, row);
 
+        // The player's volume (the system's when it has no audio of its own): mute, a slider, the percent.
+        (_mute, _muteGlyph) = MuteButton();
+        Place(_expanded, _mute, 18, VolumeTop);
+        double sliderWidth = e.Width - VolumeSliderLeft - 18 - 44;
+        _volumeTrack = new Rectangle { Width = sliderWidth, Height = 4, RadiusX = 2, RadiusY = 2 };
+        _volumeFill = new Rectangle { Width = 0, Height = 4, RadiusX = 2, RadiusY = 2 };
+        _volumeKnob = new Ellipse { Width = 12, Height = 12 };
+        var slider = new Canvas { Width = sliderWidth, Height = 28, Background = Brushes.Of(0x00000000) };
+        Canvas.SetTop(_volumeTrack, 12);
+        Canvas.SetTop(_volumeFill, 12);
+        Canvas.SetTop(_volumeKnob, 8);
+        slider.Children.Add(_volumeTrack);
+        slider.Children.Add(_volumeFill);
+        slider.Children.Add(_volumeKnob);
+        HookVolumeSlider(slider, sliderWidth);
+        _volumeRow = slider;
+        Place(_expanded, slider, VolumeSliderLeft, VolumeTop);
+        _volumePercent = Text(11, bold: false, width: 40);
+        _volumePercent.TextAlignment = TextAlignment.Right;
+        Place(_expanded, _volumePercent, e.Width - 18 - 40, VolumeTop + 6);
+
+        // Lyrics: three lines under the volume, the one being sung in the middle; they slide on the compositor.
+        double lyricsWidth = e.Width - 36, lyricsHeight = NotchRules.LyricLineHeight * NotchRules.LyricRows;
+        _lyricsLines.Width = lyricsWidth;
+        _lyricsHost = new Canvas
+        {
+            Width = lyricsWidth,
+            Height = lyricsHeight,
+            Background = Brushes.Of(0x00000000),
+            Clip = new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, lyricsWidth, lyricsHeight) },
+            Visibility = Visibility.Collapsed,
+            Children = { _lyricsLines },
+        };
+        _lyricsHost.PointerWheelChanged += OnLyricsWheel;
+        _lyricsHost.PointerReleased += (_, args) => args.Handled = true;
+        Place(_expanded, _lyricsHost, 18, NotchRules.Expanded.Height - 4);
+
         foreach (var view in new[] { _collapsed, _compact, _expanded })
         {
             view.Opacity = 0;
@@ -175,6 +257,7 @@ internal sealed class NotchWindow
         _root.PointerEntered += (_, _) => OnPointer(true);
         _root.PointerExited += (_, _) => OnPointer(false);
         _root.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(OnPressed), false);
+        _root.PointerWheelChanged += OnWheel;
 
         _sessions.Changed += OnSessionsChanged;
         _host.Dock.FullscreenChanged += Decide;
@@ -209,6 +292,22 @@ internal sealed class NotchWindow
         Update(media ?? _sessions.Current);
     }
 
+    /// <summary>Gives made-up media made-up lyrics and players (measurement).</summary>
+    public void SimulateExtras(Lyrics lyrics, int players)
+    {
+        _simulatedPlayers = players;
+        UpdatePlayers();
+        SetLyrics(Lyrics.Key(_media.Artist, _media.Title, _media.Duration), lyrics);
+    }
+
+    /// <summary>The lyric line lit now (-1 before the first), and how many there are (measurement).</summary>
+    public (int Index, int Count, bool Shown) LyricsState => (_lyricsIndex, _lyrics.Lines.Count, LyricsShown && _lyricsHost.Visibility == Visibility.Visible);
+
+    /// <summary>What the volume row shows (measurement).</summary>
+    public string VolumeText => _volume is null ? "no output" : $"{Math.Round(_volume.Value * 100)}%{(_volumeMuted ? " muted" : "")}";
+
+    public bool PlayerListShown => _playerChevron.Visibility == Visibility.Visible;
+
     /// <summary>Opens a view as the pointer would (measurement).</summary>
     public void ShowView(NotchState state)
     {
@@ -236,6 +335,8 @@ internal sealed class NotchWindow
             _coverKey = media.TrackKey;
             _ = LoadCoverAsync(media.Cover, media.TrackKey);
         }
+        if (_state == NotchState.Expanded) LoadLyrics();
+        UpdateLyricsTimer();
         bool shows = Shows(now);
         if (_presence.NewTrack && shows && _state is NotchState.Hidden or NotchState.Collapsed)
         {
@@ -269,6 +370,8 @@ internal sealed class NotchWindow
 
     private void UpdateClock()
     {
+        // The bar follows the pointer while it moves in the song.
+        if (_seeking) return;
         var now = DateTimeOffset.Now;
         _fill.Width = Math.Round(_track.Width * Math.Clamp(_media.Progress(now), 0, 1));
         _elapsed.Text = _media.Duration > TimeSpan.Zero ? MediaInfo.Clock(_media.PositionNow(now)) : "";
@@ -283,26 +386,44 @@ internal sealed class NotchWindow
         if (state != _state)
         {
             _state = state;
-            var size = NotchRules.SizeOf(state);
-            _width.Target = size.Width;
-            _height.Target = size.Height;
-            _radius.Target = size.Radius;
-            if (state != NotchState.Hidden) EnsureShown();
-            if (_host.Dock.MotionOff)
+            if (state == NotchState.Expanded)
             {
-                _width.Snap();
-                _height.Snap();
-                _radius.Snap();
+                // Before the size is chosen: another song's lyrics go at once, so the pill doesn't grow for them.
+                LoadLyrics();
+                ReadVolume();
+                UpdatePlayers();
             }
+            if (state != NotchState.Hidden) EnsureShown();
+            Retarget();
         }
         if (state == NotchState.Expanded && _media.Playing) _clockTimer.Start();
         else _clockTimer.Stop();
         if (state == NotchState.Expanded) UpdateClock();
         UpdateMovement();
+        UpdateLyricsTimer();
         if (!_loop.Running)
         {
             if (Step(0)) _loop.Start();
         }
+    }
+
+    /// <summary>The size of a view now: the expanded one is taller while it has lyrics.</summary>
+    private PillSize SizeFor(NotchState state) => NotchRules.SizeOf(state, LyricsShown);
+
+    /// <summary>The springs head for the current view's size (again, when the lyrics come or go).</summary>
+    private void Retarget()
+    {
+        var size = SizeFor(_state);
+        _width.Target = size.Width;
+        _height.Target = size.Height;
+        _radius.Target = size.Radius;
+        if (_host.Dock.MotionOff)
+        {
+            _width.Snap();
+            _height.Snap();
+            _radius.Snap();
+        }
+        if (!_loop.Running && Step(0)) _loop.Start();
     }
 
     private bool Step(double dt)
@@ -337,7 +458,7 @@ internal sealed class NotchWindow
         double opacity = 0;
         if (state == _state)
         {
-            var size = NotchRules.SizeOf(state);
+            var size = SizeFor(state);
             double near = Math.Clamp(1 - Math.Abs(w - size.Width) / (0.3 * size.Width), 0, 1)
                 * Math.Clamp(1 - Math.Abs(h - size.Height) / (0.4 * size.Height), 0, 1);
             opacity = Math.Round(near * near, 3);
@@ -378,6 +499,290 @@ internal sealed class NotchWindow
                 visual.StopAnimation("Scale");
                 visual.Scale = new Vector3(1, still, 1);
             }
+        }
+    }
+
+    // ---------------------------------------------------------------- Moving in the song
+
+    private void HookSeek()
+    {
+        _seekArea.PointerPressed += (_, e) =>
+        {
+            if (_media.Duration <= TimeSpan.Zero) return;
+            _seeking = _seekArea.CapturePointer(e.Pointer);
+            ShowSeek(e.GetCurrentPoint(_seekArea).Position.X);
+            e.Handled = true;
+        };
+        _seekArea.PointerMoved += (_, e) =>
+        {
+            if (_seeking) ShowSeek(e.GetCurrentPoint(_seekArea).Position.X);
+        };
+        _seekArea.PointerReleased += (_, e) =>
+        {
+            if (!_seeking) return;
+            e.Handled = true;
+            double f = Math.Clamp(e.GetCurrentPoint(_seekArea).Position.X / _seekArea.Width, 0, 1);
+            _seekArea.ReleasePointerCapture(e.Pointer);
+            _seeking = false;
+            _ = _sessions.SeekAsync(_media.Duration * f);
+        };
+        _seekArea.PointerCaptureLost += (_, _) =>
+        {
+            if (!_seeking) return;
+            _seeking = false;
+            UpdateClock();
+        };
+    }
+
+    private void ShowSeek(double x)
+    {
+        double f = Math.Clamp(x / _seekArea.Width, 0, 1);
+        _fill.Width = Math.Round(_track.Width * f);
+        _elapsed.Text = MediaInfo.Clock(_media.Duration * f);
+    }
+
+    // ---------------------------------------------------------------- Volume
+
+    private (Border, FontIcon) MuteButton()
+    {
+        var glyph = new FontIcon { Glyph = "\uE995", FontFamily = Glyphs, FontSize = 13 };
+        var button = new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(14), Background = Brushes.Of(0x00FFFFFF), Child = glyph };
+        Hook(button, () =>
+        {
+            if (_volume is null) return;
+            AppVolume.ToggleMute(_media.AppId);
+            ReadVolume();
+        }, 0x00FFFFFF, 0x22FFFFFF);
+        return (button, glyph);
+    }
+
+    private void HookVolumeSlider(Canvas slider, double width)
+    {
+        void SetFrom(double x)
+        {
+            float level = (float)Math.Clamp(x / width, 0, 1);
+            if (_volume is { } old && Math.Abs(old - level) < 0.005f && !_volumeMuted) return;
+            var (set, _) = AppVolume.Set(_media.AppId, _ => level);
+            _volume = set;
+            if (level > 0) _volumeMuted = false;
+            RenderVolume();
+        }
+        slider.PointerPressed += (_, e) =>
+        {
+            if (_volume is null) return;
+            _volumeDragging = slider.CapturePointer(e.Pointer);
+            SetFrom(e.GetCurrentPoint(slider).Position.X);
+            e.Handled = true;
+        };
+        slider.PointerMoved += (_, e) =>
+        {
+            if (_volumeDragging) SetFrom(e.GetCurrentPoint(slider).Position.X);
+        };
+        slider.PointerReleased += (_, e) =>
+        {
+            e.Handled = true;
+            if (!_volumeDragging) return;
+            slider.ReleasePointerCapture(e.Pointer);
+            _volumeDragging = false;
+        };
+        slider.PointerCaptureLost += (_, _) => _volumeDragging = false;
+    }
+
+    /// <summary>The player's level (or the system's), read when the controls open and after a change.</summary>
+    private void ReadVolume()
+    {
+        var (level, muted, _) = AppVolume.Read(_media.AppId);
+        _volume = level;
+        _volumeMuted = muted;
+        RenderVolume();
+    }
+
+    private void RenderVolume()
+    {
+        double width = _volumeTrack.Width;
+        float level = _volume ?? 0;
+        double x = level * width;
+        _volumeFill.Width = Math.Max(0, x);
+        _volumeFill.Opacity = _volumeMuted ? 0.35 : 1;
+        Canvas.SetLeft(_volumeKnob, Math.Clamp(x - 6, 0, width - 12));
+        _volumeKnob.Visibility = _volume is null ? Visibility.Collapsed : Visibility.Visible;
+        _muteGlyph.Glyph = MediaPlayers.VolumeGlyph(level, _volumeMuted || _volume is null);
+        _volumePercent.Text = _volume is null ? "" : _volumeMuted ? Strings.Muted : $"{Math.Round(level * 100)}%";
+        // Without an output the row stays, faint, so the pill keeps its shape.
+        double opacity = _volume is null ? 0.4 : 1;
+        _mute.Opacity = _volumeRow.Opacity = opacity;
+    }
+
+    /// <summary>The wheel on the open controls changes the volume, 4% a notch, as in 1.x.</summary>
+    private void OnWheel(object sender, PointerRoutedEventArgs e)
+    {
+        if (_state != NotchState.Expanded || _volume is null) return;
+        e.Handled = true;
+        int delta = e.GetCurrentPoint(_root).Properties.MouseWheelDelta;
+        var (set, _) = AppVolume.Set(_media.AppId, v => v + Math.Sign(delta) * 0.04f);
+        _volume = set;
+        if (delta > 0) _volumeMuted = false;
+        RenderVolume();
+    }
+
+    // ---------------------------------------------------------------- Players
+
+    /// <summary>The name opens a list only when Windows knows more than one player.</summary>
+    private void UpdatePlayers()
+    {
+        int count = _simulated is not null ? _simulatedPlayers : _sessions.Players().Count;
+        _playerChevron.Visibility = count > 1 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private int _simulatedPlayers;
+
+    private void OpenPlayerMenu()
+    {
+        var players = _sessions.Players();
+        if (players.Count < 2) return;
+        var menu = new MenuFlyout { ShouldConstrainToRootBounds = false };
+        foreach (var player in players)
+        {
+            string id = player.Id;
+            var item = new ToggleMenuFlyoutItem
+            {
+                Text = player.Playing ? $"{player.Name}  ·  {Strings.Playing}" : player.Name,
+                IsChecked = player.Current,
+            };
+            item.Click += (_, _) => _sessions.Choose(id);
+            menu.Items.Add(item);
+        }
+        // A menu needs a window that can be active; the notch is one only while the menu is open.
+        _menuOpen = true;
+        WindowStyles.SetActivatable(_hwnd, true);
+        menu.Closed += (_, _) =>
+        {
+            _menuOpen = false;
+            WindowStyles.SetActivatable(_hwnd, false);
+            if (!_pointerIn)
+            {
+                _leaveTimer.Interval = TimeSpan.FromMilliseconds(500);
+                _leaveTimer.Start();
+            }
+        };
+        menu.ShowAt(_player, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
+    }
+
+    // ---------------------------------------------------------------- Lyrics
+
+    private bool LyricsShown => !_lyrics.IsEmpty && !_host.Shared.NotchLyricsOff;
+
+    /// <summary>
+    /// When the controls open, and when the song changes while they are open: the song's lyrics, asked for once
+    /// (LRCLIB, then the cache). Nothing is asked with the setting off, or for made-up media (measurement).
+    /// </summary>
+    private async void LoadLyrics()
+    {
+        if (_host.Shared.NotchLyricsOff || !_media.HasSession || _media.Title.Length == 0)
+        {
+            if (_lyricsKey.Length > 0 || !_lyrics.IsEmpty) SetLyrics("", Lyrics.None);
+            return;
+        }
+        string key = Lyrics.Key(_media.Artist, _media.Title, _media.Duration);
+        if (key == _lyricsKey) return;
+        SetLyrics(key, Lyrics.None);
+        if (_simulated is not null) return;
+        _lyricsSearch?.Cancel();
+        var search = _lyricsSearch = new CancellationTokenSource();
+        _lyricsSource ??= new LyricsSource(_host.Store.Paths.Cache);
+        try
+        {
+            var lyrics = await _lyricsSource.GetAsync(_media.Artist, _media.Title, _media.Album, _media.Duration, search.Token);
+            if (!search.IsCancellationRequested && key == _lyricsKey && !_closed) SetLyrics(key, lyrics);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private void SetLyrics(string key, Lyrics lyrics)
+    {
+        bool wasShown = LyricsShown;
+        _lyricsKey = key;
+        _lyrics = lyrics;
+        _lyricsIndex = int.MinValue;
+        _lyricsScroll = 0;
+        _lyricsLines.Children.Clear();
+        foreach (var line in lyrics.Lines)
+        {
+            var text = Text(12.5, bold: false, width: _lyricsLines.Width);
+            text.Text = line.Text.Length == 0 ? "\u266A" : line.Text;
+            text.Height = NotchRules.LyricLineHeight;
+            text.TextAlignment = TextAlignment.Center;
+            text.Foreground = Brushes.Of(_dim);
+            _lyricsLines.Children.Add(text);
+        }
+        _lyricsHost.Visibility = LyricsShown ? Visibility.Visible : Visibility.Collapsed;
+        FollowLyrics(animate: false);
+        UpdateLyricsTimer();
+        // The pill grows or shrinks to make room.
+        if (wasShown != LyricsShown && _state == NotchState.Expanded) Retarget();
+    }
+
+    /// <summary>Timed lyrics follow the song while the controls are open and it plays; otherwise nothing runs.</summary>
+    private void UpdateLyricsTimer()
+    {
+        bool run = LyricsShown && _lyrics.Synced && _shown && _state == NotchState.Expanded && _media.Playing && !_closed;
+        if (run && !_lyricsTimer.IsRunning) _lyricsTimer.Start();
+        else if (!run && _lyricsTimer.IsRunning) _lyricsTimer.Stop();
+    }
+
+    /// <summary>Lights the line being sung and slides it to the middle row.</summary>
+    private void FollowLyrics(bool animate)
+    {
+        if (_lyrics.IsEmpty) return;
+        if (!_lyrics.Synced)
+        {
+            Slide(-_lyricsScroll, animate);
+            return;
+        }
+        int index = _lyrics.IndexAt(_media.PositionNow(DateTimeOffset.Now) + NotchRules.LyricsLead);
+        if (index == _lyricsIndex) return;
+        _lyricsIndex = index;
+        for (int i = 0; i < _lyricsLines.Children.Count; i++)
+        {
+            if (_lyricsLines.Children[i] is not TextBlock line) continue;
+            bool current = i == index;
+            line.Foreground = Brushes.Of(current ? _text : _dim);
+            line.FontWeight = current ? FontWeights.SemiBold : FontWeights.Normal;
+            line.Opacity = current ? 1 : Math.Abs(i - index) == 1 ? 0.75 : 0.45;
+        }
+        Slide(NotchRules.LyricsOffset(index), animate);
+    }
+
+    private void Slide(double offset, bool animate)
+    {
+        _lyricsLines.TranslationTransition = animate && !_host.Dock.MotionOff ? _lyricsSlide : null;
+        _lyricsLines.Translation = new Vector3(0, (float)offset, 0);
+    }
+
+    /// <summary>Plain lyrics (without times) scroll a line a notch of the wheel.</summary>
+    private void OnLyricsWheel(object sender, PointerRoutedEventArgs e)
+    {
+        if (_lyrics.IsEmpty || _lyrics.Synced) return;
+        e.Handled = true;
+        int delta = e.GetCurrentPoint(_lyricsHost).Properties.MouseWheelDelta;
+        double max = Math.Max(0, (_lyrics.Lines.Count - NotchRules.LyricRows) * NotchRules.LyricLineHeight);
+        _lyricsScroll = Math.Clamp(_lyricsScroll - Math.Sign(delta) * NotchRules.LyricLineHeight, 0, max);
+        FollowLyrics(animate: true);
+    }
+
+    /// <summary>The lyrics setting changed: they go at once, or are asked for when the controls are open.</summary>
+    public void OnLyricsSettingChanged()
+    {
+        if (_host.Shared.NotchLyricsOff)
+        {
+            _lyricsSearch?.Cancel();
+            SetLyrics("", Lyrics.None);
+        }
+        else if (_state == NotchState.Expanded)
+        {
+            LoadLyrics();
         }
     }
 
@@ -481,6 +886,15 @@ internal sealed class NotchWindow
         _playGlyph.Foreground = Brushes.Of(pill);
         foreach (var cover in _covers)
             if (cover.Background is not ImageBrush) cover.Background = Brushes.Of(_faint);
+        _playerChevron.Foreground = Brushes.Of(_dim);
+        _muteGlyph.Foreground = Brushes.Of(_text);
+        _volumeTrack.Fill = Brushes.Of(_faint);
+        _volumeFill.Fill = Brushes.Of(_accent);
+        _volumeKnob.Fill = Brushes.Of(_text);
+        _volumePercent.Foreground = Brushes.Of(_dim);
+        foreach (var line in _lyricsLines.Children.OfType<TextBlock>()) line.Foreground = Brushes.Of(_dim);
+        _lyricsIndex = int.MinValue;
+        FollowLyrics(animate: false);
     }
 
     /// <summary>Above the top bar, which sits on the same edge and is topmost too: the notch is drawn over it.</summary>
@@ -492,7 +906,8 @@ internal sealed class NotchWindow
         if (_closed) return;
         _closed = true;
         _loop.Stop();
-        foreach (var timer in new[] { _hoverTimer, _leaveTimer, _peekTimer, _lingerTimer, _clockTimer }) timer.Stop();
+        foreach (var timer in new[] { _hoverTimer, _leaveTimer, _peekTimer, _lingerTimer, _clockTimer, _lyricsTimer }) timer.Stop();
+        _lyricsSearch?.Cancel();
         _sessions.Changed -= OnSessionsChanged;
         _host.Dock.FullscreenChanged -= Decide;
         _host.Dock.PaletteChanged -= Recolor;

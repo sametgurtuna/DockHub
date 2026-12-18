@@ -198,6 +198,9 @@ internal sealed class AppHost
             case "mediaNotchStyle":
                 Notch?.Recolor();
                 break;
+            case "notchLyricsOff":
+                Notch?.OnLyricsSettingChanged();
+                break;
             case "dragZonesOff":
                 DragZones.Sync();
                 break;

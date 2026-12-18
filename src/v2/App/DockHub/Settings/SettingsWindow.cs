@@ -267,6 +267,7 @@ internal sealed class SettingsWindow
             (NotchSize.Small, Strings.Small), (NotchSize.Medium, Strings.Medium), (NotchSize.Large, Strings.Large)], v => Shared.MediaNotchSize = v)));
         p.Children.Add(Row(Strings.NotchColors, Strings.NotchColorsHint, Choice(Shared.MediaNotchStyle, [
             (NotchStyle.CoverColor, Strings.FromTheCover), (NotchStyle.Black, Strings.Black), (NotchStyle.Theme, Strings.LikeTheTheme)], v => Shared.MediaNotchStyle = v)));
+        p.Children.Add(Row(Strings.ShowLyrics, Strings.ShowLyricsHint, Toggle(!Shared.NotchLyricsOff, on => Shared.NotchLyricsOff = !on)));
         var displays = Displays.All();
         if (displays.Count > 1)
         {

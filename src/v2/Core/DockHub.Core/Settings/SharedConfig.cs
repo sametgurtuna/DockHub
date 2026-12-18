@@ -246,6 +246,9 @@ public sealed class SharedConfig
 
     public NotchStyle MediaNotchStyle { get => Root.GetEnum("mediaNotchStyle", NotchStyle.CoverColor); set => SetEnum("mediaNotchStyle", value); }
 
+    /// <summary>The expanded notch shows no lyrics (and asks LRCLIB for none). 1.x's "notchLyricsOff".</summary>
+    public bool NotchLyricsOff { get => Root.GetBool("notchLyricsOff", false); set => SetBool("notchLyricsOff", value); }
+
     /// <summary>The display the notch is on (device name); null for the dock's display. 1.x's "mediaNotchDisplay".</summary>
     public string? MediaNotchDisplay
     {

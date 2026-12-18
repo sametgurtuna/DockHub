@@ -131,4 +131,58 @@ public class NotchTests
     }
 
     private static uint Max(uint c) => Math.Max(c >> 16 & 0xFF, Math.Max(c >> 8 & 0xFF, c & 0xFF));
+
+    [Fact]
+    public void The_chosen_player_is_followed_while_it_is_there()
+    {
+        var sessions = new List<(string Id, bool Playing)> { ("Chrome", false), ("Spotify.exe", true), ("VLC", false) };
+        Assert.Equal(2, MediaPlayers.Pick(sessions, windowsCurrent: 0, chosen: "vlc"));
+        // Chosen and gone: Windows' current one, then one that plays, then the first.
+        Assert.Equal(0, MediaPlayers.Pick(sessions, windowsCurrent: 0, chosen: "Foobar"));
+        Assert.Equal(1, MediaPlayers.Pick(sessions, windowsCurrent: -1, chosen: null));
+        Assert.Equal(0, MediaPlayers.Pick([("Chrome", false), ("VLC", false)], windowsCurrent: -1, chosen: null));
+        Assert.Equal(-1, MediaPlayers.Pick([], windowsCurrent: -1, chosen: "VLC"));
+    }
+
+    [Fact]
+    public void A_players_audio_is_found_by_its_process_name()
+    {
+        Assert.True(MediaPlayers.AudioBelongsTo("Spotify", "Spotify.exe"));
+        Assert.True(MediaPlayers.AudioBelongsTo("chrome", "Chrome"));
+        Assert.True(MediaPlayers.AudioBelongsTo("msedge", "MSEdge"));
+        Assert.False(MediaPlayers.AudioBelongsTo("Music.UI", "Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"));
+        Assert.False(MediaPlayers.AudioBelongsTo("vlc", "Spotify.exe"));
+        Assert.False(MediaPlayers.AudioBelongsTo("ab", "abc.exe"));
+        Assert.False(MediaPlayers.AudioBelongsTo("Spotify", ""));
+    }
+
+    [Fact]
+    public void Volume_glyphs_follow_the_level()
+    {
+        Assert.Equal("\uE74F", MediaPlayers.VolumeGlyph(0.5, muted: true));
+        Assert.Equal("\uE74F", MediaPlayers.VolumeGlyph(0, muted: false));
+        Assert.Equal("\uE993", MediaPlayers.VolumeGlyph(0.2, muted: false));
+        Assert.Equal("\uE994", MediaPlayers.VolumeGlyph(0.5, muted: false));
+        Assert.Equal("\uE995", MediaPlayers.VolumeGlyph(0.9, muted: false));
+    }
+
+    [Fact]
+    public void Lyrics_are_on_unless_1x_turned_them_off()
+    {
+        var root = new JsonObject();
+        var c = new SharedConfig(root);
+        Assert.False(c.NotchLyricsOff);
+        c.NotchLyricsOff = true;
+        Assert.True(root["notchLyricsOff"]!.GetValue<bool>());
+        Assert.True(new SharedConfig(new JsonObject { ["notchLyricsOff"] = true }).NotchLyricsOff);
+    }
+
+    [Fact]
+    public void The_cache_is_in_the_custom_home_or_apart_from_the_roaming_settings()
+    {
+        var custom = new SettingsPaths("/tmp/dockhub-home");
+        Assert.Equal(Path.Combine(custom.Root, "cache"), custom.Cache);
+        var split = new SettingsPaths("/tmp/roaming/DockHub", "/tmp/local/DockHub/cache");
+        Assert.Equal(Path.GetFullPath("/tmp/local/DockHub/cache"), split.Cache);
+    }
 }

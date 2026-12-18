@@ -15,17 +15,26 @@ public readonly record struct PillSize(double Width, double Height, double Radiu
     public PillSize Scaled(double scale) => new(Width * scale, Height * scale, Radius * scale);
 }
 
-/// <summary>The notch's sizes and timings, as 1.x has them (without the lyrics and volume rows of its expanded view).</summary>
+/// <summary>The notch's sizes and timings, as 1.x has them.</summary>
 public static class NotchRules
 {
     /// <summary>It comes out of, and goes back into, a thin line at the top edge.</summary>
     public static readonly PillSize Hidden = new(90, 0, 13);
     public static readonly PillSize Collapsed = new(164, 30, 13);
     public static readonly PillSize Compact = new(300, 50, 20);
-    public static readonly PillSize Expanded = new(360, 168, 28);
+    /// <summary>The cover, the words, the progress, the controls and the volume.</summary>
+    public static readonly PillSize Expanded = new(360, 204, 28);
 
-    /// <summary>The window: the expanded pill and room for the spring to swing a little past it.</summary>
-    public const double WindowWidth = 384, WindowHeight = 184;
+    /// <summary>Lyrics under the volume: three lines, the one being sung in the middle.</summary>
+    public const double LyricLineHeight = 22;
+    public const int LyricRows = 3;
+    public static readonly PillSize ExpandedWithLyrics = new(360, Expanded.Height + LyricLineHeight * LyricRows + 10, 28);
+
+    /// <summary>Lines light up a moment early: the eye reads ahead of the voice.</summary>
+    public static readonly TimeSpan LyricsLead = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>The window: the largest pill and room for the spring to swing a little past it.</summary>
+    public const double WindowWidth = 384, WindowHeight = 296;
 
     /// <summary>A paused player keeps the notch this long; then it goes until playback starts again.</summary>
     public static readonly TimeSpan PausedLinger = TimeSpan.FromSeconds(30);
@@ -40,13 +49,16 @@ public static class NotchRules
         _ => 1.0,
     };
 
-    public static PillSize SizeOf(NotchState state) => state switch
+    public static PillSize SizeOf(NotchState state, bool lyrics = false) => state switch
     {
         NotchState.Collapsed => Collapsed,
         NotchState.Compact => Compact,
-        NotchState.Expanded => Expanded,
+        NotchState.Expanded => lyrics ? ExpandedWithLyrics : Expanded,
         _ => Hidden,
     };
+
+    /// <summary>The top of the lyric lines so the one being sung (or the first, before it) sits in the middle row.</summary>
+    public static double LyricsOffset(int index) => LyricLineHeight * (1 - Math.Max(index, 0));
 }
 
 /// <summary>

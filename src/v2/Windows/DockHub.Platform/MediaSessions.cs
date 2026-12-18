@@ -8,8 +8,8 @@ using SessionManager = Windows.Media.Control.GlobalSystemMediaTransportControlsS
 namespace DockHub.Platform;
 
 /// <summary>
-/// What plays, from Windows' media controls (SMTC): the session Windows calls current, otherwise one that plays,
-/// otherwise the first. Events arrive on WinRT's threads and are handed to <c>post</c> (the UI thread), where
+/// What plays, from Windows' media controls (SMTC): the player chosen in the notch while it is there, otherwise the
+/// session Windows calls current, otherwise one that plays, otherwise the first (<see cref="MediaPlayers.Pick"/>). Events arrive on WinRT's threads and are handed to <c>post</c> (the UI thread), where
 /// <see cref="Current"/> is read and <see cref="Changed"/> raised. A port of 1.x's MediaService, without its WPF parts.
 /// </summary>
 public sealed class MediaSessions(Action<Action> post)
@@ -20,6 +20,7 @@ public sealed class MediaSessions(Action<Action> post)
     private int _version;
     private string _coverKey = "";
     private byte[]? _cover;
+    private string? _chosen;
 
     public MediaInfo Current { get; private set; } = MediaInfo.None;
 
@@ -57,9 +58,13 @@ public sealed class MediaSessions(Action<Action> post)
         {
             var all = _manager.GetSessions();
             SessionCount = all.Count;
-            session = _manager.GetCurrentSession()
-                ?? all.FirstOrDefault(s => s.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
-                ?? all.FirstOrDefault();
+            var current = _manager.GetCurrentSession();
+            var list = all.Select(s => (s.SourceAppUserModelId ?? "", IsPlaying(s))).ToList();
+            int windows = current is null ? -1 : all.ToList().FindIndex(s => s.SourceAppUserModelId == current.SourceAppUserModelId);
+            int pick = MediaPlayers.Pick(list, windows, _chosen);
+            // A chosen player that closed is forgotten: Windows' choice again.
+            if (_chosen is not null && (pick < 0 || !string.Equals(list[pick].Item1, _chosen, StringComparison.OrdinalIgnoreCase))) _chosen = null;
+            session = pick >= 0 ? all[pick] : null;
         }
         catch (Exception e)
         {
@@ -165,6 +170,50 @@ public sealed class MediaSessions(Action<Action> post)
             return null;
         }
     }
+
+    private static bool IsPlaying(Session session)
+    {
+        try
+        {
+            return session.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>The players Windows knows now, the followed one marked (the notch's list, when there are several).</summary>
+    public IReadOnlyList<MediaPlayer> Players()
+    {
+        var players = new List<MediaPlayer>();
+        if (_manager is null) return players;
+        try
+        {
+            foreach (var session in _manager.GetSessions())
+            {
+                string id = session.SourceAppUserModelId ?? "";
+                if (id.Length == 0) continue;
+                bool current = string.Equals(id, _session?.SourceAppUserModelId, StringComparison.OrdinalIgnoreCase);
+                players.Add(new MediaPlayer(id, MediaInfo.FriendlyAppName(id), IsPlaying(session), current));
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Warn("media players: " + e.Message);
+        }
+        return players;
+    }
+
+    /// <summary>Follows one player until it closes (1.x's player list).</summary>
+    public void Choose(string id)
+    {
+        _chosen = id;
+        Select();
+    }
+
+    /// <summary>Moves the song to a point, when the player allows it.</summary>
+    public Task<bool> SeekAsync(TimeSpan position) => Command(s => s.TryChangePlaybackPositionAsync(position.Ticks).AsTask());
 
     public Task<bool> PlayPauseAsync() => Command(s => s.TryTogglePlayPauseAsync().AsTask());
 

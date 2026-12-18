@@ -485,7 +485,10 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 shared.Edge = DockEdge.Left;
                 await Task.Delay(2500);
                 int? wideAfter = bar.ScreenRectOf(widget.Id)?.Width;
-                parts.Add($"dock on the left: bar on {bar.EdgeOf}, the bar's widget {wideBefore?.ToString() ?? "(none)"} -> {wideAfter?.ToString() ?? "(none)"} px wide");
+                var d = host.Dock.WindowRect;
+                double stripEnd = bar.ReservedStrip?.Bottom ?? 0;
+                parts.Add($"dock on the left: bar on {bar.EdgeOf}, the bar's widget {wideBefore?.ToString() ?? "(none)"} -> {wideAfter?.ToString() ?? "(none)"} px wide, "
+                    + $"dock at {d.X},{d.Y} {d.Width}x{d.Height}, below the bar's strip ({stripEnd}): {d.Y >= stripEnd}");
                 ShotScreen("screen-bar-dock-left");
                 shared.Edge = edge;
                 await Task.Delay(1500);

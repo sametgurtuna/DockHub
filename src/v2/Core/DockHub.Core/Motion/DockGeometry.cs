@@ -62,6 +62,25 @@ public static class DockGeometry
     public static double MainLength(DockEdge edge, Box display) => IsVertical(edge) ? display.Height : display.Width;
 
     /// <summary>
+    /// The part of the display a dock on <paramref name="edge"/> may span when another bar holds the strip
+    /// <paramref name="strip"/> on <paramref name="other"/>, across the dock's ends (the top bar above a dock on a
+    /// side, as on a Mac): the display without that strip. A bar on the same axis leaves the display whole.
+    /// </summary>
+    public static Box Beside(Box display, DockEdge edge, DockEdge other, Box strip)
+    {
+        if (IsVertical(edge) == IsVertical(other) || strip.Width <= 0 || strip.Height <= 0) return display;
+        double left = display.X, top = display.Y, right = display.Right, bottom = display.Bottom;
+        switch (other)
+        {
+            case DockEdge.Top: top = Math.Clamp(strip.Bottom, top, bottom); break;
+            case DockEdge.Bottom: bottom = Math.Clamp(strip.Y, top, bottom); break;
+            case DockEdge.Left: left = Math.Clamp(strip.Right, left, right); break;
+            default: right = Math.Clamp(strip.X, left, right); break;
+        }
+        return new Box(left, top, right - left, bottom - top);
+    }
+
+    /// <summary>
     /// The window: <paramref name="length"/> along the edge, centered on the display, and <paramref name="depth"/> deep
     /// starting <paramref name="gap"/> away from <paramref name="edgeLine"/> (the screen edge, or the inner side of
     /// whatever already sits there, such as the taskbar). All in physical pixels.

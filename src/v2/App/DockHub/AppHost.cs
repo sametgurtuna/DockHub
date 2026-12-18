@@ -109,6 +109,8 @@ internal sealed class AppHost
         if (Shared.TopBar.Enabled) Bar = new DockWindow(this, Core.Settings.DockRole.Bar);
         Dock.Show();
         ShowBar();
+        // A dock on a side starts below the bar, which holds its strip only now.
+        if (Bar is { Reserving: true }) Dock.Relayout(snap: true);
         ApplyTaskbar();
         Power.Register(Dock.Hwnd);
 
@@ -146,6 +148,8 @@ internal sealed class AppHost
             // 1.x's top bar: turned on or off here; its edge, size and the rest are the bar's own.
             if (name == "topBar.enabled") SyncBar();
             else Bar?.OnSettingChanged(name);
+            // The bar's strip grew, shrank or went: a dock on a side follows it.
+            if (name is "topBar.size" or "topBar.layout" or "topBar.autoHide" or "topBar.edge") Dock.Relayout(snap: true);
             // A bar on a side edge (written by hand) draws its widgets small; nothing restarts if nothing changed.
             if (name == "topBar.edge") RunWidgets();
             return;
@@ -181,6 +185,8 @@ internal sealed class AppHost
             case "edge":
                 Dock.OnSettingChanged(name);
                 Bar?.OnSettingChanged(name);
+                // The bar may have moved after the dock placed itself beside it.
+                if (Bar is not null) Dock.Relayout(snap: true);
                 RunWidgets();
                 break;
             case "mediaNotch":
@@ -220,6 +226,7 @@ internal sealed class AppHost
             Bar.Close();
             Bar = null;
             Dock.SyncItems();
+            Dock.Relayout(snap: true);
             RunWidgets();
             return;
         }
@@ -227,6 +234,7 @@ internal sealed class AppHost
         Bar = new DockWindow(this, Core.Settings.DockRole.Bar);
         ShowBar();
         Dock.SyncItems();
+        Dock.Relayout(snap: true);
         RunWidgets();
         Notch?.Place();
         Notch?.BringToFront();

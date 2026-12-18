@@ -68,6 +68,11 @@ internal sealed partial class DockWindow
     public Task FirstFrameShown => _firstFrame?.Task ?? Task.CompletedTask;
     public FrameStats Frames => _loop.Stats;
     public bool Reserving => _appBar.Registered;
+
+    /// <summary>The strip this window holds at its edge, in physical pixels; null while it holds none.</summary>
+    public Box? ReservedStrip => _appBar.Registered
+        ? new Box(_appBar.Rect.Left, _appBar.Rect.Top, _appBar.Rect.Right - _appBar.Rect.Left, _appBar.Rect.Bottom - _appBar.Rect.Top)
+        : null;
     public Win32.RECT ReservedRect => _appBar.Rect;
 
     /// <summary>The dock, or 1.x's top bar: the same window with its own settings and items.</summary>
@@ -260,7 +265,9 @@ internal sealed partial class DockWindow
             edgeLine = DockGeometry.EdgeLine(Edge, ToBox(display.WorkArea));
         }
 
-        double mainDip = WindowMainLength(DockGeometry.MainLength(Edge, outer) / DpiScale);
+        // A dock on a side starts below the top bar's strip (and ends above one at the bottom), as on a Mac.
+        var span = !IsBar && _host.Bar is { ReservedStrip: { } barStrip } bar ? DockGeometry.Beside(outer, Edge, bar.EdgeOf, barStrip) : outer;
+        double mainDip = WindowMainLength(DockGeometry.MainLength(Edge, span) / DpiScale);
         // The name's room comes only with the pointer (a hop alone grows the window less).
         _labelRoomPlaced = SeeThrough && _grown && _pointerOver;
         double depthDip = SeeThrough ? m.Margin + m.Thickness + (_grown ? GrowRoom : 0) + (_labelRoomPlaced ? LabelRoom : 0) : m.Thickness;
@@ -271,7 +278,7 @@ internal sealed partial class DockWindow
             depthDip = TriggerPixels / DpiScale;
             gapDip = 0;
         }
-        var box = DockGeometry.Window(Edge, outer, edgeLine, Math.Round(gapDip * DpiScale),
+        var box = DockGeometry.Window(Edge, span, edgeLine, Math.Round(gapDip * DpiScale),
             Math.Ceiling(mainDip * DpiScale), Math.Ceiling(depthDip * DpiScale));
         var rect = new RectInt32((int)box.X, (int)box.Y, (int)box.Width, (int)box.Height);
         if (rect.X != WindowRect.X || rect.Y != WindowRect.Y || rect.Width != WindowRect.Width || rect.Height != WindowRect.Height)

@@ -77,4 +77,21 @@ public class GeometryTests
         Assert.Equal(1920, DockGeometry.EdgeLine(DockEdge.Right, work));
         Assert.Equal(0, DockGeometry.EdgeLine(DockEdge.Top, work));
     }
+
+    [Fact]
+    public void A_dock_on_a_side_stands_beside_the_top_bar_and_one_on_the_same_axis_does_not()
+    {
+        var display = new Box(0, 0, 1024, 768);
+        var top = new Box(0, 0, 1024, 56);
+        Assert.Equal(new Box(0, 56, 1024, 712), DockGeometry.Beside(display, DockEdge.Left, DockEdge.Top, top));
+        Assert.Equal(new Box(0, 56, 1024, 712), DockGeometry.Beside(display, DockEdge.Right, DockEdge.Top, top));
+        Assert.Equal(new Box(0, 0, 1024, 720), DockGeometry.Beside(display, DockEdge.Left, DockEdge.Bottom, new Box(0, 720, 1024, 48)));
+        // The same axis (a dock at the bottom, the bar at the top), or no strip: the whole display.
+        Assert.Equal(display, DockGeometry.Beside(display, DockEdge.Bottom, DockEdge.Top, top));
+        Assert.Equal(display, DockGeometry.Beside(display, DockEdge.Left, DockEdge.Top, new Box(0, 0, 0, 0)));
+        // A strip pushed past a taskbar on that edge: the dock starts below all of it.
+        Assert.Equal(new Box(0, 104, 1024, 664), DockGeometry.Beside(display, DockEdge.Left, DockEdge.Top, new Box(0, 48, 1024, 56)));
+        // A second display to the right: its own coordinates.
+        Assert.Equal(new Box(1024, 40, 800, 560), DockGeometry.Beside(new Box(1024, 0, 800, 600), DockEdge.Left, DockEdge.Top, new Box(1024, 0, 800, 40)));
+    }
 }

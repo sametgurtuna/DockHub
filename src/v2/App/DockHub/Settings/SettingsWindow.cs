@@ -243,12 +243,9 @@ internal sealed class SettingsWindow
         p.Children.Add(Row(Strings.ShowRunningApps, Strings.ShowRunningAppsHint, Toggle(Shared.ShowRunningApps, on => Shared.ShowRunningApps = on)));
         p.Children.Add(Row(Strings.PreviewPeek, Strings.PreviewPeekHint, Toggle(Shared.PreviewPeek, on => Shared.PreviewPeek = on)));
         p.Children.Add(Row(Strings.WinNumbers, Strings.WinNumbersHint, Toggle(Shared.WinNumberHotkeys, on => Shared.WinNumberHotkeys = on)));
-        // The shortcuts as set (in 1.x's settings or here, later); changing them comes with the shortcut recorder.
+        // The shortcuts, shared with 1.x: click, then press the keys (Backspace turns one off, Esc keeps it).
         foreach (var action in DockHub.Core.Input.HotkeyActions.All)
-        {
-            string shown = Shared.HotkeyFor(action.Id)?.ToString() ?? Strings.ShortcutOff;
-            p.Children.Add(Row(Strings.ShortcutName(action.Id), null, new TextBlock { Text = shown, Opacity = 0.8 }));
-        }
+            p.Children.Add(Row(Strings.ShortcutName(action.Id), Strings.ShortcutHint, ShortcutRecorder(action.Id)));
         p.Children.Add(Row(Strings.StartWithWindows, Strings.StartWithWindowsHint, Toggle(Shared.StartWithWindows && Startup.IsThisApp(), on =>
         {
             if (Shared.StartWithWindows == on) Startup.Set(on);
@@ -347,6 +344,71 @@ internal sealed class SettingsWindow
         row.Children.Add(label);
         return row;
     }
+
+    private FrameworkElement ShortcutRecorder(string action)
+    {
+        string Shown() => Shared.HotkeyFor(action)?.ToString() ?? Strings.ShortcutOff;
+        var record = new Button { Content = Shown(), MinWidth = 150 };
+        bool listening = false;
+        record.Click += (_, _) =>
+        {
+            listening = true;
+            record.Content = Strings.ShortcutPress;
+        };
+        record.LostFocus += (_, _) =>
+        {
+            listening = false;
+            record.Content = Shown();
+        };
+        record.PreviewKeyDown += (_, e) =>
+        {
+            if (!listening) return;
+            e.Handled = true;
+            var key = e.Key;
+            if (key is Windows.System.VirtualKey.Control or Windows.System.VirtualKey.Menu or Windows.System.VirtualKey.Shift
+                or Windows.System.VirtualKey.LeftWindows or Windows.System.VirtualKey.RightWindows
+                or Windows.System.VirtualKey.LeftControl or Windows.System.VirtualKey.RightControl
+                or Windows.System.VirtualKey.LeftMenu or Windows.System.VirtualKey.RightMenu
+                or Windows.System.VirtualKey.LeftShift or Windows.System.VirtualKey.RightShift)
+                return; // still choosing modifiers
+            uint modifiers = 0;
+            if (Down(Windows.System.VirtualKey.Control)) modifiers |= DockHub.Core.Input.Hotkey.Control;
+            if (Down(Windows.System.VirtualKey.Menu)) modifiers |= DockHub.Core.Input.Hotkey.Alt;
+            if (Down(Windows.System.VirtualKey.Shift)) modifiers |= DockHub.Core.Input.Hotkey.Shift;
+            if (Down(Windows.System.VirtualKey.LeftWindows) || Down(Windows.System.VirtualKey.RightWindows)) modifiers |= DockHub.Core.Input.Hotkey.Win;
+            listening = false;
+            if (key == Windows.System.VirtualKey.Escape && modifiers == 0)
+            {
+                record.Content = Shown();
+                return;
+            }
+            if (key is Windows.System.VirtualKey.Back or Windows.System.VirtualKey.Delete && modifiers == 0)
+            {
+                Write(() => Shared.SetHotkey(action, null));
+                record.Content = Shown();
+                return;
+            }
+            // Read back through the text form: a shortcut 1.x couldn't read isn't written.
+            var hotkey = DockHub.Core.Input.Hotkey.Parse(new DockHub.Core.Input.Hotkey(modifiers, (uint)key).ToString());
+            if (hotkey is null)
+            {
+                record.Content = Strings.ShortcutNeedsModifier;
+                listening = true;
+                return;
+            }
+            Write(() => Shared.SetHotkey(action, hotkey));
+            record.Content = Shown();
+        };
+        var reset = Button(Strings.ShortcutDefault, () =>
+        {
+            Write(() => Shared.ResetHotkey(action));
+            record.Content = Shown();
+        });
+        return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { record, reset } };
+    }
+
+    private static bool Down(Windows.System.VirtualKey key) =>
+        Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
 
     private static Button Button(string text, Action click)
     {

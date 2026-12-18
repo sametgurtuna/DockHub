@@ -55,6 +55,10 @@ internal static class Strings
     public static string WinNumbers => T("Win+1 to Win+9 open dock apps", "Win+1 ile Win+9 dock uygulamalarını açar");
     public static string WinNumbersHint => T("While DockHub has the taskbar's place. Shift opens a new window.", "DockHub görev çubuğunun yerindeyken. Shift ile yeni pencere açılır.");
     public static string ShortcutOff => T("Off", "Kapalı");
+    public static string ShortcutHint => T("Click, then press the keys. Backspace turns it off.", "Tıklayıp tuşlara basın. Geri silme tuşu kapatır.");
+    public static string ShortcutPress => T("Press the keys...", "Tuşlara basın...");
+    public static string ShortcutNeedsModifier => T("Add Ctrl, Alt or Win", "Ctrl, Alt ya da Win ekleyin");
+    public static string ShortcutDefault => T("Default", "Varsayılan");
     public static string ShortcutName(string action) => action switch
     {
         "toggle-dock" => T("Show the dock", "Dock'u göster"),

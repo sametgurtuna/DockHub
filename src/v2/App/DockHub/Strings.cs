@@ -31,6 +31,7 @@ internal static class Strings
     public static string Large => T("Large", "Büyük");
     public static string Edge => T("Position", "Konum");
     public static string Display => T("Display", "Ekran");
+    public static string StartWithWindows => T("Start with Windows", "Windows ile başlat");
     public static string DisplayNumber(int number, bool main) => main ? T($"Display {number} (main)", $"Ekran {number} (ana)") : T($"Display {number}", $"Ekran {number}");
     public static string Bottom => T("Bottom", "Alt");
     public static string Top => T("Top", "Üst");

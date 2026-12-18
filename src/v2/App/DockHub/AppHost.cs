@@ -133,6 +133,11 @@ internal sealed class AppHost
                 Dock.OnSettingChanged(name);
                 RunWidgets();
                 break;
+            case "startWithWindows":
+                // Written when the setting changes, not at every start: a 2.0 build being tried doesn't take
+                // 1.x's place at sign-in until the user asks (the installer sets it from Faz 9 on).
+                Startup.Set(Shared.StartWithWindows);
+                break;
             default:
                 Dock.OnSettingChanged(name);
                 break;

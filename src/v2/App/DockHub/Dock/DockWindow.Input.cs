@@ -196,6 +196,12 @@ internal sealed partial class DockWindow
         menu.Items.Add(Toggle(Strings.ShowRunningApps, Shared.ShowRunningApps, on => Shared.ShowRunningApps = on));
         menu.Items.Add(Toggle(Strings.ReplaceTaskbar, Shared.TaskbarMode == TaskbarMode.Replace,
             on => Shared.TaskbarMode = on ? TaskbarMode.Replace : TaskbarMode.ShowBoth));
+        menu.Items.Add(Toggle(Strings.StartWithWindows, Shared.StartWithWindows && Startup.IsThisApp(), on =>
+        {
+            // Turning it on when the setting already says on (1.x wrote it) still points sign-in at this build.
+            if (Shared.StartWithWindows == on) Startup.Set(on);
+            else Shared.StartWithWindows = on;
+        }));
 
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Item(Strings.SettingsFolder, () => ShellLaunch.Start(_host.Store.Paths.Root)));

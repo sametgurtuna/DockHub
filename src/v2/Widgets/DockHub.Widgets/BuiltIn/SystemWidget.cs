@@ -38,6 +38,10 @@ public sealed class SystemWidget : Widget
     {
         (JsonObject view, double width) = Context.Variant switch
         {
+            // On a side edge, whatever the variant: the processor as a ring with its number, memory as a bar under it.
+            _ when Context.Globals.Compact => (View.Column(3,
+                View.Ring(_cpu ?? 0, 32, Tone(_cpu), View.Text(Percent(_cpu), "caption")),
+                View.Bar(_memory ?? 0, Tone(_memory))), 40.0),
             "rings" => (View.Row(8,
                 View.Ring(_cpu ?? 0, 32, Tone(_cpu), View.Text(Percent(_cpu), "caption")),
                 View.Ring(_memory ?? 0, 32, Tone(_memory), View.Text(Percent(_memory), "caption"))), 92.0),

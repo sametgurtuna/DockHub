@@ -195,7 +195,7 @@ internal sealed partial class DockWindow
                 item.Depth = m.WidgetHeight;
                 // Along a side edge a widget is as long as the bar is thick; along the bottom or top, as wide as its
                 // view asked (kept from the last view, so coming back from a side edge doesn't cut it).
-                item.Length = Vertical ? m.WidgetHeight : _widgetWidths.GetValueOrDefault(item.Id, DefaultWidgetLength);
+                item.Length = Vertical ? m.WidgetHeight : _widgetWidths.GetValueOrDefault(WidthKey(item.Id), DefaultWidgetLength);
                 item.Replace(WidgetContent(item));
                 break;
         }
@@ -214,12 +214,19 @@ internal sealed partial class DockWindow
         else if (element.Parent is Viewbox box) box.Child = null;
         if (!Vertical) return element;
         // On a side edge a widget is drawn at its own width and scaled to fit the bar's thickness.
-        element.Width = _widgetWidths.GetValueOrDefault(item.Id, DefaultWidgetLength);
+        element.Width = _widgetWidths.GetValueOrDefault(WidthKey(item.Id), CompactWidgetLength);
         element.Height = Metrics.WidgetHeight;
-        return new Viewbox { Child = element, Stretch = Stretch.Uniform };
+        // Widgets draw a small layout there (compact); one that still asks for more room is scaled down, never up.
+        return new Viewbox { Child = element, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly };
     }
 
+    /// <summary>The width each widget's last view asked for, kept apart for side edges (their small layouts).</summary>
     private readonly Dictionary<string, double> _widgetWidths = [];
+
+    private string WidthKey(string id) => Vertical ? id + "|side" : id;
+
+    /// <summary>A widget's width on a side edge before its small layout comes.</summary>
+    private const double CompactWidgetLength = 44;
 
     // ---------------------------------------------------------------- Item content
 
@@ -318,7 +325,7 @@ internal sealed partial class DockWindow
             item.Dimmed = false;
             item.Inner.Opacity = 1;
         }
-        _widgetWidths[id] = width;
+        _widgetWidths[WidthKey(id)] = width;
         if (Vertical)
         {
             item.Widget.Element.Width = width;

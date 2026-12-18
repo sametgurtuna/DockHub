@@ -30,8 +30,13 @@ public sealed class ClockWidget : Widget
         var now = DateTime.Now;
         string time = Format(now, Seconds, Context.Globals.TimeFormat, CultureInfo.CurrentCulture);
         string date = now.ToString("ddd d MMM", CultureInfo.CurrentCulture);
+        bool compact = Context.Globals.Compact;
         JsonObject body = Context.Variant switch
         {
+            // On a side edge: hours over minutes, as 1.x shows it there.
+            "digital" or "" when compact => View.Column(0,
+                View.Text(Hours(now, Context.Globals.TimeFormat, CultureInfo.CurrentCulture), "title"),
+                View.Text(now.ToString("mm", CultureInfo.CurrentCulture), "title", "dim")),
             // The minute hand as a ring around the time: the dock's own look for "analog".
             "analog" => View.Ring(now.Minute / 60.0 + now.Second / 3600.0, 40, "accent", View.Text(Format(now, false, Context.Globals.TimeFormat, CultureInfo.CurrentCulture, hourOnly: true), "caption")),
             "calendar" => View.Column(0, View.Text(now.Day.ToString(CultureInfo.CurrentCulture), "title", "accent"), View.Text(now.ToString("ddd", CultureInfo.CurrentCulture), "caption", "dim")),
@@ -39,11 +44,19 @@ public sealed class ClockWidget : Widget
         };
         double width = Context.Variant switch
         {
+            _ when compact => 44,
             "analog" => 56,
             "calendar" => 56,
             _ => Math.Max(84, 18 + time.Length * 9.5),
         };
         Context.Show(View.Button("seconds", body), width);
+    }
+
+    /// <summary>The hour alone, in the format's 12 or 24 hours.</summary>
+    public static string Hours(DateTime time, string format, CultureInfo culture)
+    {
+        bool twelve = format == "TwelveHour" || (format != "TwentyFourHour" && culture.DateTimeFormat.ShortTimePattern.Contains('h'));
+        return time.ToString(twelve ? "%h" : "HH", culture);
     }
 
     /// <summary>"System" follows Windows' own format; the other two are fixed (1.x's TimeFormat values).</summary>

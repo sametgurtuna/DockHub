@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json.Nodes;
 using DockHub.Core.Diagnostics;
 using DockHub.Core.Hosting;
+using DockHub.Core.Motion;
 using DockHub.Core.Power;
 using DockHub.Core.Settings;
 using DockHub.Dock;
@@ -128,6 +129,10 @@ internal sealed class AppHost
             case "timeFormat" or "language":
                 RunWidgets();
                 break;
+            case "edge":
+                Dock.OnSettingChanged(name);
+                RunWidgets();
+                break;
             default:
                 Dock.OnSettingChanged(name);
                 break;
@@ -219,7 +224,13 @@ internal sealed class AppHost
             .Where(i => i.Kind == DockItemKind.Widget && !string.IsNullOrEmpty(i.Widget))
             .Select(i => new WidgetInstance(i.Id, i.Widget!, i.Variant, i.Settings))
             .ToList();
-        var globals = new JsonObject { ["timeFormat"] = Shared.TimeFormat, ["language"] = Shared.Language.ToString() };
+        var globals = new JsonObject
+        {
+            ["timeFormat"] = Shared.TimeFormat,
+            ["language"] = Shared.Language.ToString(),
+            // On a side edge widgets get a square: they draw their small layouts.
+            ["compact"] = DockGeometry.IsVertical(Shared.Edge),
+        };
         Widgets.Run(instances, globals, PowerProfile.Saving);
     }
 

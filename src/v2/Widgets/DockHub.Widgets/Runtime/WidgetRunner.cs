@@ -60,7 +60,10 @@ public sealed class WidgetRunner : IDisposable
 
     private void Run(JsonObject message)
     {
-        _globals = WidgetGlobals.From(message["globals"] as JsonObject);
+        var globals = WidgetGlobals.From(message["globals"] as JsonObject);
+        // New globals (another clock format, a side edge): every widget starts again and draws for them.
+        bool restartAll = globals != _globals;
+        _globals = globals;
         bool saving = message.GetBool("saving", _saving);
         var wanted = new Dictionary<string, JsonObject>();
         if (message["instances"] is JsonArray list)
@@ -72,7 +75,7 @@ public sealed class WidgetRunner : IDisposable
             foreach (var (id, instance) in _instances.ToList())
             {
                 // Removed, or changed (another variant or settings from the dock): stopped, and started again below.
-                if (wanted.TryGetValue(id, out var entry) && instance.SameAs(entry)) continue;
+                if (!restartAll && wanted.TryGetValue(id, out var entry) && instance.SameAs(entry)) continue;
                 _instances.Remove(id);
                 StopInstance(instance);
             }

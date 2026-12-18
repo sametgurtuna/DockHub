@@ -247,6 +247,41 @@ public class WidgetRunnerTests
     }
 
     [Fact]
+    public void New_globals_restart_every_widget_and_reach_it()
+    {
+        using var h = new Harness();
+        Probe.Starts = 0;
+        h.Run(("a", "probe", null), ("b", "probe", null));
+        Assert.Equal(2, Probe.Starts);
+        var list = new JsonArray { new JsonObject { ["id"] = "a", ["type"] = "probe" }, new JsonObject { ["id"] = "b", ["type"] = "probe" } };
+        var globals = new WidgetGlobals("System", "System", Compact: true).ToJson();
+        h.Runner.Handle(WidgetProtocol.Message(WidgetProtocol.Run, m => { m["instances"] = list.DeepClone(); m["globals"] = globals.DeepClone(); }));
+        h.Runner.Drain();
+        Assert.Equal(4, Probe.Starts);
+        h.Runner.Handle(WidgetProtocol.Message(WidgetProtocol.Run, m => { m["instances"] = list.DeepClone(); m["globals"] = globals.DeepClone(); }));
+        h.Runner.Drain();
+        Assert.Equal(4, Probe.Starts);
+        Assert.True(WidgetGlobals.From(globals).Compact);
+    }
+
+    [Fact]
+    public void Built_in_widgets_draw_small_on_a_side_edge()
+    {
+        using var h = new Harness();
+        var list = new JsonArray();
+        foreach (string variant in new[] { "digital", "analog", "calendar" })
+            list.Add(new JsonObject { ["id"] = "c-" + variant, ["type"] = "clock", ["variant"] = variant });
+        foreach (string variant in new[] { "numbers", "rings", "bars" })
+            list.Add(new JsonObject { ["id"] = "s-" + variant, ["type"] = "system", ["variant"] = variant });
+        h.Runner.Handle(WidgetProtocol.Message(WidgetProtocol.Run, m => { m["instances"] = list; m["globals"] = new WidgetGlobals("TwentyFourHour", "System", Compact: true).ToJson(); }));
+        h.Runner.Drain();
+        Assert.Empty(h.Of(WidgetProtocol.Error));
+        var views = h.Of(WidgetProtocol.View);
+        Assert.Equal(6, views.Count);
+        Assert.All(views, v => Assert.True(v["width"]!.GetValue<double>() <= 44, $"{v["id"]} asked for {v["width"]}"));
+    }
+
+    [Fact]
     public void Clock_formats_follow_the_setting()
     {
         var time = new DateTime(2026, 12, 18, 21, 5, 9);
@@ -255,5 +290,7 @@ public class WidgetRunnerTests
         Assert.Equal("21:05:09", ClockWidget.Format(time, true, "TwentyFourHour", turkish));
         Assert.StartsWith("9:05", ClockWidget.Format(time, false, "TwelveHour", CultureInfo.InvariantCulture));
         Assert.Equal("21:05", ClockWidget.Format(time, false, "System", turkish));
+        Assert.Equal("21", ClockWidget.Hours(time, "TwentyFourHour", turkish));
+        Assert.Equal("9", ClockWidget.Hours(time, "TwelveHour", turkish));
     }
 }

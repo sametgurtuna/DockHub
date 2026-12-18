@@ -58,14 +58,20 @@ public interface IWidgetContext
     void Log(string message);
 }
 
-/// <summary>App settings widgets follow, sent by the dock.</summary>
-public sealed record WidgetGlobals(string TimeFormat, string Language)
+/// <summary>
+/// App settings widgets follow, sent by the dock. <see cref="Compact"/>: the dock stands on a side edge and a widget
+/// gets a square as wide as the bar is thick, so it draws a smaller layout (as 1.x's widgets do there). When these
+/// change, the widgets are started again.
+/// </summary>
+public sealed record WidgetGlobals(string TimeFormat, string Language, bool Compact = false)
 {
     public static readonly WidgetGlobals Default = new("System", "System");
 
-    public static WidgetGlobals From(JsonObject? o) => o is null ? Default : new(o.GetString("timeFormat") ?? "System", o.GetString("language") ?? "System");
+    public static WidgetGlobals From(JsonObject? o) => o is null
+        ? Default
+        : new(o.GetString("timeFormat") ?? "System", o.GetString("language") ?? "System", o.GetBool("compact", false));
 
-    public JsonObject ToJson() => new() { ["timeFormat"] = TimeFormat, ["language"] = Language };
+    public JsonObject ToJson() => new() { ["timeFormat"] = TimeFormat, ["language"] = Language, ["compact"] = Compact };
 }
 
 /// <summary>A kind of widget: its id (as stored in config.json), its name and its variants, the first being the default.</summary>

@@ -84,6 +84,19 @@ internal sealed class NotchWindow
     private readonly StackPanel _lyricsLines = new();
     private readonly Vector3Transition _lyricsSlide = new() { Duration = TimeSpan.FromMilliseconds(320) };
 
+    // A notice (a device, the charger, the battery, the wheel's volume): the compact size for a moment, over the music.
+    private sealed record Activity(string Glyph, string Title, string Detail, double? Level);
+    private static readonly TimeSpan ActivityFor = TimeSpan.FromSeconds(1.8);
+    private const double ActivityTrackWidth = 72;
+    private readonly Canvas _activityView;
+    private readonly FontIcon _activityIcon;
+    private readonly TextBlock _activityTitle, _activityDetail;
+    private readonly Rectangle _activityTrack, _activityFill;
+    private readonly DispatcherQueueTimer _activityTimer;
+    private Activity? _activity;
+    private DeviceNoticeSource? _devices;
+    private DesktopWatch? _desktop;
+
     private Spring _width = new(NotchRules.Hidden.Width), _height = new(NotchRules.Hidden.Height), _radius = new(NotchRules.Hidden.Radius);
     private NotchState _state = NotchState.Hidden;
     private MediaInfo _media = MediaInfo.None;
@@ -131,7 +144,7 @@ internal sealed class NotchWindow
 
         var ui = host.Ui;
         _loop = new FrameLoop(Step);
-        _hoverTimer = Timer(ui, 90, () => { if (_pointerIn && _state == NotchState.Collapsed) GoTo(NotchState.Compact); });
+        _hoverTimer = Timer(ui, 90, () => { if (_pointerIn && _activity is null && _state == NotchState.Collapsed) GoTo(NotchState.Compact); });
         _leaveTimer = Timer(ui, 300, () => { if (!_pointerIn && !_menuOpen && !_volumeDragging && !_seeking && _state is NotchState.Compact or NotchState.Expanded) GoTo(NotchState.Collapsed); });
         _peekTimer = Timer(ui, NotchRules.PeekFor.TotalMilliseconds, () =>
         {
@@ -143,6 +156,7 @@ internal sealed class NotchWindow
         _clockTimer.IsRepeating = true;
         _lyricsTimer = Timer(ui, 120, () => FollowLyrics(animate: true));
         _lyricsTimer.IsRepeating = true;
+        _activityTimer = Timer(ui, ActivityFor.TotalMilliseconds, EndActivity);
 
         _scaled.Children.Add(_shape);
         _scaled.Children.Add(_views);
@@ -247,7 +261,21 @@ internal sealed class NotchWindow
         _lyricsHost.PointerReleased += (_, args) => args.Handled = true;
         Place(_expanded, _lyricsHost, 18, NotchRules.Expanded.Height - 4);
 
-        foreach (var view in new[] { _collapsed, _compact, _expanded })
+        // A notice: its icon, a title and a detail, and a level (a battery's, the volume's) on the right.
+        _activityView = View(NotchRules.Compact);
+        var c = NotchRules.Compact;
+        _activityIcon = new FontIcon { Glyph = DeviceGlyphs.Other, FontFamily = Glyphs, FontSize = 18, Width = 28 };
+        Place(_activityView, _activityIcon, 14, 16);
+        _activityTitle = Text(12.5, bold: true, width: c.Width - 52 - 16);
+        _activityDetail = Text(11, bold: false, width: c.Width - 52 - 16);
+        Place(_activityView, _activityTitle, 52, 8);
+        Place(_activityView, _activityDetail, 52, 26);
+        _activityTrack = new Rectangle { Width = ActivityTrackWidth, Height = 4, RadiusX = 2, RadiusY = 2 };
+        _activityFill = new Rectangle { Width = 0, Height = 4, RadiusX = 2, RadiusY = 2 };
+        Place(_activityView, _activityTrack, c.Width - 18 - ActivityTrackWidth, 23);
+        Place(_activityView, _activityFill, c.Width - 18 - ActivityTrackWidth, 23);
+
+        foreach (var view in new[] { _collapsed, _compact, _expanded, _activityView })
         {
             view.Opacity = 0;
             view.Visibility = Visibility.Collapsed;
@@ -265,6 +293,7 @@ internal sealed class NotchWindow
         _host.Dock.DisplaysChanged += Place;
         Recolor();
         Place();
+        OnNoticeSettingsChanged();
         Update(_sessions.Current);
     }
 
@@ -349,9 +378,12 @@ internal sealed class NotchWindow
         UpdateMovement();
     }
 
-    private bool Shows(DateTimeOffset now) => _simulated is not null
+    /// <summary>A notice shows (never over a full-screen app); the music as the player, full screen and the desktop rule say.</summary>
+    private bool Shows(DateTimeOffset now) => _activity is not null ? !_host.Dock.FullscreenApp : MediaShows(now);
+
+    private bool MediaShows(DateTimeOffset now) => (_desktop?.DesktopInFront ?? true) && (_simulated is not null
         ? _simulated.HasSession && !_host.Dock.FullscreenApp
-        : _presence.Shows(_media, now, _host.Dock.FullscreenApp);
+        : _presence.Shows(_media, now, _host.Dock.FullscreenApp));
 
     /// <summary>Out or in, as the player and a full-screen app say; a paused player is looked at again when its time is up.</summary>
     private void Decide()
@@ -407,8 +439,10 @@ internal sealed class NotchWindow
         }
     }
 
-    /// <summary>The size of a view now: the expanded one is taller while it has lyrics.</summary>
-    private PillSize SizeFor(NotchState state) => NotchRules.SizeOf(state, LyricsShown);
+    /// <summary>The size of a view now: the expanded one is taller while it has lyrics, and a notice is compact.</summary>
+    private PillSize SizeFor(NotchState state) => _activity is not null && state != NotchState.Hidden
+        ? NotchRules.Compact
+        : NotchRules.SizeOf(state, LyricsShown);
 
     /// <summary>The springs head for the current view's size (again, when the lyrics come or go).</summary>
     private void Retarget()
@@ -445,20 +479,21 @@ internal sealed class NotchWindow
         _shape.CornerRadius = new CornerRadius(0, 0, r, r);
         Canvas.SetLeft(_shape, left);
         _viewsClip.Rect = new Windows.Foundation.Rect(left, 0, w, h);
-        Fade(_collapsed, NotchState.Collapsed, w, h);
-        Fade(_compact, NotchState.Compact, w, h);
-        Fade(_expanded, NotchState.Expanded, w, h);
+        bool music = _activity is null;
+        Fade(_collapsed, music && _state == NotchState.Collapsed, SizeFor(NotchState.Collapsed), w, h);
+        Fade(_compact, music && _state == NotchState.Compact, SizeFor(NotchState.Compact), w, h);
+        Fade(_expanded, music && _state == NotchState.Expanded, SizeFor(NotchState.Expanded), w, h);
+        Fade(_activityView, !music && _state != NotchState.Hidden, NotchRules.Compact, w, h);
         double f = _scale * _dpi;
         SetRegion((int)Math.Floor(left * f), 0, (int)Math.Ceiling(w * f), (int)Math.Ceiling(h * f));
     }
 
-    /// <summary>The view of the state being reached shows as the pill gets near its size; the others go at once.</summary>
-    private void Fade(Canvas view, NotchState state, double w, double h)
+    /// <summary>The view being reached shows as the pill gets near its size; the others go at once.</summary>
+    private static void Fade(Canvas view, bool current, PillSize size, double w, double h)
     {
         double opacity = 0;
-        if (state == _state)
+        if (current)
         {
-            var size = SizeFor(state);
             double near = Math.Clamp(1 - Math.Abs(w - size.Width) / (0.3 * size.Width), 0, 1)
                 * Math.Clamp(1 - Math.Abs(h - size.Height) / (0.4 * size.Height), 0, 1);
             opacity = Math.Round(near * near, 3);
@@ -471,7 +506,7 @@ internal sealed class NotchWindow
 
     private void UpdateMovement()
     {
-        bool moving = _shown && _media.Playing && !_host.Dock.MotionReduced && _state is NotchState.Collapsed or NotchState.Compact;
+        bool moving = _shown && _activity is null && _media.Playing && !_host.Dock.MotionReduced && _state is NotchState.Collapsed or NotchState.Compact;
         // Still bars stand half up while something plays (reduced motion), low when paused.
         float still = _media.Playing ? 0.6f : 0.3f;
         if (moving == _barsMoving && (moving || still == _barsStill)) return;
@@ -607,22 +642,38 @@ internal sealed class NotchWindow
         Canvas.SetLeft(_volumeKnob, Math.Clamp(x - 6, 0, width - 12));
         _volumeKnob.Visibility = _volume is null ? Visibility.Collapsed : Visibility.Visible;
         _muteGlyph.Glyph = MediaPlayers.VolumeGlyph(level, _volumeMuted || _volume is null);
-        _volumePercent.Text = _volume is null ? "" : _volumeMuted ? Strings.Muted : $"{Math.Round(level * 100)}%";
+        _volumePercent.Text = _volume is null ? "" : _volumeMuted ? Strings.Muted : Strings.Percent((int)Math.Round(level * 100));
         // Without an output the row stays, faint, so the pill keeps its shape.
         double opacity = _volume is null ? 0.4 : 1;
         _mute.Opacity = _volumeRow.Opacity = opacity;
     }
 
-    /// <summary>The wheel on the open controls changes the volume, 4% a notch, as in 1.x.</summary>
     private void OnWheel(object sender, PointerRoutedEventArgs e)
     {
-        if (_state != NotchState.Expanded || _volume is null) return;
+        if (_state == NotchState.Hidden) return;
         e.Handled = true;
-        int delta = e.GetCurrentPoint(_root).Properties.MouseWheelDelta;
-        var (set, _) = AppVolume.Set(_media.AppId, v => v + Math.Sign(delta) * 0.04f);
-        _volume = set;
-        if (delta > 0) _volumeMuted = false;
-        RenderVolume();
+        Wheel(e.GetCurrentPoint(_root).Properties.MouseWheelDelta);
+    }
+
+    /// <summary>
+    /// The wheel changes the player's volume (the system's when it has none), 4% a notch, as in 1.x: on the open
+    /// controls the row follows, elsewhere on the pill the level shows as a notice, whatever the notices setting says.
+    /// </summary>
+    public void Wheel(int delta)
+    {
+        if (delta == 0 || _closed) return;
+        string appId = _media.HasSession ? _media.AppId : "";
+        var (set, app) = AppVolume.Set(appId, v => v + Math.Sign(delta) * 0.04f);
+        if (set is not { } level) return;
+        if (_state == NotchState.Expanded && _activity is null)
+        {
+            _volume = level;
+            if (delta > 0) _volumeMuted = false;
+            RenderVolume();
+            return;
+        }
+        string title = app && _media.AppName.Length > 0 ? _media.AppName : Strings.Volume;
+        ShowActivity(new Activity(MediaPlayers.VolumeGlyph(level, muted: false), title, Strings.Percent((int)Math.Round(level * 100)), level), force: true);
     }
 
     // ---------------------------------------------------------------- Players
@@ -786,6 +837,119 @@ internal sealed class NotchWindow
         }
     }
 
+    // ---------------------------------------------------------------- Notices
+
+    /// <summary>
+    /// Shows a notice for a moment. Notices are off with their setting unless <paramref name="force"/> (the wheel on the
+    /// notch itself), never over a full-screen app, and wait while the hand is busy on the open controls.
+    /// </summary>
+    private void ShowActivity(Activity activity, bool force = false)
+    {
+        if (_closed || _host.Dock.FullscreenApp) return;
+        if (!force && (_host.Shared.MediaNotchNoActivities || _menuOpen || _volumeDragging || _seeking)) return;
+        _activity = activity;
+        _activityIcon.Glyph = activity.Glyph;
+        _activityTitle.Text = activity.Title;
+        _activityDetail.Text = activity.Detail;
+        bool detail = activity.Detail.Length > 0, level = activity.Level is not null;
+        _activityDetail.Visibility = detail ? Visibility.Visible : Visibility.Collapsed;
+        Canvas.SetTop(_activityTitle, detail ? 8 : 16);
+        double textWidth = NotchRules.Compact.Width - 52 - 18 - (level ? ActivityTrackWidth + 12 : 0);
+        _activityTitle.Width = _activityDetail.Width = textWidth;
+        _activityTrack.Visibility = _activityFill.Visibility = level ? Visibility.Visible : Visibility.Collapsed;
+        _activityFill.Width = Math.Round(ActivityTrackWidth * Math.Clamp(activity.Level ?? 0, 0, 1));
+        _activityTimer.Stop();
+        _activityTimer.Start();
+        _hoverTimer.Stop();
+        if (_state == NotchState.Hidden) GoTo(NotchState.Collapsed);
+        else Retarget();
+        UpdateMovement();
+    }
+
+    /// <summary>Back to the music (the pointer on the pill keeps it open), or in when nothing plays.</summary>
+    private void EndActivity()
+    {
+        _activityTimer.Stop();
+        if (_activity is null) return;
+        _activity = null;
+        if (_state == NotchState.Collapsed && _pointerIn) GoTo(NotchState.Compact);
+        Retarget();
+        UpdateMovement();
+        Decide();
+    }
+
+    private void OnDeviceNotice(DeviceNotice notice)
+    {
+        string title = notice.Kind switch
+        {
+            NoticeKind.Connected => Strings.Connected,
+            NoticeKind.Disconnected => Strings.Disconnected,
+            NoticeKind.Output => Strings.OutputDevice,
+            NoticeKind.Charging => Strings.Charging,
+            NoticeKind.OnBattery => Strings.OnBattery,
+            NoticeKind.BatteryLow => Strings.BatteryLow,
+            NoticeKind.SaverOn => Strings.BatterySaverOn,
+            _ => Strings.BatterySaverOff,
+        };
+        string detail = notice.Kind is NoticeKind.Connected or NoticeKind.Disconnected or NoticeKind.Output
+            ? notice.Name
+            : notice.Percent is not { } percent ? ""
+            : notice.Left is { } left ? $"{Strings.Percent(percent)} · {Strings.TimeLeft(left)}"
+            : Strings.Percent(percent);
+        ShowActivity(new Activity(notice.Glyph, title, detail, notice.Percent / 100.0));
+    }
+
+    /// <summary>Device notices run while their setting is on; the desktop rule's hook only while it is on.</summary>
+    public void OnNoticeSettingsChanged()
+    {
+        if (_closed) return;
+        bool notices = !_host.Shared.MediaNotchNoActivities;
+        if (notices && _devices is null)
+        {
+            _devices = new DeviceNoticeSource(action => _host.Ui.TryEnqueue(() => action()))
+            {
+                UsbName = Strings.UsbDevice,
+                BluetoothName = Strings.BluetoothDevice,
+            };
+            _devices.Notice += OnDeviceNotice;
+            try
+            {
+                _devices.Start();
+            }
+            catch (Exception e)
+            {
+                Log.Error("device notices", e);
+            }
+        }
+        else if (!notices && _devices is not null)
+        {
+            _devices.Notice -= OnDeviceNotice;
+            _devices.Stop();
+            _devices = null;
+            EndActivity();
+        }
+        bool desktopOnly = _host.Shared.MediaNotchDesktopOnly;
+        if (desktopOnly && _desktop is null) _desktop = new DesktopWatch(Decide);
+        else if (!desktopOnly && _desktop is not null)
+        {
+            _desktop.Dispose();
+            _desktop = null;
+        }
+        Decide();
+    }
+
+    /// <summary>A device notice as if a device made it (measurement: the CI machine plugs nothing in).</summary>
+    public void SimulateNotice(DeviceNotice notice) => OnDeviceNotice(notice);
+
+    /// <summary>The notice shown now, if any (measurement).</summary>
+    public string? ActivityText => _activity is null ? null : _activity.Detail.Length > 0 ? $"{_activity.Title}: {_activity.Detail}" : _activity.Title;
+
+    /// <summary>What the device notices watch (measurement).</summary>
+    public string NoticesState => _devices?.Describe() ?? "off";
+
+    /// <summary>Whether the desktop rule lets the music show now (measurement).</summary>
+    public bool DesktopInFront => _desktop?.DesktopInFront ?? true;
+
     // ---------------------------------------------------------------- Pointer
 
     private void OnPointer(bool inside)
@@ -794,7 +958,7 @@ internal sealed class NotchWindow
         if (inside)
         {
             _leaveTimer.Stop();
-            if (_state == NotchState.Collapsed) _hoverTimer.Start();
+            if (_state == NotchState.Collapsed && _activity is null) _hoverTimer.Start();
         }
         else
         {
@@ -808,6 +972,12 @@ internal sealed class NotchWindow
     private void OnPressed(object sender, PointerRoutedEventArgs e)
     {
         if (_state == NotchState.Hidden) return;
+        // A click on a notice puts it away.
+        if (_activity is not null)
+        {
+            EndActivity();
+            return;
+        }
         _peeking = false;
         GoTo(_state == NotchState.Expanded ? NotchState.Compact : NotchState.Expanded);
     }
@@ -893,6 +1063,11 @@ internal sealed class NotchWindow
         _volumeKnob.Fill = Brushes.Of(_text);
         _volumePercent.Foreground = Brushes.Of(_dim);
         foreach (var line in _lyricsLines.Children.OfType<TextBlock>()) line.Foreground = Brushes.Of(_dim);
+        _activityIcon.Foreground = Brushes.Of(_text);
+        _activityTitle.Foreground = Brushes.Of(_text);
+        _activityDetail.Foreground = Brushes.Of(_dim);
+        _activityTrack.Fill = Brushes.Of(_faint);
+        _activityFill.Fill = Brushes.Of(_accent);
         _lyricsIndex = int.MinValue;
         FollowLyrics(animate: false);
     }
@@ -906,7 +1081,15 @@ internal sealed class NotchWindow
         if (_closed) return;
         _closed = true;
         _loop.Stop();
-        foreach (var timer in new[] { _hoverTimer, _leaveTimer, _peekTimer, _lingerTimer, _clockTimer, _lyricsTimer }) timer.Stop();
+        foreach (var timer in new[] { _hoverTimer, _leaveTimer, _peekTimer, _lingerTimer, _clockTimer, _lyricsTimer, _activityTimer }) timer.Stop();
+        if (_devices is not null)
+        {
+            _devices.Notice -= OnDeviceNotice;
+            _devices.Stop();
+            _devices = null;
+        }
+        _desktop?.Dispose();
+        _desktop = null;
         _lyricsSearch?.Cancel();
         _sessions.Changed -= OnSessionsChanged;
         _host.Dock.FullscreenChanged -= Decide;

@@ -201,6 +201,9 @@ internal sealed class AppHost
             case "notchLyricsOff":
                 Notch?.OnLyricsSettingChanged();
                 break;
+            case "mediaNotchNoActivities" or "mediaNotchDesktopOnly":
+                Notch?.OnNoticeSettingsChanged();
+                break;
             case "dragZonesOff":
                 DragZones.Sync();
                 break;

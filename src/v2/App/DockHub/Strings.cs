@@ -75,6 +75,35 @@ internal static class Strings
     public static string ShowLyrics => T("Show lyrics", "Şarkı sözlerini göster");
     public static string ShowLyricsHint => T("Looked up on LRCLIB (lrclib.net) when the notch opens on a song.",
         "Çentik bir şarkıda açılınca LRCLIB'de (lrclib.net) aranır.");
+    public static string NotchNotices => T("Device and battery notices", "Cihaz ve pil bildirimleri");
+    public static string NotchNoticesHint => T("USB and Bluetooth devices, audio outputs, the charger, a low battery and battery saver show in the notch for a moment.",
+        "USB ve Bluetooth cihazlar, ses çıkışları, şarj aleti, azalan pil ve pil tasarrufu çentikte bir an görünür.");
+    public static string NotchDesktopOnly => T("Music only on the desktop", "Müzik yalnızca masaüstünde");
+    public static string NotchDesktopOnlyHint => T("The notch shows what plays only while no app is in front; notices still come.",
+        "Çentik çalanı yalnızca önde bir uygulama yokken gösterir; bildirimler yine gelir.");
+    public static string Volume => T("Volume", "Ses");
+
+    /// <summary>A percent as each language writes it: "40%", "%40".</summary>
+    public static string Percent(int value) => T($"{value}%", $"%{value}");
+    public static string Connected => T("Connected", "Bağlandı");
+    public static string Disconnected => T("Disconnected", "Bağlantı kesildi");
+    public static string OutputDevice => T("Output device", "Çıkış cihazı");
+    public static string Charging => T("Charging", "Şarj oluyor");
+    public static string OnBattery => T("On battery", "Pilde");
+    public static string BatteryLow => T("Battery low", "Pil azaldı");
+    public static string BatterySaverOn => T("Battery saver on", "Pil tasarrufu açık");
+    public static string BatterySaverOff => T("Battery saver off", "Pil tasarrufu kapalı");
+    public static string UsbDevice => T("USB device", "USB cihazı");
+    public static string BluetoothDevice => T("Bluetooth device", "Bluetooth cihazı");
+
+    /// <summary>"about 2 h 5 min left", as 1.x said it.</summary>
+    public static string TimeLeft(TimeSpan time)
+    {
+        string span = time.TotalHours >= 1
+            ? T($"{(int)time.TotalHours} h {time.Minutes} min", $"{(int)time.TotalHours} sa {time.Minutes} dk")
+            : T($"{Math.Max(1, time.Minutes)} min", $"{Math.Max(1, time.Minutes)} dk");
+        return T($"about {span} left", $"yaklaşık {span} kaldı");
+    }
     public static string SameAsTheDock => T("Same as the dock", "Dock ile aynı");
     public static string Dragging => T("Dragging", "Sürükleme");
     public static string DragZones => T("Zones while dragging", "Sürüklerken bölgeler");

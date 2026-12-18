@@ -178,6 +178,21 @@ public class NotchTests
     }
 
     [Fact]
+    public void Notices_and_the_desktop_rule_are_1x_settings()
+    {
+        var c = new SharedConfig(new JsonObject());
+        Assert.False(c.MediaNotchNoActivities);
+        Assert.False(c.MediaNotchDesktopOnly);
+        var from1x = new SharedConfig(new JsonObject { ["mediaNotchNoActivities"] = true, ["mediaNotchDesktopOnly"] = true });
+        Assert.True(from1x.MediaNotchNoActivities);
+        Assert.True(from1x.MediaNotchDesktopOnly);
+        var changed = new List<string>();
+        c.Changed += changed.Add;
+        c.MediaNotchDesktopOnly = true;
+        Assert.Equal(["mediaNotchDesktopOnly"], changed);
+    }
+
+    [Fact]
     public void The_cache_is_in_the_custom_home_or_apart_from_the_roaming_settings()
     {
         var custom = new SettingsPaths("/tmp/dockhub-home");

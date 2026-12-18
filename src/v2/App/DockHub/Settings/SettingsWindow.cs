@@ -268,6 +268,8 @@ internal sealed class SettingsWindow
         p.Children.Add(Row(Strings.NotchColors, Strings.NotchColorsHint, Choice(Shared.MediaNotchStyle, [
             (NotchStyle.CoverColor, Strings.FromTheCover), (NotchStyle.Black, Strings.Black), (NotchStyle.Theme, Strings.LikeTheTheme)], v => Shared.MediaNotchStyle = v)));
         p.Children.Add(Row(Strings.ShowLyrics, Strings.ShowLyricsHint, Toggle(!Shared.NotchLyricsOff, on => Shared.NotchLyricsOff = !on)));
+        p.Children.Add(Row(Strings.NotchNotices, Strings.NotchNoticesHint, Toggle(!Shared.MediaNotchNoActivities, on => Shared.MediaNotchNoActivities = !on)));
+        p.Children.Add(Row(Strings.NotchDesktopOnly, Strings.NotchDesktopOnlyHint, Toggle(Shared.MediaNotchDesktopOnly, on => Shared.MediaNotchDesktopOnly = on)));
         var displays = Displays.All();
         if (displays.Count > 1)
         {

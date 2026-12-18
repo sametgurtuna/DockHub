@@ -249,6 +249,12 @@ public sealed class SharedConfig
     /// <summary>The expanded notch shows no lyrics (and asks LRCLIB for none). 1.x's "notchLyricsOff".</summary>
     public bool NotchLyricsOff { get => Root.GetBool("notchLyricsOff", false); set => SetBool("notchLyricsOff", value); }
 
+    /// <summary>1.x's: no device, charger and battery notices in the notch (the wheel's volume still shows).</summary>
+    public bool MediaNotchNoActivities { get => Root.GetBool("mediaNotchNoActivities", false); set => SetBool("mediaNotchNoActivities", value); }
+
+    /// <summary>1.x's: the media part of the notch only while the desktop is in front (notices still come).</summary>
+    public bool MediaNotchDesktopOnly { get => Root.GetBool("mediaNotchDesktopOnly", false); set => SetBool("mediaNotchDesktopOnly", value); }
+
     /// <summary>The display the notch is on (device name); null for the dock's display. 1.x's "mediaNotchDisplay".</summary>
     public string? MediaNotchDisplay
     {

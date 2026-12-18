@@ -313,6 +313,41 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             ShotNotch("notch-lyrics", notch);
             notch.SimulateExtras(Core.Media.Lyrics.None, players: 1);
 
+            // Notices: the CI machine plugs nothing in, so made-up ones go the way a device's would.
+            notch.ShowView(Core.Media.NotchState.Collapsed);
+            await Task.Delay(700);
+            parts.Add($"notices watch {notch.NoticesState}");
+            notch.SimulateNotice(new Core.Media.DeviceNotice(Core.Media.NoticeKind.Connected, "test:headset", Core.Media.DeviceGlyphs.Headset, "WH-1000XM5"));
+            await Task.Delay(800);
+            var noticeRect = notch.PillRect;
+            parts.Add($"notice '{notch.ActivityText}' in {noticeRect.Width}x{noticeRect.Height}");
+            ShotNotch("notch-notice", notch);
+            await Task.Delay(1800);
+            parts.Add($"gone after a moment: {notch.ActivityText is null}, back to {notch.State} {notch.PillRect.Width}x{notch.PillRect.Height}");
+            notch.SimulateNotice(new Core.Media.DeviceNotice(Core.Media.NoticeKind.BatteryLow, "test:low", Core.Media.BatteryNotices.LowGlyph(10), "", 9, TimeSpan.FromMinutes(25)));
+            await Task.Delay(800);
+            parts.Add($"battery '{notch.ActivityText}'");
+            ShotNotch("notch-battery", notch);
+            shared.MediaNotchNoActivities = true;
+            await Task.Delay(400);
+            notch.SimulateNotice(new Core.Media.DeviceNotice(Core.Media.NoticeKind.Disconnected, "test:off", Core.Media.DeviceGlyphs.Mouse, "Mouse"));
+            await Task.Delay(300);
+            parts.Add($"notices off: none shown {notch.ActivityText is null}, watch {notch.NoticesState}");
+            // The wheel's volume shows whatever the setting says (it is the user's own hand); the CI machine may have no output.
+            notch.Wheel(120);
+            await Task.Delay(500);
+            parts.Add($"wheel: {notch.ActivityText ?? "nothing (no output)"}");
+            notch.Wheel(-120);
+            shared.MediaNotchNoActivities = false;
+            await Task.Delay(2200);
+            // Music only on the desktop: what is in front on the CI machine decides.
+            shared.MediaNotchDesktopOnly = true;
+            await Task.Delay(800);
+            parts.Add($"desktop only: desktop in front {notch.DesktopInFront}, notch {notch.State}");
+            shared.MediaNotchDesktopOnly = false;
+            await Task.Delay(800);
+            parts.Add($"rule off: notch {notch.State}");
+
             // LRCLIB itself, once: only what came back is reported, never the words.
             var watch = Stopwatch.StartNew();
             var found = await new Core.Media.LyricsSource(Path.Combine(Path.GetTempPath(), "dockhub-lyrics-check"))
@@ -330,6 +365,8 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         finally
         {
             shared.MediaNotch = was;
+            shared.MediaNotchNoActivities = false;
+            shared.MediaNotchDesktopOnly = false;
             _notch = string.Join(", ", parts);
         }
         await Task.Delay(400);

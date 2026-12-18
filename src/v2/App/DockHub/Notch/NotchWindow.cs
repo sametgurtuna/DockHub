@@ -75,6 +75,7 @@ internal sealed class NotchWindow
     private byte[]? _coverBytes;
     private uint? _coverColor;
     private bool _shown, _pointerIn, _peeking, _barsMoving, _closed;
+    private float _barsStill = 0.3f;
     private double _scale = 1, _dpi = 1;
     private (int X, int Y, int W, int H) _region = (-1, -1, -1, -1);
     private uint _text = 0xFFFFFFFF, _dim = 0xFFA6ADB7, _faint = 0x40FFFFFF, _accent = GreenAccent;
@@ -350,8 +351,11 @@ internal sealed class NotchWindow
     private void UpdateMovement()
     {
         bool moving = _shown && _media.Playing && !_host.Dock.MotionReduced && _state is NotchState.Collapsed or NotchState.Compact;
-        if (moving == _barsMoving) return;
+        // Still bars stand half up while something plays (reduced motion), low when paused.
+        float still = _media.Playing ? 0.6f : 0.3f;
+        if (moving == _barsMoving && (moving || still == _barsStill)) return;
         _barsMoving = moving;
+        _barsStill = still;
         for (int i = 0; i < _bars.Count; i++)
         {
             var visual = ElementCompositionPreview.GetElementVisual(_bars[i]);
@@ -372,7 +376,7 @@ internal sealed class NotchWindow
             else
             {
                 visual.StopAnimation("Scale");
-                visual.Scale = new Vector3(1, _media.Playing ? 0.6f : 0.3f, 1);
+                visual.Scale = new Vector3(1, still, 1);
             }
         }
     }

@@ -211,6 +211,7 @@ internal sealed partial class DockWindow
         }));
 
         menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(Item(Strings.ControlCenter, () => DockHub.ControlCenter.ControlCenterWindow.Open(_host)));
         menu.Items.Add(Item(Strings.SettingsMenu, () => DockHub.Settings.SettingsWindow.Open(_host)));
         menu.Items.Add(Item(Strings.SettingsFolder, () => ShellLaunch.Start(_host.Store.Paths.Root)));
         menu.Items.Add(Item(Strings.CopyReport, CopyReport));

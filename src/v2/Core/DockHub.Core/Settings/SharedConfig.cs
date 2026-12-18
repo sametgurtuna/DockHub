@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using DockHub.Core.Input;
 using DockHub.Core.Media;
+using DockHub.Core.Shell;
 using DockHub.Core.Windowing;
 
 namespace DockHub.Core.Settings;
@@ -253,6 +254,14 @@ public sealed class SharedConfig
             Changed?.Invoke("mediaNotchDisplay");
         }
     }
+
+    // ------------------------------------------------------------------ Control center
+
+    /// <summary>The control center's tiles in order, from 1.x's "controlCenterTiles" (hidden ones with "!" in front).</summary>
+    public IReadOnlyList<ControlCenterLayout.Entry> ControlCenterTiles =>
+        ControlCenterLayout.Resolve(Root["controlCenterTiles"] is JsonArray array
+            ? array.OfType<JsonValue>().Select(v => v.TryGetValue<string>(out var id) ? id : null).OfType<string>()
+            : null);
 
     // ------------------------------------------------------------------ Drag zones
 

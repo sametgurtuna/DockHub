@@ -88,6 +88,7 @@ internal static class Strings
         "focus-dock" => T("Move focus to the dock", "Odağı dock'a taşı"),
         "open-settings" => T("Open DockHub settings", "DockHub ayarlarını aç"),
         "toggle-auto-hide" => T("Turn auto-hide on or off", "Otomatik gizlemeyi aç ya da kapat"),
+        "control-center" => T("Open the control center", "Kontrol merkezini aç"),
         "snap-left" => T("Window to the left", "Pencere sola"),
         "snap-right" => T("Window to the right", "Pencere sağa"),
         "snap-maximize" => T("Maximize the window", "Pencereyi ekranı kaplat"),
@@ -176,4 +177,26 @@ internal static class Strings
         "bars" => T("Bars", "Çubuklar"),
         _ => variant,
     };
+
+    // Control center
+    public static string ControlCenter => T("Control center", "Kontrol merkezi");
+    public static string On => T("On", "Açık");
+    public static string Off => T("Off", "Kapalı");
+    public static string NotAvailable => T("Not available", "Yok");
+    public static string DarkMode => T("Dark mode", "Karanlık mod");
+    public static string Sound => T("Sound", "Ses");
+    public static string Muted => T("Muted", "Sessiz");
+    public static string NoOutput => T("No output device", "Ses çıkışı yok");
+    public static string PowerMode => T("Power mode", "Güç modu");
+    public static string Efficiency => T("Efficiency", "Verimlilik");
+    public static string Balanced => T("Balanced", "Dengeli");
+    public static string Performance => T("Performance", "Performans");
+    public static string PowerManaged => T("Windows sets the power mode on this PC", "Bu bilgisayarda güç modunu Windows seçiyor");
+    public static string BatteryLine(int percent, bool onBattery) => onBattery
+        ? T($"Battery {percent}%, on battery", $"Pil %{percent}, pilden çalışıyor")
+        : T($"Battery {percent}%, plugged in", $"Pil %{percent}, prizde");
+    public static string NothingPlaying => T("Nothing is playing", "Çalan bir şey yok");
+    public static string Screenshot => T("Screenshot", "Ekran resmi");
+    public static string Lock => T("Lock", "Kilitle");
+    public static string WindowsSettings => T("Windows", "Windows");
 }

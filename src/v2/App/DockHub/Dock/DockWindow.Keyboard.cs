@@ -97,6 +97,9 @@ internal sealed partial class DockWindow
             case HotkeyActions.ToggleAutoHide:
                 Shared.AutoHide = !Shared.AutoHide;
                 break;
+            case HotkeyActions.ControlCenter:
+                DockHub.ControlCenter.ControlCenterWindow.Toggle(_host);
+                break;
             case var other when HotkeyActions.SnapOf(other) is { } snap:
                 // 1.x's window shortcuts: the window in front (never the dock, which doesn't take focus).
                 WindowPlacer.Snap(snap);

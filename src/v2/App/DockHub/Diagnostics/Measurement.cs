@@ -75,6 +75,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_preview is not null) result["preview"] = _preview;
             if (_keyboard is not null) result["keyboard"] = _keyboard;
             if (_notch is not null) result["notch"] = _notch;
+            if (_controlCenter is not null) result["controlCenter"] = _controlCenter;
             if (_snap is not null) result["snap"] = _snap;
             if (_zones is not null) result["zones"] = _zones;
             if (_labels.Count > 0) result["labels"] = new JsonArray([.. _labels.Select(l => (JsonNode)l)]);
@@ -150,6 +151,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await SettingsPages();
         await Keyboard();
         await NotchTest();
+        await ControlCenterTest();
         await AutoHide();
     }
 
@@ -346,6 +348,71 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     }
 
     private string? _notch;
+
+    /// <summary>
+    /// The control center opened with its shortcut (moved to a key nobody uses for the test), what its tiles read on
+    /// the runner, a made-up song in its media tile, Esc closing it, and a second press of the shortcut closing it.
+    /// </summary>
+    private async Task ControlCenterTest()
+    {
+        var parts = new List<string>();
+        try
+        {
+            host.Shared.SetHotkey(HotkeyActions.ControlCenter, Hotkey.Parse("Ctrl+Alt+Shift+F10"));
+            await Task.Delay(300);
+            Type(0x11, 0x12, 0x10, 0x79 /* F10 */);
+            await Until(() => ControlCenter.ControlCenterWindow.Current is not null, TimeSpan.FromSeconds(3));
+            if (ControlCenter.ControlCenterWindow.Current is not { } center)
+            {
+                _controlCenter = "didn't open";
+                return;
+            }
+            await Task.Delay(800);
+            parts.Add($"opened by the shortcut, active: {center.Active}, acrylic: {center.Acrylic}, at {center.Rect.X},{center.Rect.Y} {center.Rect.Width}x{center.Rect.Height}");
+            center.Simulate(new Core.Media.MediaInfo
+            {
+                HasSession = true,
+                Title = "Night Drive",
+                Artist = "The Test Pattern",
+                AppId = "Spotify.exe",
+                Playing = true,
+                CanPlayPause = true,
+                CanNext = true,
+                CanPrevious = true,
+                Cover = TestCover(),
+            });
+            await Task.Delay(900);
+            parts.Add(center.Summary);
+            var r = center.Rect;
+            int pad = (int)(20 * host.Dock.DpiScale);
+            Save("control-center", new Win32.RECT { Left = r.X - pad, Top = r.Y - pad, Right = r.X + r.Width + pad, Bottom = r.Y + r.Height + pad });
+            Type(0x1B);
+            await Until(() => ControlCenter.ControlCenterWindow.Current is null, TimeSpan.FromSeconds(2));
+            parts.Add($"Esc closed: {ControlCenter.ControlCenterWindow.Current is null}");
+            ControlCenter.ControlCenterWindow.Current?.Close();
+            await Task.Delay(600);
+            Type(0x11, 0x12, 0x10, 0x79);
+            await Until(() => ControlCenter.ControlCenterWindow.Current is not null, TimeSpan.FromSeconds(3));
+            await Task.Delay(500);
+            Type(0x11, 0x12, 0x10, 0x79);
+            await Until(() => ControlCenter.ControlCenterWindow.Current is null, TimeSpan.FromSeconds(2));
+            parts.Add($"second press closed: {ControlCenter.ControlCenterWindow.Current is null}");
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: control center", e);
+        }
+        finally
+        {
+            ControlCenter.ControlCenterWindow.Current?.Close();
+            host.Shared.ResetHotkey(HotkeyActions.ControlCenter);
+            if (_controlCenter is null) _controlCenter = string.Join(", ", parts);
+        }
+        await Task.Delay(400);
+    }
+
+    private string? _controlCenter;
 
     /// <summary>A file dropped at the start of the bar is pinned first; dropping it again pins nothing more.</summary>
     private async Task PinByDrop()

@@ -58,6 +58,14 @@ internal sealed class AppHost
 
     /// <summary>1.x's media notch, while it is on.</summary>
     public NotchWindow? Notch { get; private set; }
+
+    /// <summary>Wi-Fi and Bluetooth, made when the control center first opens.</summary>
+    public Radios Radios => _radios ??= new Radios(action => _ui.TryEnqueue(() => action()));
+
+    private Radios? _radios;
+
+    /// <summary>What plays: one reader for the notch and the control center, made when one of them first needs it.</summary>
+    public MediaSessions EnsureMedia() => Media ??= new MediaSessions(action => _ui.TryEnqueue(() => action()));
     public SharedConfig Shared => Store.Shared;
     public V2Settings V2 => Store.V2;
 
@@ -188,17 +196,17 @@ internal sealed class AppHost
             return;
         }
         if (Notch is not null) return;
-        Media ??= new MediaSessions(action => _ui.TryEnqueue(() => action()));
+        var media = EnsureMedia();
         try
         {
-            Notch = new NotchWindow(this, Media);
+            Notch = new NotchWindow(this, media);
         }
         catch (Exception e)
         {
             Log.Error("notch", e);
             return;
         }
-        _ = Media.StartAsync();
+        _ = media.StartAsync();
     }
 
     public void ChangeV2(Action<V2Settings> change)
@@ -334,6 +342,7 @@ internal sealed class AppHost
         Emergency();
         DragZones?.Dispose();
         Notch?.Close();
+        ControlCenter.ControlCenterWindow.Current?.Close();
         Dock.Close();
         Program.Session.Ended();
         Application.Current.Exit();

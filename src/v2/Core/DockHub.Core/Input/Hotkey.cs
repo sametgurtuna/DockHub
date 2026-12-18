@@ -91,6 +91,7 @@ public static class HotkeyActions
     public const string FocusDock = "focus-dock";
     public const string OpenSettings = "open-settings";
     public const string ToggleAutoHide = "toggle-auto-hide";
+    public const string ControlCenter = "control-center";
 
     // 1.x's window shortcuts.
     public const string SnapLeft = "snap-left";
@@ -112,6 +113,7 @@ public static class HotkeyActions
         new HotkeyAction(FocusDock, "Win+Alt+T"),
         new HotkeyAction(OpenSettings, null),
         new HotkeyAction(ToggleAutoHide, null),
+        new HotkeyAction(ControlCenter, "Win+Alt+C"),
         new HotkeyAction(SnapLeft, "Ctrl+Alt+Left"),
         new HotkeyAction(SnapRight, "Ctrl+Alt+Right"),
         new HotkeyAction(SnapMaximize, "Ctrl+Alt+Up"),

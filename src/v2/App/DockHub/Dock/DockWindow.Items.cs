@@ -32,6 +32,7 @@ internal sealed partial class DockWindow
     private double _pointer;
     private double _extra;
     private bool _grown;
+    private bool _labelRoomPlaced;
 
     public IReadOnlyList<DockItemView> Items => _items;
 
@@ -457,7 +458,7 @@ internal sealed partial class DockWindow
     /// <summary>Everything is still: the window goes back to its smaller size if the pointer has left.</summary>
     private void Settled()
     {
-        if (_factor.Target == 0 && _grown)
+        if (_factor.Target == 0 && _grown && !_pointerOver)
         {
             _grown = false;
             PlaceWindow();
@@ -495,6 +496,7 @@ internal sealed partial class DockWindow
         }
         _extra = extra;
         PlaceBar();
+        PlaceLabel();
     }
 
     private void Place(DockItemView item)

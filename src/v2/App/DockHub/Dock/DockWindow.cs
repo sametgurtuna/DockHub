@@ -52,6 +52,7 @@ internal sealed partial class DockWindow
         Window.Content = _root;
         HookPointer();
         HookAutoHide();
+        HookLabel();
     }
 
     public Window Window { get; }
@@ -227,7 +228,9 @@ internal sealed partial class DockWindow
         }
 
         double mainDip = WindowMainLength(DockGeometry.MainLength(Edge, outer) / DpiScale);
-        double depthDip = SeeThrough ? m.Margin + m.Thickness + (_grown ? GrowRoom : 0) : m.Thickness;
+        // The name's room comes only with the pointer (a hop alone grows the window less).
+        _labelRoomPlaced = SeeThrough && _grown && _pointerOver;
+        double depthDip = SeeThrough ? m.Margin + m.Thickness + (_grown ? GrowRoom : 0) + (_labelRoomPlaced ? LabelRoom : 0) : m.Thickness;
         double gapDip = SeeThrough ? 0 : m.Margin;
         if (_hidden && !SeeThrough)
         {

@@ -65,6 +65,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             result["taskbarHiddenWhileRunning"] = host.Taskbar.IsHidden;
             if (_running.Count > 0) result["runningWhileTesting"] = new JsonArray([.. _running.Select(r => (JsonNode)r)]);
             if (_autoHide is not null) result["autoHide"] = _autoHide;
+            if (_labels.Count > 0) result["labels"] = new JsonArray([.. _labels.Select(l => (JsonNode)l)]);
             foreach (var (key, value) in Report.Build(host)) result[key] = value?.DeepClone();
             if (!quick)
             {
@@ -100,6 +101,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         dock.SimulateHover(2);
         await Task.Delay(900);
         Shot("dock-shaped-magnified");
+        _labels.Add($"pin: {dock.LabelText ?? "(none)"}");
         dock.EndHover();
         await Task.Delay(800);
 
@@ -172,6 +174,14 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await Task.Delay(1200);
         Shot("dock-running");
         _running = [.. dock.RunningSummary()];
+        if (dock.SimulateHoverRunning())
+        {
+            await Task.Delay(900);
+            Shot("dock-running-label");
+            _labels.Add($"running: {dock.LabelText ?? "(none)"}");
+            dock.EndHover();
+            await Task.Delay(600);
+        }
         foreach (var process in started)
         {
             try
@@ -188,6 +198,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     }
 
     private List<string> _running = [];
+    private readonly List<string> _labels = [];
 
     private async Task Idle(JsonObject result)
     {

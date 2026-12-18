@@ -38,18 +38,22 @@ internal sealed partial class DockWindow
         CancelHide();
         _pointerOver = true;
         _pointer = main;
-        if (Magnify <= 0) return;
-        _factor.Target = 1;
-        if (Motion != MotionLevel.Full) _factor.Snap();
-        if (!_grown && SeeThrough && Metrics.Headroom > 0)
+        bool magnify = Magnify > 0;
+        if (magnify)
         {
-            // Room beyond the bar for the grown icons, only while the pointer is on the dock.
+            _factor.Target = 1;
+            if (Motion != MotionLevel.Full) _factor.Snap();
+        }
+        if (SeeThrough && (!_grown || !_labelRoomPlaced))
+        {
+            // Room beyond the bar for the grown icons and the name, only while the pointer is on the dock.
             _grown = true;
             ClearRegion();
             PlaceWindow();
         }
         if (!_loop.Running) ApplyFrame();
-        Animate();
+        if (magnify) Animate();
+        UpdateLabel(ItemAt(main));
     }
 
     /// <summary>Measurement: the pointer over the app at this index.</summary>
@@ -61,9 +65,19 @@ internal sealed partial class DockWindow
         Hover(item.Pos.Value + item.Length / 2);
     }
 
+    /// <summary>Measurement: the pointer over the first running app that isn't pinned; false if there is none.</summary>
+    public bool SimulateHoverRunning()
+    {
+        var item = _items.FirstOrDefault(i => i.Kind == ItemKind.Running && !double.IsNaN(i.Pos.Value));
+        if (item is null) return false;
+        Hover(item.Pos.Value + item.Length / 2);
+        return true;
+    }
+
     public void EndHover()
     {
         _pointerOver = false;
+        HideLabel();
         if (AutoHides) ScheduleHide(HideAfter);
         if (_factor.Target == 0 && !_grown) return;
         _factor.Target = 0;
@@ -125,6 +139,7 @@ internal sealed partial class DockWindow
     private void ShowMenu(Point at, DockItemView? item)
     {
         App.Current.EnsureControlResources();
+        HideLabel();
         var menu = new MenuFlyout();
 
         if (item is not null) AddRunningMenu(menu, item);

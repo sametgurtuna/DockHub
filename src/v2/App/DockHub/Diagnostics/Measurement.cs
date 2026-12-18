@@ -147,8 +147,8 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         var shared = host.Shared;
         string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "charmap.exe");
         int before = shared.Items.Count;
-        dock.PinPaths([path], -100000);
-        dock.PinPaths([path], 0);
+        dock.PinPaths(new[] { path }, -100000);
+        dock.PinPaths(new[] { path }, 0);
         await Task.Delay(1000);
         var first = shared.Items.FirstOrDefault(i => !i.PinnedEnd);
         bool pinnedFirst = string.Equals(first?.Path, path, StringComparison.OrdinalIgnoreCase);

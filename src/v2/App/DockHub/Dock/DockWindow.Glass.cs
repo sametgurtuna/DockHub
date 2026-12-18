@@ -102,7 +102,11 @@ internal sealed partial class DockWindow
         RestyleLabel();
         if (_host.Glass == GlassKind.Accent && Hwnd != 0)
             WindowStyles.SetAccent(Hwnd, 4, WindowStyles.ToAbgr(_palette.TintWith(Shared.TintOpacity, solid: false)));
+        PaletteChanged?.Invoke();
     }
+
+    /// <summary>The theme changed (light or dark): what takes its colors from the dock recolors.</summary>
+    public event Action? PaletteChanged;
 
     /// <summary>The theme Windows gives the taskbar and Start (System), which the dock replaces.</summary>
     private static bool WindowsUsesLightTheme()

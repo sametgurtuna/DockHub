@@ -50,6 +50,12 @@ internal sealed partial class DockWindow
         _ => SystemAnimations ? MotionLevel.Full : MotionLevel.Reduced,
     };
 
+    /// <summary>Motion is off (the notch then jumps between its sizes).</summary>
+    public bool MotionOff => Motion == MotionLevel.Off;
+
+    /// <summary>Motion without overshoot or idle movement.</summary>
+    public bool MotionReduced => Motion != MotionLevel.Full;
+
     private bool? _systemAnimations;
 
     /// <summary>Windows' "animation effects" setting, read once and again when Windows says settings changed.</summary>

@@ -321,7 +321,12 @@ internal sealed partial class DockWindow
                 else if ((int)wParam == Win32.ABN_FULLSCREENAPP)
                 {
                     bool fullscreen = lParam != 0;
-                    _ui.TryEnqueue(() => SetFullscreen(fullscreen));
+                    _ui.TryEnqueue(() =>
+                    {
+                        FullscreenApp = fullscreen;
+                        FullscreenChanged?.Invoke();
+                        SetFullscreen(fullscreen);
+                    });
                 }
                 return 0;
             case GlobalHotkeys.WM_HOTKEY:
@@ -341,7 +346,11 @@ internal sealed partial class DockWindow
                 break;
             case Win32.WM_DISPLAYCHANGE or Win32.WM_DPICHANGED:
                 _stripDirty = true;
-                if (msg == Win32.WM_DISPLAYCHANGE) _ui.TryEnqueue(() => _display = null);
+                if (msg == Win32.WM_DISPLAYCHANGE) _ui.TryEnqueue(() =>
+                {
+                    _display = null;
+                    DisplaysChanged?.Invoke();
+                });
                 _ui.TryEnqueue(() => { ResizeItems(); Relayout(snap: true); });
                 break;
             case Win32.WM_SETTINGCHANGE:
@@ -377,6 +386,14 @@ internal sealed partial class DockWindow
     }
 
     private const uint WM_QUERYENDSESSION = 0x0011, WM_ENDSESSION = 0x0016;
+
+    /// <summary>Displays were added, removed or rearranged.</summary>
+    public event Action? DisplaysChanged;
+
+    /// <summary>A full-screen app (a game, a video) has the screen the dock is on.</summary>
+    public bool FullscreenApp { get; private set; }
+
+    public event Action? FullscreenChanged;
 
     /// <summary>A full-screen app (a game, a video) gets the screen: the dock steps aside while it runs.</summary>
     private void SetFullscreen(bool fullscreen)

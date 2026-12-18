@@ -1,4 +1,5 @@
 using DockHub.Core.Diagnostics;
+using DockHub.Core.Media;
 using DockHub.Core.Settings;
 using DockHub.Core.Windowing;
 using DockHub.Platform;
@@ -117,8 +118,8 @@ internal sealed class SettingsWindow
     /// <summary>A change made elsewhere (the dock's menu, 1.x) shows here too; this window's own don't rebuild it.</summary>
     private void OnSettingChanged(string name)
     {
-        // A new language rebuilds even when chosen here: every word changes.
-        if ((_writing && name != "language") || _rebuildQueued || name == "items") return;
+        // A new language rebuilds even when chosen here: every word changes. The notch's switch shows or hides its rows.
+        if ((_writing && name is not ("language" or "mediaNotch")) || _rebuildQueued || name == "items") return;
         _rebuildQueued = true;
         _host.Ui.TryEnqueue(() =>
         {
@@ -238,6 +239,22 @@ internal sealed class SettingsWindow
         p.Children.Add(Row(Strings.Motion, null, Choice(Shared.Motion, [
             (MotionPreference.System, Strings.MotionSystem), (MotionPreference.Full, Strings.MotionFull),
             (MotionPreference.Reduced, Strings.MotionReduced), (MotionPreference.Off, Strings.MotionOff)], v => Shared.Motion = v)));
+
+        // 1.x's media notch, with its settings while it is on.
+        p.Children.Add(new TextBlock { Text = Strings.Notch, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 16, 0, 4) });
+        p.Children.Add(Row(Strings.MediaNotch, Strings.MediaNotchHint, Toggle(Shared.MediaNotch, on => Shared.MediaNotch = on)));
+        if (!Shared.MediaNotch) return;
+        p.Children.Add(Row(Strings.NotchSize, null, Choice(Shared.MediaNotchSize, [
+            (NotchSize.Small, Strings.Small), (NotchSize.Medium, Strings.Medium), (NotchSize.Large, Strings.Large)], v => Shared.MediaNotchSize = v)));
+        p.Children.Add(Row(Strings.NotchColors, Strings.NotchColorsHint, Choice(Shared.MediaNotchStyle, [
+            (NotchStyle.CoverColor, Strings.FromTheCover), (NotchStyle.Black, Strings.Black), (NotchStyle.Theme, Strings.LikeTheTheme)], v => Shared.MediaNotchStyle = v)));
+        var displays = Displays.All();
+        if (displays.Count > 1)
+        {
+            var options = new[] { ("", Strings.SameAsTheDock) }
+                .Concat(displays.Select((d, i) => (d.Device, Strings.DisplayNumber(i + 1, d.Primary)))).ToArray();
+            p.Children.Add(Row(Strings.NotchDisplay, null, Choice(Shared.MediaNotchDisplay ?? "", options, v => Shared.MediaNotchDisplay = v.Length == 0 ? null : v)));
+        }
     }
 
     private void Keyboard(StackPanel p)

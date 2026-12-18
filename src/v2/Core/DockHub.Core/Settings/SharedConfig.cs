@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using DockHub.Core.Input;
+using DockHub.Core.Media;
 using DockHub.Core.Windowing;
 
 namespace DockHub.Core.Settings;
@@ -230,6 +231,27 @@ public sealed class SharedConfig
     public void ResetHotkey(string action)
     {
         if (Root["hotkeys"] is JsonObject map && map.Remove(action)) Changed?.Invoke("hotkeys");
+    }
+
+    // ------------------------------------------------------------------ Notch
+
+    /// <summary>The media notch at the top of the screen (off by default). 1.x's "mediaNotch".</summary>
+    public bool MediaNotch { get => Root.GetBool("mediaNotch", false); set => SetBool("mediaNotch", value); }
+
+    public NotchSize MediaNotchSize { get => Root.GetEnum("mediaNotchSize", NotchSize.Medium); set => SetEnum("mediaNotchSize", value); }
+
+    public NotchStyle MediaNotchStyle { get => Root.GetEnum("mediaNotchStyle", NotchStyle.CoverColor); set => SetEnum("mediaNotchStyle", value); }
+
+    /// <summary>The display the notch is on (device name); null for the dock's display. 1.x's "mediaNotchDisplay".</summary>
+    public string? MediaNotchDisplay
+    {
+        get => Root.GetString("mediaNotchDisplay") is { Length: > 0 } device ? device : null;
+        set
+        {
+            if (MediaNotchDisplay == value) return;
+            Root.SetOrRemove("mediaNotchDisplay", value);
+            Changed?.Invoke("mediaNotchDisplay");
+        }
     }
 
     // ------------------------------------------------------------------ Drag zones

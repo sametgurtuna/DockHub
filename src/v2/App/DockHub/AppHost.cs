@@ -6,6 +6,7 @@ using DockHub.Core.Motion;
 using DockHub.Core.Power;
 using DockHub.Core.Settings;
 using DockHub.Dock;
+using DockHub.Notch;
 using DockHub.Platform;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -51,6 +52,12 @@ internal sealed class AppHost
     public PowerProfile PowerProfile { get; private set; }
     public DockWindow Dock { get; private set; } = null!;
     public Zones.DragZones DragZones { get; private set; } = null!;
+
+    /// <summary>What plays, from Windows' media controls (made when the notch is first turned on).</summary>
+    public MediaSessions? Media { get; private set; }
+
+    /// <summary>1.x's media notch, while it is on.</summary>
+    public NotchWindow? Notch { get; private set; }
     public SharedConfig Shared => Store.Shared;
     public V2Settings V2 => Store.V2;
 
@@ -90,6 +97,7 @@ internal sealed class AppHost
 
         DragZones = new Zones.DragZones(this);
         DragZones.Sync();
+        SyncNotch();
 
         RunWidgets();
         _ui.TryEnqueue(DispatcherQueuePriority.Low, Widgets.Start);
@@ -143,6 +151,15 @@ internal sealed class AppHost
                 Dock.OnSettingChanged(name);
                 RunWidgets();
                 break;
+            case "mediaNotch":
+                SyncNotch();
+                break;
+            case "mediaNotchSize" or "mediaNotchDisplay":
+                Notch?.Place();
+                break;
+            case "mediaNotchStyle":
+                Notch?.Recolor();
+                break;
             case "dragZonesOff":
                 DragZones.Sync();
                 break;
@@ -156,8 +173,32 @@ internal sealed class AppHost
                 break;
             default:
                 Dock.OnSettingChanged(name);
+                if (name == "monitorDevice") Notch?.Place();
                 break;
         }
+    }
+
+    /// <summary>Opens the notch, or closes it, as the setting says. Nothing of it is made while it is off.</summary>
+    private void SyncNotch()
+    {
+        if (!Shared.MediaNotch)
+        {
+            Notch?.Close();
+            Notch = null;
+            return;
+        }
+        if (Notch is not null) return;
+        Media ??= new MediaSessions(action => _ui.TryEnqueue(() => action()));
+        try
+        {
+            Notch = new NotchWindow(this, Media);
+        }
+        catch (Exception e)
+        {
+            Log.Error("notch", e);
+            return;
+        }
+        _ = Media.StartAsync();
     }
 
     public void ChangeV2(Action<V2Settings> change)
@@ -292,6 +333,7 @@ internal sealed class AppHost
         SaveNow();
         Emergency();
         DragZones?.Dispose();
+        Notch?.Close();
         Dock.Close();
         Program.Session.Ended();
         Application.Current.Exit();

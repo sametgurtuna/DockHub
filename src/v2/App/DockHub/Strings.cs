@@ -60,6 +60,18 @@ internal static class Strings
     public static string ShortcutPress => T("Press the keys...", "Tuşlara basın...");
     public static string ShortcutNeedsModifier => T("Add Ctrl, Alt or Win", "Ctrl, Alt ya da Win ekleyin");
     public static string ShortcutDefault => T("Default", "Varsayılan");
+    public static string Notch => T("Notch", "Çentik");
+    public static string MediaNotch => T("Media notch", "Medya çentiği");
+    public static string MediaNotchHint => T("A pill at the top of the screen shows what is playing; rest the pointer on it for the title, click it for the controls.",
+        "Ekranın üstündeki bir kapsül çalanı gösterir; imleci üstüne getirince adı, tıklayınca kontroller açılır.");
+    public static string NotchSize => T("Notch size", "Çentik boyutu");
+    public static string NotchColors => T("Notch colors", "Çentik renkleri");
+    public static string NotchColorsHint => T("From the cover tints the notch with the colors of the album cover.", "Kapaktan seçeneği çentiği albüm kapağının renkleriyle boyar.");
+    public static string FromTheCover => T("From the cover", "Kapaktan");
+    public static string Black => T("Black", "Siyah");
+    public static string LikeTheTheme => T("Theme", "Tema");
+    public static string NotchDisplay => T("Notch display", "Çentik ekranı");
+    public static string SameAsTheDock => T("Same as the dock", "Dock ile aynı");
     public static string Dragging => T("Dragging", "Sürükleme");
     public static string DragZones => T("Zones while dragging", "Sürüklerken bölgeler");
     public static string DragZonesHint => T("Hold Shift while you drag a window: the zones of that display appear, and the window takes the one you drop it on.",

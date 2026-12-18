@@ -74,6 +74,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_settings is not null) result["settings"] = _settings;
             if (_preview is not null) result["preview"] = _preview;
             if (_keyboard is not null) result["keyboard"] = _keyboard;
+            if (_notch is not null) result["notch"] = _notch;
             if (_snap is not null) result["snap"] = _snap;
             if (_zones is not null) result["zones"] = _zones;
             if (_labels.Count > 0) result["labels"] = new JsonArray([.. _labels.Select(l => (JsonNode)l)]);
@@ -148,6 +149,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await PinByDrop();
         await SettingsPages();
         await Keyboard();
+        await NotchTest();
         await AutoHide();
     }
 
@@ -240,6 +242,110 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     }
 
     private string? _keyboard;
+
+    /// <summary>
+    /// 1.x's media notch, turned on for the test: the media sessions Windows reports, then a made-up song (CI plays
+    /// nothing) through the three views, and the notch going away when the song does.
+    /// </summary>
+    private async Task NotchTest()
+    {
+        var shared = host.Shared;
+        bool was = shared.MediaNotch;
+        var parts = new List<string>();
+        try
+        {
+            shared.MediaNotch = true;
+            await Task.Delay(1500);
+            if (host.Notch is not { } notch)
+            {
+                _notch = "not made";
+                return;
+            }
+            parts.Add($"sessions: {host.Media?.SessionCount ?? 0} ({host.Media?.Problem ?? "read"})");
+            var song = new Core.Media.MediaInfo
+            {
+                HasSession = true,
+                Title = "Night Drive",
+                Artist = "The Test Pattern",
+                Album = "DockHub 2.0",
+                AppId = "Spotify.exe",
+                Playing = true,
+                CanPlayPause = true,
+                CanNext = true,
+                CanPrevious = true,
+                Position = TimeSpan.FromSeconds(72),
+                Duration = TimeSpan.FromSeconds(214),
+                PositionAt = DateTimeOffset.Now,
+                Cover = TestCover(),
+            };
+            notch.Simulate(song);
+            await Task.Delay(1000);
+            parts.Add($"new song opens {notch.State}");
+            ShotNotch("notch-compact", notch);
+            notch.ShowView(Core.Media.NotchState.Collapsed);
+            await Task.Delay(900);
+            var collapsed = notch.PillRect;
+            ShotNotch("notch-collapsed", notch);
+            notch.ShowView(Core.Media.NotchState.Expanded);
+            await Task.Delay(1000);
+            var expanded = notch.PillRect;
+            ShotNotch("notch-expanded", notch);
+            parts.Add($"collapsed {collapsed.Width}x{collapsed.Height}, expanded {expanded.Width}x{expanded.Height} at {expanded.X},{expanded.Y}");
+            parts.Add($"cover: {notch.HasCover}, pill 0x{notch.PillColor:X8}");
+            notch.Simulate(null);
+            await Task.Delay(1200);
+            parts.Add($"gone without a player: {!notch.Shown}");
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: notch", e);
+        }
+        finally
+        {
+            shared.MediaNotch = was;
+            _notch = string.Join(", ", parts);
+        }
+        await Task.Delay(400);
+    }
+
+    private void ShotNotch(string name, Notch.NotchWindow notch)
+    {
+        var r = notch.Rect;
+        int pad = (int)(24 * host.Dock.DpiScale);
+        Save(name, new Win32.RECT { Left = r.X - pad, Top = r.Y, Right = r.X + r.Width + pad, Bottom = r.Y + r.Height + pad });
+    }
+
+    /// <summary>A 64x64 cover for the made-up song: a 32-bit BMP, a diagonal from deep violet to orange.</summary>
+    private static byte[] TestCover()
+    {
+        const int side = 64;
+        var bytes = new byte[54 + side * side * 4];
+        void Int(int at, int value) => BitConverter.GetBytes(value).CopyTo(bytes, at);
+        bytes[0] = (byte)'B';
+        bytes[1] = (byte)'M';
+        Int(2, bytes.Length);
+        Int(10, 54);
+        Int(14, 40);
+        Int(18, side);
+        Int(22, side);
+        bytes[26] = 1;
+        bytes[28] = 32;
+        Int(34, side * side * 4);
+        for (int y = 0; y < side; y++)
+            for (int x = 0; x < side; x++)
+            {
+                double t = (x + y) / (2.0 * (side - 1));
+                int at = 54 + (y * side + x) * 4;
+                bytes[at] = (byte)(0x9C + (0x1E - 0x9C) * t);     // blue
+                bytes[at + 1] = (byte)(0x1F + (0x8C - 0x1F) * t); // green
+                bytes[at + 2] = (byte)(0x5B + (0xF2 - 0x5B) * t); // red
+                bytes[at + 3] = 0xFF;
+            }
+        return bytes;
+    }
+
+    private string? _notch;
 
     /// <summary>A file dropped at the start of the bar is pinned first; dropping it again pins nothing more.</summary>
     private async Task PinByDrop()

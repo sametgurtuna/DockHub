@@ -86,6 +86,19 @@ public sealed class SharedConfig
 
     public bool AutoHide { get => Root.GetBool("autoHide", false); set => SetBool("autoHide", value); }
 
+    /// <summary>The display the dock stands on, by its device name as 1.x stores it (\\.\DISPLAY2); null is the primary display.</summary>
+    public string? MonitorDevice
+    {
+        get => Root.GetString("monitorDevice") is { Length: > 0 } device ? device : null;
+        set
+        {
+            string? device = string.IsNullOrWhiteSpace(value) ? null : value;
+            if (string.Equals(MonitorDevice, device, StringComparison.OrdinalIgnoreCase) && (device is not null || Root["monitorDevice"] is null)) return;
+            Root["monitorDevice"] = device;
+            Changed?.Invoke("monitorDevice");
+        }
+    }
+
     public bool HideOnFullscreen { get => Root.GetBool("hideOnFullscreen", true); set => SetBool("hideOnFullscreen", value); }
 
     public bool StartWithWindows { get => Root.GetBool("startWithWindows", true); set => SetBool("startWithWindows", value); }

@@ -185,6 +185,7 @@ internal sealed partial class DockWindow
             (DockSize.Small, Strings.Small), (DockSize.Medium, Strings.Medium), (DockSize.Large, Strings.Large)], v => Shared.Size = v));
         menu.Items.Add(Choice(Strings.Edge, Shared.Edge, [
             (DockEdge.Bottom, Strings.Bottom), (DockEdge.Top, Strings.Top), (DockEdge.Left, Strings.Left), (DockEdge.Right, Strings.Right)], v => Shared.Edge = v));
+        if (DisplayMenu() is { } displays) menu.Items.Add(displays);
         menu.Items.Add(Choice(Strings.Layout, Shared.Layout, [
             (DockLayout.Floating, Strings.Floating), (DockLayout.Attached, Strings.Attached)], v => Shared.Layout = v));
         menu.Items.Add(Choice(Strings.Theme, Shared.Theme is ThemePreference.Auto ? ThemePreference.System : Shared.Theme, [
@@ -210,6 +211,26 @@ internal sealed partial class DockWindow
             EndHover();
         };
         menu.ShowAt(_hitArea, new FlyoutShowOptions { Position = at, Placement = FlyoutPlacementMode.Auto });
+    }
+
+    /// <summary>Which display the dock stands on, when there is more than one.</summary>
+    private MenuFlyoutSubItem? DisplayMenu()
+    {
+        var all = Displays.All();
+        if (all.Count < 2) return null;
+        var sub = new MenuFlyoutSubItem { Text = Strings.Display };
+        string? current = DisplayDevice;
+        for (int i = 0; i < all.Count; i++)
+        {
+            var display = all[i];
+            bool chosen = display.Primary ? current is null : string.Equals(display.Device, current, StringComparison.OrdinalIgnoreCase);
+            var item = new RadioMenuFlyoutItem { Text = Strings.DisplayNumber(i + 1, display.Primary), GroupName = "display", IsChecked = chosen };
+            // The primary display is stored as null, as 1.x does: the dock follows it if another display becomes primary.
+            string? device = display.Primary ? null : display.Device;
+            item.Click += (_, _) => Shared.MonitorDevice = device;
+            sub.Items.Add(item);
+        }
+        return sub;
     }
 
     private static bool ShiftDown =>

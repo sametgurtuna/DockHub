@@ -38,6 +38,8 @@ internal sealed partial class DockWindow
     private int _stripPixels;
     private bool _fullscreenHidden;
     private TaskCompletionSource? _firstFrame = new();
+    private DisplayArea? _display;
+    private string? _displayDevice;
 
     public DockWindow(AppHost host)
     {
@@ -167,8 +169,9 @@ internal sealed partial class DockWindow
             case "runningIndicator":
                 UpdateIndicators();
                 break;
-            case "edge":
-                // A new edge: the strip there is asked for afresh.
+            case "edge" or "monitorDevice":
+                // A new edge or display: the strip there is asked for afresh.
+                _display = null;
                 _appBar.Remove();
                 if (WantsReserve) _appBar.Register(Hwnd);
                 _stripDirty = true;
@@ -204,7 +207,7 @@ internal sealed partial class DockWindow
         if (Hwnd == 0) return;
         DpiScale = Win32.GetDpiForWindow(Hwnd) / 96.0;
         var m = Metrics;
-        var display = DisplayArea.Primary;
+        var display = Display;
         var outer = ToBox(display.OuterBounds);
         double edgeLine;
         if (_appBar.Registered)
@@ -248,6 +251,43 @@ internal sealed partial class DockWindow
         }
     }
 
+    /// <summary>
+    /// The display the dock stands on: the one 1.x's setting names, or the primary one when it names none or that
+    /// display isn't connected now. Looked up again when displays or the setting change.
+    /// </summary>
+    private DisplayArea Display
+    {
+        get
+        {
+            if (_display is not null) return _display;
+            _display = DisplayArea.Primary;
+            _displayDevice = null;
+            if (Shared.MonitorDevice is { } wanted && Displays.Find(wanted) is { Primary: false } found)
+            {
+                try
+                {
+                    _display = DisplayArea.GetFromDisplayId(Win32Interop.GetDisplayIdFromMonitor(found.Monitor)) ?? DisplayArea.Primary;
+                    _displayDevice = found.Device;
+                }
+                catch (Exception e)
+                {
+                    Log.Warn($"display {wanted}: {e.Message}");
+                }
+            }
+            return _display;
+        }
+    }
+
+    /// <summary>The display's device name (\\.\DISPLAY2), or null on the primary display.</summary>
+    public string? DisplayDevice
+    {
+        get
+        {
+            _ = Display;
+            return _displayDevice;
+        }
+    }
+
     private static Box ToBox(RectInt32 r) => new(r.X, r.Y, r.Width, r.Height);
 
     /// <summary>The window's size in DIP.</summary>
@@ -285,6 +325,7 @@ internal sealed partial class DockWindow
                 break;
             case Win32.WM_DISPLAYCHANGE or Win32.WM_DPICHANGED:
                 _stripDirty = true;
+                if (msg == Win32.WM_DISPLAYCHANGE) _ui.TryEnqueue(() => _display = null);
                 _ui.TryEnqueue(() => { ResizeItems(); Relayout(snap: true); });
                 break;
             case Win32.WM_SETTINGCHANGE:

@@ -96,6 +96,28 @@ public class SharedConfigTests
     }
 
     [Fact]
+    public void The_display_is_read_and_written_as_1x_does()
+    {
+        var root = JsonNode.Parse("""{ "monitorDevice": "\\\\.\\DISPLAY2" }""")!.AsObject();
+        var c = new SharedConfig(root);
+        var changes = new List<string>();
+        c.Changed += changes.Add;
+        Assert.Equal(@"\\.\DISPLAY2", c.MonitorDevice);
+        c.MonitorDevice = @"\\.\display2";
+        Assert.Empty(changes);
+        c.MonitorDevice = null;
+        Assert.Null(c.MonitorDevice);
+        Assert.True(root.ContainsKey("monitorDevice"));
+        Assert.Equal(["monitorDevice"], changes);
+
+        var fresh = new SharedConfig(new JsonObject());
+        fresh.Changed += changes.Add;
+        fresh.MonitorDevice = "  ";
+        Assert.Null(fresh.MonitorDevice);
+        Assert.Single(changes);
+    }
+
+    [Fact]
     public void A_new_group_is_written_as_1x_writes_one()
     {
         var group = DockItemNode.Group("Tools", [DockItemNode.App(@"C:\Windows\notepad.exe"), DockItemNode.App(@"C:\Windows\System32\calc.exe", "Calc")]);

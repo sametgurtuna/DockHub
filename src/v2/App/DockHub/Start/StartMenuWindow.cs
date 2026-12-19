@@ -64,6 +64,11 @@ internal sealed class StartMenuWindow
         _dock = dock;
         _anchor = anchor;
         _palette = dock.Palette;
+        // Before Build: the list's first fill stops it.
+        _fileTimer = host.Ui.CreateTimer();
+        _fileTimer.Interval = FileSearchDelay;
+        _fileTimer.IsRepeating = false;
+        _fileTimer.Tick += (_, _) => _ = SearchFilesAsync();
         _window.Content = _root;
         _window.AppWindow.Title = "DockHub " + Strings.Start;
         _hwnd = Win32Interop.GetWindowFromWindowId(_window.AppWindow.Id);
@@ -106,10 +111,6 @@ internal sealed class StartMenuWindow
         };
         _window.Closed += (_, _) => Closed();
         dock.PaletteChanged += OnPaletteChanged;
-        _fileTimer = host.Ui.CreateTimer();
-        _fileTimer.Interval = FileSearchDelay;
-        _fileTimer.IsRepeating = false;
-        _fileTimer.Tick += (_, _) => _ = SearchFilesAsync();
     }
 
     /// <summary>The menu open now, if any.</summary>

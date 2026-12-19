@@ -1,3 +1,4 @@
+using DockHub.Core.Design;
 using System.Text.Json;
 using DockHub.Core.Diagnostics;
 using DockHub.Core.Motion;

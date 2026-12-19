@@ -72,3 +72,88 @@ public class DesignTests
         Assert.Equal(expected, config.TimeFormat);
     }
 }
+
+public class DesignLanguageTests
+{
+    [Theory]
+    [InlineData("#5B8CFF", 0xFF5B8CFFu)]
+    [InlineData("2f6bff", 0xFF2F6BFFu)]
+    public void Accent_colors_are_read_as_1x_writes_them(string text, uint color) => Assert.Equal(color, Accents.Parse(text));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("blue")]
+    [InlineData("#12345")]
+    public void Anything_else_follows_Windows(string? text) => Assert.Null(Accents.Parse(text));
+
+    [Fact]
+    public void A_set_color_takes_its_shade_for_the_theme()
+    {
+        Assert.Equal(0xFF2F6BFFu, Accents.ForTheme(0xFF5B8CFF, dark: false));
+        Assert.Equal(0xFF5B8CFFu, Accents.ForTheme(0xFF2F6BFF, dark: true));
+        Assert.Equal(0xFF123456u, Accents.ForTheme(0xFF123456, dark: true));
+        Assert.Equal("#2F6BFF", Accents.Format(0xFF2F6BFF));
+        Assert.Equal("purple", Accents.NameOf(0xFF7C4DFF));
+    }
+
+    [Fact]
+    public void Text_on_an_accent_is_readable()
+    {
+        Assert.Equal(0xFFFFFFFFu, Accents.TextOn(0xFF2F6BFF));
+        Assert.Equal(0xFF1C1C1Eu, Accents.TextOn(0xFFFFD43B));
+    }
+
+    [Fact]
+    public void Every_choice_reads_well_on_its_own_theme()
+    {
+        foreach (var (name, dark, light) in Accents.Choices)
+        {
+            Assert.True(Contrast(dark, 0xFF202127) >= 3, name + " on dark");
+            Assert.True(Contrast(light, 0xFFFAFAFC) >= 3, name + " on light");
+        }
+    }
+
+    [Fact]
+    public void Reduced_motion_keeps_fades_and_drops_travel()
+    {
+        Assert.Equal(MotionSpec.Normal, MotionSpec.DurationFor(MotionSpec.Normal, MotionLevel.Reduced, movement: false));
+        Assert.Equal(TimeSpan.Zero, MotionSpec.DurationFor(MotionSpec.Normal, MotionLevel.Reduced, movement: true));
+        Assert.Equal(TimeSpan.Zero, MotionSpec.DurationFor(MotionSpec.Fast, MotionLevel.Off, movement: false));
+        Assert.Equal(MotionSpec.Slow, MotionSpec.DurationFor(MotionSpec.Slow, MotionLevel.Full, movement: true));
+    }
+
+    [Fact]
+    public void A_new_accent_keeps_the_rest_of_the_palette()
+    {
+        var p = Palette.Dark.WithAccent(0x00FF0000);
+        Assert.Equal(0xFFFF0000u, p.Accent);
+        Assert.Equal(Palette.Dark.Text, p.Text);
+        Assert.NotEqual(Palette.Dark, p);
+    }
+
+    [Fact]
+    public void Glyphs_are_single_private_use_characters()
+    {
+        foreach (var field in typeof(Glyphs).GetFields().Where(f => f.Name != nameof(Glyphs.FontFamily)))
+        {
+            string glyph = (string)field.GetValue(null)!;
+            Assert.True(glyph.Length == 1 && glyph[0] >= '\uE000' && glyph[0] <= '\uF8FF', field.Name);
+        }
+    }
+
+    private static double Contrast(uint a, uint b)
+    {
+        static double L(uint c)
+        {
+            double Ch(int s)
+            {
+                double v = ((c >> s) & 0xFF) / 255.0;
+                return v <= 0.03928 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
+            }
+            return 0.2126 * Ch(16) + 0.7152 * Ch(8) + 0.0722 * Ch(0);
+        }
+        double x = L(a), y = L(b);
+        return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+    }
+}

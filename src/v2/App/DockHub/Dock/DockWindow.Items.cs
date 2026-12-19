@@ -40,7 +40,6 @@ internal sealed partial class DockWindow
     public int WidgetPatches => _items.Sum(i => i.Widget?.Patches ?? 0);
     public int WidgetRebuilds => _items.Sum(i => i.Widget?.Rebuilds ?? 0);
 
-    private enum MotionLevel { Full, Reduced, Off }
 
     private MotionLevel Motion => Shared.Motion switch
     {

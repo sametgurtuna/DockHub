@@ -1,3 +1,4 @@
+using DockHub.Core.Design;
 using System.Diagnostics;
 using System.Numerics;
 using DockHub.Core.Apps;

@@ -1,3 +1,4 @@
+using DockHub.Core.Design;
 using DockHub.Core.Motion;
 using DockHub.Core.Settings;
 using Microsoft.UI;

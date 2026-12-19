@@ -138,7 +138,12 @@ internal sealed class StartMenuWindow
     public string Sections => string.Join(" ", _content.Children.OfType<TextBlock>().Select(t => t.Text));
 
     /// <summary>Measurement: types into the search box as the user would.</summary>
-    public void Search(string text) => _search.Text = text;
+    public void Search(string text)
+    {
+        // The same text again still searches again (something may have changed, as the assistant turned on).
+        if (_search.Text == text) Fill();
+        else _search.Text = text;
+    }
 
     /// <summary>The apps once read (the measurement waits for them).</summary>
     public static Task<IReadOnlyList<StartApp>> AppsAsync() => s_loading ?? Load();

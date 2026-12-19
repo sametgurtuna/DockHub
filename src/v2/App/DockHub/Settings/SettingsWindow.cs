@@ -1,5 +1,7 @@
 using DockHub.Core.Diagnostics;
 using DockHub.Core.Media;
+using DockHub.Assistant;
+using DockHub.Core.Assistant;
 using DockHub.Core.Settings;
 using DockHub.Core.Windowing;
 using DockHub.Platform;
@@ -57,6 +59,7 @@ internal sealed class SettingsWindow
             ("look", Strings.PageLook, "\uE790"),
             ("behavior", Strings.PageBehavior, "\uE713"),
             ("keyboard", Strings.PageKeyboard, "\uE765"),
+            ("assistant", Strings.PageAssistant, "\uE99A"),
             ("about", Strings.PageAbout, "\uE946"),
         })
             _nav.MenuItems.Add(new NavigationViewItem { Content = text, Tag = tag, Icon = new FontIcon { Glyph = glyph } });
@@ -121,7 +124,7 @@ internal sealed class SettingsWindow
     {
         // A new language rebuilds even when chosen here: every word changes. The notch's and the bar's switches show or hide their rows.
         // The items page lists them: a change from the dock (a pin, a drag) shows there.
-        if ((_writing && name is not ("language" or "mediaNotch" or "topBar.enabled")) || _rebuildQueued || (name == "items" && _page != "items")) return;
+        if ((_writing && name is not ("language" or "mediaNotch" or "topBar.enabled" or "assistantEnabled" or "assistantProvider")) || _rebuildQueued || (name == "items" && _page != "items")) return;
         _rebuildQueued = true;
         _host.Ui.TryEnqueue(() =>
         {
@@ -172,6 +175,7 @@ internal sealed class SettingsWindow
                 "items" => Strings.PageItems,
                 "behavior" => Strings.PageBehavior,
                 "keyboard" => Strings.PageKeyboard,
+                "assistant" => Strings.PageAssistant,
                 "about" => Strings.PageAbout,
                 _ => Strings.PageDock,
             };
@@ -190,6 +194,9 @@ internal sealed class SettingsWindow
                 break;
             case "keyboard":
                 Keyboard(panel);
+                break;
+            case "assistant":
+                AssistantPage(panel);
                 break;
             case "about":
                 About(panel);
@@ -472,6 +479,66 @@ internal sealed class SettingsWindow
             (UiLanguage.German, "Deutsch"), (UiLanguage.Spanish, "Español")], v => Shared.Language = v)));
         p.Children.Add(Row(Strings.TimeFormat, null, Choice(Shared.TimeFormat, [
             ("System", Strings.LanguageSystem), ("TwentyFourHour", Strings.Time24), ("TwelveHour", Strings.Time12)], v => Shared.TimeFormat = v)));
+    }
+
+    /// <summary>1.x's assistant settings: off by default; the key in Credential Manager, never in a file.</summary>
+    private void AssistantPage(StackPanel p)
+    {
+        p.Children.Add(Header(Strings.PageAssistant));
+        p.Children.Add(Row(Strings.AssistantOn, Strings.AssistantOnHint, Toggle(Shared.AssistantEnabled, on => Shared.AssistantEnabled = on)));
+        if (!Shared.AssistantEnabled) return;
+        var provider = Shared.AssistantProvider;
+        p.Children.Add(Row(Strings.AssistantProviderLabel, null, Choice(provider,
+            Enum.GetValues<AssistantProvider>().Select(v => (v, Strings.AssistantProviderName(v))).ToArray(),
+            v => Shared.AssistantProvider = v)));
+        if (AssistantWire.NeedsKey(provider) || provider == AssistantProvider.OpenAICompatible)
+        {
+            var key = new PasswordBox { MinWidth = 220, PlaceholderText = AssistantService.Key(provider) is { Length: > 0 } ? Strings.AssistantKeySaved : "" };
+            var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            tools.Children.Add(key);
+            tools.Children.Add(Button(Strings.Save, () =>
+            {
+                if (key.Password.Length == 0) return;
+                SecretStore.Set(AssistantWire.SecretName(provider), key.Password);
+                key.Password = "";
+                key.PlaceholderText = Strings.AssistantKeySaved;
+            }));
+            tools.Children.Add(Button(Strings.Delete, () =>
+            {
+                SecretStore.Set(AssistantWire.SecretName(provider), null);
+                key.PlaceholderText = "";
+            }));
+            p.Children.Add(Row(Strings.AssistantKeyLabel, Strings.AssistantKeyHint, tools));
+        }
+        p.Children.Add(Row(Strings.AssistantModelLabel, Strings.AssistantModelHint, TextField(Shared.AssistantModel, v => Shared.AssistantModel = v)));
+        if (!AssistantWire.NeedsKey(provider))
+            p.Children.Add(Row(Strings.AssistantAddressLabel, Strings.AssistantAddressHint, TextField(Shared.AssistantAddress, v => Shared.AssistantAddress = v)));
+        var result = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 360 };
+        var test = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        test.Children.Add(Button(Strings.Test, async () =>
+        {
+            result.Text = Strings.Testing;
+            result.Text = await _host.Assistant.TestAsync() ?? Strings.AssistantWorks;
+        }));
+        test.Children.Add(result);
+        p.Children.Add(Row(Strings.AssistantUsage, null, test));
+    }
+
+    /// <summary>A text box that saves when it loses the focus or on Enter.</summary>
+    private TextBox TextField(string value, Action<string> set)
+    {
+        var box = new TextBox { Text = value, MinWidth = 260 };
+        void Commit()
+        {
+            if (box.Text != value) Write(() => set(box.Text));
+            value = box.Text;
+        }
+        box.LostFocus += (_, _) => Commit();
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key == Windows.System.VirtualKey.Enter) Commit();
+        };
+        return box;
     }
 
     private void About(StackPanel p)

@@ -1,4 +1,5 @@
 using System.Numerics;
+using DockHub.Core.Assistant;
 using DockHub.Core.Design;
 using DockHub.Core.Diagnostics;
 using DockHub.Core.Settings;
@@ -50,6 +51,8 @@ internal sealed class StartMenuWindow
     private readonly nint _hwnd;
     private readonly Win32.SubclassProc _subclass;
     private readonly List<(StartHit Hit, Border Row)> _results = [];
+    private const char AssistantPrefix = '?';
+    private bool _chat;
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _fileTimer;
     private CancellationTokenSource? _fileSearch;
     private IReadOnlyList<StartHit> _instant = [];
@@ -193,6 +196,7 @@ internal sealed class StartMenuWindow
         _dock.PaletteChanged -= OnPaletteChanged;
         _fileTimer.Stop();
         _fileSearch?.Cancel();
+        if (_chat) _host.Assistant.Changed -= OnChatChanged;
         LastClosed = DateTime.UtcNow;
         if (ReferenceEquals(Current, this)) Current = null;
     }
@@ -345,6 +349,16 @@ internal sealed class StartMenuWindow
         string query = _search.Text.Trim();
         _query = query;
         var usage = _host.V2.StartUsage;
+        if (_chat)
+        {
+            ShowChat();
+            return;
+        }
+        if (query.StartsWith(AssistantPrefix))
+        {
+            ShowAsk(query[1..].Trim());
+            return;
+        }
         if (query.Length > 0)
         {
             _instant = StartQuery.Instant(query, s_apps, usage, Pages(), Commands(), Strings.IsTurkish);
@@ -474,6 +488,7 @@ internal sealed class StartMenuWindow
                 StartHitKind.WindowsSetting => "\uE713",
                 StartHitKind.DockHubPage => "\uE8A9",
                 StartHitKind.Command => "\uE756",
+                StartHitKind.Assistant => "\uE99A",
                 _ => "\uE774",
             },
             FontFamily = Glyphs,
@@ -540,6 +555,16 @@ internal sealed class StartMenuWindow
         if (hit.App is { } app)
         {
             Launch(app);
+            return;
+        }
+        if (hit.Kind == StartHitKind.Assistant)
+        {
+            if (_host.Assistant.NotReady() is not null)
+            {
+                Close();
+                DockHub.Settings.SettingsWindow.Open(_host, "assistant");
+            }
+            else Ask(hit.Target);
             return;
         }
         Close();
@@ -745,7 +770,12 @@ internal sealed class StartMenuWindow
             case VirtualKey.Escape:
                 e.Handled = true;
                 if (_search.Text.Length > 0) _search.Text = "";
+                else if (_chat) LeaveChat();
                 else Close();
+                break;
+            case VirtualKey.Enter when _chat:
+                e.Handled = true;
+                Ask(_search.Text);
                 break;
             case VirtualKey.Down when _results.Count > 0:
                 e.Handled = true;
@@ -760,6 +790,154 @@ internal sealed class StartMenuWindow
                 Run(_results[_selected].Hit, reveal: IsDown(VirtualKey.Control));
                 break;
         }
+    }
+
+    // ---------------------------------------------------------------- Assistant
+
+    /// <summary>Measurement: whether the chat is shown, and what it shows.</summary>
+    public bool InChat => _chat;
+
+    public string ChatText => string.Join(" / ", _content.Children.OfType<FrameworkElement>().Select(Words).Where(t => t.Length > 0));
+
+    private static string Words(FrameworkElement element) => element switch
+    {
+        TextBlock t => t.Text,
+        Border { Child: FrameworkElement child } => Words(child),
+        Panel panel => string.Join(" ", panel.Children.OfType<FrameworkElement>().Select(Words).Where(t => t.Length > 0)),
+        Button { Content: string text } => "[" + text + "]",
+        _ => "",
+    };
+
+    /// <summary>Measurement: answers the waiting question as the card's buttons do.</summary>
+    public void Decide(bool allow) => _host.Assistant.Decide(allow);
+
+    public void Undo() => _host.Assistant.UndoLast();
+
+    /// <summary>"?" and a question: one row that asks it (or says what is missing: the assistant is off by default).</summary>
+    private void ShowAsk(string question)
+    {
+        string? problem = _host.Assistant.NotReady();
+        var hit = problem is not null
+            ? new StartHit(StartHitKind.Assistant, Strings.AskAssistant, problem, "", 2000)
+            : new StartHit(StartHitKind.Assistant, question.Length == 0 ? Strings.AskAssistant : string.Format(Strings.AskThis, question),
+                question.Length == 0 ? Strings.TypeAfterQuestionMark : Strings.AssistantAnswersHere, question, 2000);
+        _content.Children.Add(HitRow(hit));
+        Select(0);
+    }
+
+    /// <summary>Sends a question and shows the conversation in the menu; the search box asks the next one.</summary>
+    private void Ask(string text)
+    {
+        string question = text.Trim().TrimStart(AssistantPrefix).Trim();
+        if (question.Length == 0 || _host.Assistant.NotReady() is not null) return;
+        if (!_chat)
+        {
+            _chat = true;
+            _host.Assistant.Changed += OnChatChanged;
+            _search.PlaceholderText = Strings.AskFollowUp;
+        }
+        _search.Text = "";
+        // The question waits for a change only the user can allow: the menu stays open meanwhile.
+        _ = _host.Assistant.AskAsync(question);
+        ShowChat();
+    }
+
+    private void LeaveChat()
+    {
+        _chat = false;
+        _host.Assistant.Changed -= OnChatChanged;
+        _search.PlaceholderText = Strings.SearchApps;
+        Fill();
+    }
+
+    private void OnChatChanged()
+    {
+        if (!_closed && _chat) ShowChat();
+    }
+
+    private void ShowChat()
+    {
+        var chat = _host.Assistant;
+        _content.Children.Clear();
+        _results.Clear();
+        foreach (var message in chat.Messages.TakeLast(20))
+        {
+            if (message.Role == ChatRole.Tool || message.Text.Length == 0) continue;
+            _content.Children.Add(Bubble(message.Text, message.Role == ChatRole.User));
+        }
+        if (chat.Streaming.Length > 0) _content.Children.Add(Bubble(chat.Streaming, user: false));
+        else if (chat.IsBusy && chat.Pending is null) _content.Children.Add(Note(Strings.AssistantThinking));
+        if (chat.Error is { } error) _content.Children.Add(Note(error));
+        if (chat.Pending is { } pending)
+        {
+            var card = new StackPanel { Spacing = 6 };
+            var head = Text(13, _palette.Text, bold: true);
+            head.Text = Strings.AssistantWantsTo;
+            card.Children.Add(head);
+            foreach (string line in pending.Lines)
+            {
+                var item = Text(13, _palette.Text);
+                item.Text = "• " + line;
+                card.Children.Add(item);
+            }
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 4, 0, 0) };
+            buttons.Children.Add(ChatButton(Strings.Allow, () => chat.Decide(true), accent: true));
+            buttons.Children.Add(ChatButton(Strings.DontAllow, () => chat.Decide(false)));
+            card.Children.Add(buttons);
+            _content.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(12),
+                Background = Brushes.Of(_palette.Highlight),
+                BorderBrush = Brushes.Of(_palette.Separator),
+                BorderThickness = new Thickness(0.5),
+                Child = card,
+            });
+        }
+        var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 6, 0, 0) };
+        if (chat.IsBusy) tools.Children.Add(ChatButton(Strings.Stop, chat.Stop));
+        if (chat.CanUndo) tools.Children.Add(ChatButton(Strings.Undo, chat.UndoLast));
+        if (!chat.IsBusy && chat.Messages.Count > 0) tools.Children.Add(ChatButton(Strings.ClearChat, chat.Clear));
+        if (tools.Children.Count > 0) _content.Children.Add(tools);
+        _scroll.UpdateLayout();
+        _scroll.ChangeView(null, _scroll.ScrollableHeight, null, true);
+    }
+
+    private Border Bubble(string text, bool user)
+    {
+        var block = new TextBlock
+        {
+            Text = text,
+            FontSize = 13,
+            TextWrapping = TextWrapping.Wrap,
+            IsTextSelectionEnabled = true,
+            Foreground = Brushes.Of(user ? 0xFFFFFFFF : _palette.Text),
+        };
+        return new Border
+        {
+            CornerRadius = new CornerRadius(12),
+            Padding = new Thickness(12, 8, 12, 8),
+            MaxWidth = PanelWidth * 0.8,
+            HorizontalAlignment = user ? HorizontalAlignment.Right : HorizontalAlignment.Left,
+            Background = Brushes.Of(user ? _palette.Accent : _palette.Highlight),
+            Child = block,
+        };
+    }
+
+    private Button ChatButton(string text, Action click, bool accent = false)
+    {
+        var button = new Button { Content = text, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 5, 12, 6) };
+        if (accent)
+        {
+            button.Background = Brushes.Of(_palette.Accent);
+            button.Foreground = Brushes.Of(0xFFFFFFFF);
+        }
+        button.Click += (_, _) =>
+        {
+            click();
+            _search.Focus(FocusState.Programmatic);
+        };
+        return button;
     }
 
     // ---------------------------------------------------------------- Footer

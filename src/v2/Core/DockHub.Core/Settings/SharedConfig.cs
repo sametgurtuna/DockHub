@@ -120,9 +120,6 @@ public sealed class SharedConfig
     /// <summary>The mark under a running app: a line, a dot per window, or none.</summary>
     public RunningIndicatorStyle RunningIndicator { get => Root.GetEnum("runningIndicator", RunningIndicatorStyle.Line); set => SetEnum("runningIndicator", value); }
 
-    /// <summary>The assistant is off unless the user turns it on.</summary>
-    public bool AssistantEnabled { get => Root.GetBool("assistantEnabled", false); set => SetBool("assistantEnabled", value); }
-
     // ------------------------------------------------------------------ Items
 
     /// <summary>The dock's items, in order. Entries that aren't objects are skipped (and kept in the file).</summary>
@@ -237,6 +234,24 @@ public sealed class SharedConfig
         if (Root["hotkeys"] is JsonObject map && map.Remove(action)) Changed?.Invoke("hotkeys");
     }
 
+    // ------------------------------------------------------------------ Assistant (1.x's keys; keys of services in Credential Manager)
+
+    /// <summary>The assistant is on. Off by default: nothing goes to any AI service until the user turns it on. 1.x's "assistantEnabled".</summary>
+    public bool AssistantEnabled { get => Root.GetBool("assistantEnabled", false); set => SetBool("assistantEnabled", value); }
+
+    /// <summary>Where answers come from. 1.x's "assistantProvider" (Anthropic).</summary>
+    public DockHub.Core.Assistant.AssistantProvider AssistantProvider
+    {
+        get => Root.GetEnum("assistantProvider", DockHub.Core.Assistant.AssistantProvider.Anthropic);
+        set => SetEnum("assistantProvider", value);
+    }
+
+    /// <summary>The model's name; empty for the provider's default. 1.x's "assistantModel".</summary>
+    public string AssistantModel { get => Root.GetString("assistantModel") ?? ""; set => SetString("assistantModel", value.Trim()); }
+
+    /// <summary>A local server's address, or a command line program's file. 1.x's "assistantAddress".</summary>
+    public string AssistantAddress { get => Root.GetString("assistantAddress") ?? ""; set => SetString("assistantAddress", value.Trim()); }
+
     // ------------------------------------------------------------------ Notch
 
     /// <summary>A dock on every display, not only the main one (off by default). 1.x's "showOnAllDisplays".</summary>
@@ -342,6 +357,8 @@ public sealed class SharedConfig
     private void SetEnum<T>(string name, T value) where T : struct, Enum => Set(name, JsonValue.Create(value.ToString()));
 
     private void SetBool(string name, bool value) => Set(name, JsonValue.Create(value));
+
+    private void SetString(string name, string value) => Set(name, JsonValue.Create(value));
 
     private void SetNumber(string name, double value) => Set(name, JsonValue.Create(value));
 

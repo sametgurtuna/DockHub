@@ -85,6 +85,11 @@ internal sealed class AppHost
     /// <summary>Wi-Fi and Bluetooth, made when the control center first opens.</summary>
     public Radios Radios => _radios ??= new Radios(action => _ui.TryEnqueue(() => action()));
 
+    /// <summary>1.x's assistant (off until turned on in the settings); made the first time something asks for it.</summary>
+    public DockHub.Assistant.AssistantService Assistant => _assistant ??= new DockHub.Assistant.AssistantService(this);
+
+    private DockHub.Assistant.AssistantService? _assistant;
+
     private Radios? _radios;
 
     /// <summary>What plays: one reader for the notch and the control center, made when one of them first needs it.</summary>

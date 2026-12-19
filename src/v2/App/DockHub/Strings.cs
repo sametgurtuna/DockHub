@@ -22,6 +22,8 @@ internal static class Strings
 
     public static bool IsTurkish => _turkish;
 
+    static Strings() => DockHub.Core.Assistant.AssistantText.Translate = AssistantSentence;
+
     public static string Glass => T("Glass", "Cam");
     public static string GlassShaped => T("Shaped glass", "Şekilli cam");
     public static string GlassAcrylic => T("Acrylic", "Akrilik");
@@ -327,5 +329,84 @@ internal static class Strings
         DockHub.Core.Start.StartCategory.Games => T("Games", "Oyunlar"),
         DockHub.Core.Start.StartCategory.System => T("System", "Sistem"),
         _ => T("Other", "Diğer"),
+    };
+    public static string AskAssistant => T("Ask the assistant", "Asistana sor");
+    public static string AskThis => T("Ask: {0}", "Sor: {0}");
+    public static string TypeAfterQuestionMark => T("Type your question after the ?", "Sorunu ? işaretinden sonra yaz");
+    public static string AssistantAnswersHere => T("The answer shows here · Enter", "Cevap burada görünür · Enter");
+    public static string AskFollowUp => T("Ask a follow-up (Esc goes back to search)", "Devamını sor (Esc aramaya döner)");
+    public static string AssistantThinking => T("Thinking...", "Düşünüyor...");
+    public static string AssistantWantsTo => T("The assistant wants to:", "Asistan şunu yapmak istiyor:");
+    public static string Allow => T("Allow", "İzin ver");
+    public static string DontAllow => T("Don't", "Verme");
+    public static string Stop => T("Stop", "Durdur");
+    public static string Undo => T("Undo", "Geri al");
+    public static string ClearChat => T("Clear the chat", "Sohbeti sil");
+    public static string AssistantOff => T("The assistant is off. Turn it on in DockHub settings, Assistant.", "Asistan kapalı. DockHub ayarlarında, Asistan sayfasında aç.");
+    public static string AssistantNeedsKey => T("Add your API key in DockHub settings, Assistant.", "API anahtarını DockHub ayarlarında, Asistan sayfasında ekle.");
+    public static string AssistantUnreachable => T("Couldn't reach {0}. Is it running?", "{0} adresine ulaşılamadı. Çalışıyor mu?");
+    public static string AssistantCouldNotConnect => T("Couldn't connect: {0}", "Bağlanılamadı: {0}");
+    public static string AssistantNoAnswer => T("No answer in time.", "Zamanında cevap gelmedi.");
+    public static string AssistantBadKey => T("The provider didn't accept the API key.", "Sağlayıcı API anahtarını kabul etmedi.");
+    public static string AssistantNoModel => T("Model not found: {0}", "Model bulunamadı: {0}");
+    public static string AssistantTooMany => T("Too many requests or no credit left. Try again later.", "Çok fazla istek ya da kredi bitti. Sonra yeniden dene.");
+    public static string AssistantProviderTrouble => T("The provider is having trouble ({0}). Try again later.", "Sağlayıcıda sorun var ({0}). Sonra yeniden dene.");
+    public static string AssistantFailed => T("The request failed ({0}).", "İstek başarısız oldu ({0}).");
+    public static string AssistantEmpty => T("The model answered with nothing.", "Model boş cevap verdi.");
+    public static string AssistantStopped => T("Stopped.", "Durduruldu.");
+    public static string AssistantUndone => T("Undone.", "Geri alındı.");
+    public static string PageAssistant => T("Assistant", "Asistan");
+    public static string AssistantOn => T("Turn on the assistant", "Asistanı aç");
+    public static string AssistantOnHint => T("Off by default. When on, your questions go to the service you choose below; nothing else does.", "Varsayılan olarak kapalı. Açıkken yalnız soruların aşağıda seçtiğin hizmete gider; başka hiçbir şey gitmez.");
+    public static string AssistantProviderLabel => T("Where answers come from", "Cevaplar nereden gelsin");
+    public static string AssistantModelLabel => T("Model", "Model");
+    public static string AssistantModelHint => T("Empty: the provider's default.", "Boş: sağlayıcının varsayılanı.");
+    public static string AssistantAddressLabel => T("Address or program", "Adres ya da program");
+    public static string AssistantAddressHint => T("A local server's address, or the command line program's file. Empty: the usual one.", "Yerel sunucunun adresi ya da komut satırı programının dosyası. Boş: alışılmış olan.");
+    public static string AssistantKeyLabel => T("API key", "API anahtarı");
+    public static string AssistantKeyHint => T("Kept in Windows Credential Manager, never in DockHub's files, backups or sync.", "Windows Kimlik Bilgileri Yöneticisi'nde tutulur; DockHub'ın dosyalarına, yedeklerine ya da eşitlemeye asla girmez.");
+    public static string AssistantKeySaved => T("A key is saved.", "Bir anahtar kayıtlı.");
+    public static string Save => T("Save", "Kaydet");
+    public static string Delete => T("Delete", "Sil");
+    public static string Test => T("Test", "Dene");
+    public static string Testing => T("Testing...", "Deneniyor...");
+    public static string AssistantWorks => T("It works.", "Çalışıyor.");
+    public static string AssistantUsage => T("In the Start menu, type ? and your question.", "Başlat menüsünde ? ve sorunu yaz.");
+    public static string AssistantProviderName(DockHub.Core.Assistant.AssistantProvider p) => p switch
+    {
+        DockHub.Core.Assistant.AssistantProvider.Anthropic => T("Claude (Anthropic API key)", "Claude (Anthropic API anahtarı)"),
+        DockHub.Core.Assistant.AssistantProvider.OpenAI => T("OpenAI (API key)", "OpenAI (API anahtarı)"),
+        DockHub.Core.Assistant.AssistantProvider.OpenAICompatible => T("A local OpenAI-compatible server", "Yerel, OpenAI uyumlu bir sunucu"),
+        DockHub.Core.Assistant.AssistantProvider.Ollama => "Ollama",
+        DockHub.Core.Assistant.AssistantProvider.ClaudeCode => T("Claude Code (your Claude subscription)", "Claude Code (Claude aboneliğin)"),
+        DockHub.Core.Assistant.AssistantProvider.Codex => T("Codex (your ChatGPT subscription)", "Codex (ChatGPT aboneliğin)"),
+        DockHub.Core.Assistant.AssistantProvider.Antigravity => "Antigravity",
+        _ => "Gemini CLI",
+    };
+
+    /// <summary>The assistant's own sentences (the confirmation card, the command line's errors), in Turkish.</summary>
+    public static string AssistantSentence(string english) => !_turkish ? english : english switch
+    {
+        "left" => "sola", "right" => "sağa", "top" => "üste", "bottom" => "alta",
+        "Move the dock to the {0}" => "Dock'u {0} taşı",
+        "Move the dock" => "Dock'u taşı",
+        "Turn auto-hide off" => "Otomatik gizlemeyi kapat",
+        "Turn auto-hide on" => "Otomatik gizlemeyi aç",
+        "Switch to light mode" => "Açık moda geç",
+        "Switch to dark mode" => "Karanlık moda geç",
+        "Set the volume to {0}%" => "Sesi %{0} yap",
+        "Unmute the sound" => "Sesi aç",
+        "Mute the sound" => "Sesi kapat",
+        "Open {0}" => "{0} uygulamasını aç",
+        "Pin {0} to the dock" => "{0} uygulamasını dock'a sabitle",
+        "Remove {0} from the dock" => "{0} uygulamasını dock'tan kaldır",
+        "Couldn't find {0}. Install it, or choose its program in Settings › Assistant." => "{0} bulunamadı. Kur ya da programını Ayarlar, Asistan sayfasında seç.",
+        "{0} gave no answer in time." => "{0} zamanında cevap vermedi.",
+        "Couldn't start {0}: {1}" => "{0} başlatılamadı: {1}",
+        "{0} isn't signed in. Open a terminal, run {1} once and sign in." => "{0} oturum açmamış. Bir terminal aç, {1} komutunu bir kez çalıştırıp oturum aç.",
+        "You've reached your plan's limit in {0} for now. Try again later." => "{0} içinde planının sınırına ulaştın. Sonra yeniden dene.",
+        "{0} stopped with an error: {1}" => "{0} bir hatayla durdu: {1}",
+        "{0} answered with nothing." => "{0} boş cevap verdi.",
+        _ => english,
     };
 }

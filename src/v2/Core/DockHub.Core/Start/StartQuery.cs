@@ -1,7 +1,7 @@
 namespace DockHub.Core.Start;
 
 /// <summary>What a row of the Start menu's search is.</summary>
-public enum StartHitKind { Calculation, Conversion, App, WindowsSetting, DockHubPage, Command, File, Web }
+public enum StartHitKind { Assistant, Calculation, Conversion, App, WindowsSetting, DockHubPage, Command, File, Web }
 
 /// <summary>
 /// One row of the Start menu's search: what it shows, what it opens or copies, and how well it matched. A file row's

@@ -78,6 +78,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_indicator is not null) result["indicator"] = _indicator;
             if (_controlCenter is not null) result["controlCenter"] = _controlCenter;
             if (_startMenu is not null) result["startMenu"] = _startMenu;
+            if (_assistant is not null) result["assistant"] = _assistant;
             if (_topBar is not null) result["topBar"] = _topBar;
             if (_displayDocks is not null) result["displayDocks"] = _displayDocks;
             if (_snap is not null) result["snap"] = _snap;
@@ -158,6 +159,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await SideIndicatorTest();
         await ControlCenterTest();
         await StartMenuTest();
+        await AssistantTest();
         await TopBarTest();
         await DisplayDocksTest();
         await AutoHide();
@@ -641,6 +643,102 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     }
 
     private string? _startMenu;
+
+    /// <summary>
+    /// The assistant end to end, against a made-up OpenAI-compatible server on this machine that only the measurement
+    /// starts (DockHub itself never listens): off by default, then "? hide the dock" asks to turn auto-hide on, the
+    /// card waits, Allow does it, Undo takes it back.
+    /// </summary>
+    private async Task AssistantTest()
+    {
+        var parts = new List<string>();
+        var shared = host.Shared;
+        bool enabled = shared.AssistantEnabled, autoHide = shared.AutoHide;
+        var provider = shared.AssistantProvider;
+        string address = shared.AssistantAddress, model = shared.AssistantModel;
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        using var stop = new CancellationTokenSource();
+        try
+        {
+            listener.Start();
+            int port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+            int requests = 0;
+            _ = Task.Run(async () =>
+            {
+                while (!stop.IsCancellationRequested)
+                {
+                    using var client = await listener.AcceptTcpClientAsync(stop.Token);
+                    using var stream = client.GetStream();
+                    var reader = new StreamReader(stream, System.Text.Encoding.UTF8, false, 4096, leaveOpen: true);
+                    int length = 0;
+                    while (await reader.ReadLineAsync(stop.Token) is { Length: > 0 } header)
+                        if (header.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase)) length = int.Parse(header[15..].Trim());
+                    var body = new char[length];
+                    int read = 0;
+                    while (read < length && await reader.ReadAsync(body.AsMemory(read, length - read), stop.Token) is var n and > 0) read += n;
+                    bool first = Interlocked.Increment(ref requests) % 2 == 1;
+                    string events = first
+                        ? "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_1\",\"function\":{\"name\":\"set_auto_hide\",\"arguments\":\"{\\\"on\\\":true}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\ndata: [DONE]\n\n"
+                        : "data: {\"choices\":[{\"delta\":{\"content\":\"The dock hides itself now.\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n";
+                    byte[] reply = System.Text.Encoding.UTF8.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n" + events);
+                    await stream.WriteAsync(reply, stop.Token);
+                }
+            });
+
+            var menu = DockHub.Start.StartMenuWindow.Open(host, host.Dock, null);
+            if (menu is null)
+            {
+                _assistant = "the Start menu didn't open";
+                return;
+            }
+            await Task.Delay(600);
+            shared.AssistantEnabled = false;
+            menu.Search("? hide the dock");
+            await Task.Delay(400);
+            parts.Add($"off by default: {!enabled}, while off: {menu.ChatText}");
+            shared.AssistantEnabled = true;
+            shared.AssistantProvider = Core.Assistant.AssistantProvider.OpenAICompatible;
+            shared.AssistantAddress = $"http://127.0.0.1:{port}";
+            shared.AssistantModel = "test-model";
+            shared.AutoHide = false;
+            menu.Search("? hide the dock");
+            await Task.Delay(400);
+            parts.Add($"on: {menu.Shown.FirstOrDefault()}");
+            Type(0x0D);
+            await Until(() => menu.ChatText.Contains("[" + Strings.Allow + "]"), TimeSpan.FromSeconds(10));
+            parts.Add($"in the chat: {menu.InChat}, asks: {menu.ChatText}");
+            var r = menu.Rect;
+            int pad = (int)(20 * host.Dock.DpiScale);
+            Save("start-menu-assistant", new Win32.RECT { Left = r.X - pad, Top = r.Y - pad, Right = r.X + r.Width + pad, Bottom = r.Y + r.Height + pad });
+            menu.Decide(true);
+            await Until(() => shared.AutoHide && menu.ChatText.Contains("hides itself"), TimeSpan.FromSeconds(10));
+            parts.Add($"allowed: auto-hide {shared.AutoHide}, answer: {menu.ChatText}");
+            menu.Undo();
+            await Task.Delay(500);
+            parts.Add($"undone: auto-hide {shared.AutoHide}, requests {requests}");
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: assistant", e);
+        }
+        finally
+        {
+            stop.Cancel();
+            listener.Stop();
+            DockHub.Start.StartMenuWindow.Current?.Close();
+            host.Assistant.Clear();
+            shared.AssistantEnabled = enabled;
+            shared.AssistantProvider = provider;
+            shared.AssistantAddress = address;
+            shared.AssistantModel = model;
+            shared.AutoHide = autoHide;
+            _assistant ??= string.Join(", ", parts);
+        }
+        await Task.Delay(800);
+    }
+
+    private string? _assistant;
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern void mouse_event(uint flags, int dx, int dy, uint data, nint extra);

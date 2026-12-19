@@ -37,6 +37,15 @@ internal sealed class SettingsWindow
         _window = new Window { Title = "DockHub " + Strings.Settings };
         try
         {
+            string icon = Path.Combine(AppContext.BaseDirectory, "Assets", "DockHub.ico");
+            if (File.Exists(icon)) _window.AppWindow.SetIcon(icon);
+        }
+        catch (Exception e)
+        {
+            Log.Warn($"settings icon: {e.Message}");
+        }
+        try
+        {
             _window.SystemBackdrop = new MicaBackdrop();
         }
         catch (Exception e)

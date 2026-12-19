@@ -11,12 +11,15 @@
          class library. -->
     <WindowsAppSDKSelfContained>$(IsWindowsBuild)</WindowsAppSDKSelfContained>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The logo: the exe's icon, and the settings window's, read from the copy next to the exe. -->
+    <ApplicationIcon>Assets\DockHub.ico</ApplicationIcon>
     <PublishReadyToRun Condition="'$(IsWindowsBuild)' == 'true'">true</PublishReadyToRun>
     <!-- A dock is idle almost always and its heap is small: no background GC thread and the memory it keeps. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Windows\DockHub.UI\DockHub.UI.csproj" />
+    <Content Include="Assets\DockHub.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- The app's resource index (DockHub.pri, with WinUI's control styles merged in) is built next to the exe but
        dotnet publish leaves it out of an unpackaged app: without it menus can't find their styles. -->

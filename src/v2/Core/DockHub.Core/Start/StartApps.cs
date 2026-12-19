@@ -37,7 +37,7 @@ public static class StartCategories
             "obs", "foobar", "winamp", "photos", "movies", "podcast", "plex", "kodi", "müzik", "fotoğraflar"]),
         (StartCategory.Creative, ["photoshop", "illustrator", "premiere", "after effects", "lightroom", "gimp", "inkscape", "krita", "blender",
             "figma", "paint", "davinci", "resolve", "affinity", "canva", "clipchamp", "capcut", "autocad", "sketchup", "fusion 360"]),
-        (StartCategory.Productivity, ["word", "excel", "powerpoint", "onenote", "office", "access", "publisher", "notion", "obsidian", "evernote",
+        (StartCategory.Productivity, ["word", "excel", "powerpoint", "onenote", "office", "microsoft access", "publisher", "notion", "obsidian", "evernote",
             "libreoffice", "acrobat", "pdf", "todo", "to do", "calendar", "takvim", "trello", "1password", "bitwarden", "keepass", "sticky notes"]),
     ];
 

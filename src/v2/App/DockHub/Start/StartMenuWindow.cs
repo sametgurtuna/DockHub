@@ -32,7 +32,8 @@ namespace DockHub.Start;
 internal sealed class StartMenuWindow
 {
     private const double PanelWidth = 560, PanelHeight = 640, Pad = 16, FooterHeight = 56;
-    private const int PinnedColumns = 6, FrequentCount = 6, ResultCount = 12;
+    private const int PinnedColumns = 6, FrequentCount = 6;
+    private static readonly TimeSpan FileSearchDelay = TimeSpan.FromMilliseconds(250);
     private static readonly FontFamily Glyphs = new("Segoe Fluent Icons, Segoe MDL2 Assets");
 
     private static IReadOnlyList<StartApp> s_apps = [];
@@ -48,7 +49,11 @@ internal sealed class StartMenuWindow
     private readonly ScrollViewer _scroll = new();
     private readonly nint _hwnd;
     private readonly Win32.SubclassProc _subclass;
-    private readonly List<(StartApp App, Border Row)> _results = [];
+    private readonly List<(StartHit Hit, Border Row)> _results = [];
+    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _fileTimer;
+    private CancellationTokenSource? _fileSearch;
+    private IReadOnlyList<StartHit> _instant = [];
+    private string _query = "";
     private Palette _palette;
     private bool _acrylic, _activated, _closed;
     private int _holdOpen, _selected;
@@ -101,6 +106,10 @@ internal sealed class StartMenuWindow
         };
         _window.Closed += (_, _) => Closed();
         dock.PaletteChanged += OnPaletteChanged;
+        _fileTimer = host.Ui.CreateTimer();
+        _fileTimer.Interval = FileSearchDelay;
+        _fileTimer.IsRepeating = false;
+        _fileTimer.Tick += (_, _) => _ = SearchFilesAsync();
     }
 
     /// <summary>The menu open now, if any.</summary>
@@ -117,7 +126,10 @@ internal sealed class StartMenuWindow
     /// <summary>Measurement: how many apps are known, and what the list shows now.</summary>
     public int AppCount => s_apps.Count;
 
-    public IReadOnlyList<string> Shown => _results.Select(r => r.App.Name).ToList();
+    public IReadOnlyList<string> Shown => _results.Select(r => r.Hit.Title).ToList();
+
+    /// <summary>Measurement: the kinds of the rows shown, in order.</summary>
+    public IReadOnlyList<string> ShownKinds => _results.Select(r => r.Hit.Kind.ToString()).ToList();
 
     public string Sections => string.Join(" ", _content.Children.OfType<TextBlock>().Select(t => t.Text));
 
@@ -178,6 +190,8 @@ internal sealed class StartMenuWindow
         if (_closed) return;
         _closed = true;
         _dock.PaletteChanged -= OnPaletteChanged;
+        _fileTimer.Stop();
+        _fileSearch?.Cancel();
         LastClosed = DateTime.UtcNow;
         if (ReferenceEquals(Current, this)) Current = null;
     }
@@ -325,19 +339,22 @@ internal sealed class StartMenuWindow
         _results.Clear();
         _selected = 0;
         _scroll.ChangeView(null, 0, null, true);
+        _fileTimer.Stop();
+        _fileSearch?.Cancel();
         string query = _search.Text.Trim();
+        _query = query;
         var usage = _host.V2.StartUsage;
+        if (query.Length > 0)
+        {
+            _instant = StartQuery.Instant(query, s_apps, usage, Pages(), Commands(), Strings.IsTurkish);
+            ShowHits(_instant);
+            if (query.Length >= WindowsSearchQuery.MinLength && !_instant.Any(h => h.Kind is StartHitKind.Calculation or StartHitKind.Conversion))
+                _fileTimer.Start();
+            return;
+        }
         if (s_apps.Count == 0)
         {
             _content.Children.Add(Note(Strings.LoadingApps));
-            return;
-        }
-        if (query.Length > 0)
-        {
-            var found = StartSearch.Apps(query, s_apps, usage, ResultCount);
-            if (found.Count == 0) _content.Children.Add(Note(Strings.NoResults));
-            foreach (var app in found) _content.Children.Add(Row(app, 32, result: true));
-            Select(0);
             return;
         }
 
@@ -385,6 +402,188 @@ internal sealed class StartMenuWindow
             label.Margin = new Thickness(6, 6, 0, 0);
             _content.Children.Add(label);
             foreach (var app in apps) _content.Children.Add(Row(app, 24, result: false));
+        }
+    }
+
+    /// <summary>The rows of a search, the web search last; the first is chosen, so Enter opens it.</summary>
+    private void ShowHits(IReadOnlyList<StartHit> hits)
+    {
+        _content.Children.Clear();
+        _results.Clear();
+        foreach (var hit in hits) _content.Children.Add(HitRow(hit));
+        _content.Children.Add(HitRow(new StartHit(StartHitKind.Web, string.Format(Strings.SearchTheWeb, _query), Strings.OpensYourBrowser,
+            StartQuery.WebSearch(_query), 0)));
+        Select(0);
+    }
+
+    /// <summary>A pause in typing asks the Windows Search index; what it finds joins the rows by how well it matched.</summary>
+    private async Task SearchFilesAsync()
+    {
+        var search = new CancellationTokenSource();
+        _fileSearch = search;
+        string query = _query;
+        try
+        {
+            var found = await FileSearch.SearchAsync(query, search.Token);
+            if (_closed || search.IsCancellationRequested || query != _query || found.Count == 0) return;
+            var files = found.Select(f => new StartHit(StartHitKind.File, f.Name,
+                f.Modified is { } date ? $"{System.IO.Path.GetDirectoryName(f.Path)} · {date:g}" : System.IO.Path.GetDirectoryName(f.Path),
+                f.Path, Math.Max(StartMatch.Score(f.Name, null, query), 25) - 20) { IsFolder = f.IsFolder });
+            var chosen = _results.Count > 0 ? _results[_selected].Hit : null;
+            ShowHits(StartQuery.Merge(_instant, files));
+            if (chosen is not null && _results.FindIndex(r => r.Hit == chosen) is var index and > 0) Select(index);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception e)
+        {
+            Log.Warn("start menu files: " + e.Message);
+        }
+    }
+
+    /// <summary>DockHub's settings pages, as the search finds them.</summary>
+    private static IEnumerable<StartEntry> Pages() =>
+    [
+        new("dock", Strings.SettingsPage(Strings.PageDock), "dock edge display position size kenar ekran konum boyut settings ayarlar dockhub"),
+        new("items", Strings.SettingsPage(Strings.PageItems), "items apps widgets separator öğeler uygulama widget ayraç settings ayarlar dockhub"),
+        new("look", Strings.SettingsPage(Strings.PageLook), "look glass theme color görünüm cam tema renk settings ayarlar dockhub"),
+        new("behavior", Strings.SettingsPage(Strings.PageBehavior), "behavior startup taskbar language battery davranış başlangıç görev çubuğu dil pil settings ayarlar dockhub"),
+        new("keyboard", Strings.SettingsPage(Strings.PageKeyboard), "keyboard hotkeys shortcuts klavye kısayol settings ayarlar dockhub"),
+        new("about", Strings.SettingsPage(Strings.PageAbout), "about version update hakkında sürüm güncelleme dockhub"),
+    ];
+
+    /// <summary>A few things DockHub does, by name (1.x's launcher commands that 2.0 has).</summary>
+    private static IEnumerable<StartEntry> Commands() =>
+    [
+        new("control-center", Strings.ControlCenter, "quick settings wifi bluetooth kontrol merkezi hızlı ayarlar"),
+        new("task-manager", Strings.TaskManager, "processes task manager görev yöneticisi işlemler"),
+        new("lock", Strings.LockComputer, "lock kilitle"),
+    ];
+
+    /// <summary>A search row: the app's icon or a glyph for its kind, its title, and a second line where it has one.</summary>
+    private Border HitRow(StartHit hit)
+    {
+        UIElement icon = hit.App is { } app ? Icon(app, 24) : hit.Kind == StartHitKind.File ? FileIcon(hit) : new FontIcon
+        {
+            Glyph = hit.Kind switch
+            {
+                StartHitKind.Calculation => "\uE8EF",
+                StartHitKind.Conversion => "\uE8AB",
+                StartHitKind.WindowsSetting => "\uE713",
+                StartHitKind.DockHubPage => "\uE8A9",
+                StartHitKind.Command => "\uE756",
+                _ => "\uE774",
+            },
+            FontFamily = Glyphs,
+            FontSize = 18,
+            Width = 24,
+            Foreground = Brushes.Of(_palette.TextDim),
+        };
+        var title = Text(13, _palette.Text);
+        title.Text = hit.Title;
+        var lines = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { title } };
+        string? detail = hit.Detail ?? hit.Kind switch
+        {
+            StartHitKind.App => Strings.App,
+            StartHitKind.Calculation or StartHitKind.Conversion => Strings.EnterCopies,
+            StartHitKind.WindowsSetting => Strings.WindowsSettingsPage,
+            StartHitKind.DockHubPage or StartHitKind.Command => "DockHub",
+            _ => null,
+        };
+        if (detail is not null)
+        {
+            var second = Text(11, _palette.TextDim);
+            second.Text = detail;
+            lines.Children.Add(second);
+        }
+        var row = new Border
+        {
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(8, 5, 8, 5),
+            Background = Brushes.Of(0x00000000),
+            Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { icon, lines } },
+        };
+        ToolTipService.SetToolTip(row, hit.Kind == StartHitKind.File ? hit.Target : hit.Title);
+        _results.Add((hit, row));
+        row.PointerEntered += (_, _) => row.Background = Brushes.Of(_palette.Highlight);
+        row.PointerExited += (_, _) =>
+        {
+            int index = _results.FindIndex(r => ReferenceEquals(r.Row, row));
+            row.Background = Brushes.Of(index >= 0 && index == _selected ? _palette.Highlight : 0x00000000);
+        };
+        row.Tapped += (_, e) =>
+        {
+            e.Handled = true;
+            Run(hit, reveal: false);
+        };
+        if (hit.App is { } rightApp)
+            row.RightTapped += (_, e) =>
+            {
+                e.Handled = true;
+                Menu(rightApp).ShowAt(row, new FlyoutShowOptions { Position = e.GetPosition(row) });
+            };
+        return row;
+    }
+
+    private Image FileIcon(StartHit hit)
+    {
+        var image = new Image { Width = 24, Height = 24, VerticalAlignment = VerticalAlignment.Center };
+        _ = SetIconAsync(image, hit.Target, (int)Math.Ceiling(24 * _dock.DpiScale));
+        return image;
+    }
+
+    /// <summary>What a row does: opens it, copies it or runs it. Ctrl+Enter shows a file in its folder.</summary>
+    private void Run(StartHit hit, bool reveal)
+    {
+        if (hit.App is { } app)
+        {
+            Launch(app);
+            return;
+        }
+        Close();
+        try
+        {
+            switch (hit.Kind)
+            {
+                case StartHitKind.Calculation or StartHitKind.Conversion:
+                    var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+                    package.SetText(hit.Target);
+                    Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+                    break;
+                case StartHitKind.DockHubPage:
+                    DockHub.Settings.SettingsWindow.Open(_host, hit.Target);
+                    break;
+                case StartHitKind.Command:
+                    RunCommand(hit.Target);
+                    break;
+                case StartHitKind.File when reveal:
+                    ShellLaunch.Start("explorer.exe", $"/select,\"{hit.Target}\"");
+                    break;
+                default:
+                    ShellLaunch.Start(hit.Target);
+                    break;
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Warn("start menu: " + e.Message);
+        }
+    }
+
+    private void RunCommand(string id)
+    {
+        switch (id)
+        {
+            case "control-center":
+                DockHub.ControlCenter.ControlCenterWindow.Open(_host);
+                break;
+            case "task-manager":
+                ShellLaunch.Start("taskmgr.exe");
+                break;
+            case "lock":
+                SessionActions.Lock();
+                break;
         }
     }
 
@@ -449,7 +648,6 @@ internal sealed class StartMenuWindow
             Child = line,
         };
         ToolTipService.SetToolTip(row, app.Name);
-        if (result) _results.Add((app, row));
         Clickable(row, app);
         return row;
     }
@@ -528,6 +726,9 @@ internal sealed class StartMenuWindow
         _host.Store.NotifyV2Changed();
     }
 
+    private static bool IsDown(VirtualKey key) =>
+        Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+
     private void Select(int index)
     {
         if (_results.Count == 0) return;
@@ -555,7 +756,7 @@ internal sealed class StartMenuWindow
                 break;
             case VirtualKey.Enter when _results.Count > 0:
                 e.Handled = true;
-                Launch(_results[_selected].App);
+                Run(_results[_selected].Hit, reveal: IsDown(VirtualKey.Control));
                 break;
         }
     }

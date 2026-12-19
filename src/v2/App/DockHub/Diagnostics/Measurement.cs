@@ -598,6 +598,28 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             await Task.Delay(900);
             parts.Add($"search \"note\": {string.Join(" | ", menu.Shown.Take(4))}");
             Save("start-menu-search", new Win32.RECT { Left = r.X - pad, Top = r.Y - pad, Right = r.X + r.Width + pad, Bottom = r.Y + r.Height + pad });
+            foreach (string query in new[] { "12*(3+4)", "10 km to mi", "wallpaper", "glass" })
+            {
+                menu.Search(query);
+                await Task.Delay(400);
+                parts.Add($"\"{query}\": {string.Join(" | ", menu.Shown.Zip(menu.ShownKinds, (t, k) => $"{t} ({k})").Take(2))}");
+            }
+            // A file the index can find: written to Documents, which Windows Search watches.
+            string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            string file = Path.Combine(docs, "dockhub-findme-report.txt");
+            File.WriteAllText(file, "DockHub's Start menu finds files.");
+            await Task.Delay(4000);
+            menu.Search("dockhub-findme");
+            await Until(() => menu.ShownKinds.Contains("File"), TimeSpan.FromSeconds(6));
+            parts.Add($"file search: {string.Join(" | ", menu.Shown.Zip(menu.ShownKinds, (t, k) => $"{t} ({k})").Take(3))}");
+            Save("start-menu-files", new Win32.RECT { Left = r.X - pad, Top = r.Y - pad, Right = r.X + r.Width + pad, Bottom = r.Y + r.Height + pad });
+            try
+            {
+                File.Delete(file);
+            }
+            catch (IOException)
+            {
+            }
             Type(0x1B);
             await Task.Delay(400);
             parts.Add($"Esc cleared the search, still open: {DockHub.Start.StartMenuWindow.Current is not null}");

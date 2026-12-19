@@ -9,5 +9,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="System.Management" />
+    <!-- The Start menu's file search (Windows Search index, Search.CollatorDSO), as in 1.x. -->
+    <PackageReference Include="System.Data.OleDb" />
   </ItemGroup>
 </Project>

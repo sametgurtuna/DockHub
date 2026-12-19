@@ -20,6 +20,8 @@ internal static class Strings
 
     private static string T(string english, string turkish) => _turkish ? turkish : english;
 
+    public static bool IsTurkish => _turkish;
+
     public static string Glass => T("Glass", "Cam");
     public static string GlassShaped => T("Shaped glass", "Şekilli cam");
     public static string GlassAcrylic => T("Acrylic", "Akrilik");
@@ -290,7 +292,8 @@ internal static class Strings
     public static string TurnOffTopBar => T("Turn off the top bar", "Üst çubuğu kapat");
     public static string TopBarHides => T("The top bar hides itself", "Üst çubuk kendini gizlesin");
     public static string GlassSameAsDock => T("Same as the dock", "Dock'unki gibi");
-    public static string SearchApps => T("Search apps", "Uygulama ara");
+    public static string SearchApps => T("Search apps, settings and files", "Uygulama, ayar ve dosya ara");
+    public static string WindowsSettingsPage => T("Windows settings", "Windows ayarları");
     public static string Pinned => T("Pinned", "Sabitlenenler");
     public static string Frequent => T("Used often", "Sık kullanılanlar");
     public static string AllApps => T("All apps", "Tüm uygulamalar");
@@ -305,6 +308,12 @@ internal static class Strings
     public static string SignOut => T("Sign out", "Oturumu kapat");
     public static string StartButtonOpens => T("The Start button opens", "Başlat düğmesi şunu açsın");
     public static string DockHubStart => T("DockHub's Start menu", "DockHub'ın Başlat menüsü");
+    public static string SearchTheWeb => T("Search the web for \"{0}\"", "Web'de ara: \"{0}\"");
+    public static string OpensYourBrowser => T("Opens your browser", "Tarayıcın açılır");
+    public static string SettingsPage(string page) => T("DockHub settings: ", "DockHub ayarları: ") + page;
+    public static string TaskManager => T("Task Manager", "Görev Yöneticisi");
+    public static string LockComputer => T("Lock the computer", "Bilgisayarı kilitle");
+    public static string EnterCopies => T("Enter copies the result", "Enter sonucu kopyalar");
     public static string WindowsStart => T("Windows' Start", "Windows'un Başlat'ı");
     public static string Category(DockHub.Core.Start.StartCategory c) => c switch
     {

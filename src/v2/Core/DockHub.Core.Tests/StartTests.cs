@@ -72,3 +72,65 @@ public class StartTests
         Assert.Equal(A("X", @"C:\X.exe").Id, A("X", @"c:\x.EXE").Id);
     }
 }
+
+public class StartQueryTests
+{
+    private static readonly StartApp[] Apps =
+    [
+        new("Notepad", @"C:\Windows\notepad.exe", StartCategory.System),
+        new("Inno Setup Compiler", @"C:\Inno\Compil32.exe", StartCategory.Other),
+        new("Voice access", @"shell:AppsFolder\VoiceAccess", StartCategories.Of("Voice access", "shell:AppsFolder\\VoiceAccess")),
+    ];
+
+    private static IReadOnlyList<StartHit> Find(string query, bool turkish = false) =>
+        StartQuery.Instant(query, Apps, new Dictionary<string, double>(), [new StartEntry("look", "DockHub: Look", "theme glass")], [], turkish);
+
+    [Fact]
+    public void A_good_match_drops_the_loose_ones()
+    {
+        var hits = Find("note");
+        Assert.Equal("Notepad", hits[0].Title);
+        Assert.DoesNotContain(hits, h => h.Title == "Inno Setup Compiler");
+    }
+
+    [Fact]
+    public void A_calculation_comes_first()
+    {
+        var hit = Find("2+3*4")[0];
+        Assert.Equal(StartHitKind.Calculation, hit.Kind);
+        Assert.Equal("14", hit.Target);
+    }
+
+    [Fact]
+    public void A_conversion_comes_first() => Assert.Equal(StartHitKind.Conversion, Find("10 km to mi")[0].Kind);
+
+    [Fact]
+    public void Windows_settings_are_found_in_both_languages()
+    {
+        Assert.Contains(Find("wallpaper"), h => h.Kind == StartHitKind.WindowsSetting && h.Target == "ms-settings:personalization-background");
+        var turkish = Find("duvar kağıdı", turkish: true);
+        Assert.Contains(turkish, h => h.Title == "Arka plan");
+    }
+
+    [Fact]
+    public void DockHub_pages_are_found_by_their_words() =>
+        Assert.Contains(Find("glass"), h => h.Kind == StartHitKind.DockHubPage && h.Target == "look");
+
+    [Fact]
+    public void Nothing_typed_finds_nothing() => Assert.Empty(Find("  "));
+
+    [Fact]
+    public void Files_merge_by_score()
+    {
+        var merged = StartQuery.Merge(Find("note"), [new StartHit(StartHitKind.File, "notes.txt", @"C:\Users\a", @"C:\Users\a\notes.txt", 95)]);
+        Assert.Equal("Notepad", merged[0].Title);
+        Assert.Equal("notes.txt", merged[1].Title);
+    }
+
+    [Fact]
+    public void Voice_access_is_not_an_office_app() => Assert.NotEqual(StartCategory.Productivity, Apps[2].Category);
+
+    [Fact]
+    public void The_web_search_link_escapes_the_text() =>
+        Assert.Equal("https://www.google.com/search?q=a%26b%20c", StartQuery.WebSearch(" a&b c "));
+}

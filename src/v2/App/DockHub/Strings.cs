@@ -135,6 +135,7 @@ internal static class Strings
         "open-settings" => T("Open DockHub settings", "DockHub ayarlarını aç"),
         "toggle-auto-hide" => T("Turn auto-hide on or off", "Otomatik gizlemeyi aç ya da kapat"),
         "control-center" => T("Open the control center", "Kontrol merkezini aç"),
+        "open-launcher" => T("Open the Start menu to search", "Aramak için Başlat menüsünü aç"),
         "snap-left" => T("Window to the left", "Pencere sola"),
         "snap-right" => T("Window to the right", "Pencere sağa"),
         "snap-maximize" => T("Maximize the window", "Pencereyi ekranı kaplat"),

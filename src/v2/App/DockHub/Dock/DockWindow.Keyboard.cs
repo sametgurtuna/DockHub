@@ -103,6 +103,10 @@ internal sealed partial class DockWindow
             case HotkeyActions.ControlCenter:
                 DockHub.ControlCenter.ControlCenterWindow.Toggle(_host);
                 break;
+            case HotkeyActions.OpenLauncher:
+                // 1.x's launcher shortcut opens the Start menu, ready to type into (even when the Start button opens Windows').
+                DockHub.Start.StartMenuWindow.Toggle(_host, this, ScreenRectOf(StartId));
+                break;
             case var other when HotkeyActions.SnapOf(other) is { } snap:
                 // 1.x's window shortcuts: the window in front (never the dock, which doesn't take focus).
                 WindowPlacer.Snap(snap);

@@ -443,7 +443,7 @@ internal sealed class StartMenuWindow
     }
 
     /// <summary>DockHub's settings pages, as the search finds them.</summary>
-    private static IEnumerable<StartEntry> Pages() =>
+    private static StartEntry[] Pages() =>
     [
         new("dock", Strings.SettingsPage(Strings.PageDock), "dock edge display position size kenar ekran konum boyut settings ayarlar dockhub"),
         new("items", Strings.SettingsPage(Strings.PageItems), "items apps widgets separator öğeler uygulama widget ayraç settings ayarlar dockhub"),
@@ -454,7 +454,7 @@ internal sealed class StartMenuWindow
     ];
 
     /// <summary>A few things DockHub does, by name (1.x's launcher commands that 2.0 has).</summary>
-    private static IEnumerable<StartEntry> Commands() =>
+    private static StartEntry[] Commands() =>
     [
         new("control-center", Strings.ControlCenter, "quick settings wifi bluetooth kontrol merkezi hızlı ayarlar"),
         new("task-manager", Strings.TaskManager, "processes task manager görev yöneticisi işlemler"),

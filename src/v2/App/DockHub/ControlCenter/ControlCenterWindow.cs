@@ -45,7 +45,7 @@ internal sealed class ControlCenterWindow
     private const double MediaHeight = 76, ShortcutsHeight = 66;
     private const double SectionHeight = 32, ListRow = 30, DisplayHeight = 74;
     private const double Inner = PanelWidth - 2 * Pad - 2 * TilePad;
-    private static readonly FontFamily Glyphs = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+    private static readonly FontFamily IconFont = new(Glyphs.FontFamily);
     private static readonly string[] Drawable =
         [ControlCenterLayout.Connectivity, ControlCenterLayout.Networks, ControlCenterLayout.Display, ControlCenterLayout.Sound,
          ControlCenterLayout.Power, ControlCenterLayout.Media, ControlCenterLayout.Shortcuts];
@@ -318,24 +318,10 @@ internal sealed class ControlCenterWindow
 
     private void Appear()
     {
-        if (_host.Dock.MotionOff) return;
         try
         {
-            var visual = ElementCompositionPreview.GetElementVisual(_root);
-            var compositor = visual.Compositor;
             var edge = Edge;
-            visual.CenterPoint = new Vector3(edge == DockEdge.Left ? 0 : (float)PanelWidth, edge == DockEdge.Top ? 0 : (float)_height, 0);
-            var ease = compositor.CreateCubicBezierEasingFunction(new Vector2(0.2f, 0.9f), new Vector2(0.3f, 1f));
-            var fade = compositor.CreateScalarKeyFrameAnimation();
-            fade.InsertKeyFrame(0, 0);
-            fade.InsertKeyFrame(1, 1, ease);
-            fade.Duration = TimeSpan.FromMilliseconds(160);
-            var grow = compositor.CreateVector3KeyFrameAnimation();
-            grow.InsertKeyFrame(0, new Vector3(0.96f, 0.96f, 1));
-            grow.InsertKeyFrame(1, Vector3.One, ease);
-            grow.Duration = TimeSpan.FromMilliseconds(_host.Dock.MotionReduced ? 1 : 200);
-            visual.StartAnimation("Opacity", fade);
-            visual.StartAnimation("Scale", grow);
+            DockHub.UI.Motion.Appear.Grow(_root, _host.Dock.Motion, new Vector2(edge == DockEdge.Left ? 0 : (float)PanelWidth, edge == DockEdge.Top ? 0 : (float)_height));
         }
         catch (Exception e)
         {
@@ -454,7 +440,7 @@ internal sealed class ControlCenterWindow
     private static FontIcon Glyph(string glyph, double size, uint color) => new()
     {
         Glyph = glyph,
-        FontFamily = Glyphs,
+        FontFamily = IconFont,
         FontSize = size,
         Foreground = Brushes.Of(color),
         HorizontalAlignment = HorizontalAlignment.Center,
@@ -488,10 +474,10 @@ internal sealed class ControlCenterWindow
     {
         var grid = new Grid { Height = ToggleHeight, ColumnSpacing = Gap };
         for (int i = 0; i < 3; i++) grid.ColumnDefinitions.Add(new ColumnDefinition());
-        grid.Children.Add(ToggleTile(0, "\uE701", "Wi-Fi", () => _radios.WiFi,
+        grid.Children.Add(ToggleTile(0, Glyphs.Wifi, "Wi-Fi", () => _radios.WiFi,
             () => _radios.WiFi == true ? Radios.WifiName() ?? Strings.On : null, () => ToggleRadio(wifi: true)));
-        grid.Children.Add(ToggleTile(1, "\uE702", "Bluetooth", () => _radios.Bluetooth, null, () => ToggleRadio(wifi: false)));
-        grid.Children.Add(ToggleTile(2, "\uE793", Strings.DarkMode, () => _host.Dock.IsDark, null, () => SetDarkMode(!_host.Dock.IsDark)));
+        grid.Children.Add(ToggleTile(1, Glyphs.Bluetooth, "Bluetooth", () => _radios.Bluetooth, null, () => ToggleRadio(wifi: false)));
+        grid.Children.Add(ToggleTile(2, Glyphs.DarkMode, Strings.DarkMode, () => _host.Dock.IsDark, null, () => SetDarkMode(!_host.Dock.IsDark)));
         return grid;
     }
 
@@ -548,7 +534,7 @@ internal sealed class ControlCenterWindow
         var top = new Grid { Height = 20, Children = { title, value } };
 
         var disc = new Border { Width = speaker, Height = speaker, CornerRadius = new CornerRadius(speaker / 2), Background = Brushes.Of(_palette.Track) };
-        var icon = Glyph("\uE767", 14, _palette.Text);
+        var icon = Glyph(Glyphs.Volume, 14, _palette.Text);
         disc.Child = icon;
         Clickable(disc, () =>
         {
@@ -620,7 +606,7 @@ internal sealed class ControlCenterWindow
             Canvas.SetLeft(knob, Math.Clamp(x - 8, 0, trackWidth - 16));
             knob.Visibility = _volume is null ? Visibility.Collapsed : Visibility.Visible;
             fill.Opacity = _muted ? 0.35 : 1;
-            icon.Glyph = _volume is null || _muted || level <= 0 ? "\uE74F" : level < 0.34 ? "\uE993" : level < 0.67 ? "\uE994" : "\uE767";
+            icon.Glyph = _volume is null || _muted || level <= 0 ? Glyphs.Mute : level < 0.34 ? "\uE993" : level < 0.67 ? "\uE994" : Glyphs.Volume;
             value.Text = _volume is null ? Strings.NoOutput : _muted ? Strings.Muted : $"{Math.Round(level * 100)}%";
         });
         return tile;
@@ -681,7 +667,7 @@ internal sealed class ControlCenterWindow
     {
         const double side = 52, button = 30;
         var cover = new Border { Width = side, Height = side, CornerRadius = new CornerRadius(9) };
-        var placeholder = Glyph("\uE8D6", 20, _palette.TextDim);
+        var placeholder = Glyph(Glyphs.Music, 20, _palette.TextDim);
         cover.Child = placeholder;
         double words = Inner - side - 12 - 3 * button - 8;
         var title = Text(13, _palette.Text, bold: true, width: words);
@@ -695,9 +681,9 @@ internal sealed class ControlCenterWindow
             Clickable(b, () => { if (_simulated is null) _ = command(); }, () => 0x00000000);
             return b;
         }
-        var previous = Button("\uE892", _media.PreviousAsync, out _);
-        var play = Button("\uE768", _media.PlayPauseAsync, out var playIcon);
-        var next = Button("\uE893", _media.NextAsync, out _);
+        var previous = Button(Glyphs.Previous, _media.PreviousAsync, out _);
+        var play = Button(Glyphs.Play, _media.PlayPauseAsync, out var playIcon);
+        var next = Button(Glyphs.Next, _media.NextAsync, out _);
         var controls = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Children = { previous, play, next } };
 
         var grid = new Grid { ColumnSpacing = 12 };
@@ -717,7 +703,7 @@ internal sealed class ControlCenterWindow
             title.Text = has ? (string.IsNullOrWhiteSpace(media.Title) ? media.AppName : media.Title) : Strings.NothingPlaying;
             artist.Text = has ? (string.IsNullOrWhiteSpace(media.Artist) ? media.AppName : media.Artist) : "";
             controls.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
-            playIcon.Glyph = media.Playing ? "\uE769" : "\uE768";
+            playIcon.Glyph = media.Playing ? Glyphs.Pause : Glyphs.Play;
             previous.Opacity = media.CanPrevious ? 1 : 0.35;
             next.Opacity = media.CanNext ? 1 : 0.35;
             cover.Background = (Brush?)_cover ?? Brushes.Of(_palette.Track);
@@ -1019,10 +1005,10 @@ internal sealed class ControlCenterWindow
         var grid = new Grid();
         var items = new (string Glyph, string Name, Action Action)[]
         {
-            ("\uF7ED", Strings.Screenshot, () => ShellLaunch.Start("ms-screenclip:")),
-            ("\uE72E", Strings.Lock, () => LockWorkStation()),
-            ("\uE713", Strings.Settings, () => DockHub.Settings.SettingsWindow.Open(_host)),
-            ("\uE770", Strings.WindowsSettings, () => ShellLaunch.Start("ms-settings:")),
+            (Glyphs.Screenshot, Strings.Screenshot, () => ShellLaunch.Start("ms-screenclip:")),
+            (Glyphs.Lock, Strings.Lock, () => LockWorkStation()),
+            (Glyphs.Settings, Strings.Settings, () => DockHub.Settings.SettingsWindow.Open(_host)),
+            (Glyphs.System, Strings.WindowsSettings, () => ShellLaunch.Start("ms-settings:")),
         };
         double width = Inner / items.Length;
         for (int i = 0; i < items.Length; i++)

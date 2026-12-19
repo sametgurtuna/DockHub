@@ -1,3 +1,4 @@
+using DockHub.Core.Design;
 using System.Numerics;
 using System.Runtime.InteropServices.WindowsRuntime;
 using DockHub.Core.Diagnostics;
@@ -44,7 +45,7 @@ internal sealed class NotchWindow
     private const double W = NotchRules.WindowWidth, H = NotchRules.WindowHeight;
     private const uint BlackPill = 0xFF0E0F12, GreenAccent = 0xFF63E68A;
     private static readonly double[] BarPeriods = [0.62, 0.48, 0.71];
-    private static readonly FontFamily Glyphs = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+    private static readonly FontFamily IconFont = new(Glyphs.FontFamily);
     private const double VolumeTop = 164, VolumeSliderLeft = 54;
 
     private readonly AppHost _host;
@@ -187,7 +188,7 @@ internal sealed class NotchWindow
         _app = Text(11, bold: false, width: textWidth);
         _app.Width = double.NaN;
         _app.MaxWidth = textWidth - 20;
-        _playerChevron = new FontIcon { Glyph = "\uE70D", FontFamily = Glyphs, FontSize = 9, Visibility = Visibility.Collapsed };
+        _playerChevron = new FontIcon { Glyph = Glyphs.Down, FontFamily = IconFont, FontSize = 9, Visibility = Visibility.Collapsed };
         _player = new Border
         {
             Background = Brushes.Of(0x00000000),
@@ -217,9 +218,9 @@ internal sealed class NotchWindow
         Place(_expanded, _elapsed, 18, 100);
         Place(_expanded, _length, e.Width - 18 - 80, 100);
         double middle = e.Width / 2, row = 120;
-        _previous = Button("\uE892", 16, () => _ = _sessions.PreviousAsync());
+        _previous = Button(Glyphs.Previous, 16, () => _ = _sessions.PreviousAsync());
         (_play, _playGlyph) = PlayButton();
-        _next = Button("\uE893", 16, () => _ = _sessions.NextAsync());
+        _next = Button(Glyphs.Next, 16, () => _ = _sessions.NextAsync());
         Place(_expanded, _previous, middle - 64 - 18, row);
         Place(_expanded, _play, middle - 20, row - 2);
         Place(_expanded, _next, middle + 64 - 18, row);
@@ -264,7 +265,7 @@ internal sealed class NotchWindow
         // A notice: its icon, a title and a detail, and a level (a battery's, the volume's) on the right.
         _activityView = View(NotchRules.Compact);
         var c = NotchRules.Compact;
-        _activityIcon = new FontIcon { Glyph = DeviceGlyphs.Other, FontFamily = Glyphs, FontSize = 18, Width = 28 };
+        _activityIcon = new FontIcon { Glyph = DeviceGlyphs.Other, FontFamily = IconFont, FontSize = 18, Width = 28 };
         Place(_activityView, _activityIcon, 14, 16);
         _activityTitle = Text(12.5, bold: true, width: c.Width - 52 - 16);
         _activityDetail = Text(11, bold: false, width: c.Width - 52 - 16);
@@ -357,7 +358,7 @@ internal sealed class NotchWindow
         _compactTitle.Text = _title.Text = media.Title;
         _compactArtist.Text = _artist.Text = media.Artist;
         _app.Text = media.AppName;
-        _playGlyph.Glyph = media.Playing ? "\uE769" : "\uE768";
+        _playGlyph.Glyph = media.Playing ? Glyphs.Pause : Glyphs.Play;
         _play.Opacity = media.CanPlayPause ? 1 : 0.4;
         _previous.Opacity = media.CanPrevious ? 1 : 0.4;
         _next.Opacity = media.CanNext ? 1 : 0.4;
@@ -583,7 +584,7 @@ internal sealed class NotchWindow
 
     private (Border, FontIcon) MuteButton()
     {
-        var glyph = new FontIcon { Glyph = "\uE995", FontFamily = Glyphs, FontSize = 13 };
+        var glyph = new FontIcon { Glyph = "\uE995", FontFamily = IconFont, FontSize = 13 };
         var button = new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(14), Background = Brushes.Of(0x00FFFFFF), Child = glyph };
         Hook(button, () =>
         {
@@ -1194,7 +1195,7 @@ internal sealed class NotchWindow
 
     private Border Cover(double size, double radius)
     {
-        var glyph = new FontIcon { Glyph = "\uE8D6", FontFamily = Glyphs, FontSize = Math.Round(size * 0.45) };
+        var glyph = new FontIcon { Glyph = Glyphs.Music, FontFamily = IconFont, FontSize = Math.Round(size * 0.45) };
         var cover = new Border
         {
             Width = size,
@@ -1240,7 +1241,7 @@ internal sealed class NotchWindow
             Height = 36,
             CornerRadius = new CornerRadius(18),
             Background = Brushes.Of(0x00FFFFFF),
-            Child = new FontIcon { Glyph = glyph, FontFamily = Glyphs, FontSize = size },
+            Child = new FontIcon { Glyph = glyph, FontFamily = IconFont, FontSize = size },
         };
         Hook(button, action, 0x00FFFFFF, 0x22FFFFFF);
         return button;
@@ -1248,7 +1249,7 @@ internal sealed class NotchWindow
 
     private (Border, FontIcon) PlayButton()
     {
-        var glyph = new FontIcon { Glyph = "\uE768", FontFamily = Glyphs, FontSize = 18 };
+        var glyph = new FontIcon { Glyph = Glyphs.Play, FontFamily = IconFont, FontSize = 18 };
         var button = new Border { Width = 40, Height = 40, CornerRadius = new CornerRadius(20), Child = glyph };
         Hook(button, () => _ = _sessions.PlayPauseAsync(), null, null);
         return (button, glyph);

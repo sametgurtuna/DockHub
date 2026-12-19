@@ -188,7 +188,7 @@ internal sealed partial class DockWindow
                 SyncItems();
                 if (IsBar) TickClock();
                 break;
-            case "theme":
+            case "theme" or "themeAccent":
                 ApplyTheme();
                 break;
             case "language":
@@ -402,7 +402,8 @@ internal sealed partial class DockWindow
                 _ui.TryEnqueue(() =>
                 {
                     _systemAnimations = null;
-                    if (Shared.Theme is ThemePreference.System or ThemePreference.Auto) ApplyTheme();
+                    // The theme or Windows' accent color may have changed; nothing redraws if neither did.
+                    ApplyTheme();
                 });
                 break;
             case Win32.WM_POWERBROADCAST:

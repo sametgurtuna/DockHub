@@ -37,6 +37,17 @@ public sealed class SharedConfig
 
     public ThemePreference Theme { get => Root.GetEnum("theme", ThemePreference.Dark); set => SetEnum("theme", value); }
 
+    /// <summary>1.x's accent color (#RRGGBB); null follows Windows' accent color. Written as 1.x writes it, left out when null.</summary>
+    public string? ThemeAccent
+    {
+        get => DockHub.Core.Design.Accents.Parse(Root.GetString("themeAccent")) is { } color ? DockHub.Core.Design.Accents.Format(color) : null;
+        set
+        {
+            if (DockHub.Core.Design.Accents.Parse(value) is { } color) SetString("themeAccent", DockHub.Core.Design.Accents.Format(color));
+            else if (Root.Remove("themeAccent")) Changed?.Invoke("themeAccent");
+        }
+    }
+
     public BackdropKind Backdrop
     {
         // Before 0.3 "Transparent" meant a solid dock, and "Mica" became Blur.

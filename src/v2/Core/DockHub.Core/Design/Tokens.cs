@@ -309,4 +309,9 @@ public static class Glyphs
     public const string Previous = "\uE892";
     public const string Check = "\uE73E";
     public const string Close = "\uE711";
+    public const string System = "\uE770";
+    public const string Microphone = "\uE720";
+    public const string Music = "\uE8D6";
+    public const string ChevronLeft = "\uE76B";
+    public const string ChevronRight = "\uE76C";
 }

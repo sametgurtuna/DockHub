@@ -45,6 +45,22 @@ internal static class Strings
     public static string Dark => T("Dark", "Koyu");
     public static string Light => T("Light", "Açık");
     public static string FollowWindows => T("Follow Windows", "Windows'a uy");
+    public static string AccentColor => T("Accent color", "Vurgu rengi");
+    public static string AccentHint => T("For the open app's mark, buttons and highlights. The first follows Windows.", "Açık uygulama işareti, düğmeler ve vurgular için. İlki Windows'un rengini izler.");
+    public static string AccentWindows => T("Windows' accent color", "Windows'un vurgu rengi");
+    public static string AccentName(string name) => name switch
+    {
+        "blue" => T("Blue", "Mavi"),
+        "purple" => T("Purple", "Mor"),
+        "pink" => T("Pink", "Pembe"),
+        "red" => T("Red", "Kırmızı"),
+        "orange" => T("Orange", "Turuncu"),
+        "yellow" => T("Yellow", "Sarı"),
+        "green" => T("Green", "Yeşil"),
+        "teal" => T("Teal", "Turkuaz"),
+        "graphite" => T("Graphite", "Grafit"),
+        _ => name,
+    };
     public static string Layout => T("Style", "Biçim");
     public static string Floating => T("Floating", "Yüzen");
     public static string Attached => T("Attached to the edge", "Kenara yapışık");

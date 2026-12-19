@@ -1,3 +1,4 @@
+using DockHub.Core.Design;
 using DockHub.Core.Diagnostics;
 using DockHub.Core.Media;
 using DockHub.Core.Motion;
@@ -40,7 +41,7 @@ internal sealed class SideIndicatorWindow
     private const double TrackTop = 64, TrackHeight = 98, TrackWidth = 8;
     private const double RowWidth = Rules.MixerWidth - Rules.ColumnWidth - 18;
     private const double RowSlider = RowWidth - 40 - 34 - 34;
-    private static readonly FontFamily Glyphs = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+    private static readonly FontFamily IconFont = new(Glyphs.FontFamily);
 
     /// <summary>What the column shows: an icon, the level (0-1), its words, the wheel's step and a way to change it.</summary>
     public sealed record Level(string Glyph, double Value, string Caption, string Name, double Step, Action<double>? Set);
@@ -126,7 +127,7 @@ internal sealed class SideIndicatorWindow
         _column = new Canvas { Width = Rules.ColumnWidth, Height = Rules.ColumnHeight, Background = Brushes.Of(0x00000000), Opacity = 0, IsHitTestVisible = false };
         Canvas.SetLeft(_column, W - Rules.ColumnWidth);
         Canvas.SetTop(_column, (H - Rules.ColumnHeight) / 2);
-        _mixerGlyph = new FontIcon { Glyph = "\uE76B", FontFamily = Glyphs, FontSize = 11 };
+        _mixerGlyph = new FontIcon { Glyph = Glyphs.ChevronLeft, FontFamily = IconFont, FontSize = 11 };
         _mixerButton = new Border { Width = 34, Height = 24, CornerRadius = new CornerRadius(8), Background = Brushes.Of(0x00FFFFFF), Child = _mixerGlyph };
         ToolTipService.SetToolTip(_mixerButton, Strings.VolumeMixer);
         Hook(_mixerButton, ToggleMixer, hover: true);
@@ -137,7 +138,7 @@ internal sealed class SideIndicatorWindow
         _fill = new Rectangle { Width = TrackWidth, Height = 0, RadiusX = 4, RadiusY = 4 };
         Place(_column, _track, (Rules.ColumnWidth - TrackWidth) / 2, TrackTop);
         Place(_column, _fill, (Rules.ColumnWidth - TrackWidth) / 2, TrackTop + TrackHeight);
-        _icon = new FontIcon { Glyph = "\uE995", FontFamily = Glyphs, FontSize = 16, Width = Rules.ColumnWidth };
+        _icon = new FontIcon { Glyph = "\uE995", FontFamily = IconFont, FontSize = 16, Width = Rules.ColumnWidth };
         Place(_column, _icon, 0, Rules.ColumnHeight - 34);
         HookColumn();
 
@@ -145,9 +146,9 @@ internal sealed class SideIndicatorWindow
         _mixer = new Canvas { Width = Rules.MixerWidth - Rules.ColumnWidth, Height = Rules.MinMixerHeight, Opacity = 0, IsHitTestVisible = false };
         _mixerTitle = new TextBlock { Text = Strings.VolumeMixer, FontSize = 12.5, FontWeight = FontWeights.SemiBold };
         Place(_mixer, _mixerTitle, 16, 19);
-        _outputGlyph = new FontIcon { Glyph = DeviceGlyphs.Speaker, FontFamily = Glyphs, FontSize = 12 };
+        _outputGlyph = new FontIcon { Glyph = DeviceGlyphs.Speaker, FontFamily = IconFont, FontSize = 12 };
         _outputName = new TextBlock { FontSize = 11, MaxWidth = 150, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-        _outputChevron = new FontIcon { Glyph = "\uE70D", FontFamily = Glyphs, FontSize = 8 };
+        _outputChevron = new FontIcon { Glyph = Glyphs.Down, FontFamily = IconFont, FontSize = 8 };
         _outputButton = new Border
         {
             Padding = new Thickness(9, 5, 9, 5),
@@ -234,7 +235,7 @@ internal sealed class SideIndicatorWindow
             ? SpringSpec.Smooth : SpringSpec.Lively;
         Fade(_column, mode is IndicatorMode.Indicator or IndicatorMode.Mixer);
         Fade(_mixer, mode == IndicatorMode.Mixer);
-        _mixerGlyph.Glyph = mode == IndicatorMode.Mixer ? "\uE76C" : "\uE76B";
+        _mixerGlyph.Glyph = mode == IndicatorMode.Mixer ? Glyphs.ChevronRight : Glyphs.ChevronLeft;
         Animate();
     }
 
@@ -399,7 +400,7 @@ internal sealed class SideIndicatorWindow
 
     /// <summary>The microphone muted or unmuted (a key on the headset or keyboard, a call app): shown for a moment.</summary>
     private void OnMicrophoneChanged(bool muted) =>
-        ShowLevel(new Level(muted ? "\uEC54" : "\uE720", muted ? 0 : 1, muted ? Strings.Off : Strings.On, Strings.Microphone, 0, null));
+        ShowLevel(new Level(muted ? "\uEC54" : Glyphs.Microphone, muted ? 0 : 1, muted ? Strings.Off : Strings.On, Strings.Microphone, 0, null));
 
     private void OnBrightnessChanged(int percent)
     {
@@ -408,7 +409,7 @@ internal sealed class SideIndicatorWindow
     }
 
     private void ShowBrightness(int percent) =>
-        ShowLevel(new Level("\uE706", percent / 100.0, Strings.Percent(percent), Strings.Brightness, Rules.BrightnessStep, value =>
+        ShowLevel(new Level(Glyphs.Brightness, percent / 100.0, Strings.Percent(percent), Strings.Brightness, Rules.BrightnessStep, value =>
         {
             int target = (int)Math.Round(value * 100);
             _ = Platform.Brightness.SetAsync(target);
@@ -576,7 +577,7 @@ internal sealed class SideIndicatorWindow
 
             var badge = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Background = Brushes.Of(owner._faint) };
             badge.Child = app.IsSystemSounds
-                ? new FontIcon { Glyph = DeviceGlyphs.Speaker, FontFamily = Glyphs, FontSize = 11, Foreground = Brushes.Of(owner._text) }
+                ? new FontIcon { Glyph = DeviceGlyphs.Speaker, FontFamily = IconFont, FontSize = 11, Foreground = Brushes.Of(owner._text) }
                 : new TextBlock
                 {
                     Text = name.Length > 0 ? name[..1].ToUpperInvariant() : "?",
@@ -619,7 +620,7 @@ internal sealed class SideIndicatorWindow
 
             _percent = new TextBlock { FontSize = 10.5, Width = 34, TextAlignment = TextAlignment.Right, Foreground = Brushes.Of(owner._dim) };
             Place(root, _percent, 40 + RowSlider + 2, 16);
-            _muteGlyph = new FontIcon { Glyph = "\uE995", FontFamily = Glyphs, FontSize = 12, Foreground = Brushes.Of(owner._text) };
+            _muteGlyph = new FontIcon { Glyph = "\uE995", FontFamily = IconFont, FontSize = 12, Foreground = Brushes.Of(owner._text) };
             var mute = new Border { Width = 30, Height = 28, CornerRadius = new CornerRadius(8), Background = Brushes.Of(0x00FFFFFF), Child = _muteGlyph };
             Hook(mute, ToggleMute, hover: true);
             Place(root, mute, RowWidth - 30, 9);

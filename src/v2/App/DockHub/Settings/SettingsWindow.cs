@@ -1,3 +1,4 @@
+using DockHub.Core.Design;
 using DockHub.Core.Diagnostics;
 using DockHub.Core.Media;
 using DockHub.Assistant;
@@ -54,13 +55,13 @@ internal sealed class SettingsWindow
         };
         foreach (var (tag, text, glyph) in new[]
         {
-            ("dock", Strings.PageDock, "\uE8A9"),
-            ("items", Strings.PageItems, "\uE71D"),
-            ("look", Strings.PageLook, "\uE790"),
-            ("behavior", Strings.PageBehavior, "\uE713"),
-            ("keyboard", Strings.PageKeyboard, "\uE765"),
-            ("assistant", Strings.PageAssistant, "\uE99A"),
-            ("about", Strings.PageAbout, "\uE946"),
+            ("dock", Strings.PageDock, Glyphs.Dock),
+            ("items", Strings.PageItems, Glyphs.Items),
+            ("look", Strings.PageLook, Glyphs.Look),
+            ("behavior", Strings.PageBehavior, Glyphs.Settings),
+            ("keyboard", Strings.PageKeyboard, Glyphs.Keyboard),
+            ("assistant", Strings.PageAssistant, Glyphs.Assistant),
+            ("about", Strings.PageAbout, Glyphs.Info),
         })
             _nav.MenuItems.Add(new NavigationViewItem { Content = text, Tag = tag, Icon = new FontIcon { Glyph = glyph } });
         _nav.SelectionChanged += (_, e) =>
@@ -288,9 +289,9 @@ internal sealed class SettingsWindow
                         Shared.NotifyItemsChanged();
                     })));
             }
-            tools.Children.Add(IconButton("\uE70E", Strings.MoveUp, before is not null, () => Change(() => Shared.MoveItem(node.Id, before))));
-            tools.Children.Add(IconButton("\uE70D", Strings.MoveDown, after is not null, () => Change(() => Shared.MoveItem(node.Id, null, after))));
-            tools.Children.Add(IconButton("\uE74D", Strings.Remove, true, () => Change(() => Shared.RemoveItem(node.Id))));
+            tools.Children.Add(IconButton(Glyphs.Up, Strings.MoveUp, before is not null, () => Change(() => Shared.MoveItem(node.Id, before))));
+            tools.Children.Add(IconButton(Glyphs.Down, Strings.MoveDown, after is not null, () => Change(() => Shared.MoveItem(node.Id, null, after))));
+            tools.Children.Add(IconButton(Glyphs.Remove, Strings.Remove, true, () => Change(() => Shared.RemoveItem(node.Id))));
             p.Children.Add(Row(ItemName(node), ItemDetail(node), tools));
         }
     }
@@ -375,6 +376,7 @@ internal sealed class SettingsWindow
             (GlassKind.Accent, Strings.GlassAccent), (GlassKind.Color, Strings.GlassColor)], _host.SetGlass)));
         p.Children.Add(Row(Strings.Theme, null, Choice(Shared.Theme is ThemePreference.Auto ? ThemePreference.System : Shared.Theme, [
             (ThemePreference.Dark, Strings.Dark), (ThemePreference.Light, Strings.Light), (ThemePreference.System, Strings.FollowWindows)], v => Shared.Theme = v)));
+        p.Children.Add(Row(Strings.AccentColor, Strings.AccentHint, AccentPicker()));
         p.Children.Add(Row(Strings.TintOpacity, null, Slider(Shared.TintOpacity * 100, 0, 100, 5, v => $"{v:0}%", v => Shared.TintOpacity = v / 100)));
         p.Children.Add(Row(Strings.RunningMark, null, Choice(Shared.RunningIndicator, [
             (RunningIndicatorStyle.Line, Strings.MarkLine), (RunningIndicatorStyle.Dots, Strings.MarkDots), (RunningIndicatorStyle.Off, Strings.MarkOff)], v => Shared.RunningIndicator = v)));
@@ -608,6 +610,45 @@ internal sealed class SettingsWindow
             current = value;
         };
         return box;
+    }
+
+/// <summary>The accent colors as swatches: Windows' own first, then DockHub's set; the chosen one has a ring.</summary>
+    private FrameworkElement AccentPicker()
+    {
+        bool dark = _host.Dock.IsDark;
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = DockHub.Core.Design.Spacing.XS };
+        var swatches = new List<(Border Ring, string? Value)>();
+        void Mark()
+        {
+            string? current = Shared.ThemeAccent;
+            uint? chosen = DockHub.Core.Design.Accents.Parse(current);
+            foreach (var (ring, value) in swatches)
+            {
+                bool on = value is null ? chosen is null
+                    : chosen is { } c && DockHub.Core.Design.Accents.NameOf(c) == DockHub.Core.Design.Accents.NameOf(DockHub.Core.Design.Accents.Parse(value)!.Value);
+                ring.BorderBrush = DockHub.UI.Design.Brushes.Of(on ? (dark ? 0xFFFFFFFFu : 0xFF1C1C1Eu) : 0x00000000u);
+            }
+        }
+        void Add(string? value, uint color, string tip, string? glyph)
+        {
+            var dot = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Background = DockHub.UI.Design.Brushes.Of(color) };
+            if (glyph is not null)
+                dot.Child = new FontIcon { Glyph = glyph, FontFamily = new FontFamily(DockHub.Core.Design.Glyphs.FontFamily), FontSize = 11, Foreground = DockHub.UI.Design.Brushes.Of(DockHub.Core.Design.Accents.TextOn(color)) };
+            var ring = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(15), BorderThickness = new Thickness(2), Child = dot };
+            var button = new Button { Content = ring, Padding = new Thickness(0), Background = DockHub.UI.Design.Brushes.Of(0), BorderThickness = new Thickness(0), MinWidth = 0, MinHeight = 0 };
+            ToolTipService.SetToolTip(button, tip);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, tip);
+            button.Click += (_, _) => { Write(() => Shared.ThemeAccent = value); Mark(); };
+            swatches.Add((ring, value));
+            row.Children.Add(button);
+        }
+        // Windows' color as the dock shows it while nothing is chosen.
+        uint windows = DockHub.Core.Design.Accents.Parse(Shared.ThemeAccent) is null ? _host.Dock.Palette.Accent : DockHub.Core.Design.Palette.For(dark).Accent;
+        Add(null, windows, Strings.AccentWindows, DockHub.Core.Design.Glyphs.System);
+        foreach (var (name, d, l) in DockHub.Core.Design.Accents.Choices)
+            Add(DockHub.Core.Design.Accents.Format(d), dark ? d : l, Strings.AccentName(name), null);
+        Mark();
+        return row;
     }
 
     private FrameworkElement Slider(double value, double min, double max, double step, Func<double, string> show, Action<double> set)

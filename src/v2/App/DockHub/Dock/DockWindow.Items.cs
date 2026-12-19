@@ -41,7 +41,8 @@ internal sealed partial class DockWindow
     public int WidgetRebuilds => _items.Sum(i => i.Widget?.Rebuilds ?? 0);
 
 
-    private MotionLevel Motion => Shared.Motion switch
+    /// <summary>The motion level the user chose, or Windows' own when they follow it.</summary>
+    public MotionLevel Motion => Shared.Motion switch
     {
         MotionPreference.Off => MotionLevel.Off,
         MotionPreference.Reduced => MotionLevel.Reduced,
@@ -315,8 +316,8 @@ internal sealed partial class DockWindow
         grid.Children.Clear();
         grid.Children.Add(new FontIcon
         {
-            Glyph = "\uE71D",
-            FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
+            Glyph = Glyphs.Items,
+            FontFamily = new FontFamily(Glyphs.FontFamily),
             FontSize = Math.Round(icon * 0.6),
             Foreground = Brushes.Of(_palette.TextDim),
         });

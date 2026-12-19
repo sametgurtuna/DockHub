@@ -35,7 +35,7 @@ internal sealed class StartMenuWindow
     private const double PanelWidth = 560, PanelHeight = 640, Pad = 16, FooterHeight = 56;
     private const int PinnedColumns = 6, FrequentCount = 6;
     private static readonly TimeSpan FileSearchDelay = TimeSpan.FromMilliseconds(250);
-    private static readonly FontFamily Glyphs = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+    private static readonly FontFamily IconFont = new(Glyphs.FontFamily);
 
     private static IReadOnlyList<StartApp> s_apps = [];
     private static Task<IReadOnlyList<StartApp>>? s_loading;
@@ -285,24 +285,10 @@ internal sealed class StartMenuWindow
 
     private void Appear()
     {
-        if (_dock.MotionOff) return;
         try
         {
-            var visual = ElementCompositionPreview.GetElementVisual(_root);
-            var compositor = visual.Compositor;
-            var ease = compositor.CreateCubicBezierEasingFunction(new Vector2(0.2f, 0.9f), new Vector2(0.3f, 1f));
-            var fade = compositor.CreateScalarKeyFrameAnimation();
-            fade.InsertKeyFrame(0, 0);
-            fade.InsertKeyFrame(1, 1, ease);
-            fade.Duration = TimeSpan.FromMilliseconds(160);
-            var rise = compositor.CreateVector3KeyFrameAnimation();
-            float offset = _dock.EdgeOf switch { DockEdge.Top => -16, DockEdge.Bottom => 16, _ => 0 };
-            float side = _dock.EdgeOf switch { DockEdge.Left => -16, DockEdge.Right => 16, _ => 0 };
-            rise.InsertKeyFrame(0, new Vector3(side, offset, 0));
-            rise.InsertKeyFrame(1, Vector3.Zero, ease);
-            rise.Duration = TimeSpan.FromMilliseconds(_dock.MotionReduced ? 1 : 220);
-            visual.StartAnimation("Opacity", fade);
-            visual.StartAnimation("Offset", rise);
+            var from = _dock.EdgeOf switch { DockEdge.Top => new Vector2(0, -1), DockEdge.Bottom => new Vector2(0, 1), DockEdge.Left => new Vector2(-1, 0), _ => new Vector2(1, 0) };
+            DockHub.UI.Motion.Appear.Rise(_root, _dock.Motion, from);
         }
         catch (Exception e)
         {
@@ -488,15 +474,15 @@ internal sealed class StartMenuWindow
         {
             Glyph = hit.Kind switch
             {
-                StartHitKind.Calculation => "\uE8EF",
-                StartHitKind.Conversion => "\uE8AB",
-                StartHitKind.WindowsSetting => "\uE713",
-                StartHitKind.DockHubPage => "\uE8A9",
-                StartHitKind.Command => "\uE756",
-                StartHitKind.Assistant => "\uE99A",
-                _ => "\uE774",
+                StartHitKind.Calculation => Glyphs.Calculator,
+                StartHitKind.Conversion => Glyphs.Convert,
+                StartHitKind.WindowsSetting => Glyphs.Settings,
+                StartHitKind.DockHubPage => Glyphs.Dock,
+                StartHitKind.Command => Glyphs.Command,
+                StartHitKind.Assistant => Glyphs.Assistant,
+                _ => Glyphs.Web,
             },
-            FontFamily = Glyphs,
+            FontFamily = IconFont,
             FontSize = 18,
             Width = 24,
             Foreground = Brushes.Of(_palette.TextDim),
@@ -729,7 +715,7 @@ internal sealed class StartMenuWindow
     {
         var menu = new MenuFlyout();
         bool pinned = _host.V2.StartPinned.Contains(app.Id);
-        var pin = new MenuFlyoutItem { Text = pinned ? Strings.UnpinFromStart : Strings.PinToStart, Icon = new FontIcon { Glyph = pinned ? "\uE77A" : "\uE718" } };
+        var pin = new MenuFlyoutItem { Text = pinned ? Strings.UnpinFromStart : Strings.PinToStart, Icon = new FontIcon { Glyph = pinned ? Glyphs.Unpin : Glyphs.Pin } };
         pin.Click += (_, _) =>
         {
             if (pinned) _host.V2.StartPinned.Remove(app.Id);
@@ -738,7 +724,7 @@ internal sealed class StartMenuWindow
             Fill();
         };
         menu.Items.Add(pin);
-        var dock = new MenuFlyoutItem { Text = Strings.AddToDock, Icon = new FontIcon { Glyph = "\uE710" } };
+        var dock = new MenuFlyoutItem { Text = Strings.AddToDock, Icon = new FontIcon { Glyph = Glyphs.Add } };
         dock.Click += (_, _) => _host.Shared.AddItem(DockItemNode.App(app.Launch, app.Name));
         menu.Items.Add(dock);
         menu.Opened += (_, _) => _holdOpen++;
@@ -959,23 +945,23 @@ internal sealed class StartMenuWindow
             Height = 30,
             CornerRadius = new CornerRadius(15),
             Background = Brushes.Of(_palette.Track),
-            Child = new FontIcon { Glyph = "\uE77B", FontFamily = Glyphs, FontSize = 14, Foreground = Brushes.Of(_palette.Text) },
+            Child = new FontIcon { Glyph = Glyphs.User, FontFamily = IconFont, FontSize = 14, Foreground = Brushes.Of(_palette.Text) },
         };
         var name = Text(13, _palette.Text);
         name.Text = SessionActions.UserName;
         footer.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { disc, name } });
 
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
-        actions.Children.Add(FooterButton("\uE72E", Strings.Lock, () => Do(SessionActions.Lock)));
-        actions.Children.Add(FooterButton("\uE708", Strings.Sleep, () => Do(SessionActions.Sleep)));
+        actions.Children.Add(FooterButton(Glyphs.Lock, Strings.Lock, () => Do(SessionActions.Lock)));
+        actions.Children.Add(FooterButton(Glyphs.Sleep, Strings.Sleep, () => Do(SessionActions.Sleep)));
         // Restart, shut down and sign out sit one click further, so a stray click can't end the session.
-        var power = FooterButton("\uE7E8", Strings.ShutDown, null);
+        var power = FooterButton(Glyphs.Power, Strings.ShutDown, null);
         var menu = new MenuFlyout();
         foreach (var (glyph, text, action) in new (string, string, Action)[]
                  {
-                     ("\uE7E8", Strings.ShutDown, SessionActions.ShutDown),
-                     ("\uE777", Strings.Restart, SessionActions.Restart),
-                     ("\uF3B1", Strings.SignOut, SessionActions.SignOut),
+                     (Glyphs.Power, Strings.ShutDown, SessionActions.ShutDown),
+                     (Glyphs.Restart, Strings.Restart, SessionActions.Restart),
+                     (Glyphs.SignOut, Strings.SignOut, SessionActions.SignOut),
                  })
         {
             var item = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph } };
@@ -995,7 +981,7 @@ internal sealed class StartMenuWindow
     {
         var button = new Button
         {
-            Content = new FontIcon { Glyph = glyph, FontFamily = Glyphs, FontSize = 15 },
+            Content = new FontIcon { Glyph = glyph, FontFamily = IconFont, FontSize = 15 },
             Width = 38,
             Height = 34,
             Padding = new Thickness(0),

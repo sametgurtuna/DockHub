@@ -1,3 +1,4 @@
+using DockHub.Core.Design;
 using System.Globalization;
 using DockHub.Core.Motion;
 using DockHub.Core.Settings;
@@ -20,7 +21,7 @@ internal sealed partial class DockWindow
 {
     private const string ClockId = "dockhub-clock";
     private const string ControlCenterId = "dockhub-control-center";
-    private static readonly FontFamily Glyphs = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+    private static readonly FontFamily IconFont = new(Glyphs.FontFamily);
 
     private DispatcherQueueTimer? _clockTimer;
 
@@ -109,7 +110,7 @@ internal sealed partial class DockWindow
     private FrameworkElement ControlCenterMark() => new FontIcon
     {
         Glyph = "\uE9E9",
-        FontFamily = Glyphs,
+        FontFamily = IconFont,
         FontSize = Math.Round(Metrics.Icon * 0.4),
         Foreground = Brushes.Of(_palette.Text),
         HorizontalAlignment = HorizontalAlignment.Center,

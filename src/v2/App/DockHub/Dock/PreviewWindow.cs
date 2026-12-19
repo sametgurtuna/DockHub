@@ -210,7 +210,7 @@ internal sealed class PreviewWindow
             Child = new TextBlock
             {
                 Text = "\uE8BB",
-                FontFamily = new FontFamily("Segoe Fluent Icons"),
+                FontFamily = new FontFamily(DockHub.Core.Design.Glyphs.FontFamily),
                 FontSize = 9,
                 Foreground = Brushes.Of(_palette.TextDim),
                 HorizontalAlignment = HorizontalAlignment.Center,

@@ -258,7 +258,7 @@ public sealed class WidgetView
     // ---------------------------------------------------------------- Pieces
 
     private const double SparkWidth = 56, SparkHeight = 18;
-    private static readonly FontFamily GlyphFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+    private static readonly FontFamily GlyphFont = new(DockHub.Core.Design.Glyphs.FontFamily);
 
     private static void SetBar(Grid grid, double value)
     {

@@ -25,7 +25,7 @@ internal sealed partial class DockWindow
     private bool _regionSet;
 
     public Palette Palette => _palette;
-    public bool IsDark => ReferenceEquals(_palette, Palette.Dark);
+    public bool IsDark { get; private set; } = true;
 
     /// <summary>The glass this window has: the dock's, or the top bar's own.</summary>
     public GlassKind Glass => _surface.GlassOf(_host.Glass, _host.GlassForced);
@@ -91,9 +91,11 @@ internal sealed partial class DockWindow
             ThemePreference.Dark => true,
             _ => !WindowsUsesLightTheme(),
         };
-        var palette = Palette.For(dark);
-        if (ReferenceEquals(palette, _palette) && _tintShape is not null && _items.Count > 0) return;
+        uint accent = Accents.Parse(Shared.ThemeAccent) is { } chosen ? Accents.ForTheme(chosen, dark) : WindowsAccent(dark) ?? Palette.For(dark).Accent;
+        var palette = Palette.For(dark).WithAccent(accent);
+        if (palette == _palette && dark == IsDark && _tintShape is not null && _items.Count > 0) return;
         _palette = palette;
+        IsDark = dark;
         _root.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
         ApplyTint();
         foreach (var item in _items)
@@ -110,6 +112,21 @@ internal sealed partial class DockWindow
 
     /// <summary>The theme changed (light or dark): what takes its colors from the dock recolors.</summary>
     public event Action? PaletteChanged;
+
+    /// <summary>Windows' accent color, in the shade it uses on a dark or a light background; null when Windows doesn't say.</summary>
+    private static uint? WindowsAccent(bool dark)
+    {
+        try
+        {
+            var c = new Windows.UI.ViewManagement.UISettings().GetColorValue(dark ? Windows.UI.ViewManagement.UIColorType.AccentLight1 : Windows.UI.ViewManagement.UIColorType.AccentDark1);
+            return 0xFF000000u | ((uint)c.R << 16) | ((uint)c.G << 8) | c.B;
+        }
+        catch (Exception e)
+        {
+            Log.Warn($"windows accent: {e.Message}");
+            return null;
+        }
+    }
 
     /// <summary>The theme Windows gives the taskbar and Start (System), which the dock replaces.</summary>
     private static bool WindowsUsesLightTheme()

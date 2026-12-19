@@ -72,6 +72,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_group is not null) result["group"] = _group;
             if (_drop is not null) result["drop"] = _drop;
             if (_settings is not null) result["settings"] = _settings;
+            if (_accent is not null) result["accent"] = _accent;
             if (_preview is not null) result["preview"] = _preview;
             if (_keyboard is not null) result["keyboard"] = _keyboard;
             if (_notch is not null) result["notch"] = _notch;
@@ -128,6 +129,29 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await Task.Delay(900);
         Shot("dock-light");
         shared.Theme = theme;
+
+        // The accent color: 1.x's themeAccent, in each theme's shade, and Windows' own while none is chosen.
+        try
+        {
+            var parts = new List<string> { $"windows: {DockHub.Core.Design.Accents.Format(dock.Palette.Accent)}" };
+            shared.ThemeAccent = "#FF7EB6";
+            await Task.Delay(700);
+            parts.Add($"pink dark: {DockHub.Core.Design.Accents.Format(dock.Palette.Accent)}");
+            Shot("dock-accent");
+            shared.Theme = ThemePreference.Light;
+            await Task.Delay(700);
+            parts.Add($"pink light: {DockHub.Core.Design.Accents.Format(dock.Palette.Accent)}");
+            shared.Theme = theme;
+            shared.ThemeAccent = null;
+            await Task.Delay(700);
+            parts.Add($"back to windows: {DockHub.Core.Design.Accents.Format(dock.Palette.Accent)}, written: {shared.ThemeAccent ?? "none"}");
+            _accent = string.Join(", ", parts);
+        }
+        catch (Exception e)
+        {
+            _accent = "failed: " + e.Message;
+            Log.Error("measurement: accent", e);
+        }
 
         shared.Size = DockSize.Large;
         shared.Layout = DockLayout.Attached;
@@ -197,6 +221,8 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     }
 
     private string? _settings;
+
+    private string? _accent;
 
     /// <summary>
     /// The "Move focus to the dock" shortcut typed as a user would, two Rights, then Esc. Its default (Win+Alt+T, 1.x's)

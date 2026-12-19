@@ -75,6 +75,24 @@ public class DesignTests
 
 public class DesignLanguageTests
 {
+    [Fact]
+    public void Accent_is_1x_themeAccent_and_left_out_when_following_windows()
+    {
+        var root = new System.Text.Json.Nodes.JsonObject { ["themeAccent"] = "#ff7eb6" };
+        var config = new DockHub.Core.Settings.SharedConfig(root);
+        Assert.Equal("#FF7EB6", config.ThemeAccent);
+        var changed = new List<string>();
+        config.Changed += changed.Add;
+        config.ThemeAccent = null;
+        Assert.False(root.ContainsKey("themeAccent"));
+        Assert.Equal(["themeAccent"], changed);
+        config.ThemeAccent = "not a color";
+        Assert.False(root.ContainsKey("themeAccent"));
+        config.ThemeAccent = "#4CD58A";
+        Assert.Equal("#4CD58A", (string?)root["themeAccent"]);
+        Assert.Null(new DockHub.Core.Settings.SharedConfig(new System.Text.Json.Nodes.JsonObject { ["themeAccent"] = "" }).ThemeAccent);
+    }
+
     [Theory]
     [InlineData("#5B8CFF", 0xFF5B8CFFu)]
     [InlineData("2f6bff", 0xFF2F6BFFu)]

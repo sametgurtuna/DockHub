@@ -42,6 +42,7 @@ internal sealed partial class DockWindow
 
     public static string ControlCenterItem => ControlCenterId;
     public static string ClockItem => ClockId;
+    public static string StartItem => StartId;
 
     /// <summary>The ids of what the window shows, in order (measurement).</summary>
     public IReadOnlyList<string> ItemIds => _items.Select(i => i.Kind switch

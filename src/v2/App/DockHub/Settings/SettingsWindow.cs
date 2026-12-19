@@ -454,6 +454,9 @@ internal sealed class SettingsWindow
         p.Children.Add(Row(Strings.ReplaceTaskbar, Strings.ReplaceTaskbarHint, Toggle(Shared.TaskbarMode == TaskbarMode.Replace,
             on => Shared.TaskbarMode = on ? TaskbarMode.Replace : TaskbarMode.ShowBoth)));
         p.Children.Add(Row(Strings.ShowStartButton, null, Toggle(Shared.ShowStartButton, on => Shared.ShowStartButton = on)));
+        p.Children.Add(Row(Strings.StartButtonOpens, null, Choice(_host.V2.StartMenu, [
+            (StartMenuChoice.DockHub, Strings.DockHubStart), (StartMenuChoice.Windows, Strings.WindowsStart)],
+            v => _host.ChangeV2(s => s.StartMenu = v))));
         p.Children.Add(Row(Strings.ShowRunningApps, Strings.ShowRunningAppsHint, Toggle(Shared.ShowRunningApps, on => Shared.ShowRunningApps = on)));
         p.Children.Add(Row(Strings.PreviewPeek, Strings.PreviewPeekHint, Toggle(Shared.PreviewPeek, on => Shared.PreviewPeek = on)));
         p.Children.Add(Row(Strings.StartWithWindows, Strings.StartWithWindowsHint, Toggle(Shared.StartWithWindows && Startup.IsThisApp(), on =>

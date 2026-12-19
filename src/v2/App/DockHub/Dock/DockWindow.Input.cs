@@ -115,8 +115,9 @@ internal sealed partial class DockWindow
         switch (item.Kind)
         {
             case ItemKind.Start:
-                // DockHub's own Start menu comes with Faz 4; until then the button opens Windows' Start.
-                Win32.PressWindowsKey();
+                // DockHub's own Start menu (2.0's choice by default), or Windows' Start for those who chose it.
+                if (_host.V2.StartMenu == StartMenuChoice.DockHub) DockHub.Start.StartMenuWindow.Toggle(_host, this, ScreenRectOf(StartId));
+                else Win32.PressWindowsKey();
                 Hop(item, 1);
                 break;
             case ItemKind.App when item.Node?.Path is { } path:

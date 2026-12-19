@@ -290,4 +290,32 @@ internal static class Strings
     public static string TurnOffTopBar => T("Turn off the top bar", "Üst çubuğu kapat");
     public static string TopBarHides => T("The top bar hides itself", "Üst çubuk kendini gizlesin");
     public static string GlassSameAsDock => T("Same as the dock", "Dock'unki gibi");
+    public static string SearchApps => T("Search apps", "Uygulama ara");
+    public static string Pinned => T("Pinned", "Sabitlenenler");
+    public static string Frequent => T("Used often", "Sık kullanılanlar");
+    public static string AllApps => T("All apps", "Tüm uygulamalar");
+    public static string NoResults => T("Nothing found", "Bir şey bulunamadı");
+    public static string LoadingApps => T("Finding apps...", "Uygulamalar bulunuyor...");
+    public static string PinToStart => T("Pin to Start", "Başlat'a sabitle");
+    public static string UnpinFromStart => T("Unpin from Start", "Başlat'tan kaldır");
+    public static string AddToDock => T("Add to the dock", "Dock'a ekle");
+    public static string Sleep => T("Sleep", "Uyku");
+    public static string Restart => T("Restart", "Yeniden başlat");
+    public static string ShutDown => T("Shut down", "Kapat");
+    public static string SignOut => T("Sign out", "Oturumu kapat");
+    public static string StartButtonOpens => T("The Start button opens", "Başlat düğmesi şunu açsın");
+    public static string DockHubStart => T("DockHub's Start menu", "DockHub'ın Başlat menüsü");
+    public static string WindowsStart => T("Windows' Start", "Windows'un Başlat'ı");
+    public static string Category(DockHub.Core.Start.StartCategory c) => c switch
+    {
+        DockHub.Core.Start.StartCategory.Productivity => T("Productivity", "Verimlilik"),
+        DockHub.Core.Start.StartCategory.Development => T("Development", "Geliştirme"),
+        DockHub.Core.Start.StartCategory.Internet => T("Internet", "İnternet"),
+        DockHub.Core.Start.StartCategory.Communication => T("Communication", "İletişim"),
+        DockHub.Core.Start.StartCategory.Media => T("Music and video", "Müzik ve video"),
+        DockHub.Core.Start.StartCategory.Creative => T("Creative", "Tasarım"),
+        DockHub.Core.Start.StartCategory.Games => T("Games", "Oyunlar"),
+        DockHub.Core.Start.StartCategory.System => T("System", "Sistem"),
+        _ => T("Other", "Diğer"),
+    };
 }

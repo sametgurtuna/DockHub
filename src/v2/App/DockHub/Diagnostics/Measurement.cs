@@ -77,6 +77,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_notch is not null) result["notch"] = _notch;
             if (_indicator is not null) result["indicator"] = _indicator;
             if (_controlCenter is not null) result["controlCenter"] = _controlCenter;
+            if (_startMenu is not null) result["startMenu"] = _startMenu;
             if (_topBar is not null) result["topBar"] = _topBar;
             if (_displayDocks is not null) result["displayDocks"] = _displayDocks;
             if (_snap is not null) result["snap"] = _snap;
@@ -156,6 +157,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await NotchTest();
         await SideIndicatorTest();
         await ControlCenterTest();
+        await StartMenuTest();
         await TopBarTest();
         await DisplayDocksTest();
         await AutoHide();
@@ -560,6 +562,66 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     }
 
     private string? _controlCenter;
+
+    /// <summary>DockHub's Start menu: a click on the dock's Start button, the app list, a search, Esc twice.</summary>
+    private async Task StartMenuTest()
+    {
+        var parts = new List<string>();
+        try
+        {
+            if (host.Dock.ScreenRectOf(DockHub.Dock.DockWindow.StartItem) is { } button)
+            {
+                SetCursorPos(button.X + button.Width / 2, button.Y + button.Height / 2);
+                await Task.Delay(300);
+                mouse_event(0x0002 /* LEFTDOWN */, 0, 0, 0, 0);
+                mouse_event(0x0004 /* LEFTUP */, 0, 0, 0, 0);
+                await Until(() => DockHub.Start.StartMenuWindow.Current is not null, TimeSpan.FromSeconds(3));
+                parts.Add($"opened by a click: {DockHub.Start.StartMenuWindow.Current is not null}");
+            }
+            else parts.Add("no Start button on the dock");
+            var menu = DockHub.Start.StartMenuWindow.Current ?? DockHub.Start.StartMenuWindow.Open(host, host.Dock, null);
+            if (menu is null)
+            {
+                _startMenu = string.Join(", ", parts.Append("didn't open"));
+                return;
+            }
+            var clock = Stopwatch.StartNew();
+            var load = DockHub.Start.StartMenuWindow.AppsAsync();
+            await Task.WhenAny(load, Task.Delay(20000));
+            long ms = clock.ElapsedMilliseconds;
+            await Task.Delay(1200);
+            var r = menu.Rect;
+            parts.Add($"active: {menu.Active}, acrylic: {menu.Acrylic}, at {r.X},{r.Y} {r.Width}x{r.Height}, apps {menu.AppCount} (read in {ms} ms), sections: {menu.Sections}");
+            int pad = (int)(20 * host.Dock.DpiScale);
+            Save("start-menu", new Win32.RECT { Left = r.X - pad, Top = r.Y - pad, Right = r.X + r.Width + pad, Bottom = r.Y + r.Height + pad });
+            menu.Search("note");
+            await Task.Delay(900);
+            parts.Add($"search \"note\": {string.Join(" | ", menu.Shown.Take(4))}");
+            Save("start-menu-search", new Win32.RECT { Left = r.X - pad, Top = r.Y - pad, Right = r.X + r.Width + pad, Bottom = r.Y + r.Height + pad });
+            Type(0x1B);
+            await Task.Delay(400);
+            parts.Add($"Esc cleared the search, still open: {DockHub.Start.StartMenuWindow.Current is not null}");
+            Type(0x1B);
+            await Until(() => DockHub.Start.StartMenuWindow.Current is null, TimeSpan.FromSeconds(2));
+            parts.Add($"second Esc closed: {DockHub.Start.StartMenuWindow.Current is null}");
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: start menu", e);
+        }
+        finally
+        {
+            DockHub.Start.StartMenuWindow.Current?.Close();
+            _startMenu ??= string.Join(", ", parts);
+        }
+        await Task.Delay(400);
+    }
+
+    private string? _startMenu;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern void mouse_event(uint flags, int dx, int dy, uint data, nint extra);
 
     /// <summary>
     /// 1.x's top bar turned on with the system monitor placed on it: the bar's strip and items, the dock without that

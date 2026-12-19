@@ -44,6 +44,15 @@ public sealed class V2Settings
 
     public StartMenuChoice StartMenu { get; set; } = StartMenuChoice.DockHub;
 
+    /// <summary>The Start menu's pinned apps, by id (StartApp.Id), in order.</summary>
+    public List<string> StartPinned { get; set; } = [];
+
+    /// <summary>How often each app was opened from the Start menu lately (StartUsage), by id.</summary>
+    public Dictionary<string, double> StartUsage { get; set; } = [];
+
+    /// <summary>When an app was last opened from the Start menu: the counts fade from then.</summary>
+    public DateTimeOffset StartUsageAt { get; set; }
+
     /// <summary>The first-run tour was finished or skipped.</summary>
     public bool TourDone { get; set; }
 

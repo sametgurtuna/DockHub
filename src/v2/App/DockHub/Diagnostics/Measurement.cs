@@ -1006,6 +1006,34 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             added.Clear();
             await Task.Delay(800);
 
+            // The dock's own widgets: the player, the volume, the screen, the radios, the power mode, screenshots.
+            (string Type, string Variant)[] own = [("media", "full"), ("audio", "slider"), ("display", "slider"), ("radios", "buttons"),
+                ("power-mode", "buttons"), ("screenshot", "buttons"), ("control-center", "icon")];
+            foreach (var (type, variant) in own)
+            {
+                var node = DockItemNode.NewWidget(type, variant);
+                shared.AddItem(node);
+                added.Add(node);
+            }
+            await Until(() => added.All(n => host.LastWidgetView(n.Id) is not null), TimeSpan.FromSeconds(4));
+            await Task.Delay(2500);
+            parts.Add($"dock row drawn {added.Count(n => host.LastWidgetView(n.Id) is not null)} of {added.Count}: "
+                + string.Join(" / ", added.Select(n => n.Widget + " " + string.Join(" ", host.LastWidgetView(n.Id) is { } v ? Texts(v.Root).Take(3) : []))));
+            Shot("dock-widgets-own");
+            var media = added.First(n => n.Widget == "media");
+            host.Dock.SimulatePress(media.Id);
+            await Until(() => Dock.WidgetPanelWindow.Current is not null, TimeSpan.FromSeconds(3));
+            await Task.Delay(700);
+            if (Dock.WidgetPanelWindow.Current is { } mediaPanel)
+            {
+                parts.Add($"media panel: {mediaPanel.Summary}");
+                mediaPanel.Close();
+                await Task.Delay(300);
+            }
+            foreach (var node in added) shared.RemoveItem(node.Id);
+            added.Clear();
+            await Task.Delay(800);
+
             var todo = DockItemNode.NewWidget("todo", "list");
             shared.AddItem(todo);
             added.Add(todo);

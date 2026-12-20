@@ -91,7 +91,7 @@ internal sealed partial class DockWindow
     /// <summary>Makes the dock show exactly the items in config.json (plus the Start button), reusing what is there.</summary>
     public void SyncItems(bool snap = false)
     {
-        var known = _host.Widgets.Types;
+        var known = _host.WidgetTypes;
         var wanted = new List<(string Id, ItemKind Kind, DockItemNode? Node)>();
         if (_surface.ShowStartButton) wanted.Add((StartId, ItemKind.Start, null));
         bool barOn = _host.Bar is not null;

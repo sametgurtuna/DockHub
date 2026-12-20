@@ -194,7 +194,7 @@ internal sealed class WidgetPanelWindow
     private void OnPressed(string action, string? text)
     {
         if (action == Core.Protocol.View.OpenPanel) return;
-        _host.Widgets.Press(Id, action, text);
+        _host.PressWidget(Id, action, text);
     }
 
     private void OnKey(object sender, KeyRoutedEventArgs e)

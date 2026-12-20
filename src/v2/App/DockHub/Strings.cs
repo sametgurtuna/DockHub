@@ -270,6 +270,13 @@ internal static class Strings
         "news" => T("News", "Haberler"),
         "holidays" => T("Holidays", "Resmî tatiller"),
         "prayer" => T("Prayer times", "Namaz vakitleri"),
+        "media" => T("Media", "Medya"),
+        "audio" => T("Volume", "Ses"),
+        "display" => T("Brightness", "Parlaklık"),
+        "radios" => T("Wi-Fi and Bluetooth", "Wi-Fi ve Bluetooth"),
+        "power-mode" => T("Power mode", "Güç modu"),
+        "screenshot" => T("Screenshot", "Ekran resmi"),
+        "control-center" => T("Control center", "Kontrol merkezi"),
         _ => type,
     };
 
@@ -311,6 +318,10 @@ internal static class Strings
         "ticker" => T("Headlines", "Başlıklar"),
         "compact" => T("Compact", "Kısa"),
         "countdown" => T("Countdown", "Geri sayım"),
+        "full" => T("Full", "Tam"),
+        "mini" => T("Mini", "Mini"),
+        "slider" => T("Slider", "Kaydırıcı"),
+        "buttons" => T("Buttons", "Düğmeler"),
         _ => variant,
     };
 

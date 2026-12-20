@@ -155,14 +155,14 @@ internal sealed partial class DockWindow
     private void AddBarMenu(MenuFlyout menu)
     {
         var bar = Shared.TopBar;
-        var types = _host.Widgets.Types;
+        var types = _host.WidgetTypes;
         if (types.Count > 0)
         {
             var add = new MenuFlyoutSubItem { Text = Strings.AddWidget };
             foreach (string type in types.Order())
                 add.Items.Add(Item(Strings.Widget(type), () =>
                 {
-                    var widget = DockItemNode.NewWidget(type, _host.Widgets.VariantsOf(type).FirstOrDefault());
+                    var widget = DockItemNode.NewWidget(type, _host.WidgetVariantsOf(type).FirstOrDefault());
                     widget.Surface = WidgetPlacement.BarSurface;
                     Shared.AddItem(widget);
                 }));

@@ -284,10 +284,10 @@ internal sealed class SettingsWindow
         var add = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 0, 0, 8) };
         add.Children.Add(Button(Strings.AddApp, () => _ = AddAppAsync()));
         var widgets = new MenuFlyout();
-        foreach (string type in _host.Widgets.Types.Order())
+        foreach (string type in _host.WidgetTypes.Order())
         {
             var item = new MenuFlyoutItem { Text = Strings.Widget(type) };
-            item.Click += (_, _) => Change(() => Shared.AddItem(DockItemNode.NewWidget(type, _host.Widgets.VariantsOf(type).FirstOrDefault())));
+            item.Click += (_, _) => Change(() => Shared.AddItem(DockItemNode.NewWidget(type, _host.WidgetVariantsOf(type).FirstOrDefault())));
             widgets.Items.Add(item);
         }
         if (widgets.Items.Count > 0) add.Children.Add(new DropDownButton { Content = Strings.AddWidget, Flyout = widgets });
@@ -303,7 +303,7 @@ internal sealed class SettingsWindow
             var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
             if (node.Kind == DockItemKind.Widget && node.Widget is { } type)
             {
-                var variants = _host.Widgets.VariantsOf(type);
+                var variants = _host.WidgetVariantsOf(type);
                 if (variants.Count > 1)
                     tools.Children.Add(Choice(node.Variant ?? variants[0], variants.Select(v => (v, Strings.WidgetVariant(v))).ToArray(), v => Change(() =>
                     {
@@ -345,7 +345,7 @@ internal sealed class SettingsWindow
     {
         DockItemKind.App => node.Path,
         DockItemKind.Group => Strings.GroupOf(node.Children.Count),
-        DockItemKind.Widget when node.Widget is { } type && !_host.Widgets.Types.Contains(type) => Strings.WidgetNotIn2,
+        DockItemKind.Widget when node.Widget is { } type && !_host.WidgetTypes.Contains(type) => Strings.WidgetNotIn2,
         DockItemKind.Widget when string.Equals(node.Surface, WidgetPlacement.DesktopSurface, StringComparison.OrdinalIgnoreCase) => Strings.OnTheDesktop,
         _ => null,
     };

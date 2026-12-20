@@ -36,6 +36,7 @@ internal sealed class AppHost
         _saveTimer.Tick += (_, _) => SaveNow();
         Store = new SettingsStore(Program.Paths);
         Widgets = new WidgetHostClient(WidgetHostStart);
+        DockWidgets = new DockHub.Widgets.DockWidgets(this, e => OnWidgetEvent(e));
         Taskbar = new Taskbar(Program.Session);
     }
 
@@ -45,6 +46,29 @@ internal sealed class AppHost
     public SettingsStore Store { get; }
     public LoadReport Load { get; private set; } = new();
     public WidgetHostClient Widgets { get; }
+
+    /// <summary>The widgets that run in the dock itself (player, volume, screen, radios, power mode).</summary>
+    internal DockHub.Widgets.DockWidgets DockWidgets { get; }
+
+    /// <summary>Every widget type there is: the widget process's and the dock's own.</summary>
+    public IReadOnlyCollection<string> WidgetTypes => Widgets.Types.Concat(DockWidgets.Types).Distinct().ToArray();
+
+    public IReadOnlyList<string> WidgetVariantsOf(string type) => DockWidgets.VariantsOf(type) ?? Widgets.VariantsOf(type);
+
+    /// <summary>A widget's button: the dock's own widgets take it here, the rest go to the widget process.</summary>
+    public void PressWidget(string id, string action, string? text = null)
+    {
+        if (!DockWidgets.Press(id, action, text)) Widgets.Press(id, action, text);
+    }
+
+    /// <summary>A dock widget's settings, into its item in config.json.</summary>
+    internal void SaveWidgetSettings(string id, JsonObject settings)
+    {
+        var item = Shared.Items.FirstOrDefault(i => i.Id == id);
+        if (item is null) return;
+        item.Node["settings"] = settings.DeepClone();
+        Shared.NotifyItemsChanged();
+    }
     public Taskbar Taskbar { get; }
     public Power Power { get; } = new();
     public IdleMemory? IdleMemory { get; private set; }
@@ -544,6 +568,7 @@ internal sealed class AppHost
             ["data"] = Program.Paths.Data,
         };
         Widgets.Run(instances, globals, PowerProfile.Saving);
+        DockWidgets.Run(instances, DockGeometry.IsVertical(Shared.Edge), Strings.IsTurkish);
     }
 
     private void OnWidgetEvent(HostEvent e)
@@ -628,6 +653,7 @@ internal sealed class AppHost
         try { Bar?.ReleaseEdge(); } catch (Exception e) { Log.Error("bar appbar remove", e); }
         foreach (var dock in _secondaryDocks.Values.ToArray())
             try { dock.ReleaseEdge(); } catch (Exception e) { Log.Error("display dock appbar remove", e); }
+        try { DockWidgets.StopAll(); } catch (Exception e) { Log.Error("dock widgets stop", e); }
         try { Widgets.Dispose(); } catch (Exception e) { Log.Error("widget process stop", e); }
         try { Power.Dispose(); } catch (Exception e) { Log.Error("power", e); }
     }

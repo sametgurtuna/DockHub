@@ -147,7 +147,7 @@ internal sealed partial class DockWindow
                 bool hasPanel = _host.LastWidgetPanel(item.Id) is not null;
                 if (hasPanel && (action is null || action == DockHub.Core.Protocol.View.OpenPanel || Vertical))
                     WidgetPanelWindow.Toggle(_host, this, item.Id, ScreenRectOf(item.Id));
-                else if (action is not null && action != DockHub.Core.Protocol.View.OpenPanel) _host.Widgets.Press(item.Id, action);
+                else if (action is not null && action != DockHub.Core.Protocol.View.OpenPanel) _host.PressWidget(item.Id, action);
                 break;
         }
     }
@@ -168,7 +168,7 @@ internal sealed partial class DockWindow
         {
             if (item.Kind == ItemKind.Widget && node.Widget is { } type)
             {
-                var variants = _host.Widgets.VariantsOf(type);
+                var variants = _host.WidgetVariantsOf(type);
                 if (variants.Count > 1)
                 {
                     var look = new MenuFlyoutSubItem { Text = Strings.Variant };
@@ -255,12 +255,12 @@ internal sealed partial class DockWindow
     /// <summary>The dock's own menu: widgets to add, its look and place, and DockHub.</summary>
     private void AddDockMenu(MenuFlyout menu)
     {
-        var types = _host.Widgets.Types;
+        var types = _host.WidgetTypes;
         if (types.Count > 0)
         {
             var add = new MenuFlyoutSubItem { Text = Strings.AddWidget };
             foreach (string type in types.Order())
-                add.Items.Add(Item(Strings.Widget(type), () => Shared.AddItem(DockItemNode.NewWidget(type, _host.Widgets.VariantsOf(type).FirstOrDefault()))));
+                add.Items.Add(Item(Strings.Widget(type), () => Shared.AddItem(DockItemNode.NewWidget(type, _host.WidgetVariantsOf(type).FirstOrDefault()))));
             menu.Items.Add(add);
         }
 

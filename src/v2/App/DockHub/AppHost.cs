@@ -85,10 +85,12 @@ internal sealed class AppHost
     }
 
     /// <summary>Adds a widget to the Start menu's widget area, or takes one away.</summary>
-    public void AddStartWidget(string type)
+    public void AddStartWidget(string type, JsonObject? settings = null)
     {
         var variants = WidgetVariantsOf(type);
-        ChangeV2(v => v.StartWidgets.Add(StartWidget.New(type, variants.Count > 0 ? variants[0] : null)));
+        var widget = StartWidget.New(type, variants.Count > 0 ? variants[0] : null);
+        widget.Settings = settings;
+        ChangeV2(v => v.StartWidgets.Add(widget));
         RunWidgets();
     }
 

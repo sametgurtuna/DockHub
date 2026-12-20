@@ -53,6 +53,7 @@ public static class WidgetCatalog
         new("sports", "Scores", ["score", "compact"], () => new SportsWidget()),
         new("pet", "Pet", ["pet", "named"], () => new PetWidget()),
         new("ai-usage", "AI usage", ["numbers", "rings", "bars"], () => new AiUsageWidget()),
+        new("designed", "Designed widget", ["design"], () => new DockHub.Widgets.Design.DesignedWidget()),
     ];
 
     public static WidgetKind? Find(string? id) => BuiltIn.FirstOrDefault(k => k.Id == id);

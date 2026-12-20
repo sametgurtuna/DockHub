@@ -293,6 +293,7 @@ internal static class Strings
         "pet" => T("Pet", "Evcil hayvan"),
         "ai-usage" => T("AI usage", "AI kullanımı"),
         "assistant" => T("Assistant", "Asistan"),
+        "designed" => T("Designed widget", "Tasarlanan widget"),
         _ => type,
     };
 
@@ -351,6 +352,7 @@ internal static class Strings
         "latest" => T("Latest item", "Son kopyalanan"),
         "pet" => T("Pet", "Hayvan"),
         "named" => T("With its name", "Adıyla"),
+        "design" => T("As designed", "Tasarlandığı gibi"),
         _ => variant,
     };
 
@@ -479,6 +481,61 @@ internal static class Strings
     public static string AssistantStopped => T("Stopped.", "Durduruldu.");
     public static string AssistantUndone => T("Undone.", "Geri alındı.");
     public static string PageAssistant => T("Assistant", "Asistan");
+    public static string PageDesigner => T("Widget designer", "Widget tasarımcısı");
+    public static string DesignerIntro => T("Make a widget without code: pick a public address that answers in JSON (or none), write lines with its values in braces, and see it as the dock draws it.",
+        "Kod yazmadan widget yapın: JSON ile cevap veren açık bir adres seçin (ya da hiç seçmeyin), değerlerini süslü parantez içinde yazarak satırlar ekleyin ve dock'ta nasıl görüneceğini görün.");
+    public static string DesignerNewName => T("My widget", "Widget'ım");
+    public static string DesignerName => T("Name", "Ad");
+    public static string DesignerUrl => T("Address", "Adres");
+    public static string DesignerUrlDetail => T("A public https address that answers in JSON, without a key. Addresses on this computer or your home network aren't allowed.",
+        "Anahtarsız, JSON ile cevap veren açık bir https adresi. Bu bilgisayardaki ya da ev ağındaki adreslere izin verilmez.");
+    public static string DesignerUrlHint => T("https://api.example.com/data.json", "https://api.ornek.com/veri.json");
+    public static string DesignerRead => T("Read", "Oku");
+    public static string DesignerReading => T("Reading…", "Okunuyor…");
+    public static string DesignerReadOk(int fields) => T($"Read: {fields} values. Click one below to put it in a line.", $"Okundu: {fields} değer. Satıra eklemek için aşağıdan birine tıklayın.");
+    public static string DesignerProblem(string why) => T("Not yet: ", "Henüz olmadı: ") + why;
+    public static string DesignerEvery => T("Read every", "Okuma sıklığı");
+    public static string Minutes(int n) => T($"{n} min", $"{n} dk");
+    public static string Hours(int n) => T(n == 1 ? "1 hour" : $"{n} hours", $"{n} saat");
+    public static string Refresh => T("Refresh", "Yenile");
+    public static string DesignerLayout => T("Layout", "Yerleşim");
+    public static string DesignerColumn => T("Lines one under another", "Satırlar alt alta");
+    public static string DesignerRow => T("Side by side", "Yan yana");
+    public static string DesignerLines => T("Lines", "Satırlar");
+    public static string DesignerText => T("Text", "Yazı");
+    public static string DesignerBar => T("Bar", "Çubuk");
+    public static string DesignerSpark => T("Chart", "Grafik");
+    public static string DesignerHuge => T("Huge", "Çok büyük");
+    public static string DesignerBig => T("Big", "Büyük");
+    public static string DesignerNormal => T("Normal", "Normal");
+    public static string DesignerSmall => T("Small", "Küçük");
+    public static string DesignerMax => T("Full at", "Dolu");
+    public static string DesignerToneDefault => T("Plain", "Düz");
+    public static string DesignerToneDim => T("Dim", "Soluk");
+    public static string DesignerToneAccent => T("Accent", "Vurgu");
+    public static string DesignerToneGood => T("Green", "Yeşil");
+    public static string DesignerToneWarn => T("Orange", "Turuncu");
+    public static string DesignerToneBad => T("Red", "Kırmızı");
+    public static string DesignerAddLine => T("Add a line", "Satır ekle");
+    public static string DesignerTemplateHelp => T("{main.temp} shows a value; {items.0.name} the first item of a list; {@time}, {@date} and {@weekday} the clock. After a bar: |0.0 for decimals, |#,0 for thousands, |upper, |time, |date.",
+        "{main.temp} bir değeri gösterir; {items.0.name} bir listenin ilk öğesini; {@time}, {@date} ve {@weekday} saati. Çubuktan sonra: |0.0 ondalık, |#,0 binlik, |upper, |time, |date.");
+    public static string DesignerFields => T("Values in the answer", "Cevaptaki değerler");
+    public static string DesignerToDock => T("Add to the dock", "Dock'a ekle");
+    public static string DesignerToStart => T("Add to Start", "Başlat'a ekle");
+    public static string DesignerCopyCode => T("Copy share code", "Paylaşma kodunu kopyala");
+    public static string DesignerPasteCode => T("Paste a code", "Kod yapıştır");
+    public static string DesignerStartOver => T("Start over", "Baştan başla");
+    public static string DesignerCopied => T("Copied. Anyone with DockHub 2 can paste it here.", "Kopyalandı. DockHub 2'si olan herkes buraya yapıştırabilir.");
+    public static string DesignerAddedDock => T("Added to the dock.", "Dock'a eklendi.");
+    public static string DesignerAddedStart => T("Added to the Start menu.", "Başlat menüsüne eklendi.");
+    public static string StoreTitle => T("Widget store", "Widget mağazası");
+    public static string StoreIntro => T("Designs shared by the community on DockHub's GitHub. They are data, never code, and each is checked before it is shown.",
+        "Topluluğun DockHub'ın GitHub'ında paylaştığı tasarımlar. Kod değil yalnız veridirler ve gösterilmeden önce her biri denetlenir.");
+    public static string StoreLoading => T("Loading the store…", "Mağaza yükleniyor…");
+    public static string StoreFailed => T("The store couldn't be read.", "Mağaza okunamadı.");
+    public static string StoreEmpty => T("Nothing in the store yet.", "Mağazada henüz bir şey yok.");
+    public static string StoreAdd => T("Add", "Ekle");
+    public static string StoreEdit => T("Open in designer", "Tasarımcıda aç");
     public static string AssistantOn => T("Turn on the assistant", "Asistanı aç");
     public static string AssistantOnHint => T("Off by default. When on, your questions go to the service you choose below; nothing else does.", "Varsayılan olarak kapalı. Açıkken yalnız soruların aşağıda seçtiğin hizmete gider; başka hiçbir şey gitmez.");
     public static string AssistantProviderLabel => T("Where answers come from", "Cevaplar nereden gelsin");

@@ -13,6 +13,9 @@
     <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\..\..\..\store\widgets.json" Link="store-widgets.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\DockHub.Widgets\DockHub.Widgets.csproj" />
     <!-- The real widget process, started by the tests through "dotnet exec". -->
     <ProjectReference Include="..\DockHub.WidgetHost\DockHub.WidgetHost.csproj" />

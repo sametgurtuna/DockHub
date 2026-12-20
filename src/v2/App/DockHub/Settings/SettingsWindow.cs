@@ -21,7 +21,7 @@ namespace DockHub.Settings;
 /// 1.x shares (or config.v2.json for 2.0's own), so a change shows on the dock at once, as from the dock's menu.
 /// Code-only WinUI, built when it opens and dropped when it closes: it costs nothing while it is shut.
 /// </summary>
-internal sealed class SettingsWindow
+internal sealed partial class SettingsWindow
 {
     private readonly AppHost _host;
     private readonly Window _window;
@@ -72,6 +72,7 @@ internal sealed class SettingsWindow
             ("behavior", Strings.PageBehavior, Glyphs.Settings),
             ("keyboard", Strings.PageKeyboard, Glyphs.Keyboard),
             ("assistant", Strings.PageAssistant, Glyphs.Assistant),
+            ("designer", Strings.PageDesigner, Glyphs.Look),
             ("about", Strings.PageAbout, Glyphs.Info),
         })
             _nav.MenuItems.Add(new NavigationViewItem { Content = text, Tag = tag, Icon = new FontIcon { Glyph = glyph } });
@@ -206,6 +207,7 @@ internal sealed class SettingsWindow
                 "behavior" => Strings.PageBehavior,
                 "keyboard" => Strings.PageKeyboard,
                 "assistant" => Strings.PageAssistant,
+                "designer" => Strings.PageDesigner,
                 "about" => Strings.PageAbout,
                 _ => Strings.PageDock,
             };
@@ -227,6 +229,9 @@ internal sealed class SettingsWindow
                 break;
             case "assistant":
                 AssistantPage(panel);
+                break;
+            case "designer":
+                Designer(panel);
                 break;
             case "about":
                 About(panel);
@@ -620,9 +625,9 @@ internal sealed class SettingsWindow
         return toggle;
     }
 
-    private FrameworkElement Choice<T>(T current, (T Value, string Label)[] options, Action<T> set)
+    private FrameworkElement Choice<T>(T current, (T Value, string Label)[] options, Action<T> set, double minWidth = 220)
     {
-        var box = new ComboBox { MinWidth = 220 };
+        var box = new ComboBox { MinWidth = minWidth };
         foreach (var (_, label) in options) box.Items.Add(label);
         box.SelectedIndex = Array.FindIndex(options, o => EqualityComparer<T>.Default.Equals(o.Value, current));
         box.SelectionChanged += (_, _) =>

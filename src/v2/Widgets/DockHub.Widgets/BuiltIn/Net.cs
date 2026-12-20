@@ -22,7 +22,7 @@ internal static class Net
 
     private static HttpClient Create()
     {
-        var client = new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(10) }) { Timeout = TimeSpan.FromSeconds(15) };
+        var client = new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(10) }) { Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 8 << 20 };
         client.DefaultRequestHeaders.UserAgent.ParseAdd(Agent);
         return client;
     }

@@ -28,6 +28,7 @@ internal static class Samples
             _ when url.StartsWith("https://date.nager.at/", StringComparison.Ordinal) => Holidays(url),
             _ when url.StartsWith("https://site.api.espn.com/", StringComparison.Ordinal) => Scoreboard(url),
             _ when url.StartsWith("https://api.jolpi.ca/", StringComparison.Ordinal) => FormulaOne(url),
+            _ when url.StartsWith("https://design.test/", StringComparison.Ordinal) => """{"main":{"temp":14.25,"city":"Kadıköy"},"items":[{"v":3},{"v":5}],"at":1766246400,"ok":true}""",
             _ when url.EndsWith(".ics", StringComparison.Ordinal) => Ics,
             _ when url.StartsWith("http", StringComparison.Ordinal) => Rss,
             _ => null,

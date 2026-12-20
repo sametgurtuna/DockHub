@@ -215,16 +215,26 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 return;
             }
             await Task.Delay(1200);
-            foreach (string page in new[] { "dock", "items", "look", "behavior", "keyboard", "about" })
+            foreach (string page in new[] { "dock", "items", "look", "behavior", "keyboard", "designer", "about" })
             {
                 window.Show(page);
                 await Task.Delay(700);
+                if (page == "designer")
+                {
+                    // A store design opened in the designer: its address is read for real and the preview draws it.
+                    var iss = DockHub.Core.Designer.WidgetDesign.From(System.Text.Json.Nodes.JsonNode.Parse(
+                        """{"name":"ISS","url":"https://api.wheretheiss.at/v1/satellites/25544","glyph":"E909","lines":[{"text":"{latitude|0.0}, {longitude|0.0}"},{"kind":"spark","text":"{velocity}"}]}"""), out _)!;
+                    window.TryDesign(iss);
+                    await Until(() => window.DesignerSummary.Contains("read:", StringComparison.Ordinal) || window.DesignerSummary.Contains("problem:", StringComparison.Ordinal), TimeSpan.FromSeconds(8));
+                    await Task.Delay(500);
+                    _designer = window.DesignerSummary;
+                }
                 var position = window.Window.AppWindow.Position;
                 var size = window.Window.AppWindow.Size;
                 Save("settings-" + page, new Win32.RECT { Left = position.X, Top = position.Y, Right = position.X + size.Width, Bottom = position.Y + size.Height });
             }
             window.Close();
-            _settings = "five pages shown";
+            _settings = "seven pages shown; designer: " + (_designer ?? "(none)");
         }
         catch (Exception e)
         {
@@ -235,6 +245,8 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     }
 
     private string? _settings;
+
+    private string? _designer;
 
     private string? _accent;
 

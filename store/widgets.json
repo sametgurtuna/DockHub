@@ -1,0 +1,102 @@
+{
+  "v": 1,
+  "widgets": [
+    {
+      "id": "iss-position",
+      "name": "Space station",
+      "author": "DockHub",
+      "description": "Where the International Space Station is now, and how fast it goes.",
+      "design": {
+        "name": "ISS",
+        "url": "https://api.wheretheiss.at/v1/satellites/25544",
+        "every": 5,
+        "layout": "column",
+        "glyph": "E909",
+        "lines": [
+          { "kind": "text", "text": "{latitude|0.0}, {longitude|0.0}", "style": "body", "tone": "default" },
+          { "kind": "text", "text": "{velocity|#,0} km/h", "style": "caption", "tone": "dim" }
+        ]
+      }
+    },
+    {
+      "id": "latest-earthquake",
+      "name": "Latest earthquake",
+      "author": "DockHub",
+      "description": "The newest magnitude 4.5+ earthquake in the world, from the USGS.",
+      "design": {
+        "name": "Earthquake",
+        "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson",
+        "every": 15,
+        "layout": "column",
+        "lines": [
+          { "kind": "text", "text": "M{features.0.properties.mag|0.0} at {features.0.properties.time|time}", "style": "body", "tone": "warn" },
+          { "kind": "text", "text": "{features.0.properties.place}", "style": "caption", "tone": "dim" }
+        ]
+      }
+    },
+    {
+      "id": "bitcoin-fees",
+      "name": "Bitcoin fees",
+      "author": "DockHub",
+      "description": "Recommended Bitcoin network fees from mempool.space, in sat/vB.",
+      "design": {
+        "name": "BTC fees",
+        "url": "https://mempool.space/api/v1/fees/recommended",
+        "every": 10,
+        "layout": "column",
+        "lines": [
+          { "kind": "text", "text": "{fastestFee} sat/vB", "style": "title", "tone": "accent" },
+          { "kind": "spark", "text": "{fastestFee}", "style": "body", "tone": "accent" }
+        ]
+      }
+    },
+    {
+      "id": "github-stars",
+      "name": "DockHub on GitHub",
+      "author": "DockHub",
+      "description": "Stars and open issues of a GitHub repository. Change the address to follow your own.",
+      "design": {
+        "name": "Stars",
+        "url": "https://api.github.com/repos/sametgurtuna/DockHub",
+        "every": 60,
+        "layout": "row",
+        "glyph": "E734",
+        "lines": [
+          { "kind": "text", "text": "{stargazers_count|#,0}", "style": "title", "tone": "accent" },
+          { "kind": "text", "text": "{open_issues_count} open", "style": "caption", "tone": "dim" }
+        ]
+      }
+    },
+    {
+      "id": "next-launch",
+      "name": "Next rocket launch",
+      "author": "DockHub",
+      "description": "The next orbital launch, from The Space Devs.",
+      "design": {
+        "name": "Next launch",
+        "url": "https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=1&mode=list",
+        "every": 60,
+        "layout": "column",
+        "lines": [
+          { "kind": "text", "text": "{results.0.name}", "style": "body", "tone": "default" },
+          { "kind": "text", "text": "{results.0.net|date} {results.0.net|time}", "style": "caption", "tone": "dim" }
+        ]
+      }
+    },
+    {
+      "id": "advice",
+      "name": "A piece of advice",
+      "author": "DockHub",
+      "description": "A short piece of advice, new every hour.",
+      "design": {
+        "name": "Advice",
+        "url": "https://api.adviceslip.com/advice",
+        "every": 60,
+        "layout": "column",
+        "lines": [
+          { "kind": "text", "text": "{slip.advice}", "style": "caption", "tone": "default" }
+        ]
+      }
+    }
+  ]
+}

@@ -285,6 +285,8 @@ internal static class Strings
         "power-mode" => T("Power mode", "Güç modu"),
         "screenshot" => T("Screenshot", "Ekran resmi"),
         "control-center" => T("Control center", "Kontrol merkezi"),
+        "github" => "GitHub",
+        "home-assistant" => "Home Assistant",
         _ => type,
     };
 
@@ -332,6 +334,8 @@ internal static class Strings
         "mini" => T("Mini", "Mini"),
         "slider" => T("Slider", "Kaydırıcı"),
         "buttons" => T("Buttons", "Düğmeler"),
+        "status" => T("Status", "Durum"),
+        "favorite" => T("Favorite", "Favori"),
         _ => variant,
     };
 

@@ -48,6 +48,8 @@ public static class WidgetCatalog
         new("speed-test", "Speed test", ["number", "details"], () => new SpeedTestWidget()),
         new("gpu", "GPU", ["numbers", "rings", "bars"], () => new GpuWidget()),
         new("temperatures", "Temperatures", ["number", "chart"], () => new TemperatureWidget()),
+        new("github", "GitHub", ["status"], () => new GitHubWidget()),
+        new("home-assistant", "Home Assistant", ["favorite"], () => new HomeAssistantWidget()),
     ];
 
     public static WidgetKind? Find(string? id) => BuiltIn.FirstOrDefault(k => k.Id == id);

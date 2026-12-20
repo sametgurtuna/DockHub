@@ -1,0 +1,224 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Json.Nodes;
+using DockHub.Core.Protocol;
+using DockHub.Widgets.BuiltIn;
+using DockHub.Widgets.Runtime;
+
+namespace DockHub.Widgets.Tests;
+
+/// <summary>Sample answers for every address the online widgets read, so no test touches the network.</summary>
+internal static class Samples
+{
+    [ModuleInitializer]
+    internal static void Install() => Net.Fake = Answer;
+
+    public static byte[]? Answer(string url)
+    {
+        string? text = url switch
+        {
+            _ when url.StartsWith("https://api.open-meteo.com/", StringComparison.Ordinal) => Weather,
+            _ when url.StartsWith("https://air-quality-api.open-meteo.com/", StringComparison.Ordinal) => """{"current":{"european_aqi":42,"us_aqi":61,"pm2_5":9.5,"pm10":18.1,"ozone":60}}""",
+            _ when url.StartsWith("https://geocoding-api.open-meteo.com/", StringComparison.Ordinal) => """{"results":[{"name":"Ankara","latitude":39.92,"longitude":32.85,"country":"Türkiye","country_code":"TR"}]}""",
+            _ when url.StartsWith("https://api.coingecko.com/", StringComparison.Ordinal) => Coins,
+            _ when url.StartsWith("https://api.frankfurter.dev/", StringComparison.Ordinal) => """{"base":"USD","rates":{"2026-12-17":{"TRY":34.0,"EUR":0.95},"2026-12-18":{"TRY":34.34,"EUR":0.94}}}""",
+            _ when url.StartsWith("https://stooq.com/", StringComparison.Ordinal) => "Date,Open,High,Low,Close,Volume\n2026-12-17,200,202,199,200,1000\n2026-12-18,201,205,200,204,1200\n",
+            _ when url.StartsWith("https://date.nager.at/", StringComparison.Ordinal) => Holidays(url),
+            _ when url.StartsWith("http", StringComparison.Ordinal) => Rss,
+            _ => null,
+        };
+        return text is null ? null : Encoding.UTF8.GetBytes(text);
+    }
+
+    private static string Weather
+    {
+        get
+        {
+            var now = DateTime.Now;
+            string hours = string.Join(",", Enumerable.Range(0, 13).Select(i => "\"" + now.AddHours(i).ToString("yyyy-MM-ddTHH:00", CultureInfo.InvariantCulture) + "\""));
+            string days = string.Join(",", Enumerable.Range(0, 6).Select(i => "\"" + now.AddDays(i).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "\""));
+            return $$$"""
+                {"current":{"temperature_2m":12.4,"apparent_temperature":10.9,"weather_code":2,"is_day":1,"relative_humidity_2m":71,"wind_speed_10m":14.2},
+                 "hourly":{"time":[{{{hours}}}],"temperature_2m":[12,12,13,13,12,11,10,9,9,8,8,7,7],"weather_code":[2,2,3,3,61,61,3,3,2,1,1,0,0],"is_day":[1,1,1,1,1,0,0,0,0,0,0,0,0]},
+                 "daily":{"time":[{{{days}}}],"temperature_2m_max":[14,15,13,11,12,16],"temperature_2m_min":[6,7,5,4,6,8],"weather_code":[2,3,61,71,1,0],"precipitation_probability_max":[10,20,80,60,5,0]}}
+                """;
+        }
+    }
+
+    private const string Coins = """
+        [{"symbol":"btc","current_price":97000.5,"price_change_percentage_24h":2.1,"sparkline_in_7d":{"price":[90000,92000,95000,97000]}},
+         {"symbol":"eth","current_price":3400.25,"price_change_percentage_24h":-1.4,"sparkline_in_7d":{"price":[3500,3450,3400]}},
+         {"symbol":"sol","current_price":0.5,"price_change_percentage_24h":null}]
+        """;
+
+    private static string Holidays(string url)
+    {
+        int year = int.Parse(url.Split('/')[^2], CultureInfo.InvariantCulture);
+        var soon = DateTime.Today.AddDays(3);
+        return $$"""
+            [{"date":"{{year}}-01-01","localName":"Yılbaşı","name":"New Year's Day"},
+             {"date":"{{year}}-01-01","localName":"Yılbaşı","name":"New Year's Day"},
+             {"date":"{{(soon.Year == year ? soon : new DateTime(year, 6, 1)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}}","localName":"Test Bayramı","name":"Test Day"}]
+            """;
+    }
+
+    private const string Rss = """
+        <?xml version="1.0" encoding="utf-8"?>
+        <rss version="2.0"><channel><title>Sample</title>
+        <item><title>First headline</title><link>https://example.com/a</link><pubDate>Fri, 18 Dec 2026 09:00:00 GMT</pubDate></item>
+        <item><title>Second headline</title><link>file:///C:/Windows/System32/calc.exe</link></item>
+        </channel></rss>
+        """;
+}
+
+/// <summary>The online widgets read their sources (faked by <see cref="Samples"/>) and draw what they read.</summary>
+public class OnlineWidgetTests : IDisposable
+{
+    private readonly string _data = Path.Combine(Path.GetTempPath(), "dockhub-online-" + Guid.NewGuid().ToString("N"));
+    private readonly ConcurrentQueue<JsonObject> _sent = new();
+    private readonly WidgetRunner _runner;
+
+    public OnlineWidgetTests() => _runner = new WidgetRunner(_sent.Enqueue);
+
+    public void Dispose()
+    {
+        _runner.Dispose();
+        try { Directory.Delete(_data, recursive: true); } catch (IOException) { }
+    }
+
+    private static IEnumerable<string> Texts(JsonNode? node)
+    {
+        if (node is JsonObject o)
+        {
+            if (o["text"] is JsonValue v && v.TryGetValue(out string? s)) yield return s;
+            foreach (var p in o)
+                foreach (string t in Texts(p.Value)) yield return t;
+        }
+        else if (node is JsonArray a)
+            foreach (var c in a)
+                foreach (string t in Texts(c)) yield return t;
+    }
+
+    private JsonObject? Last() => _sent.LastOrDefault(m => WidgetProtocol.TypeOf(m) == WidgetProtocol.View);
+
+    private string All() => Last() is { } v ? string.Join(" | ", Texts(v["root"]).Concat(Texts(v["panel"]))) : "";
+
+    /// <summary>Lets the widget's background reads come back, until its view says <paramref name="what"/>.</summary>
+    private string Until(string what)
+    {
+        for (int i = 0; i < 100 && !All().Contains(what, StringComparison.Ordinal); i++)
+        {
+            Thread.Sleep(20);
+            _runner.Drain();
+        }
+        return All();
+    }
+
+    private void Run(string type, string variant, JsonObject? settings = null)
+    {
+        var list = new JsonArray { new JsonObject { ["id"] = "w1", ["type"] = type, ["variant"] = variant, ["settings"] = settings ?? new JsonObject() } };
+        _runner.Handle(WidgetProtocol.Message(WidgetProtocol.Run, m =>
+        {
+            m["instances"] = list;
+            m["globals"] = new JsonObject { ["timeFormat"] = "System", ["language"] = "English", ["data"] = _data };
+        }));
+        _runner.Drain();
+    }
+
+    private void Input(string action, string text)
+    {
+        _runner.Handle(WidgetProtocol.Message(WidgetProtocol.Action, m => { m["id"] = "w1"; m["action"] = action; m["text"] = text; }));
+        _runner.Drain();
+    }
+
+    [Fact]
+    public void Weather_shows_the_forecast_and_finds_a_city()
+    {
+        Run("weather", "hourly");
+        Assert.Contains("12°", Until("12°"));
+        Input("city", "Ankara");
+        Assert.Contains("Ankara", Until("Ankara"));
+        var save = _sent.Last(m => WidgetProtocol.TypeOf(m) == WidgetProtocol.Save);
+        Assert.Equal(39.92, save["settings"]!["latitude"]!.GetValue<double>(), 2);
+    }
+
+    [Fact]
+    public void Air_quality_reads_the_index()
+    {
+        Run("air-quality", "details");
+        Assert.Contains("42", Until("42"));
+        Assert.Equal(1, AirQualityWidget.Band(25, us: false));
+    }
+
+    [Fact]
+    public void Crypto_lists_coins_in_order()
+    {
+        var quotes = CryptoWidget.Parse(JsonNode.Parse(Encoding.UTF8.GetString(Samples.Answer("https://api.coingecko.com/x")!)), ["ETH", "BTC", "DOGE"]);
+        Assert.Equal(["ETH", "BTC"], quotes.Select(q => q.Symbol));
+        Assert.Equal(-1.4, quotes[0].Change);
+        Run("crypto", "list");
+        Assert.Contains("BTC", Until("ETH"));
+    }
+
+    [Fact]
+    public void Currency_takes_the_last_day_and_its_change()
+    {
+        var quotes = CurrencyWidget.Parse(JsonNode.Parse(Encoding.UTF8.GetString(Samples.Answer("https://api.frankfurter.dev/x")!)), "USD", ["TRY", "EUR", "GBP"]);
+        Assert.Equal(2, quotes.Count);
+        Assert.Equal("USD/TRY", quotes[0].Symbol);
+        Assert.Equal(34.34, quotes[0].Price);
+        Assert.Equal(1.0, quotes[0].Change!.Value, 2);
+        Run("currency", "single");
+        Assert.Contains("USD/TRY", Until("USD/TRY"));
+    }
+
+    [Fact]
+    public void Stocks_read_stooq_csv()
+    {
+        Assert.Equal("aapl.us", StocksWidget.StooqSymbol("AAPL"));
+        Assert.Equal("^spx", StocksWidget.StooqSymbol("^SPX"));
+        Assert.Null(StocksWidget.StooqSymbol("a b"));
+        Assert.Null(StocksWidget.Parse("X", "No data"));
+        var quote = StocksWidget.Parse("aapl", "Date,Open,High,Low,Close,Volume\n2026-12-18,1,1,1,204,1\n2026-12-17,1,1,1,200,1")!;
+        Assert.Equal(204, quote.Price);
+        Assert.Equal(2.0, quote.Change!.Value, 2);
+        Run("stocks", "list");
+        Assert.Contains("MSFT", Until("MSFT"));
+    }
+
+    [Fact]
+    public void News_lists_headlines()
+    {
+        Run("news", "ticker", new JsonObject { ["feeds"] = "https://example.com/feed" });
+        Assert.Contains("First headline", Until("First headline"));
+        // An item whose link is not a web page is left out.
+        Assert.DoesNotContain("Second headline", All());
+        // A link that is not a web page is never opened.
+        _runner.Handle(WidgetProtocol.Message(WidgetProtocol.Action, m => { m["id"] = "w1"; m["action"] = "open:9"; }));
+        _runner.Drain();
+        Assert.DoesNotContain(_sent, m => WidgetProtocol.TypeOf(m) == WidgetProtocol.Error);
+    }
+
+    [Fact]
+    public void Holidays_are_listed_once_and_counted_down()
+    {
+        var days = HolidaysWidget.Parse(JsonNode.Parse(Encoding.UTF8.GetString(Samples.Answer("https://date.nager.at/api/v3/PublicHolidays/2027/TR")!)));
+        Assert.Equal(2, days.Count);
+        Run("holidays", "next", new JsonObject { ["country"] = "TR" });
+        Assert.Contains("Test Bayramı", Until("Test Bayramı"));
+    }
+
+    [Fact]
+    public void Prayer_times_need_no_network()
+    {
+        Run("prayer", "next", new JsonObject { ["method"] = "Turkey" });
+        string text = All();
+        foreach (string name in new[] { "Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha" }) Assert.Contains(name, text);
+        _runner.Handle(WidgetProtocol.Message(WidgetProtocol.Action, m => { m["id"] = "w1"; m["action"] = "school:Hanafi"; }));
+        _runner.Drain();
+        var save = _sent.Last(m => WidgetProtocol.TypeOf(m) == WidgetProtocol.Save);
+        Assert.Equal("Hanafi", save["settings"]!["school"]!.GetValue<string>());
+    }
+}

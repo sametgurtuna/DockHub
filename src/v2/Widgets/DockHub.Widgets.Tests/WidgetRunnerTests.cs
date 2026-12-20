@@ -178,7 +178,7 @@ public class WidgetRunnerTests
     public void Unknown_types_are_refused_for_good()
     {
         using var h = new Harness();
-        h.Run(("w", "weather", null));
+        h.Run(("w", "sports", null));
         var error = Assert.Single(h.Of(WidgetProtocol.Error));
         Assert.True(error["disabled"]!.GetValue<bool>());
     }

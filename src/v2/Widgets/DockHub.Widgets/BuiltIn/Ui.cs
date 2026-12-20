@@ -17,7 +17,7 @@ internal static class Ui
     public static JsonObject Panel(double gap, IEnumerable<JsonObject?> children) => View.Stack("v", gap, children, "start");
 
     public static JsonObject Header(string title, string? detail = null)
-        => Panel(0, View.Text(title, "title"), detail is null ? null : View.Text(detail, "caption", "dim"));
+        => Panel(4, View.Text(title, "title"), detail is null ? null : View.Text(detail, "caption", "dim"));
 
     /// <summary>A button with an icon and a word.</summary>
     public static JsonObject Action(string action, int glyph, string? text = null, string tone = "default")

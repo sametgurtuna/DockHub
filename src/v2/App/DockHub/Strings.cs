@@ -261,6 +261,15 @@ internal static class Strings
         "recycle-bin" => T("Recycle Bin", "Geri Dönüşüm Kutusu"),
         "health" => T("System health", "Sistem sağlığı"),
         "status" => T("Status", "Durum"),
+        "weather" => T("Weather", "Hava durumu"),
+        "air-quality" => T("Air quality", "Hava kalitesi"),
+        "sky" => T("Moon and sun", "Ay ve güneş"),
+        "crypto" => T("Crypto", "Kripto"),
+        "currency" => T("Exchange rates", "Döviz kurları"),
+        "stocks" => T("Stocks", "Hisseler"),
+        "news" => T("News", "Haberler"),
+        "holidays" => T("Holidays", "Resmî tatiller"),
+        "prayer" => T("Prayer times", "Namaz vakitleri"),
         _ => type,
     };
 
@@ -293,6 +302,15 @@ internal static class Strings
         "icon" => T("Icon only", "Yalnız simge"),
         "icons" => T("Icons only", "Yalnız simgeler"),
         "percent" => T("Percentages", "Yüzdeler"),
+        "current" => T("Current", "Şu an"),
+        "conditions" => T("Conditions", "Koşullar"),
+        "hourly" => T("Hourly", "Saatlik"),
+        "moon" => T("Moon", "Ay"),
+        "sun" => T("Sun", "Güneş"),
+        "both" => T("Both", "İkisi"),
+        "ticker" => T("Headlines", "Başlıklar"),
+        "compact" => T("Compact", "Kısa"),
+        "countdown" => T("Countdown", "Geri sayım"),
         _ => variant,
     };
 

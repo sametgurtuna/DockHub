@@ -80,6 +80,9 @@ public interface IWidgetContext
     /// result, or <paramref name="failed"/> with what went wrong. Nothing comes back once the widget has stopped.
     /// </summary>
     void Run<T>(Func<Task<T>> work, Action<T> done, Action<Exception>? failed = null);
+
+    /// <summary>The settings of the first widget of a type on the dock (a place the Weather widget has), or null.</summary>
+    JsonObject? SettingsOf(string type);
 }
 
 /// <summary>

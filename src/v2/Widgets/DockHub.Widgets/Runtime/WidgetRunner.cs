@@ -250,7 +250,7 @@ public sealed class WidgetRunner : IDisposable
 
         private string DataName(string? name)
         {
-            name ??= kind.Id + "-" + Id;
+            name ??= Kind.Id + "-" + Id;
             return string.Concat(name.Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.' ? c : '_'));
         }
 
@@ -296,6 +296,14 @@ public sealed class WidgetRunner : IDisposable
                 Log("data " + file + ": " + e.Message);
             }
         }
+
+        public JsonObject? SettingsOf(string type)
+        {
+            lock (Runner._gate)
+                return Runner._instances.Values.FirstOrDefault(i => i.Kind.Id == type)?.Settings;
+        }
+
+        public WidgetKind Kind { get; } = kind;
 
         public void Run<T>(Func<Task<T>> work, Action<T> done, Action<Exception>? failed = null)
         {

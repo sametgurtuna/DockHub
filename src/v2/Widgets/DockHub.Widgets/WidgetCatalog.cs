@@ -31,6 +31,15 @@ public static class WidgetCatalog
         new("recycle-bin", "Recycle bin", ["icon", "details"], () => new RecycleBinWidget()),
         new("health", "System health", ["ring", "icon"], () => new HealthWidget()),
         new("status", "Status", ["rings", "percent", "icons"], () => new StatusWidget()),
+        new("weather", "Weather", ["current", "conditions", "hourly"], () => new WeatherWidget()),
+        new("air-quality", "Air quality", ["ring", "details"], () => new AirQualityWidget()),
+        new("sky", "Moon and sun", ["moon", "sun", "both"], () => new SkyWidget()),
+        new("crypto", "Crypto", ["single", "list"], () => new CryptoWidget()),
+        new("currency", "Exchange rates", ["single", "list"], () => new CurrencyWidget()),
+        new("stocks", "Stocks", ["single", "list"], () => new StocksWidget()),
+        new("news", "News", ["ticker", "icon"], () => new NewsWidget()),
+        new("holidays", "Holidays", ["next", "compact"], () => new HolidaysWidget()),
+        new("prayer", "Prayer times", ["next", "countdown"], () => new PrayerWidget()),
     ];
 
     public static WidgetKind? Find(string? id) => BuiltIn.FirstOrDefault(k => k.Id == id);

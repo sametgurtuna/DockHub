@@ -975,6 +975,37 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             added.Clear();
             await Task.Delay(800);
 
+            // Online widgets: real answers from Open-Meteo, CoinGecko, Frankfurter, Stooq, feeds and Nager.Date.
+            (string Type, string Variant)[] online = [("weather", "current"), ("air-quality", "ring"), ("sky", "both"), ("crypto", "single"),
+                ("currency", "single"), ("stocks", "single"), ("news", "ticker"), ("holidays", "next"), ("prayer", "next")];
+            foreach (var (type, variant) in online)
+            {
+                var node = DockItemNode.NewWidget(type, variant);
+                shared.AddItem(node);
+                added.Add(node);
+            }
+            await Until(() => added.All(n => host.LastWidgetView(n.Id) is not null), TimeSpan.FromSeconds(6));
+            await Task.Delay(9000);
+            parts.Add($"online row drawn {added.Count(n => host.LastWidgetView(n.Id) is not null)} of {added.Count}: "
+                + string.Join(" / ", added.Select(n => n.Widget + " " + string.Join(" ", host.LastWidgetView(n.Id) is { } v ? Texts(v.Root).Take(3) : []))));
+            Shot("dock-widgets-online");
+            var weather = added.First(n => n.Widget == "weather");
+            host.Dock.SimulatePress(weather.Id);
+            await Until(() => Dock.WidgetPanelWindow.Current is not null, TimeSpan.FromSeconds(3));
+            await Task.Delay(900);
+            if (Dock.WidgetPanelWindow.Current is { } weatherPanel)
+            {
+                var wr = weatherPanel.Rect;
+                int wm = (int)(24 * host.Dock.DpiScale);
+                parts.Add($"weather panel {wr.Width}x{wr.Height}: {weatherPanel.Summary}");
+                Save("widget-panel-weather", new Win32.RECT { Left = wr.X - wm, Top = wr.Y - wm, Right = wr.X + wr.Width + wm, Bottom = host.Dock.WindowRect.Y + host.Dock.WindowRect.Height + wm });
+                weatherPanel.Close();
+                await Task.Delay(400);
+            }
+            foreach (var node in added) shared.RemoveItem(node.Id);
+            added.Clear();
+            await Task.Delay(800);
+
             var todo = DockItemNode.NewWidget("todo", "list");
             shared.AddItem(todo);
             added.Add(todo);

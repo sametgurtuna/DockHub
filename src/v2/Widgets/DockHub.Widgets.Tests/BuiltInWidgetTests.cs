@@ -283,3 +283,41 @@ public class SystemWidgetTests
         Assert.Equal("1.5 MB/s", Machine.Rate(1.5 * 1024 * 1024));
     }
 }
+
+public class PetAndPixelsTests
+{
+    [Fact]
+    public void Pet_sprites_pass_the_view_rules_in_every_color_and_pose()
+    {
+        foreach (bool dog in new[] { false, true })
+            foreach (string color in PetWidget.Colors.Keys)
+                foreach (bool sit in new[] { false, true })
+                {
+                    var (rows, palette) = PetWidget.Sprite(dog, color, sit, eyesClosed: sit);
+                    Assert.NotNull(ViewTree.Validate(View.Pixels(rows, palette), out string? error));
+                    Assert.Null(error);
+                }
+        Assert.True(PetWidget.Asleep(new DateTime(2026, 12, 20, 2, 0, 0)));
+        Assert.False(PetWidget.Asleep(new DateTime(2026, 12, 20, 14, 0, 0)));
+    }
+
+    [Theory]
+    [InlineData("""{"k":"pixels","rows":["ab","a"],"palette":{}}""", "differ")]
+    [InlineData("""{"k":"pixels","rows":[],"palette":{}}""", "rows")]
+    [InlineData("""{"k":"pixels","rows":["a<"],"palette":{}}""", "letters")]
+    [InlineData("""{"k":"pixels","rows":["ab"],"palette":{"a":"red"}}""", "color")]
+    public void Bad_pixels_are_refused(string json, string reason)
+    {
+        Assert.Null(ViewTree.Validate(System.Text.Json.Nodes.JsonNode.Parse(json), out string? error));
+        Assert.Contains(reason, error);
+    }
+
+    [Fact]
+    public void Pixels_are_cleaned_and_scaled_within_range()
+    {
+        var clean = ViewTree.Validate(System.Text.Json.Nodes.JsonNode.Parse("""{"k":"pixels","rows":["a.",".a"],"palette":{"a":"#ff00aa"},"scale":9}"""), out _)!;
+        Assert.Equal(4, clean["scale"]!.GetValue<double>());
+        Assert.Equal("#FF00AA", clean["palette"]!["a"]!.GetValue<string>());
+        Assert.Equal(ViewTree.Shape(clean), ViewTree.Shape(ViewTree.Validate(System.Text.Json.Nodes.JsonNode.Parse("""{"k":"pixels","rows":["aa","aa"],"palette":{},"scale":4}"""), out _)!));
+    }
+}

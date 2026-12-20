@@ -200,6 +200,12 @@ public sealed class WidgetView
                 double size = Num(node, "size");
                 return new Border { Width = size, Height = size };
             }
+            case "pixels":
+            {
+                var canvas = new Canvas();
+                DrawPixels(canvas, node);
+                return canvas;
+            }
             case "button":
             {
                 var content = node["child"] is JsonObject child ? Build(child, horizontalParent) : new Grid();
@@ -306,6 +312,9 @@ public sealed class WidgetView
                 if (text.Text != value) text.Text = value;
                 break;
             }
+            case "pixels":
+                DrawPixels((Canvas)element, node);
+                break;
             case "input":
                 // What the user is typing stays; the widget's text only fills an empty box.
                 if (element is TextBox box && box.FocusState == FocusState.Unfocused && box.Text.Length == 0) box.Text = Str(node, "text");
@@ -314,6 +323,39 @@ public sealed class WidgetView
     }
 
     // ---------------------------------------------------------------- Pieces
+
+    /// <summary>A pixel picture: one rectangle for each run of the same color in a row.</summary>
+    private static void DrawPixels(Canvas canvas, JsonObject node)
+    {
+        double scale = Num(node, "scale");
+        var rows = (node["rows"] as JsonArray)?.Select(r => r?.GetValue<string>() ?? "").ToArray() ?? [];
+        var colors = new Dictionary<char, SolidColorBrush>();
+        if (node["palette"] is JsonObject palette)
+            foreach (var (key, value) in palette)
+                if (value?.GetValue<string>() is { Length: 7 } hex && uint.TryParse(hex[1..], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint rgb))
+                    colors[key[0]] = Brushes.Of(0xFF000000 | rgb);
+        canvas.Children.Clear();
+        canvas.Width = (rows.Length > 0 ? rows[0].Length : 0) * scale;
+        canvas.Height = rows.Length * scale;
+        for (int y = 0; y < rows.Length; y++)
+        {
+            string row = rows[y];
+            for (int x = 0; x < row.Length;)
+            {
+                char c = row[x];
+                int end = x + 1;
+                while (end < row.Length && row[end] == c) end++;
+                if (c != '.' && colors.TryGetValue(c, out var brush))
+                {
+                    var dot = new Rectangle { Width = (end - x) * scale, Height = scale, Fill = brush };
+                    Canvas.SetLeft(dot, x * scale);
+                    Canvas.SetTop(dot, y * scale);
+                    canvas.Children.Add(dot);
+                }
+                x = end;
+            }
+        }
+    }
 
     private const double SparkWidth = 56, SparkHeight = 18;
     private static readonly FontFamily GlyphFont = DockHub.UI.Design.Kit.IconFont;

@@ -23,6 +23,9 @@ namespace DockHub.Core.Protocol;
 /// <item>input: action (as a button's), text (what the box holds), hint (shown while it is empty). Enter sends the
 /// action with the text. Only in a panel, where the keyboard reaches it.</item>
 /// <item>wrap: text, tone. A paragraph that breaks into lines (a note, a headline); only in a panel.</item>
+/// <item>pixels: rows (up to 24 strings of up to 24 characters; "." is empty, any other letter or digit a color),
+/// palette (up to 8 of character to "#RRGGBB"), scale (1-4 device independent pixels a dot). A little picture: the
+/// pet, an icon of the widget's own.</item>
 /// </list>
 /// A widget may send a second, bigger tree with its view: its panel, opened by a click on the widget.
 /// Tones: "default", "dim", "accent", "good", "warn", "bad".
@@ -35,6 +38,8 @@ public static class ViewTree
     public const int MaxText = 200;
     public const int MaxTotalText = 2000;
     public const int MaxSpark = 60;
+    public const int MaxPixels = 24;
+    public const int MaxColors = 8;
 
     private static readonly string[] Tones = ["default", "dim", "accent", "good", "warn", "bad"];
     private static readonly string[] Styles = ["display", "title", "body", "caption"];
@@ -105,6 +110,12 @@ public static class ViewTree
                 break;
             case "spacer":
                 shape.Append(':').Append(Num(node, "size"));
+                break;
+            case "pixels":
+                // Size only: a new picture of the same size is drawn into the same element.
+                shape.Append(':').Append(node["rows"] is JsonArray r ? r.Count : 0).Append('x')
+                    .Append(node["rows"] is JsonArray r2 && r2.Count > 0 && r2[0] is JsonValue first ? first.GetValue<string>().Length : 0)
+                    .Append('x').Append(Num(node, "scale"));
                 break;
             case "input":
                 shape.Append(':').Append(Str(node, "action"));
@@ -224,11 +235,44 @@ public static class ViewTree
                 clean["text"] = Counted(Str(o, "text"), budget, MaxText * 3);
                 clean["tone"] = OneOf(Str(o, "tone"), Tones, "default");
                 break;
+            case "pixels":
+            {
+                if (o["rows"] is not JsonArray rows || rows.Count is 0 or > MaxPixels) throw new InvalidViewException($"pixels need 1 to {MaxPixels} rows");
+                int width = -1;
+                var cleanRows = new JsonArray();
+                foreach (var row in rows)
+                {
+                    string line = row is JsonValue rv && rv.GetValueKind() == JsonValueKind.String ? rv.GetValue<string>() : "";
+                    if (line.Length is 0 or > MaxPixels || !line.All(c => c == '.' || char.IsAsciiLetterOrDigit(c)))
+                        throw new InvalidViewException($"a row of pixels is 1 to {MaxPixels} letters, digits or dots");
+                    if (width >= 0 && line.Length != width) throw new InvalidViewException("rows of pixels differ in length");
+                    width = line.Length;
+                    cleanRows.Add(line);
+                }
+                var palette = new JsonObject();
+                if (o["palette"] is JsonObject colors)
+                {
+                    if (colors.Count > MaxColors) throw new InvalidViewException($"more than {MaxColors} pixel colors");
+                    foreach (var (key, value) in colors)
+                    {
+                        string color = value is JsonValue cv && cv.GetValueKind() == JsonValueKind.String ? cv.GetValue<string>() : "";
+                        if (key.Length != 1 || !char.IsAsciiLetterOrDigit(key[0]) || !IsColor(color))
+                            throw new InvalidViewException($"pixel color \"{key}\" is not a letter with a #RRGGBB color");
+                        palette[key] = color.ToUpperInvariant();
+                    }
+                }
+                clean["rows"] = cleanRows;
+                clean["palette"] = palette;
+                clean["scale"] = Clamp(Math.Round(Num(o, "scale", 2)), 1, 4);
+                break;
+            }
             default:
                 throw new InvalidViewException($"unknown node kind \"{kind}\"");
         }
         return clean;
     }
+
+    private static bool IsColor(string color) => color.Length == 7 && color[0] == '#' && color[1..].All(Uri.IsHexDigit);
 
     private static string Str(JsonObject o, string name) => o[name] is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : "";
 

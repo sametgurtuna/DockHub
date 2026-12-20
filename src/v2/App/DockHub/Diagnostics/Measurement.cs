@@ -1050,7 +1050,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 File.WriteAllText(remindersFile, """{"items":[{"id":"measure","text":"Stretch your legs","due":"2020-01-01T10:00:00"}]}""");
             }
             (string Type, string Variant)[] planning = [("alarm", "default"), ("reminders", "next"), ("calendar", "next"), ("meetings", "ring"),
-                ("stack", "details"), ("speed-test", "number")];
+                ("stack", "details"), ("speed-test", "number"), ("pet", "named"), ("sports", "score")];
             foreach (var (type, variant) in planning)
             {
                 var node = DockItemNode.NewWidget(type, variant);

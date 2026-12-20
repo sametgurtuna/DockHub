@@ -290,6 +290,7 @@ internal static class Strings
         "sports" => T("Scores", "Skorlar"),
         "clipboard" => T("Clipboard history", "Pano geçmişi"),
         "battery-devices" => T("Device batteries", "Cihaz pilleri"),
+        "pet" => T("Pet", "Evcil hayvan"),
         _ => type,
     };
 
@@ -341,6 +342,8 @@ internal static class Strings
         "favorite" => T("Favorite", "Favori"),
         "score" => T("Score", "Skor"),
         "latest" => T("Latest item", "Son kopyalanan"),
+        "pet" => T("Pet", "Hayvan"),
+        "named" => T("With its name", "Adıyla"),
         _ => variant,
     };
 

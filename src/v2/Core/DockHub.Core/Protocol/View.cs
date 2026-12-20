@@ -41,6 +41,14 @@ public static class View
     public static JsonObject Glyph(int code, double size = 16, string tone = "default")
         => new() { ["k"] = "glyph", ["code"] = code.ToString("X4", CultureInfo.InvariantCulture), ["size"] = size, ["tone"] = tone };
 
+    /// <summary>A little picture: rows of characters ("." empty), each other character a color of <paramref name="palette"/>.</summary>
+    public static JsonObject Pixels(IEnumerable<string> rows, IReadOnlyDictionary<char, string> palette, double scale = 2)
+    {
+        var colors = new JsonObject();
+        foreach (var (key, color) in palette) colors[key.ToString()] = color;
+        return new JsonObject { ["k"] = "pixels", ["rows"] = new JsonArray([.. rows.Select(r => (JsonNode?)JsonValue.Create(r))]), ["palette"] = colors, ["scale"] = scale };
+    }
+
     public static JsonObject Spacer(double size) => new() { ["k"] = "spacer", ["size"] = size };
 
     public static JsonObject Button(string action, JsonObject child) => new() { ["k"] = "button", ["action"] = action, ["child"] = child };

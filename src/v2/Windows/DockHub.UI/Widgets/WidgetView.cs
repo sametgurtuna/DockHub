@@ -258,7 +258,7 @@ public sealed class WidgetView
     // ---------------------------------------------------------------- Pieces
 
     private const double SparkWidth = 56, SparkHeight = 18;
-    private static readonly FontFamily GlyphFont = new(DockHub.Core.Design.Glyphs.FontFamily);
+    private static readonly FontFamily GlyphFont = DockHub.UI.Design.Kit.IconFont;
 
     private static void SetBar(Grid grid, double value)
     {

@@ -187,40 +187,36 @@ internal sealed class PreviewWindow
 
     private Border Card(OpenWindow window, double x, double y)
     {
-        var title = new TextBlock
-        {
-            Text = string.IsNullOrWhiteSpace(window.Title) ? " " : window.Title,
-            FontSize = 12,
-            Foreground = Brushes.Of(_palette.Text),
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            TextWrapping = TextWrapping.NoWrap,
-            Width = ThumbWidth - CloseSize - 4,
-            Height = TitleHeight,
-            Padding = new Thickness(2, 3, 0, 0),
-        };
+        var kit = new Kit(_palette);
+        var title = kit.Text(string.IsNullOrWhiteSpace(window.Title) ? " " : window.Title, TypeRamp.Body - 1);
+        title.Width = ThumbWidth - CloseSize - 4;
+        title.Height = TitleHeight;
+        title.Padding = new Thickness(2, 3, 0, 0);
         Canvas.SetLeft(title, Inner);
         Canvas.SetTop(title, TitleTop);
 
+        var crossIcon = kit.Icon(Glyphs.WindowClose, 9, _palette.TextDim);
         var cross = new Border
         {
             Width = CloseSize,
             Height = CloseSize,
-            CornerRadius = new CornerRadius(5),
+            CornerRadius = new CornerRadius(Radius.Small - 1),
             Background = Brushes.Of(0x00000000),
-            Child = new TextBlock
-            {
-                Text = "\uE8BB",
-                FontFamily = new FontFamily(DockHub.Core.Design.Glyphs.FontFamily),
-                FontSize = 9,
-                Foreground = Brushes.Of(_palette.TextDim),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            },
+            Child = crossIcon,
         };
         Canvas.SetLeft(cross, CardWidth - Inner - CloseSize);
         Canvas.SetTop(cross, TitleTop);
-        cross.PointerEntered += (_, _) => cross.Background = Brushes.Of(_palette.Bad);
-        cross.PointerExited += (_, _) => cross.Background = Brushes.Of(0x00000000);
+        // Red under the pointer, as a window's own close button, with its cross readable on it.
+        cross.PointerEntered += (_, _) =>
+        {
+            cross.Background = Brushes.Of(_palette.Bad);
+            crossIcon.Foreground = Brushes.Of(Accents.TextOn(_palette.Bad));
+        };
+        cross.PointerExited += (_, _) =>
+        {
+            cross.Background = Brushes.Of(0x00000000);
+            crossIcon.Foreground = Brushes.Of(_palette.TextDim);
+        };
         cross.Tapped += (_, e) =>
         {
             e.Handled = true;
@@ -229,19 +225,13 @@ internal sealed class PreviewWindow
             Used?.Invoke(window.Handle, true);
         };
 
-        var empty = new TextBlock
-        {
-            Text = window.Minimized ? Strings.Minimized : "",
-            FontSize = 12,
-            Foreground = Brushes.Of(_palette.TextFaint),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
+        var empty = kit.Text(window.Minimized ? Strings.Minimized : "", TypeRamp.Body - 1, _palette.TextFaint);
+        empty.HorizontalAlignment = HorizontalAlignment.Center;
         var box = new Border
         {
             Width = ThumbWidth,
             Height = ThumbHeight,
-            CornerRadius = new CornerRadius(6),
+            CornerRadius = new CornerRadius(Radius.Small),
             Background = Brushes.Of(_palette.Track),
             Child = empty,
         };
@@ -256,7 +246,7 @@ internal sealed class PreviewWindow
         {
             Width = CardWidth,
             Height = CardHeight,
-            CornerRadius = new CornerRadius(8),
+            CornerRadius = new CornerRadius(Radius.Item - 2),
             Background = Brushes.Of(window.Active ? _palette.Highlight : 0x00000000),
             Child = canvas,
         };

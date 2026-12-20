@@ -72,6 +72,7 @@ internal sealed partial class SettingsWindow
             ("behavior", Strings.PageBehavior, Glyphs.Settings),
             ("keyboard", Strings.PageKeyboard, Glyphs.Keyboard),
             ("assistant", Strings.PageAssistant, Glyphs.Assistant),
+            ("workspaces", Strings.PageWorkspaces, Glyphs.Dock),
             ("designer", Strings.PageDesigner, Glyphs.Look),
             ("about", Strings.PageAbout, Glyphs.Info),
         })
@@ -208,6 +209,7 @@ internal sealed partial class SettingsWindow
                 "keyboard" => Strings.PageKeyboard,
                 "assistant" => Strings.PageAssistant,
                 "designer" => Strings.PageDesigner,
+                "workspaces" => Strings.PageWorkspaces,
                 "about" => Strings.PageAbout,
                 _ => Strings.PageDock,
             };
@@ -229,6 +231,9 @@ internal sealed partial class SettingsWindow
                 break;
             case "assistant":
                 AssistantPage(panel);
+                break;
+            case "workspaces":
+                WorkspacesPage(panel);
                 break;
             case "designer":
                 Designer(panel);

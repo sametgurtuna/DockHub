@@ -79,6 +79,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_indicator is not null) result["indicator"] = _indicator;
             if (_controlCenter is not null) result["controlCenter"] = _controlCenter;
             if (_notifications is not null) result["notifications"] = _notifications;
+            if (_workspaces is not null) result["workspaces"] = _workspaces;
             if (_startMenu is not null) result["startMenu"] = _startMenu;
             if (_assistant is not null) result["assistant"] = _assistant;
             if (_topBar is not null) result["topBar"] = _topBar;
@@ -197,6 +198,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await SideIndicatorTest();
         await ControlCenterTest();
         await NotificationsTest();
+        await WorkspacesTest();
         await StartMenuTest();
         await AssistantTest();
         await TopBarTest();
@@ -217,7 +219,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 return;
             }
             await Task.Delay(1200);
-            foreach (string page in new[] { "dock", "items", "look", "behavior", "keyboard", "designer", "about" })
+            foreach (string page in new[] { "dock", "items", "look", "behavior", "keyboard", "workspaces", "designer", "about" })
             {
                 window.Show(page);
                 await Task.Delay(700);
@@ -236,7 +238,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 Save("settings-" + page, new Win32.RECT { Left = position.X, Top = position.Y, Right = position.X + size.Width, Bottom = position.Y + size.Height });
             }
             window.Close();
-            _settings = "seven pages shown; designer: " + (_designer ?? "(none)");
+            _settings = "eight pages shown; designer: " + (_designer ?? "(none)");
         }
         catch (Exception e)
         {
@@ -620,6 +622,59 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     private string? _controlCenter;
 
     private string? _notifications;
+
+    private string? _workspaces;
+
+    /// <summary>
+    /// Workspaces: a second one made, switched to, an item taken off its dock, back to the first (the item is there),
+    /// again to the second (it is gone), then everything as it was.
+    /// </summary>
+    private async Task WorkspacesTest()
+    {
+        var parts = new List<string>();
+        var switcher = host.Workspaces;
+        bool hadNone = switcher.All.Count == 0;
+        string? first = host.V2.ActiveWorkspace;
+        string? made = null;
+        try
+        {
+            int count = host.Shared.Items.Count;
+            made = switcher.Create("Measure")?.Id;
+            first ??= host.V2.ActiveWorkspace;
+            if (made is null || first is null)
+            {
+                _workspaces = "not made";
+                return;
+            }
+            switcher.Switch(made);
+            await Task.Delay(800);
+            parts.Add($"switched: {host.V2.ActiveWorkspace == made}, copy has {host.Shared.Items.Count} of {count} items");
+            if (host.Shared.Items.LastOrDefault() is { } last) host.Shared.RemoveItem(last.Id);
+            await Task.Delay(500);
+            Shot("dock-workspace");
+            switcher.Switch(first);
+            await Task.Delay(800);
+            parts.Add($"back: {host.Shared.Items.Count} items");
+            switcher.Switch(made);
+            await Task.Delay(500);
+            parts.Add($"again: {host.Shared.Items.Count} items, desktops {Platform.VirtualDesktops.List().Count}, current {(Platform.VirtualDesktops.Current() is null ? "unknown" : "known")}");
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: workspaces", e);
+        }
+        finally
+        {
+            if (first is not null && host.V2.ActiveWorkspace != first) switcher.Switch(first);
+            if (made is not null) switcher.Remove(made);
+            if (hadNone)
+                foreach (var w in switcher.All.ToArray()) switcher.Remove(w.Id);
+            parts.Add($"restored: {host.Shared.Items.Count} items, workspaces {switcher.All.Count}");
+            _workspaces ??= string.Join(", ", parts);
+        }
+        await Task.Delay(400);
+    }
 
     /// <summary>
     /// The notification center: a Windows toast DockHub raises itself shows up from Windows' own list (read-only),

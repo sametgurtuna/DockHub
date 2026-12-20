@@ -1227,7 +1227,40 @@ internal sealed class StartMenuWindow
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var disc = _kit.Disc(Glyphs.User, 30, _palette.Track, _palette.Text);
         var name = _kit.Text(SessionActions.UserName);
-        footer.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = Spacing.M - 2, VerticalAlignment = VerticalAlignment.Center, Children = { disc, name } });
+        var profile = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Spacing.M - 2, VerticalAlignment = VerticalAlignment.Center, Children = { disc, name } };
+        // DockHub's profiles are its workspaces: the one in use beside the name, a click to switch.
+        var workspaces = _host.Workspaces;
+        if (workspaces.Active is { } active)
+        {
+            profile.Children.Add(_kit.Text("· " + active.Name, TypeRamp.Caption, _palette.TextDim));
+            var choose = new MenuFlyout();
+            foreach (var w in workspaces.All)
+            {
+                var item = new ToggleMenuFlyoutItem { Text = w.Name, IsChecked = w.Id == active.Id };
+                string id = w.Id;
+                item.Click += (_, _) =>
+                {
+                    Close();
+                    workspaces.Switch(id);
+                };
+                choose.Items.Add(item);
+            }
+            choose.Items.Add(new MenuFlyoutSeparator());
+            var manage = new MenuFlyoutItem { Text = Strings.PageWorkspaces + "…" };
+            manage.Click += (_, _) =>
+            {
+                Close();
+                DockHub.Settings.SettingsWindow.Open(_host, "workspaces");
+            };
+            choose.Items.Add(manage);
+            choose.Opened += (_, _) => _holdOpen++;
+            choose.Closed += (_, _) => _holdOpen = Math.Max(0, _holdOpen - 1);
+            var button = new Button { Content = profile, Background = Brushes.Of(0), BorderThickness = new Thickness(0), Padding = new Thickness(4, 2, 8, 2), VerticalAlignment = VerticalAlignment.Center };
+            ToolTipService.SetToolTip(button, Strings.Workspace);
+            button.Click += (_, _) => choose.ShowAt(button);
+            footer.Children.Add(button);
+        }
+        else footer.Children.Add(profile);
 
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
         actions.Children.Add(FooterButton(Glyphs.Lock, Strings.Lock, () => Do(SessionActions.Lock)));

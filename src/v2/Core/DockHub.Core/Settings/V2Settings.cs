@@ -36,6 +36,29 @@ public sealed class StartWidget
     public static StartWidget New(string type, string? variant) => new() { Id = "start-" + Guid.NewGuid().ToString("N")[..8], Type = type, Variant = variant };
 }
 
+/// <summary>
+/// A workspace: a name, the dock's items, the Start menu's pins and widgets, a wallpaper, and optionally the Windows
+/// virtual desktop it follows. The workspace in use keeps nothing here: its items live in config.json as always.
+/// </summary>
+public sealed class Workspace
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+
+    /// <summary>The virtual desktop (its id as Windows keeps it) whose turn switches to this workspace.</summary>
+    public string? DesktopId { get; set; }
+
+    /// <summary>A picture file set as the wallpaper when it comes in; null leaves the wallpaper alone.</summary>
+    public string? Wallpaper { get; set; }
+
+    /// <summary>The dock's items as they were when it was left (config.json's "items" array).</summary>
+    public System.Text.Json.Nodes.JsonArray? Items { get; set; }
+
+    public List<string>? StartPinned { get; set; }
+
+    public List<StartWidget>? StartWidgets { get; set; }
+}
+
 /// <summary>What the Start button and the Windows key open.</summary>
 public enum StartMenuChoice { DockHub, Windows }
 
@@ -75,6 +98,12 @@ public sealed class V2Settings
 
     /// <summary>The first-run tour was finished or skipped.</summary>
     public bool TourDone { get; set; }
+
+    /// <summary>Workspaces (Workspaces): each its own dock items, Start menu and wallpaper. Empty until the first is made.</summary>
+    public List<Workspace> Workspaces { get; set; } = [];
+
+    /// <summary>The workspace in use; its items are the ones in config.json, so 1.x sees the dock as it is now.</summary>
+    public string? ActiveWorkspace { get; set; }
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; set; }

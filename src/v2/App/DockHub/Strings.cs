@@ -491,6 +491,22 @@ internal static class Strings
     public static string Clear => T("Clear", "Temizle");
     public static string ShowLess => T("Show less", "Daha az göster");
     public static string ShowMore(int n) => T($"{n} more", $"{n} tane daha");
+    public static string MainWorkspace => T("Main", "Ana");
+    public static string Workspace => T("Workspace", "Çalışma alanı");
+    public static string PageWorkspaces => T("Workspaces", "Çalışma alanları");
+    public static string WorkspacesIntro => T("Each workspace has its own dock items, Start menu pins and widgets, and wallpaper. Give one a Windows virtual desktop and it comes in by itself when you switch to that desktop (Win+Ctrl+arrows).",
+        "Her çalışma alanının kendi dock öğeleri, Başlat menüsü sabitlemeleri ve widget'ları ile duvar kâğıdı var. Birine Windows'un bir sanal masaüstünü verin; o masaüstüne geçince (Win+Ctrl+oklar) kendiliğinden gelir.");
+    public static string WorkspaceNew => T("New workspace", "Yeni çalışma alanı");
+    public static string WorkspaceDefaultName(int n) => T($"Workspace {n}", $"Çalışma alanı {n}");
+    public static string WorkspaceInUse => T("In use", "Kullanımda");
+    public static string WorkspaceSwitch => T("Switch", "Geç");
+    public static string WorkspaceDesktop => T("Follows desktop", "İzlediği masaüstü");
+    public static string WorkspaceNoDesktop => T("No desktop", "Masaüstü yok");
+    public static string DesktopNumber(int n) => T($"Desktop {n}", $"Masaüstü {n}");
+    public static string WorkspaceWallpaper => T("Wallpaper", "Duvar kâğıdı");
+    public static string WorkspaceWallpaperNone => T("Leave as is", "Olduğu gibi bırak");
+    public static string WorkspaceWallpaperPick => T("Choose a picture…", "Resim seç…");
+    public static string WorkspacesNone => T("No workspaces yet: the dock is one. Make one to keep a second dock beside it.", "Henüz çalışma alanı yok: dock tek. Yanında ikinci bir dock tutmak için bir tane yapın.");
     public static string PageDesigner => T("Widget designer", "Widget tasarımcısı");
     public static string DesignerIntro => T("Make a widget without code: pick a public address that answers in JSON (or none), write lines with its values in braces, and see it as the dock draws it.",
         "Kod yazmadan widget yapın: JSON ile cevap veren açık bir adres seçin (ya da hiç seçmeyin), değerlerini süslü parantez içinde yazarak satırlar ekleyin ve dock'ta nasıl görüneceğini görün.");

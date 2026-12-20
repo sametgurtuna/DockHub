@@ -229,6 +229,8 @@ internal sealed class AppHost
 
         RunWidgets();
         _ui.TryEnqueue(DispatcherQueuePriority.Low, Widgets.Start);
+        // Workspaces that follow a virtual desktop: watched from the start.
+        if (V2.Workspaces.Any(w => w.DesktopId is not null)) _ui.TryEnqueue(DispatcherQueuePriority.Low, () => Workspaces.Sync());
         // The other displays' docks come after the first frame; they follow the displays from then on.
         _ui.TryEnqueue(DispatcherQueuePriority.Low, SyncSecondaryDocks);
         Dock.DisplaysChanged += SyncSecondaryDocks;
@@ -513,6 +515,18 @@ internal sealed class AppHost
         {
             Log.Error("side indicator", e);
         }
+    }
+
+    private WorkspaceSwitcher? _workspaces;
+
+    public WorkspaceSwitcher Workspaces => _workspaces ??= new WorkspaceSwitcher(this);
+
+    /// <summary>Every widget run again (the dock's items or the Start menu's changed wholesale: a workspace switch).</summary>
+    public void RestartWidgets()
+    {
+        _widgetViews.Clear();
+        _widgetPanels.Clear();
+        RunWidgets();
     }
 
     public void ChangeV2(Action<V2Settings> change)

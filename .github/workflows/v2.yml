@@ -81,7 +81,7 @@ jobs:
       # seconds. Hosted runners are noisy and have no GPU: this warns and never fails the build.
       - name: Measure a new install
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 7
         shell: pwsh
         run: |
           $env:DOCKHUB_HOME = Join-Path $env:RUNNER_TEMP 'home-new'
@@ -92,7 +92,7 @@ jobs:
           Add-Type -AssemblyName System.Windows.Forms
           $before = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
           $process = Start-Process $exe -ArgumentList '--measure', $result, '--screenshots', $shots -PassThru
-          if (-not $process.WaitForExit(180000)) { $process.Kill($true); Write-Output '::warning::DockHub did not finish its measurement' }
+          if (-not $process.WaitForExit(300000)) { $process.Kill($true); Write-Output '::warning::DockHub did not finish its measurement' }
           Write-Output "Exit code: $($process.ExitCode)"
           # The rule: the taskbar, and the screen space the dock reserved, always come back.
           Start-Sleep -Seconds 1

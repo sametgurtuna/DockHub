@@ -985,7 +985,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 added.Add(node);
             }
             await Until(() => added.All(n => host.LastWidgetView(n.Id) is not null), TimeSpan.FromSeconds(6));
-            await Task.Delay(9000);
+            await Task.Delay(6000);
             parts.Add($"online row drawn {added.Count(n => host.LastWidgetView(n.Id) is not null)} of {added.Count}: "
                 + string.Join(" / ", added.Select(n => n.Widget + " " + string.Join(" ", host.LastWidgetView(n.Id) is { } v ? Texts(v.Root).Take(3) : []))));
             Shot("dock-widgets-online");

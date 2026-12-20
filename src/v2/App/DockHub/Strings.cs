@@ -296,6 +296,11 @@ internal static class Strings
         _ => type,
     };
 
+    public static string Edit => T("Edit", "Düzenle");
+    public static string Done => T("Done", "Bitti");
+    public static string WidgetsHeading => T("Widgets", "Widget'lar");
+    public static string StartWidgetsEmpty => T("Add weather, your calendar, reminders and more with Edit.", "Hava durumu, takvim, hatırlatıcılar ve fazlasını Düzenle ile ekleyin.");
+
     public static string WidgetVariant(string variant) => variant switch
     {
         "digital" => T("Digital", "Dijital"),

@@ -618,6 +618,12 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             var apps = await DockHub.Start.StartMenuWindow.AppsAsync();
             if (apps.FirstOrDefault(a => a.Name.Equals("Notepad", StringComparison.OrdinalIgnoreCase)) is { } notepad)
                 for (int d = 5; d >= 1; d--) DockHub.Core.Start.StartSuggest.Record(host.V2.StartOpens, notepad.Id, DateTimeOffset.Now.AddDays(-d));
+            // Two widgets in the Start menu's widget area; they run before the menu opens, so it opens with them drawn.
+            var before = host.V2.StartWidgets.Select(w => w.Id).ToHashSet();
+            host.AddStartWidget("system");
+            host.AddStartWidget("todo");
+            var startWidgets = host.V2.StartWidgets.Where(w => !before.Contains(w.Id)).Select(w => w.Id).ToList();
+            await Until(() => startWidgets.All(id => host.LastWidgetView(id) is not null), TimeSpan.FromSeconds(5));
             if (host.Dock.ScreenRectOf(DockHub.Dock.DockWindow.StartItem) is { } button)
             {
                 SetCursorPos(button.X + button.Width / 2, button.Y + button.Height / 2);
@@ -641,6 +647,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             await Task.Delay(1200);
             var r = menu.Rect;
             parts.Add($"active: {menu.Active}, acrylic: {menu.Acrylic}, at {r.X},{r.Y} {r.Width}x{r.Height}, apps {menu.AppCount} (read in {ms} ms), sections: {menu.Sections}, suggested: {string.Join(" | ", menu.Suggested)}");
+            parts.Add($"start widgets: {menu.WidgetSummary}");
             int pad = (int)(20 * host.Dock.DpiScale);
             Save("start-menu", new Win32.RECT { Left = r.X - pad, Top = r.Y - pad, Right = r.X + r.Width + pad, Bottom = r.Y + r.Height + pad });
             menu.Search("note");
@@ -692,6 +699,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             Type(0x1B);
             await Until(() => DockHub.Start.StartMenuWindow.Current is null, TimeSpan.FromSeconds(2));
             parts.Add($"second Esc closed: {DockHub.Start.StartMenuWindow.Current is null}");
+            foreach (string id in startWidgets) host.RemoveStartWidget(id);
         }
         catch (Exception e)
         {

@@ -65,9 +65,39 @@ internal sealed class AppHost
     internal void SaveWidgetSettings(string id, JsonObject settings)
     {
         var item = Shared.Items.FirstOrDefault(i => i.Id == id);
-        if (item is null) return;
+        if (item is null)
+        {
+            SaveStartWidgetSettings(id, settings);
+            return;
+        }
         item.Node["settings"] = settings.DeepClone();
         Shared.NotifyItemsChanged();
+    }
+
+    /// <summary>A Start menu widget's settings go to config.v2.json, beside the widget.</summary>
+    private void SaveStartWidgetSettings(string id, JsonObject settings)
+    {
+        if (V2.StartWidgets.All(w => w.Id != id)) return;
+        ChangeV2(v =>
+        {
+            if (v.StartWidgets.FirstOrDefault(w => w.Id == id) is { } widget) widget.Settings = (JsonObject)settings.DeepClone();
+        });
+    }
+
+    /// <summary>Adds a widget to the Start menu's widget area, or takes one away.</summary>
+    public void AddStartWidget(string type)
+    {
+        var variants = WidgetVariantsOf(type);
+        ChangeV2(v => v.StartWidgets.Add(StartWidget.New(type, variants.Count > 0 ? variants[0] : null)));
+        RunWidgets();
+    }
+
+    public void RemoveStartWidget(string id)
+    {
+        ChangeV2(v => v.StartWidgets.RemoveAll(w => w.Id == id));
+        _widgetViews.Remove(id);
+        _widgetPanels.Remove(id);
+        RunWidgets();
     }
     public Taskbar Taskbar { get; }
     public Power Power { get; } = new();
@@ -558,6 +588,8 @@ internal sealed class AppHost
                 ? new WidgetInstance(i.Id, i.Widget!, i.Variant, i.Settings, WidgetPlacement.BarSurface, barCompact)
                 : new WidgetInstance(i.Id, i.Widget!, i.Variant, i.Settings))
             .ToList();
+        // The Start menu's widgets run too, so the menu opens with them drawn.
+        instances.AddRange(V2.StartWidgets.Where(w => w.Type.Length > 0).Select(w => new WidgetInstance(w.Id, w.Type, w.Variant, w.Settings, null, false)));
         var globals = new JsonObject
         {
             ["timeFormat"] = Shared.TimeFormat,
@@ -589,6 +621,7 @@ internal sealed class AppHost
                 }
                 foreach (var dock in Docks) dock.ShowWidget(view.Id, view.Width, view.Root);
                 Bar?.ShowWidget(view.Id, view.Width, view.Root);
+                global::DockHub.Start.StartMenuWindow.Current?.WidgetChanged(view.Id);
                 break;
             case WidgetNotifyEvent notify:
                 Notifier.Show(this, notify.Title, notify.Body);
@@ -596,7 +629,11 @@ internal sealed class AppHost
             case WidgetSaveEvent save:
                 // Into the item in config.json, where 1.x keeps a widget's settings too.
                 var item = Shared.Items.FirstOrDefault(i => i.Id == save.Id);
-                if (item is null) break;
+                if (item is null)
+                {
+                    SaveStartWidgetSettings(save.Id, save.Settings);
+                    break;
+                }
                 item.Node["settings"] = save.Settings.DeepClone();
                 Shared.NotifyItemsChanged();
                 break;

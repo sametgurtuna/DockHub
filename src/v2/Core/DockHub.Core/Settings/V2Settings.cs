@@ -25,6 +25,17 @@ public enum BatterySaving
     Never,
 }
 
+/// <summary>A widget in the Start menu: its own id ("start-…"), type, look and settings, as a dock item has them.</summary>
+public sealed class StartWidget
+{
+    public string Id { get; set; } = "";
+    public string Type { get; set; } = "";
+    public string? Variant { get; set; }
+    public System.Text.Json.Nodes.JsonObject? Settings { get; set; }
+
+    public static StartWidget New(string type, string? variant) => new() { Id = "start-" + Guid.NewGuid().ToString("N")[..8], Type = type, Variant = variant };
+}
+
 /// <summary>What the Start button and the Windows key open.</summary>
 public enum StartMenuChoice { DockHub, Windows }
 
@@ -58,6 +69,9 @@ public sealed class V2Settings
 
     /// <summary>The latest openings from the Start menu, with their time: the suggestions for this time of day.</summary>
     public List<DockHub.Core.Start.StartOpen> StartOpens { get; set; } = [];
+
+    /// <summary>The widgets in the Start menu's widget area, in order. They run as the dock's widgets do.</summary>
+    public List<StartWidget> StartWidgets { get; set; } = [];
 
     /// <summary>The first-run tour was finished or skipped.</summary>
     public bool TourDone { get; set; }

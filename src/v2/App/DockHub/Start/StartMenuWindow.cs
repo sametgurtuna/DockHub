@@ -7,6 +7,7 @@ using DockHub.Core.Start;
 using DockHub.Dock;
 using DockHub.Platform;
 using DockHub.UI.Design;
+using DockHub.UI.Widgets;
 using Microsoft.UI;
 using Microsoft.UI.Text;
 using Microsoft.UI.Windowing;
@@ -410,6 +411,8 @@ internal sealed class StartMenuWindow
             _content.Children.Add(TileGrid(tiles));
         }
 
+        WidgetArea();
+
         var frequent = StartUsage.Frequent(usage, s_apps, FrequentCount);
         var skip = new HashSet<string>(pinned.Select(a => a.Id).Concat(frequent.Select(a => a.Id)), StringComparer.Ordinal);
         var suggested = StartSuggest.ForNow(_host.V2.StartOpens, s_apps, DateTimeOffset.Now, SuggestedCount, skip);
@@ -681,6 +684,123 @@ internal sealed class StartMenuWindow
     }
 
     private TextBlock Heading(string text) => _kit.Heading(text, first: _content.Children.Count == 0);
+
+    // ---------------------------------------------------------------- Widgets
+
+    private readonly Dictionary<string, WidgetView> _widgetViews = [];
+    private bool _editingWidgets;
+
+    /// <summary>The widget types offered for the Start menu: those with a panel worth reading, the most useful first.</summary>
+    private static readonly string[] StartWidgetTypes =
+    [
+        "weather", "calendar", "reminders", "todo", "notes", "system", "news", "crypto", "currency", "stocks", "sports",
+        "meetings", "habits", "world-clock", "github", "home-assistant", "ai-usage", "media", "clipboard", "battery-devices",
+    ];
+
+    /// <summary>
+    /// The widget area: each widget's panel (or, without one, its dock view) in a card, two to a line. "Edit" adds and
+    /// removes widgets; they run in the widget process as the dock's do.
+    /// </summary>
+    private void WidgetArea()
+    {
+        var widgets = _host.V2.StartWidgets;
+        var head = new Grid();
+        head.ColumnDefinitions.Add(new ColumnDefinition());
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        head.Children.Add(Heading(Strings.WidgetsHeading));
+        var edit = _kit.Pill(_editingWidgets ? Strings.Done : Strings.Edit, () =>
+        {
+            _editingWidgets = !_editingWidgets;
+            Fill();
+        }, _editingWidgets);
+        edit.VerticalAlignment = VerticalAlignment.Bottom;
+        Grid.SetColumn(edit, 1);
+        head.Children.Add(edit);
+        _content.Children.Add(head);
+        _widgetViews.Clear();
+        if (widgets.Count == 0 && !_editingWidgets)
+        {
+            _content.Children.Add(Note(Strings.StartWidgetsEmpty));
+            return;
+        }
+        var cards = new List<FrameworkElement>();
+        foreach (var w in widgets.ToArray())
+        {
+            var view = new WidgetView(interactive: true);
+            string id = w.Id;
+            view.Pressed += (action, text) =>
+            {
+                if (action != DockHub.Core.Protocol.View.OpenPanel) _host.PressWidget(id, action, text);
+            };
+            _widgetViews[id] = view;
+            ShowWidget(id);
+            var body = new Grid { MinHeight = 60 };
+            body.Children.Add(view.Element);
+            if (_editingWidgets)
+            {
+                var remove = _kit.IconButton(Glyphs.Close, Strings.Remove, () =>
+                {
+                    _host.RemoveStartWidget(id);
+                    Fill();
+                }, 28);
+                remove.HorizontalAlignment = HorizontalAlignment.Right;
+                remove.VerticalAlignment = VerticalAlignment.Top;
+                body.Children.Add(remove);
+            }
+            var card = _kit.Card(new ScrollViewer { Content = body, MaxHeight = 260, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, Spacing.S);
+            cards.Add(card);
+        }
+        if (cards.Count > 0)
+        {
+            var two = new Grid { ColumnSpacing = 6, RowSpacing = 6 };
+            two.ColumnDefinitions.Add(new ColumnDefinition());
+            two.ColumnDefinitions.Add(new ColumnDefinition());
+            for (int i = 0; i < cards.Count; i++)
+            {
+                if (i % 2 == 0) two.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Grid.SetColumn(cards[i], i % 2);
+                Grid.SetRow(cards[i], i / 2);
+                two.Children.Add(cards[i]);
+            }
+            _content.Children.Add(two);
+        }
+        if (_editingWidgets)
+        {
+            var have = _host.WidgetTypes.ToHashSet();
+            var offer = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 132, ItemHeight = 36 };
+            foreach (string type in StartWidgetTypes.Where(have.Contains))
+                offer.Children.Add(_kit.Pill("+ " + Strings.Widget(type), () =>
+                {
+                    _host.AddStartWidget(type);
+                    Fill();
+                }));
+            _content.Children.Add(offer);
+        }
+    }
+
+    private void ShowWidget(string id)
+    {
+        if (!_widgetViews.TryGetValue(id, out var view)) return;
+        var tree = _host.LastWidgetPanel(id) ?? _host.LastWidgetView(id)?.Root;
+        if (tree is not null) view.Show(tree, _palette);
+    }
+
+    /// <summary>A widget drew again: its card follows, if the menu shows it.</summary>
+    public void WidgetChanged(string id)
+    {
+        if (!_closed) ShowWidget(id);
+    }
+
+    /// <summary>Measurement: the Start widgets' texts.</summary>
+    public string WidgetSummary => string.Join(" | ", _widgetViews.Values.SelectMany(v => Texts(v.Element)).Where(t => t.Length > 0).Take(16));
+
+    private static IEnumerable<string> Texts(DependencyObject root)
+    {
+        if (root is TextBlock t) yield return t.Text;
+        int n = VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < n; i++)
+            foreach (string s in Texts(VisualTreeHelper.GetChild(root, i))) yield return s;
+    }
 
     private TextBlock Note(string text) => _kit.Note(text);
 

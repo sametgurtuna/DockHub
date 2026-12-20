@@ -24,6 +24,13 @@ public static class WidgetCatalog
         new("uptime", "Uptime", ["text", "details"], () => new UptimeWidget()),
         new("event-countdown", "Event countdown", ["next", "ring"], () => new EventCountdownWidget()),
         new("chance", "Dice and wheel", ["dice", "text"], () => new ChanceWidget()),
+        new("disk", "Disk space", ["ring", "bar", "all"], () => new DiskWidget()),
+        new("network", "Network speed", ["numbers", "chart"], () => new NetworkWidget()),
+        new("network-info", "Wi-Fi and IP", ["signal", "details"], () => new NetworkInfoWidget()),
+        new("ping", "Ping", ["number", "chart"], () => new PingWidget()),
+        new("recycle-bin", "Recycle bin", ["icon", "details"], () => new RecycleBinWidget()),
+        new("health", "System health", ["ring", "icon"], () => new HealthWidget()),
+        new("status", "Status", ["rings", "percent", "icons"], () => new StatusWidget()),
     ];
 
     public static WidgetKind? Find(string? id) => BuiltIn.FirstOrDefault(k => k.Id == id);

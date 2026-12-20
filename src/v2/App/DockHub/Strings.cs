@@ -254,6 +254,13 @@ internal static class Strings
         "uptime" => T("Uptime", "Açık kalma süresi"),
         "event-countdown" => T("Event countdown", "Etkinlik sayacı"),
         "chance" => T("Dice and wheel", "Zar ve çark"),
+        "disk" => T("Disk space", "Disk alanı"),
+        "network" => T("Network speed", "Ağ hızı"),
+        "network-info" => T("Wi-Fi and IP", "Wi-Fi ve IP"),
+        "ping" => T("Ping", "Ping"),
+        "recycle-bin" => T("Recycle Bin", "Geri Dönüşüm Kutusu"),
+        "health" => T("System health", "Sistem sağlığı"),
+        "status" => T("Status", "Durum"),
         _ => type,
     };
 
@@ -279,6 +286,13 @@ internal static class Strings
         "details" => T("Detailed", "Ayrıntılı"),
         "next" => T("Next", "Sıradaki"),
         "dice" => T("Dice", "Zar"),
+        "all" => T("All drives", "Tüm sürücüler"),
+        "chart" => T("Chart", "Grafik"),
+        "signal" => T("Signal", "Sinyal"),
+        "number" => T("Number", "Sayı"),
+        "icon" => T("Icon only", "Yalnız simge"),
+        "icons" => T("Icons only", "Yalnız simgeler"),
+        "percent" => T("Percentages", "Yüzdeler"),
         _ => variant,
     };
 

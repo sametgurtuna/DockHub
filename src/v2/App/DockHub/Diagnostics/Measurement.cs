@@ -945,6 +945,36 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             added.Clear();
             await Task.Delay(800);
 
+            (string Type, string Variant)[] system = [("disk", "bar"), ("network", "chart"), ("network-info", "signal"), ("ping", "chart"),
+                ("recycle-bin", "details"), ("health", "ring"), ("status", "rings")];
+            foreach (var (type, variant) in system)
+            {
+                var node = DockItemNode.NewWidget(type, variant);
+                shared.AddItem(node);
+                added.Add(node);
+            }
+            await Until(() => added.All(n => host.LastWidgetView(n.Id) is not null), TimeSpan.FromSeconds(6));
+            await Task.Delay(5500);
+            parts.Add($"system row drawn {added.Count(n => host.LastWidgetView(n.Id) is not null)} of {added.Count}: "
+                + string.Join(" / ", added.Select(n => n.Widget + " " + string.Join(" ", host.LastWidgetView(n.Id) is { } v ? Texts(v.Root).Take(3) : []))));
+            Shot("dock-widgets-system");
+            var health = added.First(n => n.Widget == "health");
+            host.Dock.SimulatePress(health.Id);
+            await Until(() => Dock.WidgetPanelWindow.Current is not null, TimeSpan.FromSeconds(3));
+            await Task.Delay(900);
+            if (Dock.WidgetPanelWindow.Current is { } healthPanel)
+            {
+                var hr = healthPanel.Rect;
+                int hm = (int)(24 * host.Dock.DpiScale);
+                parts.Add($"health panel {hr.Width}x{hr.Height}: {healthPanel.Summary}");
+                Save("widget-panel-health", new Win32.RECT { Left = hr.X - hm, Top = hr.Y - hm, Right = hr.X + hr.Width + hm, Bottom = host.Dock.WindowRect.Y + host.Dock.WindowRect.Height + hm });
+                healthPanel.Close();
+                await Task.Delay(400);
+            }
+            foreach (var node in added) shared.RemoveItem(node.Id);
+            added.Clear();
+            await Task.Delay(800);
+
             var todo = DockItemNode.NewWidget("todo", "list");
             shared.AddItem(todo);
             added.Add(todo);

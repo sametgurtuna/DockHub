@@ -74,6 +74,12 @@ public interface IWidgetContext
     IDisposable Every(TimeSpan interval, Action tick, bool followsPower = true);
 
     void Log(string message);
+
+    /// <summary>
+    /// Runs slow work (a network call, a ping) off the widget thread, then <paramref name="done"/> back on it with the
+    /// result, or <paramref name="failed"/> with what went wrong. Nothing comes back once the widget has stopped.
+    /// </summary>
+    void Run<T>(Func<Task<T>> work, Action<T> done, Action<Exception>? failed = null);
 }
 
 /// <summary>

@@ -262,3 +262,24 @@ public class BuiltInWidgetTests : IDisposable
         Assert.Contains("45:00", PanelText());
     }
 }
+
+public class SystemWidgetTests
+{
+    [Fact]
+    public void Health_scores_like_1x()
+    {
+        Assert.Equal(100, HealthWidget.Score(10, 40, 50, 1));
+        Assert.Equal(90, HealthWidget.Score(10, 40, 50, 14));
+        Assert.Equal(60, HealthWidget.Score(10, 40, 100, 0));
+        Assert.Equal(0, HealthWidget.Score(100, 100, 100, 30));
+    }
+
+    [Fact]
+    public void Sizes_and_rates_read_well()
+    {
+        Assert.Equal("500 GB", Machine.Size(500L * 1024 * 1024 * 1024));
+        Assert.Equal("1.5 TB", Machine.Size(1536L * 1024 * 1024 * 1024));
+        Assert.Equal("12 KB/s", Machine.Rate(12 * 1024));
+        Assert.Equal("1.5 MB/s", Machine.Rate(1.5 * 1024 * 1024));
+    }
+}

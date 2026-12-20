@@ -297,6 +297,20 @@ public sealed class WidgetRunner : IDisposable
             }
         }
 
+        public void Run<T>(Func<Task<T>> work, Action<T> done, Action<Exception>? failed = null)
+        {
+            Task.Run(work).ContinueWith(task =>
+            {
+                if (Stopped) return;
+                Runner._loop.Post(Id, () =>
+                {
+                    if (Stopped) return;
+                    if (task.IsCompletedSuccessfully) done(task.Result);
+                    else failed?.Invoke(task.Exception?.GetBaseException() ?? new OperationCanceledException());
+                });
+            }, TaskScheduler.Default);
+        }
+
         public void SaveSettings()
         {
             var copy = (JsonObject)Settings.DeepClone();

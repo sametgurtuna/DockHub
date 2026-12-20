@@ -4,6 +4,7 @@ using DockHub.Core.Design;
 using DockHub.Core.Diagnostics;
 using DockHub.Core.Settings;
 using DockHub.Platform;
+using DockHub.UI.Design;
 using DockHub.UI.Widgets;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
@@ -35,7 +36,7 @@ internal sealed class WidgetPanelWindow
     private readonly nint _hwnd;
     private readonly Win32.SubclassProc _subclass;
     private RectInt32 _anchor;
-    private bool _activated, _closed;
+    private bool _activated, _closed, _acrylic;
     private Size _size;
 
     private WidgetPanelWindow(AppHost host, DockWindow dock, string id, RectInt32 anchor)
@@ -64,6 +65,7 @@ internal sealed class WidgetPanelWindow
         try
         {
             _window.SystemBackdrop = new Microsoft.UI.Xaml.Media.DesktopAcrylicBackdrop();
+            _acrylic = true;
         }
         catch (Exception e)
         {
@@ -76,6 +78,15 @@ internal sealed class WidgetPanelWindow
         _view.Element.VerticalAlignment = VerticalAlignment.Top;
         _root.Children.Add(_scroll);
         _root.KeyDown += OnKey;
+        Theme();
+        // The first measure runs before the window has laid anything out: the panel takes its real size once it has.
+        _view.Element.SizeChanged += (_, _) =>
+        {
+            if (_closed) return;
+            var old = _size;
+            Measure();
+            if (old != _size) Place();
+        };
         _view.Pressed += OnPressed;
 
         _window.Activated += (_, e) =>
@@ -196,7 +207,18 @@ internal sealed class WidgetPanelWindow
     private void OnPaletteChanged()
     {
         if (_closed) return;
+        Theme();
         _view.Restyle(_host.Dock.Palette);
+    }
+
+    /// <summary>The dock's colors: its surface over the acrylic, its theme for text boxes, its accent on controls.</summary>
+    private void Theme()
+    {
+        var palette = _host.Dock.Palette;
+        uint tint = palette.Surface;
+        _root.Background = Brushes.Of(_acrylic ? (tint & 0x00FFFFFF) | 0xB4000000 : tint | 0xFF000000);
+        _root.RequestedTheme = _host.Dock.IsDark ? ElementTheme.Dark : ElementTheme.Light;
+        new Kit(palette).TintControls(_root);
     }
 
     private nint WndProc(nint hwnd, uint msg, nint wParam, nint lParam, nuint id, nuint data)
@@ -209,6 +231,7 @@ internal sealed class WidgetPanelWindow
     {
         _view.Element.Measure(new Windows.Foundation.Size(420, double.PositiveInfinity));
         var desired = _view.Element.DesiredSize;
+        // DesiredSize holds the view's margin (the padding) already.
         _size = new Size(Math.Max(MinWidth, Math.Ceiling(desired.Width)), Math.Min(MaxHeight, Math.Ceiling(desired.Height)));
     }
 

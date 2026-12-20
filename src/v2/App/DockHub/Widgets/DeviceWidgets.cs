@@ -260,3 +260,73 @@ internal sealed class DeviceBatteryWidget : DockWidget
         return (root, width, View.Column(8, [.. rows]));
     }
 }
+
+/// <summary>
+/// 1.x's "assistant": ask DockHub in your own words from the dock. It is the Start menu's assistant (off by default,
+/// your own key or a model on this PC); changes are asked first and can be undone.
+/// </summary>
+internal sealed class AssistantWidget : DockWidget
+{
+    private Assistant.AssistantService? _assistant;
+
+    public override void Start()
+    {
+        _assistant = Host.Assistant;
+        _assistant.Changed += Redraw;
+    }
+
+    public override void Stop()
+    {
+        if (_assistant is not null) _assistant.Changed -= Redraw;
+        base.Stop();
+    }
+
+    public override void Press(string action, string? text)
+    {
+        if (_assistant is null) return;
+        switch (action)
+        {
+            case "ask" when text is { Length: > 0 } && !_assistant.IsBusy && _assistant.NotReady() is null:
+                _ = _assistant.AskAsync(text.Trim());
+                break;
+            case "allow": _assistant.Decide(true); break;
+            case "deny": _assistant.Decide(false); break;
+            case "undo": _assistant.UndoLast(); break;
+            case "stop": _assistant.Stop(); break;
+            case "clear": _assistant.Clear(); break;
+            case "settings": DockHub.Settings.SettingsWindow.Open(Host, "assistant"); break;
+        }
+    }
+
+    public override (JsonObject Root, double Width, JsonObject? Panel) Draw()
+    {
+        var a = _assistant;
+        string? notReady = a?.NotReady();
+        string tone = notReady is not null ? "dim" : a?.Pending is not null ? "warn" : a?.IsBusy == true ? "accent" : "default";
+        var root = View.Button(View.OpenPanel, Compact || Variant == "icon"
+            ? View.Glyph(0xE99A, 18, tone)
+            : View.Row(6, View.Glyph(0xE99A, 16, tone), View.Text(notReady is not null ? T("Assistant off", "Asistan kapalı") : a?.IsBusy == true ? T("Thinking…", "Düşünüyor…") : T("Ask DockHub", "DockHub'a sor"), "caption", tone)));
+        var rows = new List<JsonObject?> { Header(T("Assistant", "Asistan"), notReady ?? T("Changes are asked first and can be undone", "Değişiklikler önce sorulur ve geri alınabilir")) };
+        if (notReady is not null)
+            rows.Add(Chip("settings", T("Turn it on in Settings", "Ayarlar'dan açın")));
+        else if (a is not null)
+        {
+            foreach (var m in a.Messages.Where(m => m.Role != Core.Assistant.ChatRole.Tool).TakeLast(4))
+                rows.Add(View.Wrap((m.Role == Core.Assistant.ChatRole.User ? "› " : "") + Short(m.Text, 400), m.Role == Core.Assistant.ChatRole.User ? "dim" : "default"));
+            if (a.IsBusy && a.Streaming.Length > 0) rows.Add(View.Wrap(Short(a.Streaming, 400), "accent"));
+            if (a.Error is { } error) rows.Add(View.Wrap(error, "bad"));
+            if (a.Pending is { } pending)
+            {
+                foreach (var line in pending.Lines.Take(4)) rows.Add(View.Wrap("• " + line, "warn"));
+                rows.Add(Chips(new[] { Chip("allow", T("Allow", "İzin ver"), true), Chip("deny", T("Don't", "Verme")) }));
+            }
+            rows.Add(View.Input("ask", "", T("Ask, e.g. move the dock to the left", "Sorun, ör. dock'u sola taşı")));
+            var chips = new List<JsonObject>();
+            if (a.IsBusy) chips.Add(Chip("stop", T("Stop", "Durdur")));
+            if (a.CanUndo) chips.Add(Chip("undo", T("Undo", "Geri al")));
+            if (a.Messages.Count > 0 && !a.IsBusy) chips.Add(Chip("clear", T("New chat", "Yeni sohbet")));
+            if (chips.Count > 0) rows.Add(Chips(chips.ToArray()));
+        }
+        return (root, Compact || Variant == "icon" ? 44 : 130, View.Column(8, [.. rows]));
+    }
+}

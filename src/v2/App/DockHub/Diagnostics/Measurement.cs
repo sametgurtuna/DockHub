@@ -1008,7 +1008,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
 
             // The dock's own widgets: the player, the volume, the screen, the radios, the power mode, screenshots.
             (string Type, string Variant)[] own = [("media", "full"), ("audio", "slider"), ("display", "slider"), ("radios", "buttons"),
-                ("power-mode", "buttons"), ("screenshot", "buttons"), ("control-center", "icon"), ("clipboard", "latest"), ("battery-devices", "multi")];
+                ("power-mode", "buttons"), ("screenshot", "buttons"), ("control-center", "icon"), ("clipboard", "latest"), ("battery-devices", "multi"), ("assistant", "status")];
             foreach (var (type, variant) in own)
             {
                 var node = DockItemNode.NewWidget(type, variant);

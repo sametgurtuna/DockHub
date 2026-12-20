@@ -292,6 +292,7 @@ internal static class Strings
         "battery-devices" => T("Device batteries", "Cihaz pilleri"),
         "pet" => T("Pet", "Evcil hayvan"),
         "ai-usage" => T("AI usage", "AI kullanımı"),
+        "assistant" => T("Assistant", "Asistan"),
         _ => type,
     };
 

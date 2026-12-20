@@ -6,6 +6,7 @@ using DockHub.Core.Assistant;
 using DockHub.Core.Settings;
 using DockHub.Core.Windowing;
 using DockHub.Platform;
+using DockHub.UI.Design;
 using Microsoft.UI;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
@@ -29,6 +30,7 @@ internal sealed class SettingsWindow
     private string _page = "dock";
     private bool _writing;
     private bool _rebuildQueued;
+    private Kit _kit = new(Palette.Dark);
 
     private SettingsWindow(AppHost host)
     {
@@ -90,9 +92,11 @@ internal sealed class SettingsWindow
         int width = Math.Min((int)(900 * scale), area.Width - 32), height = Math.Min((int)(680 * scale), area.Height - 32);
         _window.AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - width) / 2, area.Y + (area.Height - height) / 2, width, height));
         _host.Shared.Changed += OnSettingChanged;
+        _host.Dock.PaletteChanged += OnPaletteChanged;
         _window.Closed += (_, _) =>
         {
             _host.Shared.Changed -= OnSettingChanged;
+            _host.Dock.PaletteChanged -= OnPaletteChanged;
             if (ReferenceEquals(Current, this)) Current = null;
         };
         _nav.SelectedItem = _nav.MenuItems[0];
@@ -144,11 +148,27 @@ internal sealed class SettingsWindow
         });
     }
 
+    /// <summary>The theme or the accent changed (here, from 1.x or from Windows): the page is drawn again in it.</summary>
+    private void OnPaletteChanged()
+    {
+        if (_rebuildQueued) return;
+        _rebuildQueued = true;
+        _host.Ui.TryEnqueue(() =>
+        {
+            _rebuildQueued = false;
+            ApplyTheme();
+            Build();
+        });
+    }
+
     /// <summary>The dock's theme, title bar included.</summary>
     private void ApplyTheme()
     {
         bool dark = _host.Dock.IsDark;
         _nav.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
+        // DockHub's accent for the switches, sliders and boxes: set before a page is built, which reads it.
+        _kit = new Kit(_host.Dock.Palette);
+        _kit.TintControls(_nav);
         try
         {
             _window.AppWindow.TitleBar.PreferredTheme = dark ? Microsoft.UI.Windowing.TitleBarTheme.Dark : Microsoft.UI.Windowing.TitleBarTheme.Light;
@@ -395,7 +415,7 @@ internal sealed class SettingsWindow
 
         // 1.x's top bar, with its settings while it is on.
         var bar = Shared.TopBar;
-        p.Children.Add(new TextBlock { Text = Strings.TopBar, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 16, 0, 4) });
+        p.Children.Add(_kit.Heading(Strings.TopBar));
         p.Children.Add(Row(Strings.TopBar, Strings.TopBarHint, Toggle(bar.Enabled, on => bar.Enabled = on)));
         if (bar.Enabled)
         {
@@ -413,7 +433,7 @@ internal sealed class SettingsWindow
         }
 
         // 1.x's media notch, with its settings while it is on.
-        p.Children.Add(new TextBlock { Text = Strings.Notch, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 16, 0, 4) });
+        p.Children.Add(_kit.Heading(Strings.Notch));
         p.Children.Add(Row(Strings.MediaNotch, Strings.MediaNotchHint, Toggle(Shared.MediaNotch, on => Shared.MediaNotch = on)));
         if (Shared.MediaNotch)
         {
@@ -434,7 +454,7 @@ internal sealed class SettingsWindow
         }
 
         // 1.x's volume and brightness indicator at the right edge, with its mixer.
-        p.Children.Add(new TextBlock { Text = Strings.SideIndicator, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 16, 0, 4) });
+        p.Children.Add(_kit.Heading(Strings.SideIndicator));
         p.Children.Add(Row(Strings.SideIndicator, Strings.SideIndicatorHint, Toggle(Shared.VolumeIndicator, on => Shared.VolumeIndicator = on)));
         if (Shared.VolumeIndicator)
             p.Children.Add(Row(Strings.HideWindowsVolume, Strings.HideWindowsVolumeHint, Toggle(Shared.HideWindowsVolumeOsd, on => Shared.HideWindowsVolumeOsd = on)));
@@ -450,7 +470,7 @@ internal sealed class SettingsWindow
             p.Children.Add(Row(Strings.ShortcutName(action.Id), null, ShortcutRecorder(action.Id)));
 
         // 1.x's drag zones: on or off, and a layout for each display.
-        p.Children.Add(new TextBlock { Text = Strings.Dragging, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 16, 0, 4) });
+        p.Children.Add(_kit.Heading(Strings.Dragging));
         p.Children.Add(Row(Strings.DragZones, Strings.DragZonesHint, Toggle(!Shared.DragZonesOff, on => Shared.DragZonesOff = !on)));
         var displays = Displays.All();
         for (int i = 0; i < displays.Count; i++)
@@ -566,13 +586,7 @@ internal sealed class SettingsWindow
 
     // ---------------------------------------------------------------- Parts
 
-    private static TextBlock Header(string text) => new()
-    {
-        Text = text,
-        FontSize = 28,
-        FontWeight = FontWeights.SemiBold,
-        Margin = new Thickness(0, 0, 0, 16),
-    };
+    private TextBlock Header(string text) => _kit.Title(text);
 
     /// <summary>One setting: its name and a line about it on the left, the control on the right.</summary>
     private Border Row(string title, string? hint, FrameworkElement control)
@@ -590,7 +604,7 @@ internal sealed class SettingsWindow
         return new Border
         {
             Child = grid,
-            CornerRadius = new CornerRadius(8),
+            CornerRadius = new CornerRadius(Radius.Item),
             BorderThickness = new Thickness(1),
             // WinUI's card colors for each theme. Looked up in the app's resources they would follow Windows' theme,
             // not the one this window shows.

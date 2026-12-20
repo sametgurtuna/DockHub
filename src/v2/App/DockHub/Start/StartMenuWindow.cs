@@ -58,6 +58,7 @@ internal sealed class StartMenuWindow
     private IReadOnlyList<StartHit> _instant = [];
     private string _query = "";
     private Palette _palette;
+    private Kit _kit = new(Palette.Dark);
     private bool _acrylic, _activated, _closed;
     private int _holdOpen, _selected;
 
@@ -305,15 +306,27 @@ internal sealed class StartMenuWindow
         uint tint = _palette.Surface;
         _root.Background = Brushes.Of(_acrylic ? (tint & 0x00FFFFFF) | 0xC8000000 : tint | 0xFF000000);
         _root.RequestedTheme = _dock.IsDark ? ElementTheme.Dark : ElementTheme.Light;
+        _kit = new Kit(_palette);
+        _kit.TintControls(_root);
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(FooterHeight) });
 
+        // The search box, with the search icon inside it on the left.
         _search.PlaceholderText = Strings.SearchApps;
-        _search.Margin = new Thickness(Pad, Pad, Pad, 8);
         _search.FontSize = 15;
-        _search.CornerRadius = new CornerRadius(10);
-        _root.Children.Add(_search);
+        _search.MinHeight = 40;
+        _search.Padding = new Thickness(38, 9, 12, 0);
+        _search.CornerRadius = new CornerRadius(Radius.Item);
+        var searchIcon = _kit.Icon(Glyphs.Search, 15, _palette.TextDim);
+        searchIcon.HorizontalAlignment = HorizontalAlignment.Left;
+        searchIcon.Margin = new Thickness(14, 0, 0, 0);
+        searchIcon.IsHitTestVisible = false;
+        var searchBox = new Grid { Margin = new Thickness(Pad, Pad, Pad, Spacing.S) };
+        if (_search.Parent is Grid old) old.Children.Remove(_search);
+        searchBox.Children.Add(_search);
+        searchBox.Children.Add(searchIcon);
+        _root.Children.Add(searchBox);
 
         _scroll.Content = _content;
         _scroll.Padding = new Thickness(Pad, 0, Pad, 8);
@@ -403,10 +416,7 @@ internal sealed class StartMenuWindow
         _content.Children.Add(Heading(Strings.AllApps));
         foreach (var (category, apps) in StartSearch.ByCategory(s_apps))
         {
-            var label = Text(12, _palette.TextDim, bold: true);
-            label.Text = Strings.Category(category);
-            label.Margin = new Thickness(6, 6, 0, 0);
-            _content.Children.Add(label);
+            _content.Children.Add(_kit.Subheading(Strings.Category(category)));
             foreach (var app in apps) _content.Children.Add(Row(app, 24, result: false));
         }
     }
@@ -470,9 +480,7 @@ internal sealed class StartMenuWindow
     /// <summary>A search row: the app's icon or a glyph for its kind, its title, and a second line where it has one.</summary>
     private Border HitRow(StartHit hit)
     {
-        UIElement icon = hit.App is { } app ? Icon(app, 24) : hit.Kind == StartHitKind.File ? FileIcon(hit) : new FontIcon
-        {
-            Glyph = hit.Kind switch
+        UIElement icon = hit.App is { } app ? Icon(app, 28) : hit.Kind == StartHitKind.File ? FileIcon(hit) : _kit.Disc(hit.Kind switch
             {
                 StartHitKind.Calculation => Glyphs.Calculator,
                 StartHitKind.Conversion => Glyphs.Convert,
@@ -481,14 +489,8 @@ internal sealed class StartMenuWindow
                 StartHitKind.Command => Glyphs.Command,
                 StartHitKind.Assistant => Glyphs.Assistant,
                 _ => Glyphs.Web,
-            },
-            FontFamily = IconFont,
-            FontSize = 18,
-            Width = 24,
-            Foreground = Brushes.Of(_palette.TextDim),
-        };
-        var title = Text(13, _palette.Text);
-        title.Text = hit.Title;
+            }, 28, hit.Kind == StartHitKind.Assistant ? _palette.Accent : _palette.Track, hit.Kind == StartHitKind.Assistant ? null : _palette.Text);
+        var title = _kit.Text(hit.Title);
         var lines = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { title } };
         string? detail = hit.Detail ?? hit.Kind switch
         {
@@ -500,30 +502,12 @@ internal sealed class StartMenuWindow
         };
         if (detail is not null)
         {
-            var second = Text(11, _palette.TextDim);
-            second.Text = detail;
-            lines.Children.Add(second);
+            lines.Children.Add(_kit.Text(detail, TypeRamp.Caption, _palette.TextDim));
         }
-        var row = new Border
-        {
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(8, 5, 8, 5),
-            Background = Brushes.Of(0x00000000),
-            Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { icon, lines } },
-        };
+        var row = _kit.Row(new StackPanel { Orientation = Orientation.Horizontal, Spacing = Spacing.M, Children = { icon, lines } });
         ToolTipService.SetToolTip(row, hit.Kind == StartHitKind.File ? hit.Target : hit.Title);
         _results.Add((hit, row));
-        row.PointerEntered += (_, _) => row.Background = Brushes.Of(_palette.Highlight);
-        row.PointerExited += (_, _) =>
-        {
-            int index = _results.FindIndex(r => ReferenceEquals(r.Row, row));
-            row.Background = Brushes.Of(index >= 0 && index == _selected ? _palette.Highlight : 0x00000000);
-        };
-        row.Tapped += (_, e) =>
-        {
-            e.Handled = true;
-            Run(hit, reveal: false);
-        };
+        _kit.Hover(row, () => Run(hit, reveal: false), () => RestOf(row));
         if (hit.App is { } rightApp)
             row.RightTapped += (_, e) =>
             {
@@ -535,8 +519,8 @@ internal sealed class StartMenuWindow
 
     private Image FileIcon(StartHit hit)
     {
-        var image = new Image { Width = 24, Height = 24, VerticalAlignment = VerticalAlignment.Center };
-        _ = SetIconAsync(image, hit.Target, (int)Math.Ceiling(24 * _dock.DpiScale));
+        var image = new Image { Width = 28, Height = 28, VerticalAlignment = VerticalAlignment.Center };
+        _ = SetIconAsync(image, hit.Target, (int)Math.Ceiling(28 * _dock.DpiScale));
         return image;
     }
 
@@ -604,32 +588,16 @@ internal sealed class StartMenuWindow
         }
     }
 
-    private TextBlock Heading(string text)
-    {
-        var heading = Text(14, _palette.Text, bold: true);
-        heading.Text = text;
-        heading.Margin = new Thickness(4, 10, 0, 2);
-        return heading;
-    }
+    private TextBlock Heading(string text) => _kit.Heading(text, first: _content.Children.Count == 0);
 
-    private TextBlock Note(string text)
-    {
-        var note = Text(13, _palette.TextDim);
-        note.Text = text;
-        note.Margin = new Thickness(6, 16, 0, 0);
-        return note;
-    }
+    private TextBlock Note(string text) => _kit.Note(text);
 
-    private TextBlock Text(double size, uint color, bool bold = false) => new()
+    /// <summary>A row's color without the pointer: lit while the arrow keys have chosen it.</summary>
+    private uint RestOf(Border row)
     {
-        FontSize = size,
-        FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
-        Foreground = Brushes.Of(color),
-        TextTrimming = TextTrimming.CharacterEllipsis,
-        TextWrapping = TextWrapping.NoWrap,
-        MaxLines = 1,
-        VerticalAlignment = VerticalAlignment.Center,
-    };
+        int index = _results.FindIndex(r => ReferenceEquals(r.Row, row));
+        return index >= 0 && index == _selected ? _palette.Highlight : 0x00000000;
+    }
 
     private Image Icon(StartApp app, double size)
     {
@@ -654,16 +622,8 @@ internal sealed class StartMenuWindow
     /// <summary>An app on one line: its icon and its name. A result row can be chosen with the arrow keys.</summary>
     private Border Row(StartApp app, double icon, bool result)
     {
-        var name = Text(13, _palette.Text);
-        name.Text = app.Name;
-        var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { Icon(app, icon), name } };
-        var row = new Border
-        {
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(8, result ? 6 : 4, 8, result ? 6 : 4),
-            Background = Brushes.Of(0x00000000),
-            Child = line,
-        };
+        var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Spacing.M - 2, Children = { Icon(app, icon), _kit.Text(app.Name) } };
+        var row = _kit.Row(line, new Thickness(Spacing.S, result ? 6 : 4, Spacing.S, result ? 6 : 4));
         ToolTipService.SetToolTip(row, app.Name);
         Clickable(row, app);
         return row;
@@ -672,19 +632,13 @@ internal sealed class StartMenuWindow
     /// <summary>A pinned app: its icon over its name.</summary>
     private Border Tile(StartApp app)
     {
-        var name = Text(11, _palette.Text);
-        name.Text = app.Name;
+        var name = _kit.Text(app.Name, TypeRamp.Caption + 0.5);
         name.TextAlignment = TextAlignment.Center;
         name.HorizontalAlignment = HorizontalAlignment.Center;
         var icon = Icon(app, 32);
         icon.HorizontalAlignment = HorizontalAlignment.Center;
-        var tile = new Border
-        {
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(4, 10, 4, 8),
-            Background = Brushes.Of(0x00000000),
-            Child = new StackPanel { Spacing = 6, Children = { icon, name } },
-        };
+        var tile = _kit.Row(new StackPanel { Spacing = 6, Children = { icon, name } }, new Thickness(Spacing.XS, Spacing.M - 2, Spacing.XS, Spacing.S));
+        tile.CornerRadius = new CornerRadius(Radius.Item);
         ToolTipService.SetToolTip(tile, app.Name);
         Clickable(tile, app);
         return tile;
@@ -693,17 +647,7 @@ internal sealed class StartMenuWindow
     /// <summary>Hover shows it; a tap opens the app; a right click pins it, unpins it or puts it on the dock.</summary>
     private void Clickable(Border element, StartApp app)
     {
-        element.PointerEntered += (_, _) => element.Background = Brushes.Of(_palette.Highlight);
-        element.PointerExited += (_, _) =>
-        {
-            int index = _results.FindIndex(r => ReferenceEquals(r.Row, element));
-            element.Background = Brushes.Of(index >= 0 && index == _selected ? _palette.Highlight : 0x00000000);
-        };
-        element.Tapped += (_, e) =>
-        {
-            e.Handled = true;
-            Launch(app);
-        };
+        _kit.Hover(element, () => Launch(app), () => RestOf(element));
         element.RightTapped += (_, e) =>
         {
             e.Handled = true;
@@ -862,28 +806,13 @@ internal sealed class StartMenuWindow
         if (chat.Pending is { } pending)
         {
             var card = new StackPanel { Spacing = 6 };
-            var head = Text(13, _palette.Text, bold: true);
-            head.Text = Strings.AssistantWantsTo;
-            card.Children.Add(head);
-            foreach (string line in pending.Lines)
-            {
-                var item = Text(13, _palette.Text);
-                item.Text = "• " + line;
-                card.Children.Add(item);
-            }
+            card.Children.Add(_kit.Text(Strings.AssistantWantsTo, strong: true));
+            foreach (string line in pending.Lines) card.Children.Add(_kit.Text("• " + line));
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 4, 0, 0) };
             buttons.Children.Add(ChatButton(Strings.Allow, () => chat.Decide(true), accent: true));
             buttons.Children.Add(ChatButton(Strings.DontAllow, () => chat.Decide(false)));
             card.Children.Add(buttons);
-            _content.Children.Add(new Border
-            {
-                CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(12),
-                Background = Brushes.Of(_palette.Highlight),
-                BorderBrush = Brushes.Of(_palette.Separator),
-                BorderThickness = new Thickness(0.5),
-                Child = card,
-            });
+            _content.Children.Add(_kit.Card(card));
         }
         var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 6, 0, 0) };
         if (chat.IsBusy) tools.Children.Add(ChatButton(Strings.Stop, chat.Stop));
@@ -902,12 +831,12 @@ internal sealed class StartMenuWindow
             FontSize = 13,
             TextWrapping = TextWrapping.Wrap,
             IsTextSelectionEnabled = true,
-            Foreground = Brushes.Of(user ? 0xFFFFFFFF : _palette.Text),
+            Foreground = Brushes.Of(user ? Accents.TextOn(_palette.Accent) : _palette.Text),
         };
         return new Border
         {
-            CornerRadius = new CornerRadius(12),
-            Padding = new Thickness(12, 8, 12, 8),
+            CornerRadius = new CornerRadius(Radius.Panel),
+            Padding = new Thickness(Spacing.M, Spacing.S, Spacing.M, Spacing.S),
             MaxWidth = PanelWidth * 0.8,
             HorizontalAlignment = user ? HorizontalAlignment.Right : HorizontalAlignment.Left,
             Background = Brushes.Of(user ? _palette.Accent : _palette.Highlight),
@@ -915,21 +844,11 @@ internal sealed class StartMenuWindow
         };
     }
 
-    private Button ChatButton(string text, Action click, bool accent = false)
+    private Button ChatButton(string text, Action click, bool accent = false) => _kit.Pill(text, () =>
     {
-        var button = new Button { Content = text, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 5, 12, 6) };
-        if (accent)
-        {
-            button.Background = Brushes.Of(_palette.Accent);
-            button.Foreground = Brushes.Of(0xFFFFFFFF);
-        }
-        button.Click += (_, _) =>
-        {
-            click();
-            _search.Focus(FocusState.Programmatic);
-        };
-        return button;
-    }
+        click();
+        _search.Focus(FocusState.Programmatic);
+    }, accent);
 
     // ---------------------------------------------------------------- Footer
 
@@ -939,17 +858,9 @@ internal sealed class StartMenuWindow
         var footer = new Grid { Padding = new Thickness(Pad, 0, Pad, 0), BorderBrush = Brushes.Of(_palette.Separator), BorderThickness = new Thickness(0, 0.5, 0, 0) };
         footer.ColumnDefinitions.Add(new ColumnDefinition());
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var disc = new Border
-        {
-            Width = 30,
-            Height = 30,
-            CornerRadius = new CornerRadius(15),
-            Background = Brushes.Of(_palette.Track),
-            Child = new FontIcon { Glyph = Glyphs.User, FontFamily = IconFont, FontSize = 14, Foreground = Brushes.Of(_palette.Text) },
-        };
-        var name = Text(13, _palette.Text);
-        name.Text = SessionActions.UserName;
-        footer.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { disc, name } });
+        var disc = _kit.Disc(Glyphs.User, 30, _palette.Track, _palette.Text);
+        var name = _kit.Text(SessionActions.UserName);
+        footer.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = Spacing.M - 2, VerticalAlignment = VerticalAlignment.Center, Children = { disc, name } });
 
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
         actions.Children.Add(FooterButton(Glyphs.Lock, Strings.Lock, () => Do(SessionActions.Lock)));
@@ -977,22 +888,7 @@ internal sealed class StartMenuWindow
         return footer;
     }
 
-    private Button FooterButton(string glyph, string tip, Action? click)
-    {
-        var button = new Button
-        {
-            Content = new FontIcon { Glyph = glyph, FontFamily = IconFont, FontSize = 15 },
-            Width = 38,
-            Height = 34,
-            Padding = new Thickness(0),
-            Background = Brushes.Of(0x00000000),
-            BorderThickness = new Thickness(0),
-            CornerRadius = new CornerRadius(8),
-        };
-        ToolTipService.SetToolTip(button, tip);
-        if (click is not null) button.Click += (_, _) => click();
-        return button;
-    }
+    private Button FooterButton(string glyph, string tip, Action? click) => _kit.IconButton(glyph, tip, click);
 
     private void Do(Action action)
     {

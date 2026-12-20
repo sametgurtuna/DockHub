@@ -138,6 +138,16 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             await Task.Delay(700);
             parts.Add($"pink dark: {DockHub.Core.Design.Accents.Format(dock.Palette.Accent)}");
             Shot("dock-accent");
+            // The settings take the accent too: their switches and sliders, and the chosen swatch.
+            if (DockHub.Settings.SettingsWindow.Open(host, "look") is { } look)
+            {
+                await Task.Delay(1500);
+                var position = look.Window.AppWindow.Position;
+                var size = look.Window.AppWindow.Size;
+                Save("settings-accent", new Win32.RECT { Left = position.X, Top = position.Y, Right = position.X + size.Width, Bottom = position.Y + size.Height });
+                look.Close();
+                await Task.Delay(500);
+            }
             shared.Theme = ThemePreference.Light;
             await Task.Delay(700);
             parts.Add($"pink light: {DockHub.Core.Design.Accents.Format(dock.Palette.Accent)}");

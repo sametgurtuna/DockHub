@@ -80,6 +80,7 @@ internal sealed class ControlCenterWindow
     private readonly MediaSessions _media;
     private readonly Radios _radios;
     private Palette _palette;
+    private Kit _kit = new(Palette.Dark);
     private bool _acrylic, _activated, _closed, _dragging;
     private MediaInfo? _simulated;
     private string _coverKey = "";
@@ -339,11 +340,13 @@ internal sealed class ControlCenterWindow
         uint tint = _palette.Surface;
         _root.Background = Brushes.Of(_acrylic ? (tint & 0x00FFFFFF) | 0xB4000000 : tint | 0xFF000000);
         _root.RequestedTheme = _host.Dock.IsDark ? ElementTheme.Dark : ElementTheme.Light;
+        _kit = new Kit(_palette);
+        _kit.TintControls(_root);
 
         var header = new TextBlock
         {
             Text = Strings.ControlCenter,
-            FontSize = 15,
+            FontSize = TypeRamp.Title,
             FontWeight = FontWeights.SemiBold,
             Foreground = Brushes.Of(_palette.Text),
             Height = HeaderHeight,
@@ -415,58 +418,25 @@ internal sealed class ControlCenterWindow
         Render();
     }
 
-    private Border Tile(UIElement child, double height) => new()
+    private Border Tile(UIElement child, double height)
     {
-        Height = height,
-        CornerRadius = new CornerRadius(14),
-        Padding = new Thickness(TilePad),
-        Background = Brushes.Of(_palette.Highlight),
-        BorderBrush = Brushes.Of(_palette.Separator),
-        BorderThickness = new Thickness(0.5),
-        Child = child,
-    };
+        var card = _kit.Card(child, TilePad);
+        card.Height = height;
+        return card;
+    }
 
-    private TextBlock Text(double size, uint color, bool bold = false, double width = double.NaN) => new()
+    private TextBlock Text(double size, uint color, bool bold = false, double width = double.NaN)
     {
-        FontSize = size,
-        FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
-        Foreground = Brushes.Of(color),
-        TextTrimming = TextTrimming.CharacterEllipsis,
-        TextWrapping = TextWrapping.NoWrap,
-        MaxLines = 1,
-        Width = width,
-    };
+        var text = _kit.Text("", size, color, bold);
+        text.Width = width;
+        text.VerticalAlignment = VerticalAlignment.Top;
+        return text;
+    }
 
-    private static FontIcon Glyph(string glyph, double size, uint color) => new()
-    {
-        Glyph = glyph,
-        FontFamily = IconFont,
-        FontSize = size,
-        Foreground = Brushes.Of(color),
-        HorizontalAlignment = HorizontalAlignment.Center,
-        VerticalAlignment = VerticalAlignment.Center,
-    };
+    private FontIcon Glyph(string glyph, double size, uint color) => _kit.Icon(glyph, size, color);
 
     /// <summary>Hover shows it can be used; a tap does it.</summary>
-    private void Clickable(Border element, Action action, Func<uint> rest)
-    {
-        element.PointerEntered += (_, _) => element.Background = Brushes.Of(Blend(rest(), _palette.Highlight));
-        element.PointerExited += (_, _) => element.Background = Brushes.Of(rest());
-        element.Tapped += (_, e) =>
-        {
-            e.Handled = true;
-            action();
-        };
-    }
-
-    /// <summary>A second highlight over a color: the hover of a tile that already has one.</summary>
-    private static uint Blend(uint under, uint over)
-    {
-        double a = (over >> 24) / 255.0;
-        if ((under >> 24) == 0) return over;
-        byte Mix(int shift) => (byte)Math.Round(((under >> shift) & 0xFF) * (1 - a) + ((over >> shift) & 0xFF) * a);
-        return (under & 0xFF000000) | ((uint)Mix(16) << 16) | ((uint)Mix(8) << 8) | Mix(0);
-    }
+    private void Clickable(Border element, Action action, Func<uint> rest) => _kit.Hover(element, action, rest);
 
     // Wi-Fi, Bluetooth, dark mode
 
@@ -500,7 +470,7 @@ internal sealed class ControlCenterWindow
         {
             bool? on = state();
             disc.Background = Brushes.Of(on == true ? _palette.Accent : _palette.Track);
-            icon.Foreground = Brushes.Of(on == true ? 0xFFFFFFFF : on is null ? _palette.TextFaint : _palette.Text);
+            icon.Foreground = Brushes.Of(on == true ? Accents.TextOn(_palette.Accent) : on is null ? _palette.TextFaint : _palette.Text);
             line.Text = (on == true ? detail?.Invoke() : null) ?? (on switch { true => Strings.On, false => Strings.Off, null => Strings.NotAvailable });
         });
         return tile;
@@ -646,7 +616,7 @@ internal sealed class ControlCenterWindow
             {
                 bool chosen = _powerMode == mode;
                 button.Background = Brushes.Of(Rest());
-                label.Foreground = icon.Foreground = Brushes.Of(chosen ? 0xFFFFFFFF : _palette.Text);
+                label.Foreground = icon.Foreground = Brushes.Of(chosen ? Accents.TextOn(_palette.Accent) : _palette.Text);
             });
         }
         var note = Text(11.5, _palette.TextDim);

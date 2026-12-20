@@ -55,8 +55,8 @@ public class HostClientTests
     [Fact]
     public void Widgets_of_types_the_host_lacks_are_never_sent()
     {
-        // A 1.x widget 2.0 hasn't rebuilt yet: it stays in config.json, the host never hears of it.
-        using var s = new Session(new WidgetInstance("w1", "sports", "scores", new JsonObject { ["team"] = "Ankara" }));
+        // A widget type this host doesn't have (a newer DockHub wrote it): it stays in config.json, the host never hears of it.
+        using var s = new Session(new WidgetInstance("w1", "hologram", "big", new JsonObject { ["size"] = 3 }));
         Assert.True(s.WaitFor(e => e is WidgetViewEvent { Id: "clock" }, TimeSpan.FromSeconds(20)), "no clock view");
         Thread.Sleep(500);
         Assert.Contains("clock", s.Client.Types);

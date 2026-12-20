@@ -50,6 +50,7 @@ public static class WidgetCatalog
         new("temperatures", "Temperatures", ["number", "chart"], () => new TemperatureWidget()),
         new("github", "GitHub", ["status"], () => new GitHubWidget()),
         new("home-assistant", "Home Assistant", ["favorite"], () => new HomeAssistantWidget()),
+        new("sports", "Scores", ["score", "compact"], () => new SportsWidget()),
     ];
 
     public static WidgetKind? Find(string? id) => BuiltIn.FirstOrDefault(k => k.Id == id);

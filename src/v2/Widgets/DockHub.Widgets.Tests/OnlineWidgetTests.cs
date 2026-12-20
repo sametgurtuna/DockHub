@@ -26,6 +26,8 @@ internal static class Samples
             _ when url.StartsWith("https://api.frankfurter.dev/", StringComparison.Ordinal) => """{"base":"USD","rates":{"2026-12-17":{"TRY":34.0,"EUR":0.95},"2026-12-18":{"TRY":34.34,"EUR":0.94}}}""",
             _ when url.StartsWith("https://stooq.com/", StringComparison.Ordinal) => "Date,Open,High,Low,Close,Volume\n2026-12-17,200,202,199,200,1000\n2026-12-18,201,205,200,204,1200\n",
             _ when url.StartsWith("https://date.nager.at/", StringComparison.Ordinal) => Holidays(url),
+            _ when url.StartsWith("https://site.api.espn.com/", StringComparison.Ordinal) => Scoreboard(url),
+            _ when url.StartsWith("https://api.jolpi.ca/", StringComparison.Ordinal) => FormulaOne(url),
             _ when url.EndsWith(".ics", StringComparison.Ordinal) => Ics,
             _ when url.StartsWith("http", StringComparison.Ordinal) => Rss,
             _ => null,
@@ -63,6 +65,29 @@ internal static class Samples
              {"date":"{{year}}-01-01","localName":"Yılbaşı","name":"New Year's Day"},
              {"date":"{{(soon.Year == year ? soon : new DateTime(year, 6, 1)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}}","localName":"Test Bayramı","name":"Test Day"}]
             """;
+    }
+
+    /// <summary>ESPN's scoreboard for one day: today Galatasaray plays live, other days have nothing.</summary>
+    private static string Scoreboard(string url)
+    {
+        if (!url.EndsWith("dates=" + DateTime.Today.ToString("yyyyMMdd", CultureInfo.InvariantCulture), StringComparison.Ordinal)) return """{"events":[]}""";
+        string start = DateTime.UtcNow.AddMinutes(-30).ToString("yyyy-MM-dd'T'HH:mm'Z'", CultureInfo.InvariantCulture);
+        return $$$"""
+            {"events":[{"id":"m1","date":"{{{start}}}","status":{"type":{"state":"in","shortDetail":"34'"}},
+              "competitions":[{"competitors":[
+                {"homeAway":"home","score":"2","team":{"displayName":"Galatasaray","abbreviation":"GS","shortDisplayName":"Galatasaray"}},
+                {"homeAway":"away","score":"1","team":{"displayName":"Fenerbahce","abbreviation":"FEN","shortDisplayName":"Fenerbahce"}}]}]}]}
+            """;
+    }
+
+    private static string FormulaOne(string url)
+    {
+        string date = DateTime.UtcNow.AddDays(5).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (url.EndsWith("/current.json", StringComparison.Ordinal))
+            return $$$$"""{"MRData":{"RaceTable":{"Races":[{"round":"1","raceName":"Istanbul Grand Prix","date":"{{{{date}}}}","time":"12:00:00Z","Circuit":{"circuitName":"Intercity Istanbul Park","Location":{"country":"Turkey"}}}]}}}""";
+        if (url.Contains("driverStandings", StringComparison.Ordinal))
+            return """{"MRData":{"StandingsTable":{"StandingsLists":[{"DriverStandings":[{"position":"1","points":"25","Driver":{"givenName":"Ada","familyName":"Lovelace"},"Constructors":[{"name":"Engine"}]}]}]}}}""";
+        return """{"MRData":{"RaceTable":{"Races":[{"raceName":"Opening Grand Prix","Results":[{"Driver":{"givenName":"Ada","familyName":"Lovelace"}}]}]}}}""";
     }
 
     public static string Ics
@@ -271,6 +296,21 @@ public class OnlineWidgetTests : IDisposable
         string text = Until("Stand-up");
         Assert.Contains("Stand-up", text);
         Assert.Contains("left", text);
+    }
+
+    [Fact]
+    public void Scores_follow_a_team_and_formula_one()
+    {
+        Run("sports", "score", new JsonObject { ["teams"] = "GS" });
+        string all = Until("2 - 1");
+        Assert.Contains("GS", all);
+        Assert.Contains("34'", all);
+        Input("teams", "Beşiktaş");
+        Assert.Contains("No matches", All());
+        _runner.Handle(WidgetProtocol.Message(WidgetProtocol.Action, m => { m["id"] = "w1"; m["action"] = "league:9"; }));
+        _runner.Drain();
+        Assert.Contains("Istanbul Grand Prix", Until("Istanbul Grand Prix"));
+        Assert.Contains("Ada Lovelace", Until("Ada Lovelace"));
     }
 
     [Fact]

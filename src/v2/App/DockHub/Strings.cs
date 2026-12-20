@@ -287,6 +287,7 @@ internal static class Strings
         "control-center" => T("Control center", "Kontrol merkezi"),
         "github" => "GitHub",
         "home-assistant" => "Home Assistant",
+        "sports" => T("Scores", "Skorlar"),
         _ => type,
     };
 
@@ -336,6 +337,7 @@ internal static class Strings
         "buttons" => T("Buttons", "Düğmeler"),
         "status" => T("Status", "Durum"),
         "favorite" => T("Favorite", "Favori"),
+        "score" => T("Score", "Skor"),
         _ => variant,
     };
 

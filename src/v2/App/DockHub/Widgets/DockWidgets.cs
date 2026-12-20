@@ -25,6 +25,9 @@ internal abstract class DockWidget
 
     private readonly List<DispatcherQueueTimer> _timers = [];
 
+    /// <summary>Timers of dock widgets running now, all widgets together (measurement).</summary>
+    public static int LiveTimers;
+
     protected string T(string en, string tr) => Turkish ? tr : en;
 
     protected void Redraw() => Changed(this);
@@ -39,6 +42,7 @@ internal abstract class DockWidget
         timer.Tick += (_, _) => tick();
         timer.Start();
         _timers.Add(timer);
+        Interlocked.Increment(ref LiveTimers);
     }
 
     public virtual void Start() { }
@@ -46,6 +50,7 @@ internal abstract class DockWidget
     public virtual void Stop()
     {
         foreach (var timer in _timers) timer.Stop();
+        Interlocked.Add(ref LiveTimers, -_timers.Count);
         _timers.Clear();
     }
 
@@ -87,6 +92,8 @@ internal sealed class DockWidgets(AppHost host, Action<WidgetViewEvent> view)
     public IReadOnlyList<string>? VariantsOf(string type) => Kinds.FirstOrDefault(k => k.Id == type).Variants;
 
     public bool Has(string id) => _running.ContainsKey(id);
+
+    public int Count => _running.Count;
 
     public void Run(IEnumerable<WidgetInstance> instances, bool compact, bool turkish)
     {

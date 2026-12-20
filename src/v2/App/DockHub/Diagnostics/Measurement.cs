@@ -1042,7 +1042,8 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 Directory.CreateDirectory(Program.Paths.Data);
                 File.WriteAllText(remindersFile, """{"items":[{"id":"measure","text":"Stretch your legs","due":"2020-01-01T10:00:00"}]}""");
             }
-            (string Type, string Variant)[] planning = [("alarm", "default"), ("reminders", "next"), ("calendar", "next"), ("meetings", "ring")];
+            (string Type, string Variant)[] planning = [("alarm", "default"), ("reminders", "next"), ("calendar", "next"), ("meetings", "ring"),
+                ("stack", "details"), ("speed-test", "number")];
             foreach (var (type, variant) in planning)
             {
                 var node = DockItemNode.NewWidget(type, variant);
@@ -1501,6 +1502,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         double cpuMs = (self.TotalProcessorTime - cpu0).TotalMilliseconds;
         result["idleCpuPercent"] = Math.Round(100 * cpuMs / 1000 / seconds / Environment.ProcessorCount, 2);
         result["idleCpuMsPerSecond"] = Math.Round(cpuMs / seconds, 1);
+        result["idleDockWidgets"] = $"{host.DockWidgets.Count} running, {DockHub.Widgets.DockWidget.LiveTimers} timers, media {(host.Media is null ? "off" : "on")}";
         if (widgets is not null)
             result["widgetIdleCpuMsPerSecond"] = Math.Round((widgets.TotalProcessorTime - widgetCpu0).TotalMilliseconds / seconds, 1);
         result["idleWidgetPatches"] = dock.WidgetPatches - patches0;

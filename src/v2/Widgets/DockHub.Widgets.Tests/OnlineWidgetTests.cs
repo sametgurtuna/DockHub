@@ -304,4 +304,34 @@ public class OnlineWidgetTests : IDisposable
         Assert.Equal("06:45", save["settings"]!["time"]!.GetValue<string>());
         Assert.True(save["settings"]!["enabled"]!.GetValue<bool>());
     }
+
+    [Fact]
+    public void Stack_lists_a_folder_newest_first_without_partial_downloads()
+    {
+        string folder = Path.Combine(_data, "stack");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "old.txt"), "a");
+        File.SetLastWriteTime(Path.Combine(folder, "old.txt"), DateTime.Now.AddDays(-2));
+        File.WriteAllText(Path.Combine(folder, "new.pdf"), "b");
+        File.WriteAllText(Path.Combine(folder, "film.mp4.crdownload"), "c");
+        Assert.Equal(["new.pdf", "old.txt"], StackWidget.List(folder, byName: false).Select(f => f.Name));
+        Assert.Equal(["new.pdf", "old.txt"], StackWidget.List(folder, byName: true).Select(f => f.Name));
+        Run("stack", "details", new JsonObject { ["folder"] = folder });
+        Assert.Contains("new.pdf", All());
+        Assert.Contains("2 items", All());
+    }
+
+    [Fact]
+    public void Speed_test_math_and_history()
+    {
+        Assert.Equal(80, SpeedMath.Mbps(10_000_000, 1), 3);
+        Assert.Equal(3, SpeedMath.Median([5, 1, 3]));
+        Assert.Equal(2, SpeedMath.Jitter([10, 12, 10]));
+        Assert.Equal(800_000, SpeedMath.NextSize(100_000, 0.05, 50_000_000));
+        Assert.Equal(50_000_000, SpeedMath.NextSize(40_000_000, 0.5, 50_000_000));
+        Directory.CreateDirectory(_data);
+        File.WriteAllText(Path.Combine(_data, "speedtest-history.json"), """{"results":[{"at":"2026-12-19T10:00:00","download":245.3,"upload":40.1,"ping":12,"jitter":1.5}]}""");
+        Run("speed-test", "details");
+        Assert.Contains("↓ 245", All());
+    }
 }

@@ -212,6 +212,43 @@ public sealed class Kit(Palette palette)
         r["AccentFillColorTertiaryBrush"] = new SolidColorBrush(Brushes.ToColor((accent & 0x00FFFFFF) | 0xCC000000));
         r["AccentTextFillColorPrimaryBrush"] = new SolidColorBrush(Brushes.ToColor(dark ? Shade(0.4) : Shade(-0.3)));
         r["TextOnAccentFillColorPrimaryBrush"] = new SolidColorBrush(Brushes.ToColor(Accents.TextOn(accent)));
+        // The controls' own brushes: WinUI's theme resolves them to the accent inside the app's dictionaries, where a
+        // window's resources can't reach, so each is set here.
+        var fill = new SolidColorBrush(Brushes.ToColor(accent));
+        var hover = new SolidColorBrush(Brushes.ToColor((accent & 0x00FFFFFF) | 0xE6000000));
+        var pressed = new SolidColorBrush(Brushes.ToColor((accent & 0x00FFFFFF) | 0xCC000000));
+        var onAccent = new SolidColorBrush(Brushes.ToColor(Accents.TextOn(accent)));
+        foreach (string key in new[]
+                 {
+                     "SliderTrackValueFill", "SliderThumbBackground", "ToggleSwitchFillOn", "ToggleSwitchStrokeOn",
+                     "CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundStrokeChecked",
+                     "RadioButtonOuterEllipseCheckedFill", "RadioButtonOuterEllipseCheckedStroke",
+                     "NavigationViewSelectionIndicatorForeground", "AccentButtonBackground", "ProgressBarForeground",
+                     "ProgressRingForegroundThemeBrush", "TextControlBorderBrushFocused", "ComboBoxItemPillFillBrush",
+                     "ListViewItemSelectionIndicatorBrush",
+                 })
+            r[key] = fill;
+        foreach (string key in new[]
+                 {
+                     "SliderTrackValueFillPointerOver", "SliderThumbBackgroundPointerOver", "ToggleSwitchFillOnPointerOver",
+                     "ToggleSwitchStrokeOnPointerOver", "CheckBoxCheckBackgroundFillCheckedPointerOver",
+                     "RadioButtonOuterEllipseCheckedFillPointerOver", "AccentButtonBackgroundPointerOver",
+                 })
+            r[key] = hover;
+        foreach (string key in new[]
+                 {
+                     "SliderTrackValueFillPressed", "SliderThumbBackgroundPressed", "ToggleSwitchFillOnPressed",
+                     "ToggleSwitchStrokeOnPressed", "CheckBoxCheckBackgroundFillCheckedPressed",
+                     "RadioButtonOuterEllipseCheckedFillPressed", "AccentButtonBackgroundPressed",
+                 })
+            r[key] = pressed;
+        foreach (string key in new[]
+                 {
+                     "ToggleSwitchKnobFillOn", "ToggleSwitchKnobFillOnPointerOver", "ToggleSwitchKnobFillOnPressed",
+                     "CheckBoxCheckGlyphForegroundChecked", "AccentButtonForeground", "AccentButtonForegroundPointerOver",
+                     "AccentButtonForegroundPressed",
+                 })
+            r[key] = onAccent;
     }
 
     private static uint Mix(uint a, uint b, double t)

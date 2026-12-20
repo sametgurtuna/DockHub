@@ -315,6 +315,7 @@ internal static class Strings
     public static string WindowsSettingsPage => T("Windows settings", "Windows ayarları");
     public static string Pinned => T("Pinned", "Sabitlenenler");
     public static string Frequent => T("Used often", "Sık kullanılanlar");
+    public static string Suggested => T("Suggested", "Önerilenler");
     public static string AllApps => T("All apps", "Tüm uygulamalar");
     public static string NoResults => T("Nothing found", "Bir şey bulunamadı");
     public static string LoadingApps => T("Finding apps...", "Uygulamalar bulunuyor...");

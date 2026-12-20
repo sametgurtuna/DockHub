@@ -607,8 +607,13 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     private async Task StartMenuTest()
     {
         var parts = new List<string>();
+        var opensBefore = host.V2.StartOpens.ToList();
         try
         {
+            // Notepad opened at this time on the three days before: the menu suggests it.
+            var apps = await DockHub.Start.StartMenuWindow.AppsAsync();
+            if (apps.FirstOrDefault(a => a.Name.Equals("Notepad", StringComparison.OrdinalIgnoreCase)) is { } notepad)
+                for (int d = 3; d >= 1; d--) DockHub.Core.Start.StartSuggest.Record(host.V2.StartOpens, notepad.Id, DateTimeOffset.Now.AddDays(-d));
             if (host.Dock.ScreenRectOf(DockHub.Dock.DockWindow.StartItem) is { } button)
             {
                 SetCursorPos(button.X + button.Width / 2, button.Y + button.Height / 2);
@@ -631,7 +636,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             long ms = clock.ElapsedMilliseconds;
             await Task.Delay(1200);
             var r = menu.Rect;
-            parts.Add($"active: {menu.Active}, acrylic: {menu.Acrylic}, at {r.X},{r.Y} {r.Width}x{r.Height}, apps {menu.AppCount} (read in {ms} ms), sections: {menu.Sections}");
+            parts.Add($"active: {menu.Active}, acrylic: {menu.Acrylic}, at {r.X},{r.Y} {r.Width}x{r.Height}, apps {menu.AppCount} (read in {ms} ms), sections: {menu.Sections}, suggested: {string.Join(" | ", menu.Suggested)}");
             int pad = (int)(20 * host.Dock.DpiScale);
             Save("start-menu", new Win32.RECT { Left = r.X - pad, Top = r.Y - pad, Right = r.X + r.Width + pad, Bottom = r.Y + r.Height + pad });
             menu.Search("note");
@@ -675,6 +680,8 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         finally
         {
             DockHub.Start.StartMenuWindow.Current?.Close();
+            host.V2.StartOpens.Clear();
+            host.V2.StartOpens.AddRange(opensBefore);
             _startMenu ??= string.Join(", ", parts);
         }
         await Task.Delay(400);

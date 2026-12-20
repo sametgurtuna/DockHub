@@ -33,7 +33,7 @@ namespace DockHub.Start;
 internal sealed class StartMenuWindow
 {
     private const double PanelWidth = 560, PanelHeight = 640, Pad = 16, FooterHeight = 56;
-    private const int PinnedColumns = 6, FrequentCount = 6;
+    private const int PinnedColumns = 6, FrequentCount = 6, SuggestedCount = 4, RecentCount = 6;
     private static readonly TimeSpan FileSearchDelay = TimeSpan.FromMilliseconds(250);
     private static readonly FontFamily IconFont = new(Glyphs.FontFamily);
 
@@ -59,6 +59,7 @@ internal sealed class StartMenuWindow
     private string _query = "";
     private Palette _palette;
     private Kit _kit = new(Palette.Dark);
+    private IReadOnlyList<RecentItem> _recent = [];
     private bool _acrylic, _activated, _closed;
     private int _holdOpen, _selected;
 
@@ -100,6 +101,7 @@ internal sealed class StartMenuWindow
             Log.Warn("start menu backdrop: " + e.Message);
         }
 
+        _recent = RecentFiles.Read(RecentCount);
         Build();
         _root.PreviewKeyDown += OnKey;
         _search.TextChanged += (_, _) => Fill();
@@ -135,6 +137,9 @@ internal sealed class StartMenuWindow
 
     /// <summary>Measurement: the kinds of the rows shown, in order.</summary>
     public IReadOnlyList<string> ShownKinds => _results.Select(r => r.Hit.Kind.ToString()).ToList();
+
+    /// <summary>The names in the Suggested section (measurement).</summary>
+    public IReadOnlyList<string> Suggested { get; private set; } = [];
 
     public string Sections => string.Join(" ", _content.Children.OfType<TextBlock>().Select(t => t.Text));
 
@@ -396,6 +401,26 @@ internal sealed class StartMenuWindow
         }
 
         var frequent = StartUsage.Frequent(usage, s_apps, FrequentCount);
+        var skip = new HashSet<string>(pinned.Select(a => a.Id).Concat(frequent.Select(a => a.Id)), StringComparer.Ordinal);
+        var suggested = StartSuggest.ForNow(_host.V2.StartOpens, s_apps, DateTimeOffset.Now, SuggestedCount, skip);
+        if (suggested.Count + _recent.Count > 0)
+        {
+            // Suggested: the apps used at this time of day, then the files used lately; two to a line.
+            _content.Children.Add(Heading(Strings.Suggested));
+            Suggested = suggested.Select(a => a.Name).Concat(_recent.Select(r => r.Name)).ToList();
+            var rows = suggested.Select(a => Row(a, 24, result: false)).Concat(_recent.Select(RecentRow)).ToList();
+            var two = new Grid { ColumnSpacing = 4 };
+            two.ColumnDefinitions.Add(new ColumnDefinition());
+            two.ColumnDefinitions.Add(new ColumnDefinition());
+            for (int i = 0; i < rows.Count; i++)
+            {
+                if (i % 2 == 0) two.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Grid.SetColumn(rows[i], i % 2);
+                Grid.SetRow(rows[i], i / 2);
+                two.Children.Add(rows[i]);
+            }
+            _content.Children.Add(two);
+        }
         if (frequent.Count > 0)
         {
             _content.Children.Add(Heading(Strings.Frequent));
@@ -629,6 +654,22 @@ internal sealed class StartMenuWindow
         return row;
     }
 
+    /// <summary>A file or folder used lately: its icon and name, and when it was used as the tooltip.</summary>
+    private Border RecentRow(RecentItem item)
+    {
+        var image = new Image { Width = 24, Height = 24, VerticalAlignment = VerticalAlignment.Center };
+        _ = SetIconAsync(image, item.Shortcut, (int)Math.Ceiling(24 * _dock.DpiScale));
+        var row = _kit.Row(new StackPanel { Orientation = Orientation.Horizontal, Spacing = Spacing.M - 2, Children = { image, _kit.Text(item.Name) } },
+            new Thickness(Spacing.S, 4, Spacing.S, 4));
+        ToolTipService.SetToolTip(row, $"{item.Name}\n{item.Used:g}");
+        _kit.Hover(row, () =>
+        {
+            Close();
+            ShellLaunch.Start(item.Shortcut);
+        });
+        return row;
+    }
+
     /// <summary>A pinned app: its icon over its name.</summary>
     private Border Tile(StartApp app)
     {
@@ -684,6 +725,7 @@ internal sealed class StartMenuWindow
         var at = _host.V2.StartUsageAt;
         StartUsage.Opened(_host.V2.StartUsage, app.Id, DateTimeOffset.UtcNow, ref at);
         _host.V2.StartUsageAt = at;
+        StartSuggest.Record(_host.V2.StartOpens, app.Id, DateTimeOffset.Now);
         _host.Store.NotifyV2Changed();
     }
 

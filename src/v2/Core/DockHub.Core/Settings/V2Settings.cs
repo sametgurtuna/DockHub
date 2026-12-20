@@ -53,6 +53,9 @@ public sealed class V2Settings
     /// <summary>When an app was last opened from the Start menu: the counts fade from then.</summary>
     public DateTimeOffset StartUsageAt { get; set; }
 
+    /// <summary>The latest openings from the Start menu, with their time: the suggestions for this time of day.</summary>
+    public List<DockHub.Core.Start.StartOpen> StartOpens { get; set; } = [];
+
     /// <summary>The first-run tour was finished or skipped.</summary>
     public bool TourDone { get; set; }
 

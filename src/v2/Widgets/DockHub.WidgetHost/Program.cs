@@ -62,8 +62,9 @@ internal static class Program
                 }));
                 Environment.Exit(4);
             }
-            // The heartbeat says the widget thread is alive, so a stuck thread stops it.
-            if (++tick % 2 == 0 && (busy is null || busy.Value.For < TimeSpan.FromSeconds(1)))
+            // Beats go on while a busy thread is still under the stuck limit, so the dock's silence check can't
+            // restart the process before the stuck widget is named (a race seen on a slow runner).
+            if (++tick % 2 == 0 && (busy is null || busy.Value.For < StuckLimit))
                 Send(WidgetProtocol.Message(WidgetProtocol.Heartbeat));
         }, null, TimeSpan.FromMilliseconds(500), TimeSpan.FromMilliseconds(500));
 

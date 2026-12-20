@@ -489,12 +489,12 @@ internal sealed class StartMenuWindow
             string amount = LauncherUnits.Format(money.Amount);
             if (rate is not { } r)
             {
-                ShowHits(StartQuery.Merge(_instant, [new StartHit(StartHitKind.Conversion, $"{amount} {money.From} → {money.To}", Strings.RateUnavailable, "", 999)]));
+                ShowHits(StartQuery.Merge(_instant, new[] { new StartHit(StartHitKind.Conversion, $"{amount} {money.From} → {money.To}", Strings.RateUnavailable, "", 999) }));
                 return;
             }
             string converted = LauncherUnits.Format(money.Amount * r);
             var hit = new StartHit(StartHitKind.Conversion, $"{amount} {money.From} = {converted} {money.To}", Strings.EnterCopies, converted, 1000);
-            ShowHits(StartQuery.Merge(_instant, [hit]));
+            ShowHits(StartQuery.Merge(_instant, new[] { hit }));
         }
         catch (Exception e)
         {

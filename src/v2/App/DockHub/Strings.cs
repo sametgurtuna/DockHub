@@ -288,6 +288,8 @@ internal static class Strings
         "github" => "GitHub",
         "home-assistant" => "Home Assistant",
         "sports" => T("Scores", "Skorlar"),
+        "clipboard" => T("Clipboard history", "Pano geçmişi"),
+        "battery-devices" => T("Device batteries", "Cihaz pilleri"),
         _ => type,
     };
 
@@ -338,6 +340,7 @@ internal static class Strings
         "status" => T("Status", "Durum"),
         "favorite" => T("Favorite", "Favori"),
         "score" => T("Score", "Skor"),
+        "latest" => T("Latest item", "Son kopyalanan"),
         _ => variant,
     };
 

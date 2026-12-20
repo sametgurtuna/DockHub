@@ -1008,7 +1008,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
 
             // The dock's own widgets: the player, the volume, the screen, the radios, the power mode, screenshots.
             (string Type, string Variant)[] own = [("media", "full"), ("audio", "slider"), ("display", "slider"), ("radios", "buttons"),
-                ("power-mode", "buttons"), ("screenshot", "buttons"), ("control-center", "icon")];
+                ("power-mode", "buttons"), ("screenshot", "buttons"), ("control-center", "icon"), ("clipboard", "latest"), ("battery-devices", "multi")];
             foreach (var (type, variant) in own)
             {
                 var node = DockItemNode.NewWidget(type, variant);
@@ -1020,6 +1020,13 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             parts.Add($"dock row drawn {added.Count(n => host.LastWidgetView(n.Id) is not null)} of {added.Count}: "
                 + string.Join(" / ", added.Select(n => n.Widget + " " + string.Join(" ", host.LastWidgetView(n.Id) is { } v ? Texts(v.Root).Take(3) : []))));
             Shot("dock-widgets-own");
+            // The clipboard widget catches what is copied (memory only).
+            var clip = added.First(n => n.Widget == "clipboard");
+            var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+            package.SetText("DockHub measure copy");
+            Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+            await Until(() => host.LastWidgetView(clip.Id) is { } cv && Texts(cv.Root).Any(t => t.Contains("measure copy", StringComparison.Ordinal)), TimeSpan.FromSeconds(4));
+            parts.Add("clipboard caught a copy: " + (host.LastWidgetView(clip.Id) is { } cv2 && Texts(cv2.Root).Any(t => t.Contains("measure copy", StringComparison.Ordinal))));
             var media = added.First(n => n.Widget == "media");
             host.Dock.SimulatePress(media.Id);
             await Until(() => Dock.WidgetPanelWindow.Current is not null, TimeSpan.FromSeconds(3));

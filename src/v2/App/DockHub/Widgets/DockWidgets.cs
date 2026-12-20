@@ -83,6 +83,8 @@ internal sealed class DockWidgets(AppHost host, Action<WidgetViewEvent> view)
         ("power-mode", ["icon", "buttons"], () => new PowerModeWidget()),
         ("screenshot", ["icon", "buttons"], () => new ScreenshotWidget()),
         ("control-center", ["icon"], () => new ControlCenterWidget()),
+        ("clipboard", ["latest", "icon"], () => new ClipboardWidget()),
+        ("battery-devices", ["single", "multi"], () => new DeviceBatteryWidget()),
     ];
 
     private readonly Dictionary<string, (string Key, DockWidget Widget)> _running = [];

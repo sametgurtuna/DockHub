@@ -1,0 +1,262 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using DockHub.Core.Diagnostics;
+using DockHub.Core.Power;
+using DockHub.Core.Protocol;
+using DockHub.Platform;
+using Microsoft.UI.Dispatching;
+using Windows.ApplicationModel.DataTransfer;
+
+namespace DockHub.Widgets;
+
+/// <summary>
+/// The last 25 copied texts, while DockHub runs: in memory only, never written to disk. What apps mark as private
+/// (password managers set ExcludeClipboardContentFromMonitorProcessing or CanIncludeInClipboardHistory) is never kept.
+/// </summary>
+internal static class ClipboardHistory
+{
+    public const int Capacity = 25;
+    private const int MaxText = 20_000;
+
+    public sealed record Entry(string Text, bool Pinned);
+
+    private static int _listeners;
+
+    public static List<Entry> Entries { get; } = [];
+
+    public static event Action? Changed;
+
+    public static void Listen()
+    {
+        if (_listeners++ == 0) Clipboard.ContentChanged += OnChanged;
+    }
+
+    public static void Unlisten()
+    {
+        if (_listeners > 0 && --_listeners == 0) Clipboard.ContentChanged -= OnChanged;
+    }
+
+    private static async void OnChanged(object? sender, object e)
+    {
+        try
+        {
+            var view = Clipboard.GetContent();
+            if (view.Contains("ExcludeClipboardContentFromMonitorProcessing") || view.Contains("CanIncludeInClipboardHistory")) return;
+            if (!view.Contains(StandardDataFormats.Text)) return;
+            string text = await view.GetTextAsync();
+            Add(text);
+        }
+        catch (Exception x)
+        {
+            // The app that just copied often holds the clipboard for a moment.
+            Log.Warn("clipboard: " + x.Message.Split('\n')[0].Trim());
+        }
+    }
+
+    /// <summary>Copying the same text again moves it to the top; past the capacity the oldest unpinned one goes.</summary>
+    public static void Add(string text)
+    {
+        if (text.Trim().Length == 0) return;
+        if (text.Length > MaxText) text = text[..MaxText];
+        int at = Entries.FindIndex(x => x.Text == text);
+        bool pinned = at >= 0 && Entries[at].Pinned;
+        if (at >= 0) Entries.RemoveAt(at);
+        Entries.Insert(0, new Entry(text, pinned));
+        while (Entries.Count > Capacity && Entries.FindLastIndex(x => !x.Pinned) is var last and >= 0) Entries.RemoveAt(last);
+        Changed?.Invoke();
+    }
+
+    public static void Restore(int index)
+    {
+        if (index < 0 || index >= Entries.Count) return;
+        var package = new DataPackage();
+        package.SetText(Entries[index].Text);
+        try { Clipboard.SetContent(package); }
+        catch (Exception x) { Log.Warn("clipboard restore: " + x.Message.Split('\n')[0].Trim()); }
+        Add(Entries[index].Text);
+    }
+
+    public static void Pin(int index)
+    {
+        if (index < 0 || index >= Entries.Count) return;
+        Entries[index] = Entries[index] with { Pinned = !Entries[index].Pinned };
+        Changed?.Invoke();
+    }
+
+    public static void Remove(int index)
+    {
+        if (index < 0 || index >= Entries.Count) return;
+        Entries.RemoveAt(index);
+        Changed?.Invoke();
+    }
+
+    public static void Clear()
+    {
+        Entries.RemoveAll(x => !x.Pinned);
+        Changed?.Invoke();
+    }
+
+    public static string Preview(string text, int max)
+    {
+        string line = string.Join(" ", text.Split(['\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries)).Trim();
+        return line.Length <= max ? line : line[..(max - 1)].TrimEnd() + "…";
+    }
+}
+
+/// <summary>1.x's "clipboard" (latest, icon): the last copied texts; a click copies one again, pins keep it.</summary>
+internal sealed class ClipboardWidget : DockWidget
+{
+    public override void Start()
+    {
+        ClipboardHistory.Listen();
+        ClipboardHistory.Changed += Redraw;
+    }
+
+    public override void Stop()
+    {
+        ClipboardHistory.Changed -= Redraw;
+        ClipboardHistory.Unlisten();
+        base.Stop();
+    }
+
+    public override void Press(string action, string? text)
+    {
+        int colon = action.IndexOf(':');
+        int i = colon > 0 && int.TryParse(action[(colon + 1)..], CultureInfo.InvariantCulture, out int n) ? n : -1;
+        switch (colon > 0 ? action[..colon] : action)
+        {
+            case "copy": ClipboardHistory.Restore(i); break;
+            case "pin": ClipboardHistory.Pin(i); break;
+            case "drop": ClipboardHistory.Remove(i); break;
+            case "clear": ClipboardHistory.Clear(); break;
+        }
+    }
+
+    public override (JsonObject Root, double Width, JsonObject? Panel) Draw()
+    {
+        var entries = ClipboardHistory.Entries;
+        string count = entries.Count.ToString(CultureInfo.InvariantCulture);
+        JsonObject root;
+        double width;
+        if (Compact || Variant == "icon")
+        {
+            root = View.Button(View.OpenPanel, View.Column(0, View.Glyph(0xE77F, 16, entries.Count > 0 ? "accent" : "dim"), entries.Count > 0 ? View.Text(count, "caption", "dim") : null));
+            width = 44;
+        }
+        else
+        {
+            root = View.Button(View.OpenPanel, View.Row(6, View.Glyph(0xE77F, 16, entries.Count > 0 ? "accent" : "dim"),
+                View.Text(entries.Count > 0 ? ClipboardHistory.Preview(entries[0].Text, 22) : T("Nothing copied yet", "Henüz kopyalanan yok"), "caption", entries.Count > 0 ? "default" : "dim")));
+            width = 180;
+        }
+        var rows = new List<JsonObject?> { Header(T("Clipboard history", "Pano geçmişi"), T("Kept only while DockHub runs, never saved", "Yalnız DockHub açıkken tutulur, kaydedilmez")) };
+        if (entries.Count == 0) rows.Add(View.Text(T("Copy some text and it shows up here.", "Bir metin kopyalayın, burada görünür."), "body", "dim"));
+        for (int i = 0; i < Math.Min(entries.Count, 12); i++)
+        {
+            string n = i.ToString(CultureInfo.InvariantCulture);
+            rows.Add(View.Row(8,
+                View.Button("copy:" + n, View.Text(ClipboardHistory.Preview(entries[i].Text, 40), "body")),
+                View.Button("pin:" + n, View.Glyph(entries[i].Pinned ? 0xE841 : 0xE718, 12, entries[i].Pinned ? "accent" : "dim")),
+                View.Button("drop:" + n, View.Glyph(0xE711, 12, "dim"))));
+        }
+        if (entries.Any(x => !x.Pinned)) rows.Add(Chip("clear", T("Clear (pins stay)", "Temizle (iğneliler kalır)")));
+        return (root, width, View.Column(8, [.. rows]));
+    }
+}
+
+/// <summary>
+/// 1.x's "battery-devices" (single, multi; lowBatteryAlert): Bluetooth headphones, mice, keyboards and controllers with
+/// their battery levels, and a notification when one runs low. The HID receivers 1.x reads are not here yet.
+/// </summary>
+internal sealed class DeviceBatteryWidget : DockWidget
+{
+    private static readonly LowBatteryAlerts Alerts = new();
+    private IReadOnlyList<BatteryDevice> _devices = Array.Empty<BatteryDevice>();
+    private bool _scanning, _scanned;
+
+    private int Threshold => Settings["lowBatteryAlert"] is JsonValue v && v.TryGetValue(out int t) ? Math.Clamp(t, 0, 50) : 15;
+
+    public override void Start()
+    {
+        Scan();
+        Every(TimeSpan.FromMinutes(2), Scan);
+    }
+
+    private void Scan()
+    {
+        if (_scanning) return;
+        _scanning = true;
+        var queue = DispatcherQueue.GetForCurrentThread();
+        _ = Task.Run(async () =>
+        {
+            IReadOnlyList<BatteryDevice> found = Array.Empty<BatteryDevice>();
+            try { found = await DeviceBatteries.ScanAsync().ConfigureAwait(false); }
+            catch (Exception e) { Log.Warn("device batteries: " + e.Message.Split('\n')[0].Trim()); }
+            queue.TryEnqueue(() =>
+            {
+                _scanning = false;
+                _scanned = true;
+                _devices = found;
+                foreach (var low in Alerts.Check(found, Threshold))
+                    Notifier.Show(Host, T($"{low.Name} is low", $"{low.Name} pili azaldı"), T($"{low.Percent}% left", $"%{low.Percent} kaldı"));
+                Redraw();
+            });
+        });
+    }
+
+    public override void Press(string action, string? text)
+    {
+        switch (action)
+        {
+            case "scan": Scan(); break;
+            case "settings": ShellLaunch.Start("ms-settings:bluetooth"); break;
+            case "alert":
+                int[] steps = [0, 10, 15, 20, 30];
+                Settings["lowBatteryAlert"] = steps[(Array.IndexOf(steps, Threshold) + 1) % steps.Length];
+                Save();
+                break;
+        }
+    }
+
+    private static int Glyph(BatteryDevice d) => d.EffectiveKind switch
+    {
+        BatteryDeviceKind.Headset => 0xE7F6,
+        BatteryDeviceKind.Mouse => 0xE962,
+        BatteryDeviceKind.Keyboard => 0xE765,
+        BatteryDeviceKind.Controller => 0xE7FC,
+        _ => 0xE702,
+    };
+
+    private string Tone(BatteryDevice d) => d.Percent <= Math.Max(Threshold, 10) ? "bad" : d.Percent <= 30 ? "warn" : "default";
+
+    public override (JsonObject Root, double Width, JsonObject? Panel) Draw()
+    {
+        var lowest = _devices.OrderBy(d => d.Percent).FirstOrDefault();
+        JsonObject root;
+        double width;
+        if (lowest is null)
+        {
+            root = View.Button(View.OpenPanel, View.Column(0, View.Glyph(0xE83F, 16, "dim"), Compact ? null : View.Text(_scanned ? T("No devices", "Cihaz yok") : "…", "caption", "dim")));
+            width = Compact ? 44 : 80;
+        }
+        else if (Compact || Variant != "multi")
+        {
+            root = View.Button(View.OpenPanel, View.Column(0, View.Glyph(Glyph(lowest), 16, Tone(lowest)), View.Text($"{lowest.Percent}%", "caption", Tone(lowest))));
+            width = 48;
+        }
+        else
+        {
+            root = View.Button(View.OpenPanel, View.Row(10, _devices.Take(4).Select(d => View.Row(3, View.Glyph(Glyph(d), 14, Tone(d)), View.Text($"{d.Percent}%", "caption", Tone(d)))).ToArray()));
+            width = 24 + 58 * Math.Min(4, _devices.Count);
+        }
+        var rows = new List<JsonObject?> { Header(T("Device batteries", "Cihaz pilleri"), T("Connected Bluetooth devices", "Bağlı Bluetooth cihazları")) };
+        if (_devices.Count == 0) rows.Add(View.Text(_scanned ? T("No connected device reports a battery level.", "Pil seviyesi bildiren bağlı cihaz yok.") : "…", "body", "dim"));
+        foreach (var d in _devices.Take(10))
+            rows.Add(View.Row(8, View.Glyph(Glyph(d), 14, Tone(d)), View.Text(Short(d.Name, 28), "body"), View.Bar(d.Percent / 100.0, Tone(d)), View.Text($"{d.Percent}%", "caption", Tone(d))));
+        rows.Add(Chips(new[] {
+            Chip("scan", T("Check now", "Şimdi bak")),
+            Chip("alert", Threshold == 0 ? T("Low warning off", "Düşük uyarısı kapalı") : T($"Warn at {Threshold}%", $"%{Threshold} altında uyar"), Threshold > 0),
+            Chip("settings", T("Bluetooth settings", "Bluetooth ayarları")) }));
+        return (root, width, View.Column(8, [.. rows]));
+    }
+}

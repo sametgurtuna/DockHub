@@ -372,7 +372,8 @@ internal sealed class StartMenuWindow
         {
             _instant = StartQuery.Instant(query, s_apps, usage, Pages(), Commands(), Strings.IsTurkish);
             ShowHits(_instant);
-            if (query.Length >= WindowsSearchQuery.MinLength && !_instant.Any(h => h.Kind is StartHitKind.Calculation or StartHitKind.Conversion))
+            if (LauncherUnits.TryParseCurrency(query, CurrencyRates.Codes) is { } money) _ = ConvertCurrencyAsync(query, money);
+            else if (query.Length >= WindowsSearchQuery.MinLength && !_instant.Any(h => h.Kind is StartHitKind.Calculation or StartHitKind.Conversion or StartHitKind.Emoji or StartHitKind.Note))
                 _fileTimer.Start();
             return;
         }
@@ -452,9 +453,44 @@ internal sealed class StartMenuWindow
         _content.Children.Clear();
         _results.Clear();
         foreach (var hit in hits) _content.Children.Add(HitRow(hit));
-        _content.Children.Add(HitRow(new StartHit(StartHitKind.Web, string.Format(Strings.SearchTheWeb, _query), Strings.OpensYourBrowser,
+        // Emoji and notes answer by themselves; anything else can still be looked up on the web.
+        if (!hits.Any(h => h.Kind is StartHitKind.Emoji or StartHitKind.Note))
+            _content.Children.Add(HitRow(new StartHit(StartHitKind.Web, string.Format(Strings.SearchTheWeb, _query), Strings.OpensYourBrowser,
             StartQuery.WebSearch(_query), 0)));
         Select(0);
+    }
+
+    private static readonly System.Net.Http.HttpClient s_http = CreateHttp();
+    private static readonly CurrencyRates s_rates = new((url, cancel) => s_http.GetStringAsync(url, cancel));
+
+    private static System.Net.Http.HttpClient CreateHttp()
+    {
+        var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("DockHub/2 (+https://github.com/sametgurtuna/DockHub)");
+        return http;
+    }
+
+    /// <summary>"100 usd to try": the rate is asked for (or taken from the last hour's), and the answer goes on top.</summary>
+    private async Task ConvertCurrencyAsync(string query, (double Amount, string From, string To) money)
+    {
+        try
+        {
+            var rate = await s_rates.RateAsync(money.From, money.To);
+            if (_closed || query != _query) return;
+            string amount = LauncherUnits.Format(money.Amount);
+            if (rate is not { } r)
+            {
+                ShowHits(StartQuery.Merge(_instant, [new StartHit(StartHitKind.Conversion, $"{amount} {money.From} → {money.To}", Strings.RateUnavailable, "", 999)]));
+                return;
+            }
+            string converted = LauncherUnits.Format(money.Amount * r);
+            var hit = new StartHit(StartHitKind.Conversion, $"{amount} {money.From} = {converted} {money.To}", Strings.EnterCopies, converted, 1000);
+            ShowHits(StartQuery.Merge(_instant, [hit]));
+        }
+        catch (Exception e)
+        {
+            Log.Warn("start menu currency: " + e.Message);
+        }
     }
 
     /// <summary>A pause in typing asks the Windows Search index; what it finds joins the rows by how well it matched.</summary>
@@ -500,12 +536,15 @@ internal sealed class StartMenuWindow
         new("control-center", Strings.ControlCenter, "quick settings wifi bluetooth kontrol merkezi hızlı ayarlar"),
         new("task-manager", Strings.TaskManager, "processes task manager görev yöneticisi işlemler"),
         new("lock", Strings.LockComputer, "lock kilitle"),
+        new("open-notes", Strings.QuickNotes, "notes quick note notlar hızlı not"),
     ];
 
     /// <summary>A search row: the app's icon or a glyph for its kind, its title, and a second line where it has one.</summary>
     private Border HitRow(StartHit hit)
     {
-        UIElement icon = hit.App is { } app ? Icon(app, 28) : hit.Kind == StartHitKind.File ? FileIcon(hit) : _kit.Disc(hit.Kind switch
+        UIElement icon = hit.App is { } app ? Icon(app, 28) : hit.Kind == StartHitKind.File ? FileIcon(hit)
+            : hit.Kind == StartHitKind.Emoji ? new TextBlock { Text = hit.Target, FontSize = 20, Width = 28, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+            : _kit.Disc(hit.Kind switch
             {
                 StartHitKind.Calculation => Glyphs.Calculator,
                 StartHitKind.Conversion => Glyphs.Convert,
@@ -513,6 +552,7 @@ internal sealed class StartMenuWindow
                 StartHitKind.DockHubPage => Glyphs.Dock,
                 StartHitKind.Command => Glyphs.Command,
                 StartHitKind.Assistant => Glyphs.Assistant,
+                StartHitKind.Note => Glyphs.Note,
                 _ => Glyphs.Web,
             }, 28, hit.Kind == StartHitKind.Assistant ? _palette.Accent : _palette.Track, hit.Kind == StartHitKind.Assistant ? null : _palette.Text);
         var title = _kit.Text(hit.Title);
@@ -520,7 +560,8 @@ internal sealed class StartMenuWindow
         string? detail = hit.Detail ?? hit.Kind switch
         {
             StartHitKind.App => Strings.App,
-            StartHitKind.Calculation or StartHitKind.Conversion => Strings.EnterCopies,
+            StartHitKind.Calculation or StartHitKind.Conversion or StartHitKind.Emoji => Strings.EnterCopies,
+            StartHitKind.Note => Strings.EnterAddsNote,
             StartHitKind.WindowsSetting => Strings.WindowsSettingsPage,
             StartHitKind.DockHubPage or StartHitKind.Command => "DockHub",
             _ => null,
@@ -572,7 +613,10 @@ internal sealed class StartMenuWindow
         {
             switch (hit.Kind)
             {
-                case StartHitKind.Calculation or StartHitKind.Conversion:
+                case StartHitKind.Note:
+                    AddNote(hit.Target);
+                    break;
+                case StartHitKind.Calculation or StartHitKind.Conversion or StartHitKind.Emoji:
                     var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
                     package.SetText(hit.Target);
                     Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
@@ -610,7 +654,21 @@ internal sealed class StartMenuWindow
             case "lock":
                 SessionActions.Lock();
                 break;
+            case "open-notes":
+                if (!File.Exists(NotesFile)) AddNote(null);
+                ShellLaunch.Start(NotesFile);
+                break;
         }
+    }
+
+    /// <summary>DockHub's notes: a Markdown file in its data folder, one line a note, the newest last.</summary>
+    private string NotesFile => Path.Combine(_host.Store.Paths.Data, "notes.md");
+
+    private void AddNote(string? text)
+    {
+        Directory.CreateDirectory(_host.Store.Paths.Data);
+        if (!File.Exists(NotesFile)) File.WriteAllText(NotesFile, "# DockHub " + Strings.QuickNotes + Environment.NewLine + Environment.NewLine);
+        if (text is not null) File.AppendAllText(NotesFile, QuickNote.Line(text, DateTime.Now) + Environment.NewLine);
     }
 
     private TextBlock Heading(string text) => _kit.Heading(text, first: _content.Children.Count == 0);

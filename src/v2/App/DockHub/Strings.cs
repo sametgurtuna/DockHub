@@ -316,6 +316,9 @@ internal static class Strings
     public static string Pinned => T("Pinned", "Sabitlenenler");
     public static string Frequent => T("Used often", "Sık kullanılanlar");
     public static string Suggested => T("Suggested", "Önerilenler");
+    public static string QuickNotes => T("Notes", "Notlar");
+    public static string EnterAddsNote => T("Enter adds it to your notes", "Enter notlarınıza ekler");
+    public static string RateUnavailable => T("The rate couldn't be fetched", "Kur alınamadı");
     public static string AllApps => T("All apps", "Tüm uygulamalar");
     public static string NoResults => T("Nothing found", "Bir şey bulunamadı");
     public static string LoadingApps => T("Finding apps...", "Uygulamalar bulunuyor...");

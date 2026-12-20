@@ -1,7 +1,7 @@
 namespace DockHub.Core.Start;
 
 /// <summary>What a row of the Start menu's search is.</summary>
-public enum StartHitKind { Assistant, Calculation, Conversion, App, WindowsSetting, DockHubPage, Command, File, Web }
+public enum StartHitKind { Assistant, Calculation, Conversion, App, WindowsSetting, DockHubPage, Command, File, Web, Emoji, Note }
 
 /// <summary>
 /// One row of the Start menu's search: what it shows, what it opens or copies, and how well it matched. A file row's
@@ -35,6 +35,18 @@ public static class StartQuery
         string q = query.Trim();
         var hits = new List<StartHit>();
         if (q.Length == 0) return hits;
+        // ":heart" lists emoji, "note: …" adds a note: each is the whole answer.
+        if (q[0] == Emojis.Prefix)
+        {
+            var found = Emojis.Find(q[1..]);
+            for (int i = 0; i < found.Count; i++) hits.Add(new StartHit(StartHitKind.Emoji, $"{found[i].Emoji}  {found[i].Name}", null, found[i].Emoji, 1000 - i));
+            return hits;
+        }
+        if (QuickNote.From(q) is { } note)
+        {
+            hits.Add(new StartHit(StartHitKind.Note, (turkish ? "Notlara ekle: " : "Add to notes: ") + note, null, note, 1000));
+            return hits;
+        }
         if (LauncherMath.TryEvaluate(q, out double value))
         {
             string formatted = LauncherMath.Format(value);

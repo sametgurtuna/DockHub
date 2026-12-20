@@ -610,10 +610,10 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         var opensBefore = host.V2.StartOpens.ToList();
         try
         {
-            // Notepad opened at this time on the three days before: the menu suggests it.
+            // Notepad opened at this time on the five days before (a workday and the weekend count apart): suggested.
             var apps = await DockHub.Start.StartMenuWindow.AppsAsync();
             if (apps.FirstOrDefault(a => a.Name.Equals("Notepad", StringComparison.OrdinalIgnoreCase)) is { } notepad)
-                for (int d = 3; d >= 1; d--) DockHub.Core.Start.StartSuggest.Record(host.V2.StartOpens, notepad.Id, DateTimeOffset.Now.AddDays(-d));
+                for (int d = 5; d >= 1; d--) DockHub.Core.Start.StartSuggest.Record(host.V2.StartOpens, notepad.Id, DateTimeOffset.Now.AddDays(-d));
             if (host.Dock.ScreenRectOf(DockHub.Dock.DockWindow.StartItem) is { } button)
             {
                 SetCursorPos(button.X + button.Width / 2, button.Y + button.Height / 2);
@@ -643,12 +643,16 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             await Task.Delay(900);
             parts.Add($"search \"note\": {string.Join(" | ", menu.Shown.Take(4))}");
             Save("start-menu-search", new Win32.RECT { Left = r.X - pad, Top = r.Y - pad, Right = r.X + r.Width + pad, Bottom = r.Y + r.Height + pad });
-            foreach (string query in new[] { "12*(3+4)", "10 km to mi", "wallpaper", "glass" })
+            foreach (string query in new[] { "12*(3+4)", "10 km to mi", "wallpaper", "glass", ":kalp", "note: buy milk" })
             {
                 menu.Search(query);
                 await Task.Delay(400);
                 parts.Add($"\"{query}\": {string.Join(" | ", menu.Shown.Zip(menu.ShownKinds, (t, k) => $"{t} ({k})").Take(2))}");
             }
+            // A currency: the rate is asked from the ECB's source (an outgoing request, as the app makes).
+            menu.Search("100 usd to try");
+            await Until(() => menu.Shown.FirstOrDefault()?.Contains("TRY") == true, TimeSpan.FromSeconds(8));
+            parts.Add($"\"100 usd to try\": {string.Join(" | ", menu.Shown.Take(1))}");
             // A file the index can find: written to Documents, which Windows Search watches.
             string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
             string file = Path.Combine(docs, "dockhub-findme-report.txt");

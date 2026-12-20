@@ -311,6 +311,8 @@ public static class Glyphs
     public const string Close = "\uE711";
     public const string System = "\uE770";
     public const string WindowClose = "\uE8BB";
+    public const string Note = "\uE70B";
+    public const string Currency = "\uE8C7";
     public const string Microphone = "\uE720";
     public const string Music = "\uE8D6";
     public const string ChevronLeft = "\uE76B";

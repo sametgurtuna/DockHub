@@ -330,3 +330,43 @@ internal sealed class AssistantWidget : DockWidget
         return (root, Compact || Variant == "icon" ? 44 : 130, View.Column(8, [.. rows]));
     }
 }
+
+/// <summary>
+/// 1.x's Do Not Disturb widget: whether Do Not Disturb (or a Focus session) is on and how many notifications wait.
+/// A click opens DockHub's notification center, whose top button opens Windows' own to switch it.
+/// </summary>
+internal sealed class DoNotDisturbWidget : DockWidget
+{
+    private Notifications.NotificationCenter? _center;
+
+    public override void Start()
+    {
+        _center = Host.Notifications;
+        _center.Changed += Redraw;
+    }
+
+    public override void Stop()
+    {
+        if (_center is not null) _center.Changed -= Redraw;
+        base.Stop();
+    }
+
+    public override void Press(string action, string? text)
+    {
+        if (action == "center") DockHub.Notifications.NotificationCenterWindow.Toggle(Host);
+    }
+
+    public override (JsonObject Root, double Width, JsonObject? Panel) Draw()
+    {
+        bool on = _center?.DoNotDisturb == true;
+        int count = _center?.Count ?? 0;
+        string tone = on ? "accent" : "dim";
+        string counted = count switch { 0 => T("No notifications", "Bildirim yok"), 1 => T("1 notification", "1 bildirim"), _ => T($"{count} notifications", $"{count} bildirim") };
+        if (Compact || Variant == "icon")
+            return (View.Button("center", View.Column(0, View.Glyph(0xE708, 18, tone), count > 0 ? View.Text(count > 9 ? "9+" : count.ToString(), "caption", "dim") : null)), 44, null);
+        var root = View.Button("center", View.Row(6, View.Glyph(0xE708, 16, tone), View.Column(0,
+            View.Text(T("Do not disturb", "Rahatsız etmeyin"), "caption"),
+            View.Text((on ? T("On", "Açık") : T("Off", "Kapalı")) + " · " + counted, "caption", "dim"))));
+        return (root, 150, null);
+    }
+}

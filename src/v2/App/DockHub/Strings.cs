@@ -294,6 +294,7 @@ internal static class Strings
         "ai-usage" => T("AI usage", "AI kullanımı"),
         "assistant" => T("Assistant", "Asistan"),
         "designed" => T("Designed widget", "Tasarlanan widget"),
+        "do-not-disturb" => T("Do not disturb", "Rahatsız etmeyin"),
         _ => type,
     };
 
@@ -481,6 +482,15 @@ internal static class Strings
     public static string AssistantStopped => T("Stopped.", "Durduruldu.");
     public static string AssistantUndone => T("Undone.", "Geri alındı.");
     public static string PageAssistant => T("Assistant", "Asistan");
+    public static string NotificationCenter => T("Notifications", "Bildirimler");
+    public static string WindowsNotificationCenter => T("Windows' notification center (clear, Do Not Disturb)", "Windows'un bildirim merkezi (temizle, rahatsız etmeyin)");
+    public static string DoNotDisturbOn => T("Do Not Disturb is on: notifications wait here quietly.", "Rahatsız etmeyin açık: bildirimler burada sessizce bekliyor.");
+    public static string DoNotDisturbOff => T("Do Not Disturb is off. The button above switches it in Windows.", "Rahatsız etmeyin kapalı. Yukarıdaki düğme Windows'ta açar.");
+    public static string NoNotifications => T("No notifications.", "Bildirim yok.");
+    public static string NotificationsUnreadable => T("Windows' notification list couldn't be read. DockHub's own notifications still show here.", "Windows'un bildirim listesi okunamadı. DockHub'ın kendi bildirimleri yine burada görünür.");
+    public static string Clear => T("Clear", "Temizle");
+    public static string ShowLess => T("Show less", "Daha az göster");
+    public static string ShowMore(int n) => T($"{n} more", $"{n} tane daha");
     public static string PageDesigner => T("Widget designer", "Widget tasarımcısı");
     public static string DesignerIntro => T("Make a widget without code: pick a public address that answers in JSON (or none), write lines with its values in braces, and see it as the dock draws it.",
         "Kod yazmadan widget yapın: JSON ile cevap veren açık bir adres seçin (ya da hiç seçmeyin), değerlerini süslü parantez içinde yazarak satırlar ekleyin ve dock'ta nasıl görüneceğini görün.");

@@ -135,6 +135,16 @@ internal sealed class StartMenuWindow
     /// <summary>Measurement: how many apps are known, and what the list shows now.</summary>
     public int AppCount => s_apps.Count;
 
+    /// <summary>Apps' names by their app id (a Store app's AUMID, a program's parsing name), for the notification center.</summary>
+    public static Dictionary<string, string> AppNamesById()
+    {
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var app in s_apps)
+            if (app.Launch.StartsWith(DockHub.Core.Apps.AppKey.AppsFolderPrefix, StringComparison.OrdinalIgnoreCase))
+                names.TryAdd(app.Launch[DockHub.Core.Apps.AppKey.AppsFolderPrefix.Length..], app.Name);
+        return names;
+    }
+
     public IReadOnlyList<string> Shown => _results.Select(r => r.Hit.Title).ToList();
 
     /// <summary>Measurement: the kinds of the rows shown, in order.</summary>

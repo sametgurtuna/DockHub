@@ -140,6 +140,24 @@ internal sealed class AppHost
     /// <summary>1.x's media notch, while it is on.</summary>
     public NotchWindow? Notch { get; private set; }
 
+    private Notifications.NotificationCenter? _notifications;
+
+    /// <summary>The notification center's list; started the first time something asks for it.</summary>
+    public Notifications.NotificationCenter Notifications
+    {
+        get
+        {
+            if (_notifications is null)
+            {
+                _notifications = new Notifications.NotificationCenter(this);
+                _notifications.EnsureStarted();
+            }
+            return _notifications;
+        }
+    }
+
+    public Dictionary<string, string> AppNames() => DockHub.Start.StartMenuWindow.AppNamesById();
+
     /// <summary>1.x's volume and brightness indicator at the right edge, while its setting is on.</summary>
     public SideIndicatorWindow? SideIndicator { get; private set; }
 

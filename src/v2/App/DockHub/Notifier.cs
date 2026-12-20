@@ -19,6 +19,9 @@ internal static class Notifier
     {
         Last = body.Length > 0 ? $"{title}: {body}" : title;
         Log.Info("notification: " + Last);
+        host.Notifications.AddOwn(title, body);
+        // Do Not Disturb: kept in the center, not shown (Windows holds its own toast the same way).
+        bool quiet = host.Notifications.DoNotDisturb;
         if (Register())
         {
             try
@@ -33,7 +36,7 @@ internal static class Notifier
                 Log.Error("notification", e);
             }
         }
-        host.Notch?.ShowMessage("\uE7E7", title, body);
+        if (!quiet) host.Notch?.ShowMessage("\uE7E7", title, body);
     }
 
     private static bool Register()

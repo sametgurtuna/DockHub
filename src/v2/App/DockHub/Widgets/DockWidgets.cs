@@ -86,6 +86,7 @@ internal sealed class DockWidgets(AppHost host, Action<WidgetViewEvent> view)
         ("clipboard", ["latest", "icon"], () => new ClipboardWidget()),
         ("battery-devices", ["single", "multi"], () => new DeviceBatteryWidget()),
         ("assistant", ["status", "icon"], () => new AssistantWidget()),
+        ("do-not-disturb", ["icon", "status"], () => new DoNotDisturbWidget()),
     ];
 
     private readonly Dictionary<string, (string Key, DockWidget Widget)> _running = [];

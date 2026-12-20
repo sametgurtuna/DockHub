@@ -137,8 +137,8 @@ internal sealed partial class DockWindow
                 DockHub.ControlCenter.ControlCenterWindow.Toggle(_host);
                 break;
             case ItemKind.Clock:
-                // Windows' notification center and calendar, as 1.x's clock opens them.
-                Win32.PressWindowsKeyWith(0x4E /* N */);
+                // DockHub's notification center (Windows' own is a button in it).
+                DockHub.Notifications.NotificationCenterWindow.Toggle(_host);
                 break;
             case ItemKind.Widget when item.Widget is { } widget:
                 var t = item.Container.Translation;

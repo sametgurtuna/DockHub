@@ -78,6 +78,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_notch is not null) result["notch"] = _notch;
             if (_indicator is not null) result["indicator"] = _indicator;
             if (_controlCenter is not null) result["controlCenter"] = _controlCenter;
+            if (_notifications is not null) result["notifications"] = _notifications;
             if (_startMenu is not null) result["startMenu"] = _startMenu;
             if (_assistant is not null) result["assistant"] = _assistant;
             if (_topBar is not null) result["topBar"] = _topBar;
@@ -195,6 +196,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await NotchTest();
         await SideIndicatorTest();
         await ControlCenterTest();
+        await NotificationsTest();
         await StartMenuTest();
         await AssistantTest();
         await TopBarTest();
@@ -617,6 +619,48 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
 
     private string? _controlCenter;
 
+    private string? _notifications;
+
+    /// <summary>
+    /// The notification center: a Windows toast DockHub raises itself shows up from Windows' own list (read-only),
+    /// DockHub's own list has it too, the panel groups them, and Esc closes it.
+    /// </summary>
+    private async Task NotificationsTest()
+    {
+        var parts = new List<string>();
+        try
+        {
+            var center = host.Notifications;
+            Notifier.Show(host, "DockHub measure", "notification center check");
+            await Until(() => center.Windows.Any(i => i.Title == "DockHub measure"), TimeSpan.FromSeconds(6));
+            parts.Add($"own toast in Windows' list: {center.Windows.Any(i => i.Title == "DockHub measure")}");
+            var window = DockHub.Notifications.NotificationCenterWindow.Open(host);
+            if (window is null)
+            {
+                _notifications = string.Join(", ", parts.Append("panel didn't open"));
+                return;
+            }
+            await Task.Delay(900);
+            parts.Add($"panel active: {window.Active}, acrylic: {window.Acrylic}, at {window.Rect.X},{window.Rect.Y} {window.Rect.Width}x{window.Rect.Height}, {window.Summary}");
+            var r = window.Rect;
+            Save("notification-center", new Win32.RECT { Left = r.X, Top = r.Y, Right = r.X + r.Width, Bottom = r.Y + r.Height });
+            Type(0x1B);
+            await Until(() => DockHub.Notifications.NotificationCenterWindow.Current is null, TimeSpan.FromSeconds(2));
+            parts.Add($"Esc closed: {DockHub.Notifications.NotificationCenterWindow.Current is null}");
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: notifications", e);
+        }
+        finally
+        {
+            DockHub.Notifications.NotificationCenterWindow.Current?.Close();
+            _notifications ??= string.Join(", ", parts);
+        }
+        await Task.Delay(400);
+    }
+
     /// <summary>DockHub's Start menu: a click on the dock's Start button, the app list, a search, Esc twice.</summary>
     private async Task StartMenuTest()
     {
@@ -1028,7 +1072,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
 
             // The dock's own widgets: the player, the volume, the screen, the radios, the power mode, screenshots.
             (string Type, string Variant)[] own = [("media", "full"), ("audio", "slider"), ("display", "slider"), ("radios", "buttons"),
-                ("power-mode", "buttons"), ("screenshot", "buttons"), ("control-center", "icon"), ("clipboard", "latest"), ("battery-devices", "multi"), ("assistant", "status")];
+                ("power-mode", "buttons"), ("screenshot", "buttons"), ("control-center", "icon"), ("clipboard", "latest"), ("battery-devices", "multi"), ("assistant", "status"), ("do-not-disturb", "status")];
             foreach (var (type, variant) in own)
             {
                 var node = DockItemNode.NewWidget(type, variant);

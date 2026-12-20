@@ -291,6 +291,7 @@ internal static class Strings
         "clipboard" => T("Clipboard history", "Pano geçmişi"),
         "battery-devices" => T("Device batteries", "Cihaz pilleri"),
         "pet" => T("Pet", "Evcil hayvan"),
+        "ai-usage" => T("AI usage", "AI kullanımı"),
         _ => type,
     };
 

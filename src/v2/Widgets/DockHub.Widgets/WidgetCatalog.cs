@@ -52,6 +52,7 @@ public static class WidgetCatalog
         new("home-assistant", "Home Assistant", ["favorite"], () => new HomeAssistantWidget()),
         new("sports", "Scores", ["score", "compact"], () => new SportsWidget()),
         new("pet", "Pet", ["pet", "named"], () => new PetWidget()),
+        new("ai-usage", "AI usage", ["numbers", "rings", "bars"], () => new AiUsageWidget()),
     ];
 
     public static WidgetKind? Find(string? id) => BuiltIn.FirstOrDefault(k => k.Id == id);

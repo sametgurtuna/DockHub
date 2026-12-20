@@ -151,3 +151,47 @@ public class DevWidgetTests : IDisposable
         Assert.Equal("light.kitchen", save["settings"]!["entities"]!.GetValue<string>());
     }
 }
+
+public class AiUsageWidgetTests : IDisposable
+{
+    private readonly string _home = Path.Combine(Path.GetTempPath(), "dockhub-ai-" + Guid.NewGuid().ToString("N"));
+    private readonly ConcurrentQueue<JsonObject> _sent = new();
+    private readonly WidgetRunner _runner;
+
+    public AiUsageWidgetTests() => _runner = new WidgetRunner(_sent.Enqueue);
+
+    public void Dispose()
+    {
+        _runner.Dispose();
+        Environment.SetEnvironmentVariable("GEMINI_CLI_HOME", null);
+        try { Directory.Delete(_home, true); } catch (IOException) { }
+    }
+
+    [Fact]
+    public void Gemini_requests_today_are_counted_against_the_daily_limit()
+    {
+        string chats = Path.Combine(_home, ".gemini", "tmp", "project", "chats");
+        Directory.CreateDirectory(chats);
+        string now = DateTime.UtcNow.ToString("o");
+        File.WriteAllText(Path.Combine(chats, "session-1.jsonl"), string.Join("\n",
+            "{\"id\":\"a\",\"timestamp\":\"" + now + "\",\"type\":\"gemini\",\"tokens\":{\"total\":1500}}",
+            "{\"id\":\"b\",\"timestamp\":\"" + now + "\",\"type\":\"gemini\",\"tokens\":{\"total\":500}}"));
+        Environment.SetEnvironmentVariable("GEMINI_CLI_HOME", _home);
+        var list = new JsonArray { new JsonObject { ["id"] = "w1", ["type"] = "ai-usage", ["variant"] = "numbers", ["settings"] = new JsonObject { ["provider"] = "Gemini", ["geminiDailyLimit"] = 10 } } };
+        _runner.Handle(WidgetProtocol.Message(WidgetProtocol.Run, m =>
+        {
+            m["instances"] = list;
+            m["globals"] = new JsonObject { ["timeFormat"] = "System", ["language"] = "English", ["data"] = _home };
+        }));
+        string all = "";
+        for (int i = 0; i < 500 && !all.Contains("20%", StringComparison.Ordinal); i++)
+        {
+            Thread.Sleep(20);
+            _runner.Drain();
+            all = _sent.LastOrDefault(m => WidgetProtocol.TypeOf(m) == WidgetProtocol.View)?.ToJsonString() ?? "";
+        }
+        Assert.Contains("20%", all);
+        Assert.Contains("2/10", all);
+        Assert.Contains("2K", all);
+    }
+}

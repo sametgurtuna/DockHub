@@ -20,5 +20,6 @@
     <None Include="..\..\..\..\tests\fixtures\config-windows.json" Link="Fixtures\config-windows.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\..\..\tests\CustomDock.Tests\Fixtures\feed-iso-8859-9.xml" Link="Fixtures\feed-iso-8859-9.xml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\..\..\tests\CustomDock.Tests\Fixtures\espn-tur1-2026-12-13.json" Link="Fixtures\espn-tur1-2026-12-13.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\..\tests\CustomDock.Tests\Fixtures\ai-usage\*.txt" Link="Fixtures\ai-usage\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

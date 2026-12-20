@@ -12,6 +12,18 @@ public static class WidgetCatalog
     [
         new("clock", "Clock", ["digital", "analog", "calendar"], () => new ClockWidget()),
         new("system", "CPU and memory", ["numbers", "rings", "bars"], () => new SystemWidget()),
+        new("world-clock", "World clock", ["single", "multi"], () => new WorldClockWidget()),
+        new("stopwatch", "Stopwatch", ["default"], () => new StopwatchWidget()),
+        new("focus", "Focus timer", ["default"], () => new FocusWidget()),
+        new("countdown", "Countdown", ["default"], () => new CountdownWidget()),
+        new("time-progress", "Time progress", ["bar", "ring"], () => new TimeProgressWidget()),
+        new("hydration", "Hydration", ["timer", "progress"], () => new HydrationWidget()),
+        new("notes", "Sticky note", ["sticky"], () => new NotesWidget()),
+        new("todo", "To do", ["list", "count"], () => new TodoWidget()),
+        new("habits", "Habits", ["rings", "list"], () => new HabitsWidget()),
+        new("uptime", "Uptime", ["text", "details"], () => new UptimeWidget()),
+        new("event-countdown", "Event countdown", ["next", "ring"], () => new EventCountdownWidget()),
+        new("chance", "Dice and wheel", ["dice", "text"], () => new ChanceWidget()),
     ];
 
     public static WidgetKind? Find(string? id) => BuiltIn.FirstOrDefault(k => k.Id == id);

@@ -143,7 +143,11 @@ internal sealed partial class DockWindow
             case ItemKind.Widget when item.Widget is { } widget:
                 var t = item.Container.Translation;
                 string? action = Vertical ? widget.SoleAction : widget.ActionAt(new Point(rootPoint.X - t.X, rootPoint.Y - t.Y)) ?? widget.SoleAction;
-                if (action is not null) _host.Widgets.Press(item.Id, action);
+                // "panel" is the dock's own action; a widget with a panel and no other button opens it anywhere.
+                bool hasPanel = _host.LastWidgetPanel(item.Id) is not null;
+                if (hasPanel && (action is null || action == DockHub.Core.Protocol.View.OpenPanel || Vertical))
+                    WidgetPanelWindow.Toggle(_host, this, item.Id, ScreenRectOf(item.Id));
+                else if (action is not null && action != DockHub.Core.Protocol.View.OpenPanel) _host.Widgets.Press(item.Id, action);
                 break;
         }
     }

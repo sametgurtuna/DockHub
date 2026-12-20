@@ -18,8 +18,13 @@ namespace DockHub.Core.Protocol;
 /// <item>spark: values (up to 60 numbers, 0-1), tone</item>
 /// <item>glyph: code (hex code point of a Segoe Fluent Icons glyph), size (10-40), tone</item>
 /// <item>spacer: size (0-64)</item>
-/// <item>button: action (letters, digits, "-", "_", ":", up to 40), child</item>
+/// <item>button: action (letters, digits, "-", "_", ":", up to 40), child. The action "panel" is the dock's own: it
+/// opens the widget's panel and is never sent back.</item>
+/// <item>input: action (as a button's), text (what the box holds), hint (shown while it is empty). Enter sends the
+/// action with the text. Only in a panel, where the keyboard reaches it.</item>
+/// <item>wrap: text, tone. A paragraph that breaks into lines (a note, a headline); only in a panel.</item>
 /// </list>
+/// A widget may send a second, bigger tree with its view: its panel, opened by a click on the widget.
 /// Tones: "default", "dim", "accent", "good", "warn", "bad".
 /// </summary>
 public static class ViewTree
@@ -101,10 +106,32 @@ public static class ViewTree
             case "spacer":
                 shape.Append(':').Append(Num(node, "size"));
                 break;
+            case "input":
+                shape.Append(':').Append(Str(node, "action"));
+                break;
             default:
                 shape.Append(':').Append(Str(node, "tone"));
                 break;
         }
+    }
+
+    /// <summary>Whether an action name is one a widget may use: letters, digits, "-", "_", ":", up to 40.</summary>
+    public static bool IsAction(string action)
+        => action.Length is > 0 and <= 40 && action.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or ':');
+
+    private static string ActionOf(JsonObject o)
+    {
+        string action = Str(o, "action");
+        if (!IsAction(action)) throw new InvalidViewException($"action \"{action}\" is not a valid name");
+        return action;
+    }
+
+    private static string Counted(string text, Budget budget, int max = MaxText)
+    {
+        if (text.Length > max) text = text[..max];
+        budget.Text += text.Length;
+        if (budget.Text > MaxTotalText) throw new InvalidViewException($"more than {MaxTotalText} characters of text");
+        return text;
     }
 
     private sealed class Budget
@@ -185,14 +212,18 @@ public static class ViewTree
                 clean["size"] = Clamp(Num(o, "size", 4), 0, 64);
                 break;
             case "button":
-            {
-                string action = Str(o, "action");
-                if (action.Length is 0 or > 40 || !action.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or ':'))
-                    throw new InvalidViewException($"button action \"{action}\" is not a valid name");
-                clean["action"] = action;
+                clean["action"] = ActionOf(o);
                 clean["child"] = Clean(o["child"], depth + 1, budget);
                 break;
-            }
+            case "input":
+                clean["action"] = ActionOf(o);
+                clean["text"] = Counted(Str(o, "text"), budget);
+                clean["hint"] = Counted(Str(o, "hint"), budget);
+                break;
+            case "wrap":
+                clean["text"] = Counted(Str(o, "text"), budget, MaxText * 3);
+                clean["tone"] = OneOf(Str(o, "tone"), Tones, "default");
+                break;
             default:
                 throw new InvalidViewException($"unknown node kind \"{kind}\"");
         }

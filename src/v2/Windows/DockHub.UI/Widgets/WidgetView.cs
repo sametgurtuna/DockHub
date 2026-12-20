@@ -24,9 +24,18 @@ public sealed class WidgetView
     private string? _shape;
     private JsonObject? _tree;
     private Palette _palette = Palette.Dark;
+    private readonly bool _interactive;
 
-    public WidgetView()
+    /// <summary>A button was pressed or Enter typed in a text box (with its text), in an interactive view.</summary>
+    public event Action<string, string?>? Pressed;
+
+    /// <summary>
+    /// <paramref name="interactive"/>: drawn in a window that takes clicks and keys (a widget's panel), so buttons
+    /// light up and press by themselves, and text boxes take typing. The dock's own widgets are not: the dock hit-tests.
+    /// </summary>
+    public WidgetView(bool interactive = false)
     {
+        _interactive = interactive;
         _root.HorizontalAlignment = HorizontalAlignment.Stretch;
         _root.VerticalAlignment = VerticalAlignment.Stretch;
     }
@@ -194,11 +203,49 @@ public sealed class WidgetView
             case "button":
             {
                 var content = node["child"] is JsonObject child ? Build(child, horizontalParent) : new Grid();
-                var host = new Grid { Background = Brushes.Of(0x00000000) };
-                host.Children.Add(content);
-                _buttons.Add((host, Str(node, "action")));
+                var host = new Border { Background = Brushes.Of(0x00000000), Child = content };
+                string action = Str(node, "action");
+                _buttons.Add((host, action));
+                if (_interactive)
+                {
+                    host.Padding = new Thickness(6, 4, 6, 4);
+                    host.CornerRadius = new CornerRadius(Radius.Small);
+                    var kit = new Kit(_palette);
+                    kit.Hover(host, () => Pressed?.Invoke(action, null));
+                }
                 return host;
             }
+            case "input":
+            {
+                string action = Str(node, "action");
+                var box = new TextBox
+                {
+                    Text = Str(node, "text"),
+                    PlaceholderText = Str(node, "hint"),
+                    MinWidth = 180,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    IsEnabled = _interactive,
+                };
+                box.KeyDown += (_, e) =>
+                {
+                    if (e.Key != Windows.System.VirtualKey.Enter) return;
+                    e.Handled = true;
+                    string text = box.Text;
+                    box.Text = "";
+                    Pressed?.Invoke(action, text);
+                };
+                return box;
+            }
+            case "wrap":
+                return new TextBlock
+                {
+                    Text = Str(node, "text"),
+                    FontSize = TypeRamp.Size("body"),
+                    Foreground = Brushes.Of(_palette.Tone(Str(node, "tone"))),
+                    TextWrapping = TextWrapping.Wrap,
+                    MaxWidth = 300,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                };
             default:
                 return new Grid();
         }
@@ -250,7 +297,18 @@ public sealed class WidgetView
                 break;
             }
             case "button":
-                if (node["child"] is JsonObject content && element is Grid host && host.Children.Count == 1) Patch((FrameworkElement)host.Children[0], content);
+                if (node["child"] is JsonObject content && element is Border { Child: FrameworkElement inner }) Patch(inner, content);
+                break;
+            case "wrap":
+            {
+                var text = (TextBlock)element;
+                string value = Str(node, "text");
+                if (text.Text != value) text.Text = value;
+                break;
+            }
+            case "input":
+                // What the user is typing stays; the widget's text only fills an empty box.
+                if (element is TextBox box && box.FocusState == FocusState.Unfocused && box.Text.Length == 0) box.Text = Str(node, "text");
                 break;
         }
     }

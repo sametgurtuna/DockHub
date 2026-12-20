@@ -76,6 +76,11 @@ internal sealed class AppHost
     /// <summary>What a widget last drew (a dock that gets the widget later shows it at once).</summary>
     public (double Width, JsonObject Root)? LastWidgetView(string id) => _widgetViews.TryGetValue(id, out var v) ? v : null;
 
+    private readonly Dictionary<string, JsonObject> _widgetPanels = [];
+
+    /// <summary>The panel a widget sent with its last view, if it has one.</summary>
+    public JsonObject? LastWidgetPanel(string id) => _widgetPanels.GetValueOrDefault(id);
+
     /// <summary>1.x's media notch, while it is on.</summary>
     public NotchWindow? Notch { get; private set; }
 
@@ -535,6 +540,8 @@ internal sealed class AppHost
             ["language"] = Shared.Language.ToString(),
             // On a side edge widgets get a square: they draw their small layouts.
             ["compact"] = DockGeometry.IsVertical(Shared.Edge),
+            // Widgets keep their data where 1.x keeps it (notes, tasks, habits), beside config.json.
+            ["data"] = Program.Paths.Data,
         };
         Widgets.Run(instances, globals, PowerProfile.Saving);
     }
@@ -545,6 +552,16 @@ internal sealed class AppHost
         {
             case WidgetViewEvent view:
                 _widgetViews[view.Id] = (view.Width, view.Root);
+                if (view.Panel is { } panel)
+                {
+                    _widgetPanels[view.Id] = panel;
+                    if (global::DockHub.Dock.WidgetPanelWindow.Current is { } open && open.Id == view.Id) open.Show(panel);
+                }
+                else
+                {
+                    _widgetPanels.Remove(view.Id);
+                    if (global::DockHub.Dock.WidgetPanelWindow.Current is { } open && open.Id == view.Id) open.Close();
+                }
                 foreach (var dock in Docks) dock.ShowWidget(view.Id, view.Width, view.Root);
                 Bar?.ShowWidget(view.Id, view.Width, view.Root);
                 break;
@@ -559,6 +576,7 @@ internal sealed class AppHost
                 if (error.Disabled)
                 {
                     _widgetViews.Remove(error.Id);
+                    _widgetPanels.Remove(error.Id);
                     foreach (var dock in Docks) dock.WidgetStopped(error.Id);
                     Bar?.WidgetStopped(error.Id);
                 }

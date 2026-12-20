@@ -9,7 +9,8 @@ namespace DockHub.Core.Protocol;
 /// </summary>
 public static class WidgetProtocol
 {
-    public const int Version = 1;
+    /// <summary>2: panels, text boxes and paragraphs (input, wrap), and an action's text.</summary>
+    public const int Version = 2;
 
     /// <summary>The longest line either side accepts; longer ones are dropped.</summary>
     public const int MaxLineBytes = 256 * 1024;
@@ -26,7 +27,7 @@ public static class WidgetProtocol
 
     public const string Heartbeat = "heartbeat";
 
-    /// <summary>{ id, width, root }: a widget instance's view (see <see cref="ViewTree"/>).</summary>
+    /// <summary>{ id, width, root, panel? }: a widget instance's view and its panel (see <see cref="ViewTree"/>).</summary>
     public const string View = "view";
 
     /// <summary>{ id?, message }: a widget failed; the others keep running.</summary>
@@ -40,7 +41,7 @@ public static class WidgetProtocol
     /// <summary>{ instances: [{ id, type, variant, settings }], saving }: run exactly these widgets.</summary>
     public const string Run = "run";
 
-    /// <summary>{ id, action, args? }: the user pressed something in a widget.</summary>
+    /// <summary>{ id, action, text? }: the user pressed something in a widget, or pressed Enter in a text box.</summary>
     public const string Action = "action";
 
     /// <summary>{ saving }: power saving turned on or off; widgets update less often while it is on.</summary>

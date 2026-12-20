@@ -50,7 +50,8 @@ public sealed class WidgetRunner : IDisposable
                 Run(message);
                 break;
             case WidgetProtocol.Action when message.GetString("id") is { } id && message.GetString("action") is { } action:
-                Call(id, w => w.OnAction(action));
+                if (message.GetString("text") is { } text) Call(id, w => w.OnInput(action, text));
+                else Call(id, w => w.OnAction(action));
                 break;
             case WidgetProtocol.Power:
                 SetPower(message.GetBool("saving", false));
@@ -223,13 +224,16 @@ public sealed class WidgetRunner : IDisposable
         /// <summary>The dock's entry is what this instance runs with (its own saved settings included).</summary>
         public bool SameAs(JsonObject other) => other.ToJsonString() == _entry;
 
-        public void Show(JsonObject view, double width)
+        public void Show(JsonObject view, double width, JsonObject? panel = null)
         {
             if (Stopped) return;
             var clean = ViewTree.Validate(view, out string? error);
             if (clean is null) throw new InvalidOperationException("view refused: " + error);
+            JsonObject? cleanPanel = null;
+            if (panel is not null && (cleanPanel = ViewTree.Validate(panel, out string? panelError)) is null)
+                throw new InvalidOperationException("panel refused: " + panelError);
             width = Math.Clamp(double.IsFinite(width) ? width : 80, 24, 480);
-            string text = clean.ToJsonString() + "|" + width;
+            string text = clean.ToJsonString() + "|" + width + "|" + cleanPanel?.ToJsonString();
             if (text == _lastView) return;
             _lastView = text;
             Runner._send(WidgetProtocol.Message(WidgetProtocol.View, m =>
@@ -237,7 +241,60 @@ public sealed class WidgetRunner : IDisposable
                 m["id"] = Id;
                 m["width"] = width;
                 m["root"] = clean;
+                if (cleanPanel is not null) m["panel"] = cleanPanel;
             }));
+        }
+
+        /// <summary>Data files when the dock sent no data folder (tests): kept in memory.</summary>
+        private static readonly Dictionary<string, string> s_memory = [];
+
+        private string DataName(string? name)
+        {
+            name ??= kind.Id + "-" + Id;
+            return string.Concat(name.Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.' ? c : '_'));
+        }
+
+        public JsonObject LoadData(string? name = null)
+        {
+            string file = DataName(name);
+            try
+            {
+                string? text;
+                if (Globals.DataDir is { } dir)
+                {
+                    string path = Path.Combine(dir, file + ".json");
+                    text = File.Exists(path) ? File.ReadAllText(path) : null;
+                }
+                else lock (s_memory) text = s_memory.GetValueOrDefault(file);
+                return text is null ? [] : JsonNode.Parse(text, documentOptions: new() { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject ?? [];
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                Log("data " + file + ": " + e.Message);
+                return [];
+            }
+        }
+
+        public void SaveData(JsonObject data, string? name = null)
+        {
+            string file = DataName(name);
+            string text = data.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+            if (Globals.DataDir is not { } dir)
+            {
+                lock (s_memory) s_memory[file] = text;
+                return;
+            }
+            try
+            {
+                Directory.CreateDirectory(dir);
+                string path = Path.Combine(dir, file + ".json"), temp = path + ".tmp";
+                File.WriteAllText(temp, text);
+                File.Move(temp, path, overwrite: true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                Log("data " + file + ": " + e.Message);
+            }
         }
 
         public void SaveSettings()

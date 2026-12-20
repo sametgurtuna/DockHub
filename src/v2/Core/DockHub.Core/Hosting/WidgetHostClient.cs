@@ -127,7 +127,12 @@ public sealed class WidgetHostClient : IDisposable
         }
     }
 
-    public void Press(string id, string action) => Send(WidgetProtocol.Message(WidgetProtocol.Action, m => { m["id"] = id; m["action"] = action; }));
+    public void Press(string id, string action, string? text = null) => Send(WidgetProtocol.Message(WidgetProtocol.Action, m =>
+    {
+        m["id"] = id;
+        m["action"] = action;
+        if (text is not null) m["text"] = text.Length > 2000 ? text[..2000] : text;
+    }));
 
     public void SetPower(bool saving)
     {
@@ -242,7 +247,10 @@ public sealed class WidgetHostClient : IDisposable
                         _fault = null;
                     }
                     double width = message["width"] is JsonValue w && w.TryGetValue(out double d) ? d : 80;
-                    raised = new WidgetViewEvent(id, width, root);
+                    JsonObject? panel = null;
+                    if (message["panel"] is JsonObject sent && (panel = ViewTree.Validate(sent, out string? panelError)) is null)
+                        Log.Warn($"widget {id}: panel refused: {panelError}");
+                    raised = new WidgetViewEvent(id, width, root, panel);
                     break;
                 case WidgetProtocol.Error when Text(message, "id") is { } id:
                     bool disabled = message["disabled"] is JsonValue dv && dv.TryGetValue(out bool b) && b;

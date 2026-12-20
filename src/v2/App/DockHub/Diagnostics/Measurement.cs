@@ -81,6 +81,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_startMenu is not null) result["startMenu"] = _startMenu;
             if (_assistant is not null) result["assistant"] = _assistant;
             if (_topBar is not null) result["topBar"] = _topBar;
+            if (_widgets is not null) result["widgets"] = _widgets;
             if (_displayDocks is not null) result["displayDocks"] = _displayDocks;
             if (_snap is not null) result["snap"] = _snap;
             if (_zones is not null) result["zones"] = _zones;
@@ -197,6 +198,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await StartMenuTest();
         await AssistantTest();
         await TopBarTest();
+        await WidgetsTest();
         await DisplayDocksTest();
         await AutoHide();
     }
@@ -914,6 +916,103 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     }
 
     private string? _topBar;
+
+    /// <summary>
+    /// Faz 5's widgets: a row of them on the dock, then a to do widget's panel: opened by a click, two tasks typed in,
+    /// one ticked off, and closed. Everything is taken off again, the data file too.
+    /// </summary>
+    private async Task WidgetsTest()
+    {
+        var shared = host.Shared;
+        var parts = new List<string>();
+        var added = new List<DockItemNode>();
+        string? todoFile = null;
+        try
+        {
+            (string Type, string Variant)[] row = [("world-clock", "multi"), ("focus", "default"), ("hydration", "progress"), ("habits", "rings"),
+                ("event-countdown", "next"), ("time-progress", "bar"), ("countdown", "default"), ("chance", "dice")];
+            foreach (var (type, variant) in row)
+            {
+                var node = DockItemNode.NewWidget(type, variant);
+                shared.AddItem(node);
+                added.Add(node);
+            }
+            await Until(() => added.All(n => host.LastWidgetView(n.Id) is not null), TimeSpan.FromSeconds(6));
+            await Task.Delay(1200);
+            parts.Add($"drawn {added.Count(n => host.LastWidgetView(n.Id) is not null)} of {added.Count}, with panels {added.Count(n => host.LastWidgetPanel(n.Id) is not null)}");
+            Shot("dock-widgets");
+            foreach (var node in added) shared.RemoveItem(node.Id);
+            added.Clear();
+            await Task.Delay(800);
+
+            var todo = DockItemNode.NewWidget("todo", "list");
+            shared.AddItem(todo);
+            added.Add(todo);
+            todoFile = Path.Combine(Program.Paths.Data, $"todo-{todo.Id}.json");
+            await Until(() => host.LastWidgetPanel(todo.Id) is not null, TimeSpan.FromSeconds(4));
+            await Task.Delay(800);
+            host.Dock.SimulatePress(todo.Id);
+            await Until(() => Dock.WidgetPanelWindow.Current is not null, TimeSpan.FromSeconds(3));
+            await Task.Delay(600);
+            if (Dock.WidgetPanelWindow.Current is not { } panel)
+            {
+                parts.Add("the to do panel didn't open");
+                return;
+            }
+            var p = panel.Rect;
+            parts.Add($"panel at {p.X},{p.Y} {p.Width}x{p.Height}, above the dock: {p.Y + p.Height <= host.Dock.WindowRect.Y + 4}: {panel.Summary}");
+            panel.Press("add", "Buy milk");
+            await Task.Delay(500);
+            panel.Press("add", "Water the plants");
+            await Until(() => panel.Summary.Contains("Water the plants"), TimeSpan.FromSeconds(3));
+            await Task.Delay(500);
+            parts.Add($"two typed: {panel.Summary}");
+            var shotRect = panel.Rect;
+            int m = (int)(24 * host.Dock.DpiScale);
+            Save("widget-panel-todo", new Win32.RECT { Left = shotRect.X - m, Top = shotRect.Y - m, Right = shotRect.X + shotRect.Width + m, Bottom = host.Dock.WindowRect.Y + host.Dock.WindowRect.Height + m });
+            string? first = File.Exists(todoFile) && JsonNode.Parse(File.ReadAllText(todoFile))?["items"] is JsonArray items && items.Count > 0
+                ? items[0]?["id"]?.GetValue<string>() : null;
+            if (first is not null)
+            {
+                panel.Press("done:" + first);
+                await Until(() => !panel.Summary.Contains("Buy milk") || panel.Summary.Contains("Bring back"), TimeSpan.FromSeconds(3));
+                await Task.Delay(400);
+                parts.Add($"ticked: {panel.Summary}");
+            }
+            else parts.Add($"no data file at {todoFile}");
+            panel.Close();
+            await Task.Delay(400);
+            parts.Add($"closed: {Dock.WidgetPanelWindow.Current is null}, dock shows \"{string.Join(" ", host.LastWidgetView(todo.Id) is { } v ? Texts(v.Root) : [])}\"");
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: widgets", e);
+        }
+        finally
+        {
+            Dock.WidgetPanelWindow.Current?.Close();
+            foreach (var node in added) shared.RemoveItem(node.Id);
+            try { if (todoFile is not null) File.Delete(todoFile); } catch (IOException) { }
+            _widgets ??= string.Join(", ", parts);
+        }
+        await Task.Delay(500);
+    }
+
+    private static IEnumerable<string> Texts(JsonNode? node)
+    {
+        if (node is JsonObject o)
+        {
+            if (o["text"] is JsonValue v && v.TryGetValue(out string? s) && s.Length > 0) yield return s;
+            foreach (var pair in o)
+                foreach (string t in Texts(pair.Value)) yield return t;
+        }
+        else if (node is JsonArray a)
+            foreach (var child in a)
+                foreach (string t in Texts(child)) yield return t;
+    }
+
+    private string? _widgets;
 
     /// <summary>
     /// 1.x's docks on every display. The CI machine has one display: the setting is turned on (no dock should open),

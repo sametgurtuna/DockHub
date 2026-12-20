@@ -44,4 +44,14 @@ public static class View
     public static JsonObject Spacer(double size) => new() { ["k"] = "spacer", ["size"] = size };
 
     public static JsonObject Button(string action, JsonObject child) => new() { ["k"] = "button", ["action"] = action, ["child"] = child };
+
+    /// <summary>A text box (panels only). Enter sends <paramref name="action"/> with what was typed.</summary>
+    public static JsonObject Input(string action, string text = "", string hint = "")
+        => new() { ["k"] = "input", ["action"] = action, ["text"] = text, ["hint"] = hint };
+
+    /// <summary>A paragraph that breaks into lines (panels only).</summary>
+    public static JsonObject Wrap(string text, string tone = "default") => new() { ["k"] = "wrap", ["text"] = text, ["tone"] = tone };
+
+    /// <summary>The button that opens the widget's panel; the dock handles it.</summary>
+    public const string OpenPanel = "panel";
 }

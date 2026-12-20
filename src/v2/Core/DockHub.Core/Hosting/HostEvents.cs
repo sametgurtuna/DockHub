@@ -23,7 +23,8 @@ public enum HostState
 /// <summary>Something the widget process said or did. Raised on a pool thread: the dock moves it to its UI thread.</summary>
 public abstract record HostEvent;
 
-public sealed record WidgetViewEvent(string Id, double Width, JsonObject Root) : HostEvent;
+/// <summary>A widget's view, and its panel if it has one.</summary>
+public sealed record WidgetViewEvent(string Id, double Width, JsonObject Root, JsonObject? Panel = null) : HostEvent;
 
 /// <summary>A widget failed. With Disabled, it won't run again until DockHub restarts.</summary>
 public sealed record WidgetErrorEvent(string Id, string Message, bool Disabled) : HostEvent;

@@ -22,11 +22,17 @@ public abstract class Widget
     /// <summary>A button in the view was pressed; <paramref name="action"/> is its name.</summary>
     public virtual void OnAction(string action) { }
 
+    /// <summary>Enter was pressed in a text box of the panel; <paramref name="text"/> is what it held.</summary>
+    public virtual void OnInput(string action, string text) { }
+
     /// <summary>Power saving turned on or off. Timers made with Every adjust by themselves.</summary>
     public virtual void OnPowerChanged() { }
 
     /// <summary>The widget was removed or the process is stopping. Timers stop by themselves.</summary>
     public virtual void Stop() { }
+
+    /// <summary>English or Turkish, by DockHub's language setting (System follows Windows).</summary>
+    protected string T(string english, string turkish) => Context.Globals.Turkish ? turkish : english;
 }
 
 /// <summary>What a widget can do.</summary>
@@ -44,10 +50,22 @@ public interface IWidgetContext
 
     bool PowerSaving { get; }
 
-    /// <summary>Shows a view tree, <paramref name="width"/> DIP wide on the dock. Sending the same view again costs nothing.</summary>
-    void Show(JsonObject view, double width);
+    /// <summary>
+    /// Shows a view tree, <paramref name="width"/> DIP wide on the dock, and the bigger <paramref name="panel"/> a click
+    /// opens (a button with the action "panel", or anywhere on a widget without buttons). Sending the same again costs nothing.
+    /// </summary>
+    void Show(JsonObject view, double width, JsonObject? panel = null);
 
     void SaveSettings();
+
+    /// <summary>
+    /// The widget's data file, kept beside config.json in the data folder as 1.x keeps it ("todo-&lt;item id&gt;" by
+    /// default, so 1.x's notes, tasks and habits come up in 2.0). An empty object when there is none.
+    /// </summary>
+    JsonObject LoadData(string? name = null);
+
+    /// <summary>Writes the data file (whole, then swapped in, so a crash never leaves half of it).</summary>
+    void SaveData(JsonObject data, string? name = null);
 
     /// <summary>
     /// Calls <paramref name="tick"/> every interval on the widget thread. With <paramref name="followsPower"/>, the
@@ -63,15 +81,24 @@ public interface IWidgetContext
 /// gets a square as wide as the bar is thick, so it draws a smaller layout (as 1.x's widgets do there). When these
 /// change, the widgets are started again.
 /// </summary>
-public sealed record WidgetGlobals(string TimeFormat, string Language, bool Compact = false)
+public sealed record WidgetGlobals(string TimeFormat, string Language, bool Compact = false, string? DataDir = null)
 {
     public static readonly WidgetGlobals Default = new("System", "System");
 
     public static WidgetGlobals From(JsonObject? o) => o is null
         ? Default
-        : new(o.GetString("timeFormat") ?? "System", o.GetString("language") ?? "System", o.GetBool("compact", false));
+        : new(o.GetString("timeFormat") ?? "System", o.GetString("language") ?? "System", o.GetBool("compact", false), o.GetString("data"));
 
-    public JsonObject ToJson() => new() { ["timeFormat"] = TimeFormat, ["language"] = Language, ["compact"] = Compact };
+    /// <summary>Turkish words: the setting says so, or it is System and Windows speaks Turkish.</summary>
+    public bool Turkish => Language == "Turkish"
+        || (Language == "System" && System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr");
+
+    public JsonObject ToJson()
+    {
+        var o = new JsonObject { ["timeFormat"] = TimeFormat, ["language"] = Language, ["compact"] = Compact };
+        if (DataDir is not null) o["data"] = DataDir;
+        return o;
+    }
 }
 
 /// <summary>A kind of widget: its id (as stored in config.json), its name and its variants, the first being the default.</summary>

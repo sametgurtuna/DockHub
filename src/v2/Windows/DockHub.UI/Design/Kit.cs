@@ -15,7 +15,8 @@ public sealed class Kit(Palette palette)
 {
     public static readonly FontFamily IconFont = new(Glyphs.FontFamily);
 
-    public Palette Palette { get; } = palette;
+    /// <summary>The colors: a surface that recolors in place (the notch) sets a new palette; hovers read it as they happen.</summary>
+    public Palette Palette { get; set; } = palette;
 
     // ---------------------------------------------------------------- Text
 

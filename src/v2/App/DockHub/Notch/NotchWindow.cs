@@ -43,9 +43,9 @@ namespace DockHub.Notch;
 internal sealed class NotchWindow
 {
     private const double W = NotchRules.WindowWidth, H = NotchRules.WindowHeight;
-    private const uint BlackPill = 0xFF0E0F12, GreenAccent = 0xFF63E68A;
     private static readonly double[] BarPeriods = [0.62, 0.48, 0.71];
-    private static readonly FontFamily IconFont = new(Glyphs.FontFamily);
+    private static readonly FontFamily IconFont = Kit.IconFont;
+    private readonly Kit _kit = new(NotchPalette.For(NotchStyle.Black, Palette.Dark, null, null));
     private const double VolumeTop = 164, VolumeSliderLeft = 54;
 
     private readonly AppHost _host;
@@ -116,7 +116,7 @@ internal sealed class NotchWindow
     private float _barsStill = 0.3f;
     private double _scale = 1, _dpi = 1;
     private (int X, int Y, int W, int H) _region = (-1, -1, -1, -1);
-    private uint _text = 0xFFFFFFFF, _dim = 0xFFA6ADB7, _faint = 0x40FFFFFF, _accent = GreenAccent;
+    private uint _text = 0xFFFFFFFF, _dim = 0xFFA6ADB7, _faint = 0x40FFFFFF, _accent = NotchPalette.Green;
 
     public NotchWindow(AppHost host, MediaSessions sessions)
     {
@@ -316,7 +316,10 @@ internal sealed class NotchWindow
     public uint? CoverColor => _coverColor;
 
     public bool HasCover => _coverBytes is not null && _covers.Count > 0 && _covers[0].Background is ImageBrush;
-    public uint PillColor { get; private set; } = BlackPill;
+    public uint PillColor { get; private set; } = NotchPalette.BlackPill;
+
+    /// <summary>The notch's accent now (the measurement reads it).</summary>
+    public uint Accent => _accent;
 
     /// <summary>Shows made-up media instead of what plays (measurement); null goes back to the real player.</summary>
     public void Simulate(MediaInfo? media)
@@ -1030,22 +1033,10 @@ internal sealed class NotchWindow
     /// <summary>Colors from the style setting: the cover's, black, or the dock's theme.</summary>
     public void Recolor()
     {
-        var palette = _host.Dock.Palette;
-        uint pill = BlackPill, accent = GreenAccent;
-        (_text, _dim, _faint) = (0xFFFFFFFF, 0xFFA6ADB7, 0x40FFFFFF);
-        switch (_host.Shared.MediaNotchStyle)
-        {
-            case NotchStyle.Theme:
-                pill = palette.Surface | 0xFF000000;
-                accent = palette.Accent;
-                (_text, _dim, _faint) = (palette.Text, palette.TextDim, palette.TextFaint);
-                break;
-            case NotchStyle.CoverColor when _coverColor is { } color:
-                pill = CoverColors.Background(color);
-                accent = CoverColors.Accent(color);
-                break;
-        }
-        _accent = accent;
+        var palette = NotchPalette.For(_host.Shared.MediaNotchStyle, _host.Dock.Palette, _coverColor, Accents.Parse(_host.Shared.ThemeAccent));
+        _kit.Palette = palette;
+        (_text, _dim, _faint, _accent) = (palette.Text, palette.TextDim, palette.TextFaint, palette.Accent);
+        uint pill = palette.Surface;
         PillColor = pill;
         _shape.Background = Brushes.Of(pill);
         foreach (var t in new[] { _compactTitle, _title }) t.Foreground = Brushes.Of(_text);
@@ -1223,15 +1214,12 @@ internal sealed class NotchWindow
         return panel;
     }
 
-    private static TextBlock Text(double size, bool bold, double width) => new()
+    private TextBlock Text(double size, bool bold, double width)
     {
-        FontSize = size,
-        FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
-        Width = width,
-        TextTrimming = TextTrimming.CharacterEllipsis,
-        TextWrapping = TextWrapping.NoWrap,
-        MaxLines = 1,
-    };
+        var text = _kit.Text("", size, strong: bold);
+        text.Width = width;
+        return text;
+    }
 
     private Border Button(string glyph, double size, Action action)
     {
@@ -1255,13 +1243,10 @@ internal sealed class NotchWindow
         return (button, glyph);
     }
 
-    private static void Hook(Border button, Action action, uint? rest, uint? hover)
+    /// <summary>A notch button: lit under the pointer in the notch's own highlight (rest is its color without), used on release.</summary>
+    private void Hook(Border button, Action action, uint? rest, uint? hover)
     {
-        if (rest is { } r && hover is { } h)
-        {
-            button.PointerEntered += (_, _) => button.Background = Brushes.Of(h);
-            button.PointerExited += (_, _) => button.Background = Brushes.Of(r);
-        }
+        if (rest is { } r && hover is not null) _kit.Hover(button, null, () => r);
         button.PointerReleased += (_, e) =>
         {
             e.Handled = true;

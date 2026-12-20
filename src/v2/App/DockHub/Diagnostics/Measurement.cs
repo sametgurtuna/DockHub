@@ -137,6 +137,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             shared.ThemeAccent = "#FF7EB6";
             await Task.Delay(700);
             parts.Add($"pink dark: {DockHub.Core.Design.Accents.Format(dock.Palette.Accent)}");
+            if (host.Notch is { } notch) parts.Add($"notch: {DockHub.Core.Design.Accents.Format(notch.Accent)}");
             Shot("dock-accent");
             // The settings take the accent too: their switches and sliders, and the chosen swatch.
             if (DockHub.Settings.SettingsWindow.Open(host, "look") is { } look)
@@ -154,6 +155,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             shared.Theme = theme;
             shared.ThemeAccent = null;
             await Task.Delay(700);
+            if (host.Notch is { } after) parts.Add($"notch after: {DockHub.Core.Design.Accents.Format(after.Accent)}");
             parts.Add($"back to windows: {DockHub.Core.Design.Accents.Format(dock.Palette.Accent)}, written: {shared.ThemeAccent ?? "none"}");
             _accent = string.Join(", ", parts);
         }

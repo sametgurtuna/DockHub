@@ -37,11 +37,11 @@ namespace DockHub.Notch;
 internal sealed class SideIndicatorWindow
 {
     private const double W = Rules.LargeWidth, H = Rules.LargeHeight;
-    private const uint BlackPill = 0xFF0E0F12, GreenAccent = 0xFF63E68A;
     private const double TrackTop = 64, TrackHeight = 98, TrackWidth = 8;
     private const double RowWidth = Rules.MixerWidth - Rules.ColumnWidth - 18;
     private const double RowSlider = RowWidth - 40 - 34 - 34;
-    private static readonly FontFamily IconFont = new(Glyphs.FontFamily);
+    private static readonly FontFamily IconFont = Kit.IconFont;
+    private readonly Kit _kit = new(NotchPalette.For(NotchStyle.Black, Palette.Dark, null, null));
 
     /// <summary>What the column shows: an icon, the level (0-1), its words, the wheel's step and a way to change it.</summary>
     public sealed record Level(string Glyph, double Value, string Caption, string Name, double Step, Action<double>? Set);
@@ -80,7 +80,7 @@ internal sealed class SideIndicatorWindow
     private bool _shown, _pointerIn, _dragging, _menuOpen, _closed;
     private double _dpi = 1;
     private (int X, int Y, int W, int H) _region = (-1, -1, -1, -1);
-    private uint _text = 0xFFFFFFFF, _dim = 0xFFA6ADB7, _faint = 0x40FFFFFF, _accent = GreenAccent;
+    private uint _text = 0xFFFFFFFF, _dim = 0xFFA6ADB7, _faint = 0x40FFFFFF, _accent = NotchPalette.Green;
 
     public SideIndicatorWindow(AppHost host)
     {
@@ -622,7 +622,7 @@ internal sealed class SideIndicatorWindow
             Place(root, _percent, 40 + RowSlider + 2, 16);
             _muteGlyph = new FontIcon { Glyph = "\uE995", FontFamily = IconFont, FontSize = 12, Foreground = Brushes.Of(owner._text) };
             var mute = new Border { Width = 30, Height = 28, CornerRadius = new CornerRadius(8), Background = Brushes.Of(0x00FFFFFF), Child = _muteGlyph };
-            Hook(mute, ToggleMute, hover: true);
+            owner.Hook(mute, ToggleMute, hover: true);
             Place(root, mute, RowWidth - 30, 9);
 
             // The wheel over an app changes that app, not the system volume.
@@ -761,22 +761,10 @@ internal sealed class SideIndicatorWindow
     /// <summary>The notch's colors: the cover's, black, or the dock's theme.</summary>
     public void Recolor()
     {
-        var palette = _host.Dock.Palette;
-        uint pill = BlackPill, accent = GreenAccent;
-        (_text, _dim, _faint) = (0xFFFFFFFF, 0xFFA6ADB7, 0x40FFFFFF);
-        switch (_host.Shared.MediaNotchStyle)
-        {
-            case NotchStyle.Theme:
-                pill = palette.Surface | 0xFF000000;
-                accent = palette.Accent;
-                (_text, _dim, _faint) = (palette.Text, palette.TextDim, palette.TextFaint);
-                break;
-            case NotchStyle.CoverColor when _host.Notch?.CoverColor is { } color:
-                pill = CoverColors.Background(color);
-                accent = CoverColors.Accent(color);
-                break;
-        }
-        _accent = accent;
+        var palette = NotchPalette.For(_host.Shared.MediaNotchStyle, _host.Dock.Palette, _host.Notch?.CoverColor, Accents.Parse(_host.Shared.ThemeAccent));
+        _kit.Palette = palette;
+        (_text, _dim, _faint, _accent) = (palette.Text, palette.TextDim, palette.TextFaint, palette.Accent);
+        uint pill = palette.Surface;
         _shape.Background = Brushes.Of(pill);
         _mixerGlyph.Foreground = _icon.Foreground = _outputGlyph.Foreground = Brushes.Of(_text);
         _caption.Foreground = _mixerTitle.Foreground = _outputName.Foreground = Brushes.Of(_text);
@@ -860,13 +848,9 @@ internal sealed class SideIndicatorWindow
         parent.Children.Add(child);
     }
 
-    private static void Hook(Border button, Action action, bool hover)
+    private void Hook(Border button, Action action, bool hover)
     {
-        if (hover)
-        {
-            button.PointerEntered += (_, _) => button.Background = Brushes.Of(0x22FFFFFF);
-            button.PointerExited += (_, _) => button.Background = Brushes.Of(0x00FFFFFF);
-        }
+        if (hover) _kit.Hover(button, null, () => 0x00FFFFFF);
         button.PointerPressed += (_, e) => e.Handled = true;
         button.PointerReleased += (_, e) =>
         {

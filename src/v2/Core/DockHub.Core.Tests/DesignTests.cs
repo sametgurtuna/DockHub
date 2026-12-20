@@ -175,3 +175,31 @@ public class DesignLanguageTests
         return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
     }
 }
+
+public class NotchPaletteTests
+{
+    [Fact]
+    public void Black_pill_keeps_1x_green_until_an_accent_is_chosen()
+    {
+        var black = DockHub.Core.Media.NotchPalette.For(DockHub.Core.Media.NotchStyle.Black, Palette.Light, null, null);
+        Assert.Equal(DockHub.Core.Media.NotchPalette.BlackPill, black.Surface);
+        Assert.Equal(DockHub.Core.Media.NotchPalette.Green, black.Accent);
+        Assert.Equal(0xFFFFFFFFu, black.Text);
+        var pink = DockHub.Core.Media.NotchPalette.For(DockHub.Core.Media.NotchStyle.Black, Palette.Light, null, 0xFFD6336C);
+        Assert.Equal(0xFFFF7EB6u, pink.Accent);
+    }
+
+    [Fact]
+    public void Cover_and_theme_styles()
+    {
+        var cover = DockHub.Core.Media.NotchPalette.For(DockHub.Core.Media.NotchStyle.CoverColor, Palette.Dark, 0xFF3366CC, null);
+        Assert.Equal(DockHub.Core.Media.CoverColors.Background(0xFF3366CC), cover.Surface);
+        Assert.Equal(DockHub.Core.Media.CoverColors.Accent(0xFF3366CC), cover.Accent);
+        var noCover = DockHub.Core.Media.NotchPalette.For(DockHub.Core.Media.NotchStyle.CoverColor, Palette.Dark, null, null);
+        Assert.Equal(DockHub.Core.Media.NotchPalette.BlackPill, noCover.Surface);
+        var theme = DockHub.Core.Media.NotchPalette.For(DockHub.Core.Media.NotchStyle.Theme, Palette.Light.WithAccent(0xFF1E9E5A), null, null);
+        Assert.Equal(Palette.Light.Text, theme.Text);
+        Assert.Equal(0xFF1E9E5Au, theme.Accent);
+        Assert.Equal(0xFFu, theme.Surface >> 24);
+    }
+}

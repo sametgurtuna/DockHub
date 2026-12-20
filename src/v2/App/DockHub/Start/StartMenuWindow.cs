@@ -60,6 +60,7 @@ internal sealed class StartMenuWindow
     private Palette _palette;
     private Kit _kit = new(Palette.Dark);
     private IReadOnlyList<RecentItem> _recent = [];
+    private string? _openFolder;
     private bool _acrylic, _activated, _closed;
     private int _holdOpen, _selected;
 
@@ -384,21 +385,29 @@ internal sealed class StartMenuWindow
         }
 
         var byId = s_apps.ToDictionary(a => a.Id, a => a, StringComparer.Ordinal);
-        var pinned = _host.V2.StartPinned.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
-        if (pinned.Count > 0)
+        var folders = _host.V2.StartFolders;
+        if (_openFolder is not null && folders.FirstOrDefault(f => f.Id == _openFolder) is { } open)
+        {
+            ShowFolder(open, byId);
+            return;
+        }
+        _openFolder = null;
+        // Pinned apps and folders, in their order; an app no longer installed is left out (and stays pinned).
+        var tiles = new List<Border>();
+        foreach (string id in _host.V2.StartPinned)
+        {
+            if (StartFolders.Find(folders, id) is { } folder)
+            {
+                var inside = folder.Apps.Where(byId.ContainsKey).Select(a => byId[a]).ToList();
+                if (inside.Count > 0) tiles.Add(FolderTile(folder, inside));
+            }
+            else if (byId.TryGetValue(id, out var app)) tiles.Add(Tile(app));
+        }
+        var pinned = _host.V2.StartPinned.Concat(folders.SelectMany(f => f.Apps)).Where(byId.ContainsKey).Select(id => byId[id]).ToList();
+        if (tiles.Count > 0)
         {
             _content.Children.Add(Heading(Strings.Pinned));
-            var grid = new Grid { ColumnSpacing = 4, RowSpacing = 4 };
-            for (int c = 0; c < PinnedColumns; c++) grid.ColumnDefinitions.Add(new ColumnDefinition());
-            for (int i = 0; i < pinned.Count; i++)
-            {
-                if (i % PinnedColumns == 0) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                var tile = Tile(pinned[i]);
-                Grid.SetColumn(tile, i % PinnedColumns);
-                Grid.SetRow(tile, i / PinnedColumns);
-                grid.Children.Add(tile);
-            }
-            _content.Children.Add(grid);
+            _content.Children.Add(TileGrid(tiles));
         }
 
         var frequent = StartUsage.Frequent(usage, s_apps, FrequentCount);
@@ -712,6 +721,96 @@ internal sealed class StartMenuWindow
         return row;
     }
 
+    private static Grid TileGrid(IReadOnlyList<Border> tiles)
+    {
+        var grid = new Grid { ColumnSpacing = 4, RowSpacing = 4 };
+        for (int c = 0; c < PinnedColumns; c++) grid.ColumnDefinitions.Add(new ColumnDefinition());
+        for (int i = 0; i < tiles.Count; i++)
+        {
+            if (i % PinnedColumns == 0) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetColumn(tiles[i], i % PinnedColumns);
+            Grid.SetRow(tiles[i], i / PinnedColumns);
+            grid.Children.Add(tiles[i]);
+        }
+        return grid;
+    }
+
+    /// <summary>A folder among the pinned apps: up to four of its apps small in a square, its name under it.</summary>
+    private Border FolderTile(StartFolder folder, IReadOnlyList<StartApp> apps)
+    {
+        var minis = new Grid { Width = 40, Height = 40, Padding = new Thickness(4), RowSpacing = 2, ColumnSpacing = 2 };
+        minis.ColumnDefinitions.Add(new ColumnDefinition());
+        minis.ColumnDefinitions.Add(new ColumnDefinition());
+        minis.RowDefinitions.Add(new RowDefinition());
+        minis.RowDefinitions.Add(new RowDefinition());
+        for (int i = 0; i < Math.Min(4, apps.Count); i++)
+        {
+            var mini = Icon(apps[i], 14);
+            Grid.SetColumn(mini, i % 2);
+            Grid.SetRow(mini, i / 2);
+            minis.Children.Add(mini);
+        }
+        var square = new Border { CornerRadius = new CornerRadius(Radius.Item), Background = Brushes.Of(_palette.Track), Child = minis, HorizontalAlignment = HorizontalAlignment.Center };
+        var name = _kit.Text(folder.Name, TypeRamp.Caption + 0.5);
+        name.HorizontalAlignment = HorizontalAlignment.Center;
+        var tile = _kit.Row(new StackPanel { Spacing = 2, Children = { square, name } }, new Thickness(Spacing.XS, Spacing.S, Spacing.XS, Spacing.S));
+        tile.CornerRadius = new CornerRadius(Radius.Item);
+        ToolTipService.SetToolTip(tile, folder.Name);
+        _kit.Hover(tile, () =>
+        {
+            _openFolder = folder.Id;
+            Fill();
+        });
+        return tile;
+    }
+
+    /// <summary>An open folder: back, its name to rename, and its apps.</summary>
+    private void ShowFolder(StartFolder folder, IReadOnlyDictionary<string, StartApp> byId)
+    {
+        var back = _kit.IconButton(Glyphs.ChevronLeft, Strings.Back, CloseFolder);
+        var name = new TextBox { Text = folder.Name, FontSize = TypeRamp.Title, MinWidth = 200, BorderThickness = new Thickness(0), Background = Brushes.Of(0x00000000) };
+        void Rename()
+        {
+            string text = name.Text.Trim();
+            if (text.Length == 0 || text == folder.Name) return;
+            folder.Name = text;
+            _host.Store.NotifyV2Changed();
+        }
+        name.LostFocus += (_, _) => Rename();
+        name.KeyDown += (_, e) =>
+        {
+            if (e.Key != VirtualKey.Enter) return;
+            e.Handled = true;
+            Rename();
+            _search.Focus(FocusState.Programmatic);
+        };
+        _content.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = Spacing.S, Margin = new Thickness(0, 0, 0, Spacing.S), Children = { back, name } });
+        var apps = folder.Apps.Where(byId.ContainsKey).Select(id => Tile(byId[id])).ToList();
+        _content.Children.Add(TileGrid(apps));
+        FolderName = folder.Name;
+    }
+
+    private void CloseFolder()
+    {
+        _openFolder = null;
+        FolderName = null;
+        Fill();
+        _search.Focus(FocusState.Programmatic);
+    }
+
+    /// <summary>The name of the folder open now (measurement).</summary>
+    public string? FolderName { get; private set; }
+
+    /// <summary>Puts an app in a new folder, or opens one (measurement).</summary>
+    public void FolderTest(string appName)
+    {
+        if (s_apps.FirstOrDefault(a => a.Name.Equals(appName, StringComparison.OrdinalIgnoreCase)) is not { } app) return;
+        if (!StartFolders.IsPinned(_host.V2.StartPinned, _host.V2.StartFolders, app.Id)) _host.V2.StartPinned.Add(app.Id);
+        var folder = StartFolders.Create(_host.V2.StartPinned, _host.V2.StartFolders, app.Id, Strings.NewFolderName);
+        _openFolder = folder.Id;
+        Fill();
+    }
+
     /// <summary>A file or folder used lately: its icon and name, and when it was used as the tooltip.</summary>
     private Border RecentRow(RecentItem item)
     {
@@ -757,16 +856,53 @@ internal sealed class StartMenuWindow
     private MenuFlyout Menu(StartApp app)
     {
         var menu = new MenuFlyout();
-        bool pinned = _host.V2.StartPinned.Contains(app.Id);
+        var v2 = _host.V2;
+        bool pinned = StartFolders.IsPinned(v2.StartPinned, v2.StartFolders, app.Id);
+        var inFolder = v2.StartFolders.FirstOrDefault(f => f.Apps.Contains(app.Id));
+        void Changed()
+        {
+            _host.Store.NotifyV2Changed();
+            Fill();
+        }
         var pin = new MenuFlyoutItem { Text = pinned ? Strings.UnpinFromStart : Strings.PinToStart, Icon = new FontIcon { Glyph = pinned ? Glyphs.Unpin : Glyphs.Pin } };
         pin.Click += (_, _) =>
         {
-            if (pinned) _host.V2.StartPinned.Remove(app.Id);
-            else _host.V2.StartPinned.Add(app.Id);
-            _host.Store.NotifyV2Changed();
-            Fill();
+            if (pinned) StartFolders.Unpin(v2.StartPinned, v2.StartFolders, app.Id);
+            else v2.StartPinned.Add(app.Id);
+            Changed();
         };
         menu.Items.Add(pin);
+        if (inFolder is not null)
+        {
+            var take = new MenuFlyoutItem { Text = Strings.TakeOutOfFolder, Icon = new FontIcon { Glyph = Glyphs.Up } };
+            take.Click += (_, _) =>
+            {
+                StartFolders.TakeOut(v2.StartPinned, v2.StartFolders, app.Id);
+                if (!v2.StartFolders.Contains(inFolder)) _openFolder = null;
+                Changed();
+            };
+            menu.Items.Add(take);
+        }
+        // Into a folder: a new one, or one there is.
+        var into = new MenuFlyoutSubItem { Text = Strings.MoveToFolder, Icon = new FontIcon { Glyph = Glyphs.Folder } };
+        var create = new MenuFlyoutItem { Text = Strings.NewFolder };
+        create.Click += (_, _) =>
+        {
+            StartFolders.Create(v2.StartPinned, v2.StartFolders, app.Id, Strings.NewFolderName);
+            Changed();
+        };
+        into.Items.Add(create);
+        foreach (var folder in v2.StartFolders.Where(f => f != inFolder))
+        {
+            var item = new MenuFlyoutItem { Text = folder.Name };
+            item.Click += (_, _) =>
+            {
+                StartFolders.MoveTo(v2.StartPinned, v2.StartFolders, app.Id, folder);
+                Changed();
+            };
+            into.Items.Add(item);
+        }
+        menu.Items.Add(into);
         var dock = new MenuFlyoutItem { Text = Strings.AddToDock, Icon = new FontIcon { Glyph = Glyphs.Add } };
         dock.Click += (_, _) => _host.Shared.AddItem(DockItemNode.App(app.Launch, app.Name));
         menu.Items.Add(dock);
@@ -806,6 +942,7 @@ internal sealed class StartMenuWindow
                 e.Handled = true;
                 if (_search.Text.Length > 0) _search.Text = "";
                 else if (_chat) LeaveChat();
+                else if (_openFolder is not null) CloseFolder();
                 else Close();
                 break;
             case VirtualKey.Enter when _chat:

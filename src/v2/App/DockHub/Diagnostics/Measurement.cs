@@ -608,6 +608,8 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     {
         var parts = new List<string>();
         var opensBefore = host.V2.StartOpens.ToList();
+        var pinnedBefore = host.V2.StartPinned.ToList();
+        var foldersBefore = host.V2.StartFolders.ToList();
         try
         {
             // Notepad opened at this time on the five days before (a workday and the weekend count apart): suggested.
@@ -669,6 +671,19 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             catch (IOException)
             {
             }
+            // A folder: Notepad put in a new one, which opens.
+            menu.Search("");
+            await Task.Delay(300);
+            menu.FolderTest("Notepad");
+            await Task.Delay(700);
+            parts.Add($"folder open: {menu.FolderName ?? "none"}");
+            Save("start-menu-folder", new Win32.RECT { Left = r.X - pad, Top = r.Y - pad, Right = r.X + r.Width + pad, Bottom = r.Y + r.Height + pad });
+            Type(0x1B);
+            await Task.Delay(500);
+            parts.Add($"Esc closed the folder: {menu.FolderName is null}, sections: {menu.Sections}");
+            Save("start-menu-pinned-folder", new Win32.RECT { Left = r.X - pad, Top = r.Y - pad, Right = r.X + r.Width + pad, Bottom = r.Y + r.Height + pad });
+            menu.Search("note");
+            await Task.Delay(400);
             Type(0x1B);
             await Task.Delay(400);
             parts.Add($"Esc cleared the search, still open: {DockHub.Start.StartMenuWindow.Current is not null}");
@@ -686,6 +701,10 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             DockHub.Start.StartMenuWindow.Current?.Close();
             host.V2.StartOpens.Clear();
             host.V2.StartOpens.AddRange(opensBefore);
+            host.V2.StartPinned.Clear();
+            host.V2.StartPinned.AddRange(pinnedBefore);
+            host.V2.StartFolders.Clear();
+            host.V2.StartFolders.AddRange(foldersBefore);
             _startMenu ??= string.Join(", ", parts);
         }
         await Task.Delay(400);

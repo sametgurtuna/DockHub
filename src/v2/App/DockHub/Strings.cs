@@ -317,6 +317,11 @@ internal static class Strings
     public static string Frequent => T("Used often", "Sık kullanılanlar");
     public static string Suggested => T("Suggested", "Önerilenler");
     public static string QuickNotes => T("Notes", "Notlar");
+    public static string MoveToFolder => T("Move to a folder", "Klasöre taşı");
+    public static string Back => T("Back", "Geri");
+    public static string NewFolder => T("New folder", "Yeni klasör");
+    public static string NewFolderName => T("Folder", "Klasör");
+    public static string TakeOutOfFolder => T("Take out of the folder", "Klasörden çıkar");
     public static string EnterAddsNote => T("Enter adds it to your notes", "Enter notlarınıza ekler");
     public static string RateUnavailable => T("The rate couldn't be fetched", "Kur alınamadı");
     public static string AllApps => T("All apps", "Tüm uygulamalar");

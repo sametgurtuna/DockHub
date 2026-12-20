@@ -47,6 +47,9 @@ public sealed class V2Settings
     /// <summary>The Start menu's pinned apps, by id (StartApp.Id), in order.</summary>
     public List<string> StartPinned { get; set; } = [];
 
+    /// <summary>Folders among the pinned apps (StartFolders); each sits in StartPinned as "folder:&lt;id&gt;".</summary>
+    public List<DockHub.Core.Start.StartFolder> StartFolders { get; set; } = [];
+
     /// <summary>How often each app was opened from the Start menu lately (StartUsage), by id.</summary>
     public Dictionary<string, double> StartUsage { get; set; } = [];
 

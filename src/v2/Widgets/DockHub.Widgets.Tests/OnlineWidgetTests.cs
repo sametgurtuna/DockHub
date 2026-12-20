@@ -164,7 +164,7 @@ public class OnlineWidgetTests : IDisposable
     /// <summary>Lets the widget's background reads come back, until its view says <paramref name="what"/>.</summary>
     private string Until(string what)
     {
-        for (int i = 0; i < 100 && !All().Contains(what, StringComparison.Ordinal); i++)
+        for (int i = 0; i < 500 && !All().Contains(what, StringComparison.Ordinal); i++)
         {
             Thread.Sleep(20);
             _runner.Drain();

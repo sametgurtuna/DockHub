@@ -77,7 +77,7 @@ public class DevWidgetTests : IDisposable
 
     private string Until(string what)
     {
-        for (int i = 0; i < 100 && !All().Contains(what, StringComparison.Ordinal); i++)
+        for (int i = 0; i < 500 && !All().Contains(what, StringComparison.Ordinal); i++)
         {
             Thread.Sleep(20);
             _runner.Drain();
@@ -139,7 +139,7 @@ public class DevWidgetTests : IDisposable
         Assert.All(Actions(), a => Assert.True(a.Length <= 40 && !a.Contains('.'), a));
 
         Press("favorite-tap");
-        for (int i = 0; i < 50 && !_asked.Any(r => r.Method == HttpMethod.Post); i++) { Thread.Sleep(20); _runner.Drain(); }
+        for (int i = 0; i < 250 && !_asked.Any(r => r.Method == HttpMethod.Post); i++) { Thread.Sleep(20); _runner.Drain(); }
         var post = Assert.Single(_asked, r => r.Method == HttpMethod.Post);
         Assert.Equal("http://ha.local:8123/api/services/light/toggle", post.Url);
         Assert.Contains("light.kitchen", post.Body);

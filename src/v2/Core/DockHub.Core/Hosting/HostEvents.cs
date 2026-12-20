@@ -32,4 +32,7 @@ public sealed record WidgetErrorEvent(string Id, string Message, bool Disabled) 
 /// <summary>A widget changed its own settings; the dock writes them into its item in config.json.</summary>
 public sealed record WidgetSaveEvent(string Id, JsonObject Settings) : HostEvent;
 
+/// <summary>A widget asks for a notification (an alarm, a reminder); the dock shows it.</summary>
+public sealed record WidgetNotifyEvent(string Id, string Title, string Body) : HostEvent;
+
 public sealed record HostStateEvent(HostState State, string? Reason) : HostEvent;

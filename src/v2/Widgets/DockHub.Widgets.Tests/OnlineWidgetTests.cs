@@ -26,6 +26,7 @@ internal static class Samples
             _ when url.StartsWith("https://api.frankfurter.dev/", StringComparison.Ordinal) => """{"base":"USD","rates":{"2026-12-17":{"TRY":34.0,"EUR":0.95},"2026-12-18":{"TRY":34.34,"EUR":0.94}}}""",
             _ when url.StartsWith("https://stooq.com/", StringComparison.Ordinal) => "Date,Open,High,Low,Close,Volume\n2026-12-17,200,202,199,200,1000\n2026-12-18,201,205,200,204,1200\n",
             _ when url.StartsWith("https://date.nager.at/", StringComparison.Ordinal) => Holidays(url),
+            _ when url.EndsWith(".ics", StringComparison.Ordinal) => Ics,
             _ when url.StartsWith("http", StringComparison.Ordinal) => Rss,
             _ => null,
         };
@@ -62,6 +63,36 @@ internal static class Samples
              {"date":"{{year}}-01-01","localName":"Yılbaşı","name":"New Year's Day"},
              {"date":"{{(soon.Year == year ? soon : new DateTime(year, 6, 1)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}}","localName":"Test Bayramı","name":"Test Day"}]
             """;
+    }
+
+    public static string Ics
+    {
+        get
+        {
+            string At(DateTime t) => t.ToUniversalTime().ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
+            var soon = DateTime.Now.AddMinutes(40);
+            var now = DateTime.Now.AddMinutes(-10);
+            return $"""
+                BEGIN:VCALENDAR
+                VERSION:2.0
+                PRODID:-//Test//EN
+                BEGIN:VEVENT
+                UID:a@test
+                DTSTART:{At(soon)}
+                DTEND:{At(soon.AddMinutes(30))}
+                SUMMARY:Design review
+                LOCATION:https://meet.google.com/abc-defg-hij
+                END:VEVENT
+                BEGIN:VEVENT
+                UID:b@test
+                DTSTART:{At(now)}
+                DTEND:{At(now.AddMinutes(25))}
+                SUMMARY:Stand-up
+                RRULE:FREQ=DAILY;COUNT=5
+                END:VEVENT
+                END:VCALENDAR
+                """.Replace("\n", "\r\n");
+        }
     }
 
     private const string Rss = """
@@ -220,5 +251,57 @@ public class OnlineWidgetTests : IDisposable
         _runner.Drain();
         var save = _sent.Last(m => WidgetProtocol.TypeOf(m) == WidgetProtocol.Save);
         Assert.Equal("Hanafi", save["settings"]!["school"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Calendar_reads_ics_with_repeats_and_meeting_links()
+    {
+        var events = Calendars.Parse(Samples.Ics, DateTime.Today, DateTime.Today.AddDays(8));
+        Assert.Contains(events, e => e.Title == "Design review" && e.JoinUrl == "https://meet.google.com/abc-defg-hij");
+        Assert.True(events.Count(e => e.Title == "Stand-up") >= 4);
+        Assert.Equal(["https://cal.example.com/a.ics"], Calendars.Links("webcal://cal.example.com/a.ics\nfile:///c:/x.ics\n"));
+        Run("calendar", "next", new JsonObject { ["feeds"] = "https://cal.example.com/a.ics" });
+        Assert.Contains("Design review", Until("Design review"));
+    }
+
+    [Fact]
+    public void Meetings_follow_the_calendar_widgets_links()
+    {
+        Run("meetings", "ring", new JsonObject { ["feeds"] = "https://cal.example.com/a.ics" });
+        string text = Until("Stand-up");
+        Assert.Contains("Stand-up", text);
+        Assert.Contains("left", text);
+    }
+
+    [Fact]
+    public void Reminders_add_and_ring()
+    {
+        var (what, due) = RemindersWidget.Parse("Call mom 18:30", 30, new DateTime(2026, 12, 20, 19, 0, 0));
+        Assert.Equal("Call mom", what);
+        Assert.Equal(new DateTime(2026, 12, 21, 18, 30, 0), due);
+        Assert.Equal(new DateTime(2026, 12, 20, 19, 30, 0), RemindersWidget.Parse("Tea", 30, new DateTime(2026, 12, 20, 19, 0, 0)).Due);
+
+        Directory.CreateDirectory(_data);
+        File.WriteAllText(Path.Combine(_data, "reminders.json"), """{"items":[{"id":"r1","text":"Take a break","due":"2020-01-01T10:00:00"}]}""");
+        Run("reminders", "list");
+        var notify = _sent.Last(m => WidgetProtocol.TypeOf(m) == WidgetProtocol.Notify);
+        Assert.Contains("Take a break", notify["title"]!.GetValue<string>());
+        Assert.DoesNotContain("Take a break", File.ReadAllText(Path.Combine(_data, "reminders.json")));
+        Input("add", "Water the plants");
+        Assert.Contains("Water the plants", File.ReadAllText(Path.Combine(_data, "reminders.json")));
+    }
+
+    [Fact]
+    public void Alarm_rings_next_at_its_time()
+    {
+        var now = new DateTime(2026, 12, 20, 8, 0, 0);
+        Assert.Equal(new DateTime(2026, 12, 21, 7, 30, 0), AlarmWidget.Next(true, TimeSpan.FromHours(7.5), now));
+        Assert.Equal(new DateTime(2026, 12, 20, 9, 0, 0), AlarmWidget.Next(true, TimeSpan.FromHours(9), now));
+        Assert.Null(AlarmWidget.Next(false, TimeSpan.FromHours(9), now));
+        Run("alarm", "default", new JsonObject { ["enabled"] = false, ["time"] = "07:30" });
+        Input("time", "6.45");
+        var save = _sent.Last(m => WidgetProtocol.TypeOf(m) == WidgetProtocol.Save);
+        Assert.Equal("06:45", save["settings"]!["time"]!.GetValue<string>());
+        Assert.True(save["settings"]!["enabled"]!.GetValue<bool>());
     }
 }

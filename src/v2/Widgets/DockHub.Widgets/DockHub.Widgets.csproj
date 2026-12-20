@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Core\DockHub.Core\DockHub.Core.csproj" />
+    <PackageReference Include="Ical.Net" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="DockHub.Widgets.Tests" />

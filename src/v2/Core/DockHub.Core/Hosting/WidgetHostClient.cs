@@ -261,6 +261,11 @@ public sealed class WidgetHostClient : IDisposable
                     Log.Warn($"widget {id}: {text}{(disabled ? " (stopped)" : "")}");
                     raised = new WidgetErrorEvent(id, text, disabled);
                     break;
+                case WidgetProtocol.Notify when Text(message, "id") is { } id && Text(message, "title") is { Length: > 0 } title:
+                    // Short, plain text: a widget can't flood the screen with a novel.
+                    string body = Text(message, "body") ?? "";
+                    raised = new WidgetNotifyEvent(id, title.Length > 80 ? title[..80] : title, body.Length > 240 ? body[..240] : body);
+                    break;
                 case WidgetProtocol.Save when Text(message, "id") is { } id && message["settings"] is JsonObject settings:
                     raised = new WidgetSaveEvent(id, (JsonObject)settings.DeepClone());
                     UpdateRunSettings(id, settings);

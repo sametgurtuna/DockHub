@@ -344,6 +344,17 @@ public sealed class WidgetRunner : IDisposable
 
         public void Log(string message) => DockHub.Core.Diagnostics.Log.Info($"widget {Id}: {message}");
 
+        public void Notify(string title, string body = "")
+        {
+            if (Stopped) return;
+            Runner._send(WidgetProtocol.Message(WidgetProtocol.Notify, m =>
+            {
+                m["id"] = Id;
+                m["title"] = title;
+                m["body"] = body;
+            }));
+        }
+
         public void Retime()
         {
             lock (_tickers) foreach (var ticker in _tickers) ticker.Retime();

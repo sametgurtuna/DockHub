@@ -1034,6 +1034,32 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             added.Clear();
             await Task.Delay(800);
 
+            // Planning widgets; a reminder that passed while DockHub was closed rings at once as a notification.
+            string remindersFile = Path.Combine(Program.Paths.Data, "reminders.json");
+            bool hadReminders = File.Exists(remindersFile);
+            if (!hadReminders)
+            {
+                Directory.CreateDirectory(Program.Paths.Data);
+                File.WriteAllText(remindersFile, """{"items":[{"id":"measure","text":"Stretch your legs","due":"2020-01-01T10:00:00"}]}""");
+            }
+            (string Type, string Variant)[] planning = [("alarm", "default"), ("reminders", "next"), ("calendar", "next"), ("meetings", "ring")];
+            foreach (var (type, variant) in planning)
+            {
+                var node = DockItemNode.NewWidget(type, variant);
+                shared.AddItem(node);
+                added.Add(node);
+            }
+            await Until(() => added.All(n => host.LastWidgetView(n.Id) is not null) && (hadReminders || Notifier.Last is not null), TimeSpan.FromSeconds(5));
+            await Task.Delay(800);
+            parts.Add($"planning row drawn {added.Count(n => host.LastWidgetView(n.Id) is not null)} of {added.Count}: "
+                + string.Join(" / ", added.Select(n => n.Widget + " " + string.Join(" ", host.LastWidgetView(n.Id) is { } v ? Texts(v.Root).Take(3) : [])))
+                + $", notification: {Notifier.Last ?? "none"}");
+            Shot("dock-widgets-planning");
+            foreach (var node in added) shared.RemoveItem(node.Id);
+            added.Clear();
+            if (!hadReminders) try { File.Delete(remindersFile); } catch (IOException) { }
+            await Task.Delay(800);
+
             var todo = DockItemNode.NewWidget("todo", "list");
             shared.AddItem(todo);
             added.Add(todo);

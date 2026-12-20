@@ -40,6 +40,10 @@ public static class WidgetCatalog
         new("news", "News", ["ticker", "icon"], () => new NewsWidget()),
         new("holidays", "Holidays", ["next", "compact"], () => new HolidaysWidget()),
         new("prayer", "Prayer times", ["next", "countdown"], () => new PrayerWidget()),
+        new("alarm", "Alarm", ["default"], () => new AlarmWidget()),
+        new("reminders", "Reminders", ["list", "next", "count"], () => new RemindersWidget()),
+        new("calendar", "Calendar", ["next", "compact"], () => new CalendarWidget()),
+        new("meetings", "Meetings", ["ring", "timeline"], () => new MeetingsWidget()),
     ];
 
     public static WidgetKind? Find(string? id) => BuiltIn.FirstOrDefault(k => k.Id == id);

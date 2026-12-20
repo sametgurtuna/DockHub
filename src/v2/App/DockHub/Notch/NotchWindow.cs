@@ -945,6 +945,9 @@ internal sealed class NotchWindow
         Decide();
     }
 
+    /// <summary>A message for a moment (a widget's notification when Windows won't show it), even with notices off.</summary>
+    public void ShowMessage(string glyph, string title, string detail) => ShowActivity(new Activity(glyph, title, detail, null), force: true);
+
     /// <summary>A device notice as if a device made it (measurement: the CI machine plugs nothing in).</summary>
     public void SimulateNotice(DeviceNotice notice) => OnDeviceNotice(notice);
 

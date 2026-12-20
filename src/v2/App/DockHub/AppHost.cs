@@ -590,6 +590,9 @@ internal sealed class AppHost
                 foreach (var dock in Docks) dock.ShowWidget(view.Id, view.Width, view.Root);
                 Bar?.ShowWidget(view.Id, view.Width, view.Root);
                 break;
+            case WidgetNotifyEvent notify:
+                Notifier.Show(this, notify.Title, notify.Body);
+                break;
             case WidgetSaveEvent save:
                 // Into the item in config.json, where 1.x keeps a widget's settings too.
                 var item = Shared.Items.FirstOrDefault(i => i.Id == save.Id);
@@ -653,6 +656,7 @@ internal sealed class AppHost
         try { Bar?.ReleaseEdge(); } catch (Exception e) { Log.Error("bar appbar remove", e); }
         foreach (var dock in _secondaryDocks.Values.ToArray())
             try { dock.ReleaseEdge(); } catch (Exception e) { Log.Error("display dock appbar remove", e); }
+        Notifier.Unregister();
         try { DockWidgets.StopAll(); } catch (Exception e) { Log.Error("dock widgets stop", e); }
         try { Widgets.Dispose(); } catch (Exception e) { Log.Error("widget process stop", e); }
         try { Power.Dispose(); } catch (Exception e) { Log.Error("power", e); }

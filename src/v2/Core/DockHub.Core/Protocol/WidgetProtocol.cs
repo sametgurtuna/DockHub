@@ -36,6 +36,10 @@ public static class WidgetProtocol
     /// <summary>{ id, settings }: a widget changed its own settings (a note's text, a counter); the dock saves them.</summary>
     public const string Save = "save";
 
+    /// <summary>{ id, title, body }: a widget asks for a notification (an alarm rang, a reminder is due). Added within
+    /// protocol 2: an older dock ignores it.</summary>
+    public const string Notify = "notify";
+
     // Dock to host.
 
     /// <summary>{ instances: [{ id, type, variant, settings }], saving }: run exactly these widgets.</summary>

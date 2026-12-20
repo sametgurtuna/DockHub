@@ -343,8 +343,9 @@ internal sealed class DisplayWidget : DockWidget
         }
         else
         {
-            root = View.Row(6, View.Glyph(0xE706, 16, _level is null ? "dim" : "default"), View.Button("down", View.Glyph(0xE738, 12, "dim")),
-                View.Button(View.OpenPanel, View.Column(2, View.Text(caption, "caption"), View.Bar((_level ?? 0) / 100.0))), View.Button("up", View.Glyph(0xE710, 12, "dim")));
+            bool can = _level is not null;
+            root = View.Row(6, View.Glyph(0xE706, 16, can ? "default" : "dim"), can ? View.Button("down", View.Glyph(0xE738, 12, "dim")) : null,
+                View.Button(View.OpenPanel, View.Column(2, View.Text(caption, "caption", can ? "default" : "dim"), can ? View.Bar(_level!.Value / 100.0) : null)), can ? View.Button("up", View.Glyph(0xE710, 12, "dim")) : null);
             width = 150;
         }
         var panel = Panel(Header(T("Brightness", "Parlaklık"), caption),

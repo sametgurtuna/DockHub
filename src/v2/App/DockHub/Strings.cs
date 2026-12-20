@@ -276,6 +276,8 @@ internal static class Strings
         "meetings" => T("Meetings", "Toplantılar"),
         "stack" => T("Stack", "Yığın"),
         "speed-test" => T("Speed test", "Hız testi"),
+        "gpu" => T("Graphics card", "Ekran kartı"),
+        "temperatures" => T("Temperatures", "Sıcaklıklar"),
         "media" => T("Media", "Medya"),
         "audio" => T("Volume", "Ses"),
         "display" => T("Brightness", "Parlaklık"),

@@ -945,7 +945,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             added.Clear();
             await Task.Delay(800);
 
-            (string Type, string Variant)[] system = [("disk", "bar"), ("network", "chart"), ("network-info", "signal"), ("ping", "chart"),
+            (string Type, string Variant)[] system = [("disk", "bar"), ("gpu", "numbers"), ("temperatures", "number"), ("network", "chart"), ("network-info", "signal"), ("ping", "chart"),
                 ("recycle-bin", "details"), ("health", "ring"), ("status", "rings")];
             foreach (var (type, variant) in system)
             {

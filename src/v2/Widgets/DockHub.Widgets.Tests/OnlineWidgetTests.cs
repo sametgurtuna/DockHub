@@ -334,4 +334,25 @@ public class OnlineWidgetTests : IDisposable
         Run("speed-test", "details");
         Assert.Contains("↓ 245", All());
     }
+
+    [Fact]
+    public void Gpu_load_is_the_busiest_engine_summed_over_processes()
+    {
+        Assert.Equal(70, GpuWidget.Load([
+            ("pid_1_luid_0x0_0xD1B5_phys_0_eng_0_engtype_3D", 40),
+            ("pid_2_luid_0x0_0xD1B5_phys_0_eng_0_engtype_3D", 30),
+            ("pid_2_luid_0x0_0xD1B5_phys_0_eng_3_engtype_VideoDecode", 10),
+        ]));
+        Assert.Equal(0, GpuWidget.Load([]));
+    }
+
+    [Fact]
+    public void Nvidia_smi_lines_are_read()
+    {
+        var list = TemperatureWidget.ParseSmi("NVIDIA GeForce RTX 4070, 52, 30\nbroken line\nNVIDIA T400, [N/A], [N/A]\n");
+        var only = Assert.Single(list);
+        Assert.Equal("NVIDIA GeForce RTX 4070", only.Name);
+        Assert.Equal(30, only.FanPercent);
+        Assert.False(TemperatureWidget.Plausible(0 - 273.15));
+    }
 }

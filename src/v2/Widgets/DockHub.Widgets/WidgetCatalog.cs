@@ -46,6 +46,8 @@ public static class WidgetCatalog
         new("meetings", "Meetings", ["ring", "timeline"], () => new MeetingsWidget()),
         new("stack", "Stack", ["stack", "details"], () => new StackWidget()),
         new("speed-test", "Speed test", ["number", "details"], () => new SpeedTestWidget()),
+        new("gpu", "GPU", ["numbers", "rings", "bars"], () => new GpuWidget()),
+        new("temperatures", "Temperatures", ["number", "chart"], () => new TemperatureWidget()),
     ];
 
     public static WidgetKind? Find(string? id) => BuiltIn.FirstOrDefault(k => k.Id == id);

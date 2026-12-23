@@ -189,6 +189,77 @@ public sealed class Kit(Palette palette)
         return button;
     }
 
+    /// <summary>
+    /// A few choices side by side, the chosen one filled with the accent (1.x's segmented control). A tap or an arrow
+    /// key chooses.
+    /// </summary>
+    public Border Segments(IReadOnlyList<string> labels, int chosen, Action<int> choose)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        var parts = new List<Button>();
+        for (int i = 0; i < labels.Count; i++)
+        {
+            int index = i;
+            var part = new Button
+            {
+                Content = labels[i],
+                FontSize = TypeRamp.Body - 0.5,
+                Padding = new Thickness(14, 4, 14, 5),
+                Margin = new Thickness(2),
+                MinWidth = 0,
+                CornerRadius = new CornerRadius(Radius.Small),
+                BorderThickness = new Thickness(0),
+            };
+            part.Click += (_, _) => Choose(index);
+            parts.Add(part);
+            row.Children.Add(part);
+        }
+        row.KeyDown += (_, e) =>
+        {
+            int step = e.Key switch { Windows.System.VirtualKey.Left => -1, Windows.System.VirtualKey.Right => 1, _ => 0 };
+            if (step == 0) return;
+            e.Handled = true;
+            int next = Math.Clamp(chosen + step, 0, parts.Count - 1);
+            Choose(next);
+            parts[next].Focus(FocusState.Keyboard);
+        };
+        Paint();
+        return new Border
+        {
+            Child = row,
+            Background = Brushes.Of(Palette.Fill),
+            BorderBrush = Brushes.Of(Palette.CardBorder),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            HorizontalAlignment = HorizontalAlignment.Right,
+        };
+
+        void Choose(int index)
+        {
+            if (index == chosen) return;
+            chosen = index;
+            Paint();
+            choose(index);
+        }
+
+        void Paint()
+        {
+            for (int i = 0; i < parts.Count; i++)
+            {
+                bool on = i == chosen;
+                uint fill = on ? Palette.Accent : 0x00FFFFFF, over = on ? (Palette.Accent & 0x00FFFFFF) | 0xE6000000 : Palette.Highlight, ink = on ? Accents.TextOn(Palette.Accent) : Palette.TextDim;
+                var r = parts[i].Resources;
+                r["ButtonBackground"] = Brushes.Of(fill);
+                r["ButtonBackgroundPointerOver"] = r["ButtonBackgroundPressed"] = Brushes.Of(over);
+                r["ButtonForeground"] = Brushes.Of(ink);
+                r["ButtonForegroundPointerOver"] = r["ButtonForegroundPressed"] = Brushes.Of(on ? ink : Palette.Text);
+                parts[i].Background = Brushes.Of(fill);
+                parts[i].Foreground = Brushes.Of(ink);
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(parts[i], on ? "selected" : "");
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- WinUI's own controls
 
     /// <summary>

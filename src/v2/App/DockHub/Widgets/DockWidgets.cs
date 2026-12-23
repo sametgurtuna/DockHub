@@ -235,7 +235,7 @@ internal sealed class MediaWidget : DockWidget
         else
         {
             double share = m.Duration > TimeSpan.Zero ? m.PositionNow(DateTimeOffset.Now) / m.Duration : 0;
-            root = View.Row(10, View.Tile(0xE8D6, 36, "pink"), View.Button(View.OpenPanel, View.Stack("v", 1, [View.Text(Short(m.Title, 24), "body"), View.Text(Short(m.Artist, 26), "caption", "dim"), View.Bar(share, "dim")], "start")), prev, play, next);
+            root = View.Row(10, View.Tile(0xE8D6, 36, "pink"), View.Button(View.OpenPanel, View.Stack("v", 1, new JsonObject?[] { View.Text(Short(m.Title, 24), "body"), View.Text(Short(m.Artist, 26), "caption", "dim"), View.Bar(share, "dim") }, "start")), prev, play, next);
             width = 260;
         }
         var players = _media?.Players() ?? [];

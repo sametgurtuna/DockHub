@@ -692,16 +692,19 @@ internal sealed partial class SettingsWindow
     private TextBlock Header(string text) => _kit.Title(text);
 
     /// <summary>One setting: its name and a line about it on the left, the control on the right.</summary>
-    private Border Row(string title, string? hint, FrameworkElement control)
+    private Border Row(string title, string? hint, FrameworkElement control, [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(title))] string? name = null)
     {
-        var grid = new Grid { ColumnSpacing = 16, MinHeight = 64, Padding = new Thickness(16, 10, 16, 10) };
+        var grid = new Grid { ColumnSpacing = 16, MinHeight = 60, Padding = new Thickness(16, 9, 16, 9) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
         text.Children.Add(new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap });
-        if (hint is not null) text.Children.Add(new TextBlock { Text = hint, FontSize = 12, Opacity = 0.7, TextWrapping = TextWrapping.Wrap });
+        if (hint is not null) text.Children.Add(new TextBlock { Text = hint, FontSize = 12, Foreground = DockHub.UI.Design.Brushes.Of(_kit.Palette.TextDim), TextWrapping = TextWrapping.Wrap });
         control.VerticalAlignment = VerticalAlignment.Center;
-        Grid.SetColumn(control, 1);
+        grid.Children.Add(_kit.Icon(RowGlyph(name), 16, _kit.Palette.TextDim));
+        Grid.SetColumn(text, 1);
+        Grid.SetColumn(control, 2);
         grid.Children.Add(text);
         grid.Children.Add(control);
         return new Border
@@ -716,6 +719,64 @@ internal sealed partial class SettingsWindow
         };
     }
 
+    /// <summary>A row's icon, by the name its title has in the code (1.x's icons); others take their page's.</summary>
+    private string RowGlyph(string? name)
+    {
+        int code = name?.Replace("Strings.L(\"", "", StringComparison.Ordinal).Replace("Strings.", "", StringComparison.Ordinal).TrimEnd('"', ')') switch
+        {
+            "Edge" => 0xE8A0,
+            "Display" or "NotchDisplay" or "NotchDesktopOnly" or "DesktopLook" => 0xE7F4,
+            "ShowOnAllDisplays" => 0xE7F9,
+            "RunningOnOwnDisplay" or "Stage manager" => 0xE737,
+            "Size" or "NotchSize" or "FullWidth" or "HideOnFullscreen" => 0xE740,
+            "Layout" or "Combine app buttons" => 0xE8A9,
+            "Alignment" => 0xE8E3,
+            "EdgeMargin" => 0xE9A6,
+            "Even widget widths" => 0xE9A6,
+            "Magnification" => 0xE71E,
+            "AutoHide" => 0xE89F,
+            "Glass" => 0xE727,
+            "Theme" or "NotchColors" => 0xE790,
+            "AccentColor" => 0xE2B1,
+            "TintOpacity" => 0xE706,
+            "Widget style" => 0xE80A,
+            "Card hover" or "PreviewPeek" or "HideWindowsVolume" => 0xE7B3,
+            "RunningMark" or "ShowRunningApps" or "Hide the dock while focusing" => 0xE7C4,
+            "Motion" => 0xE805,
+            "DesktopCorner" => 0xE71A,
+            "TopBar" => 0xE8A1,
+            "ShowClock" or "TimeFormat" or "Screen time" => 0xE823,
+            "ShowControlCenterButton" => 0xE713,
+            "TopBarHides" or "NotchNotices" or "Hold notifications" or "Live activities in the notch" => 0xE7E7,
+            "MediaNotch" => 0xE8D6,
+            "ShowLyrics" => 0xE8BD,
+            "SideIndicator" or "Volume" or "Dock sounds" => 0xE767,
+            "WinNumbers" => 0xE765,
+            "ReplaceTaskbar" => 0xE75B,
+            "ShowTray" => 0xE7EB,
+            "ShowStartButton" or "StartButtonOpens" => 0xE782,
+            "StartWithWindows" => 0xE7E8,
+            "BatterySaving" => 0xE83F,
+            "Language" => 0xF2B7,
+            "AssistantKeyLabel" => 0xE8D7,
+            "AssistantAddressLabel" or "Pause these sites" => 0xE774,
+            "VoiceOn" => 0xE720,
+            "New automation" => 0xE710,
+            "Focus now" => 0xE71C,
+            "Pause these apps" => 0xE71D,
+            "Focus sound" or "Play with every focus" => 0xE768,
+            "Weekly goal" => 0xE735,
+            "Icon pack" => 0xE8B9,
+            "Share my theme" => 0xE72D,
+            "Load a theme file" => 0xE8E5,
+            "Sync folder" or "UpdatesLook" => 0xE895,
+            "Save this desktop as a scene" => 0xE74E,
+            _ => 0,
+        };
+        if (code != 0) return ((char)code).ToString();
+        return _nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(i => (string)i.Tag == _page)?.Icon is FontIcon icon ? icon.Glyph : Glyphs.Settings;
+    }
+
     private FrameworkElement Toggle(bool on, Action<bool> set)
     {
         var toggle = new ToggleSwitch { IsOn = on, OnContent = "", OffContent = "", MinWidth = 0 };
@@ -725,6 +786,9 @@ internal sealed partial class SettingsWindow
 
     private FrameworkElement Choice<T>(T current, (T Value, string Label)[] options, Action<T> set, double minWidth = 220)
     {
+        // A few short choices lie side by side, as in 1.x; more, or longer ones, open as a list.
+        if (options.Length is >= 2 and <= 4 && options.Sum(o => o.Label.Length * 7 + 32) <= 330)
+            return _kit.Segments(options.Select(o => o.Label).ToArray(), Array.FindIndex(options, o => EqualityComparer<T>.Default.Equals(o.Value, current)), i => Write(() => set(options[i].Value)));
         var box = new ComboBox { MinWidth = minWidth };
         foreach (var (_, label) in options) box.Items.Add(label);
         box.SelectedIndex = Array.FindIndex(options, o => EqualityComparer<T>.Default.Equals(o.Value, current));

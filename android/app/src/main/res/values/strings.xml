@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">DockHub</string>
+    <string name="intro">Pairs this phone with DockHub on your Windows PC over your home network. Notifications, what is playing, copied text and shared files go to the PC; nothing goes through a server.</string>
+    <string name="pair_steps">On the PC: DockHub settings, Phone, turn on the phone link, then Pair a phone. Enter the address and code it shows.</string>
+    <string name="address_hint">Address (192.168.1.10:47830)</string>
+    <string name="code_hint">Code (XXXX-XXXX-XXXX)</string>
+    <string name="pair">Pair</string>
+    <string name="pairing">Pairing…</string>
+    <string name="pair_failed">Not paired: wrong code, or pairing is closed on the PC.</string>
+    <string name="pair_unreachable">Couldn\'t reach the PC. Same Wi-Fi? Is the phone link on?</string>
+    <string name="pair_bad_address">Enter the address as 192.168.1.10:47830</string>
+    <string name="paired_with">Paired with %1$s</string>
+    <string name="connected">Connected to %1$s</string>
+    <string name="looking">Looking for %1$s…</string>
+    <string name="stopped">The link is stopped.</string>
+    <string name="notification_access">Allow notification access</string>
+    <string name="notification_access_ok">Notification access is on</string>
+    <string name="send_clipboard">Send clipboard to the PC</string>
+    <string name="sent">Sent to the PC</string>
+    <string name="not_connected">Not connected to the PC</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="unpair">Unpair</string>
+    <string name="channel">Link with the PC</string>
+    <string name="clip_arrived">Copied from the PC</string>
+    <string name="sending">Sending %1$s to the PC…</string>
+    <string name="too_large">%1$s is too large (200 MB at most)</string>
+    <string name="send_failed">Couldn\'t send %1$s</string>
+</resources>

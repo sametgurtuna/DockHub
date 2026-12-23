@@ -1,0 +1,40 @@
+name: DockHub Android
+
+# The phone app of DockHub 2.0 (android/): the protocol's tests, then a debug-signed APK as an artifact.
+on:
+  push:
+    branches: [master, 'claude/**']
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  pull_request:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Protocol tests
+        run: ./gradlew :protocol:test --no-daemon
+      - name: Lint and build
+        run: ./gradlew :app:lintDebug :app:assembleDebug --no-daemon
+      - name: Collect
+        run: cp app/build/outputs/apk/debug/app-debug.apk DockHub-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DockHub-android
+          path: android/DockHub-android.apk

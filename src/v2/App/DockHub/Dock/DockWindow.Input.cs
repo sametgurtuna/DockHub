@@ -17,7 +17,11 @@ internal sealed partial class DockWindow
 {
     private void HookPointer()
     {
-        _hitArea.PointerMoved += (_, e) => Hover(MainOf(e.GetCurrentPoint(_root).Position));
+        _hitArea.PointerMoved += (_, e) =>
+        {
+            var r = WindowRect;
+            if (Pointing.MousePlace.IsIn(e, _root, r.X, r.Y, r.Width, r.Height)) Hover(MainOf(e.GetCurrentPoint(_root).Position));
+        };
         _hitArea.PointerExited += (_, _) => EndHover();
         _hitArea.PointerCanceled += (_, _) => EndHover();
         _hitArea.Tapped += (_, e) =>

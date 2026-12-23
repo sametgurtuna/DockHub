@@ -56,7 +56,7 @@ internal sealed class InkSurface : Canvas
         };
         PointerMoved += (_, e) =>
         {
-            if (_pointer != e.Pointer.PointerId) return;
+            if (_pointer != e.Pointer.PointerId || !Pointing.MousePlace.Follows(e, this, _last)) return;
             // Every point since the last event, oldest first: a fast line stays round.
             var now = e.GetCurrentPoint(this).Position;
             var from = _last;

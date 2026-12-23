@@ -1799,7 +1799,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         shared.AutoHide = true;
         await Until(() => dock.Hidden, TimeSpan.FromSeconds(5));
         bool hid = dock.Hidden;
-        string kept = hid ? "" : $" ({dock.KeptBy})";
+        string kept = $" ({dock.KeptBy})";
         await Task.Delay(900);
         Shot("dock-autohide-hidden");
         dock.Reveal();

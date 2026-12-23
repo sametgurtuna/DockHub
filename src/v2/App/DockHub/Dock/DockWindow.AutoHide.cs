@@ -31,7 +31,7 @@ internal sealed partial class DockWindow
     public int HideAsked { get; private set; }
 
     /// <summary>What keeps the dock shown now (measurement).</summary>
-    public string KeptBy => $"hides {AutoHides}, menu {!_noActivate}, pointer {_pointerOver}, preview {PreviewShown}, timer {_hideTimer?.IsRunning}, planned {HideAsked} times";
+    public string KeptBy => $"hides {AutoHides}, menu {!_noActivate}, pointer {_pointerOver}, preview {PreviewShown}, timer {_hideTimer?.IsRunning}, planned {HideAsked} times, moves left out {Pointing.MousePlace.Ignored}: {Pointing.MousePlace.LastIgnored}";
 
     private bool AutoHides => _surface.AutoHide && !_fullscreenHidden;
 
@@ -44,7 +44,11 @@ internal sealed partial class DockWindow
     private void HookAutoHide()
     {
         _root.Children.Add(_edgeTrigger);
-        _edgeTrigger.PointerEntered += (_, _) => Reveal();
+        _edgeTrigger.PointerEntered += (_, e) =>
+        {
+            var r = WindowRect;
+            if (Pointing.MousePlace.IsIn(e, _root, r.X, r.Y, r.Width, r.Height)) Reveal();
+        };
         _hideTimer = _ui.CreateTimer();
         _hideTimer.IsRepeating = false;
         _hideTimer.Tick += (_, _) => HideNow();

@@ -146,7 +146,9 @@ internal sealed class TourWindow
         }
 
         var head = new StackPanel { Spacing = 10 };
-        head.Children.Add(kit.Icon(glyph, 34, _host.Dock.Palette.Accent));
+        var icon = kit.Icon(glyph, 34, _host.Dock.Palette.Accent);
+        icon.HorizontalAlignment = HorizontalAlignment.Left;
+        head.Children.Add(icon);
         head.Children.Add(kit.Title(title));
         head.Children.Add(kit.Paragraph(text));
         _root.Children.Add(head);

@@ -25,7 +25,7 @@ namespace DockHub.Dock;
 /// </summary>
 internal sealed class WidgetPanelWindow
 {
-    private const double Pad = 14, MinWidth = 220, MaxHeight = 560;
+    private const double Pad = 18, MinWidth = 220, MaxHeight = 560;
 
     private readonly AppHost _host;
     private readonly DockWindow _dock;
@@ -75,7 +75,7 @@ internal sealed class WidgetPanelWindow
 
         _scroll.Content = _view.Element;
         _view.Element.Margin = new Thickness(Pad);
-        _view.Element.HorizontalAlignment = HorizontalAlignment.Left;
+        _view.Element.HorizontalAlignment = HorizontalAlignment.Stretch;
         _view.Element.VerticalAlignment = VerticalAlignment.Top;
         _root.Children.Add(_scroll);
         _root.KeyDown += OnKey;
@@ -145,6 +145,7 @@ internal sealed class WidgetPanelWindow
             Current = window;
             window.Show(panel);
             window.Place();
+            host.Widgets.Press(id, Core.Protocol.View.PanelOpened);
             window._window.Activate();
             if (Win32.GetForegroundWindow() != window._hwnd) WindowTracker.Activate(window._hwnd);
             var from = dock.EdgeOf switch { DockEdge.Left => new Vector2(-1, 0), DockEdge.Right => new Vector2(1, 0), DockEdge.Top => new Vector2(0, -1), _ => new Vector2(0, 1) };
@@ -187,6 +188,7 @@ internal sealed class WidgetPanelWindow
     {
         if (_closed) return;
         _closed = true;
+        _host.Widgets.Press(Id, Core.Protocol.View.PanelClosed);
         _host.Dock.PaletteChanged -= OnPaletteChanged;
         s_lastClosed = DateTime.UtcNow;
         s_lastId = Id;
@@ -217,10 +219,10 @@ internal sealed class WidgetPanelWindow
     private void Theme()
     {
         var palette = _host.Dock.Palette;
-        uint tint = palette.Surface;
-        _root.Background = Brushes.Of(_acrylic ? (tint & 0x00FFFFFF) | 0xB4000000 : tint | 0xFF000000);
         _root.RequestedTheme = _host.Dock.IsDark ? ElementTheme.Dark : ElementTheme.Light;
-        new Kit(palette).TintControls(_root);
+        var kit = new Kit(palette);
+        kit.Popup(_root, _acrylic);
+        kit.TintControls(_root);
     }
 
     private nint WndProc(nint hwnd, uint msg, nint wParam, nint lParam, nuint id, nuint data)

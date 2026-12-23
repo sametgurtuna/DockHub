@@ -1096,6 +1096,9 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             parts.Add($"start widgets: {menu.WidgetSummary}");
             int pad = (int)(20 * host.Dock.DpiScale);
             Save("start-menu", new Win32.RECT { Left = r.X - pad, Top = r.Y - pad, Right = r.X + r.Width + pad, Bottom = r.Y + r.Height + pad });
+            menu.ShowAll();
+            await Task.Delay(500);
+            Save("start-menu-all", new Win32.RECT { Left = r.X - pad, Top = r.Y - pad, Right = r.X + r.Width + pad, Bottom = r.Y + r.Height + pad });
             menu.Search("note");
             await Task.Delay(900);
             parts.Add($"search \"note\": {string.Join(" | ", menu.Shown.Take(4))}");
@@ -1412,6 +1415,20 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 await Until(() => added.All(n => host.LastWidgetView(n.Id) is not null), TimeSpan.FromSeconds(6));
                 await Task.Delay(4000);
                 Shot(name);
+                // The first two cards' panels, over the row they belong to.
+                foreach (var node in added.Take(2).ToList())
+                {
+                    host.Dock.SimulatePress(node.Id);
+                    await Until(() => Dock.WidgetPanelWindow.Current is not null, TimeSpan.FromSeconds(2));
+                    await Task.Delay(1300);
+                    if (Dock.WidgetPanelWindow.Current is not { } open) continue;
+                    var pr = open.Rect;
+                    int pm = (int)(24 * host.Dock.DpiScale);
+                    parts.Add($"{node.Widget} panel: {open.Summary}");
+                    Save("widget-panel-" + node.Widget, new Win32.RECT { Left = pr.X - pm, Top = pr.Y - pm, Right = pr.X + pr.Width + pm, Bottom = host.Dock.WindowRect.Y + host.Dock.WindowRect.Height });
+                    open.Close();
+                    await Task.Delay(400);
+                }
                 if (name == "dock-cards-more")
                 {
                     shared.SeamlessWidgets = true;

@@ -78,4 +78,7 @@ public static class View
 
     /// <summary>The button that opens the widget's panel; the dock handles it.</summary>
     public const string OpenPanel = "panel";
+
+    /// <summary>Sent to a widget when its panel opened and when it closed.</summary>
+    public const string PanelOpened = "panel:opened", PanelClosed = "panel:closed";
 }

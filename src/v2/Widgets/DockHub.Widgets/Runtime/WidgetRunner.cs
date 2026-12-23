@@ -51,6 +51,7 @@ public sealed class WidgetRunner : IDisposable
                 break;
             case WidgetProtocol.Action when message.GetString("id") is { } id && message.GetString("action") is { } action:
                 if (message.GetString("text") is { } text) Call(id, w => w.OnInput(action, text));
+                else if (action is View.PanelOpened or View.PanelClosed) Call(id, w => w.OnPanel(action == View.PanelOpened));
                 else Call(id, w => w.OnAction(action));
                 break;
             case WidgetProtocol.Power:

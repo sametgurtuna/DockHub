@@ -91,11 +91,33 @@ public sealed class Kit(Palette palette)
     {
         CornerRadius = new CornerRadius(Radius.Panel),
         Padding = new Thickness(padding),
-        Background = Brushes.Of(Palette.Highlight),
-        BorderBrush = Brushes.Of(Palette.Separator),
-        BorderThickness = new Thickness(0.5),
+        Background = Brushes.Of(Palette.Fill),
+        BorderBrush = Brushes.Of(Palette.CardBorder),
+        BorderThickness = new Thickness(1),
         Child = child,
     };
+
+    /// <summary>
+    /// The surface of a window that opens from the dock, as 1.x's popups: its color, a little light at the top, and a
+    /// thin rim that is brightest there. The corners are Windows' own (8 DIP).
+    /// </summary>
+    public void Popup(Grid root, bool acrylic)
+    {
+        bool night = (Palette.Text & 0xFF) > 0x80;
+        uint fill = Palette.Popup(acrylic);
+        root.Background = Fade(Blend(fill, night ? 0x12FFFFFFu : 0x66FFFFFFu), fill);
+        root.BorderBrush = night ? Fade(0x59FFFFFF, 0x24FFFFFF) : Fade(0x1A000000, 0x2E000000);
+        root.BorderThickness = new Thickness(1);
+        root.CornerRadius = new CornerRadius(8);
+    }
+
+    private static LinearGradientBrush Fade(uint top, uint below)
+    {
+        var brush = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = new Windows.Foundation.Point(0, 1) };
+        brush.GradientStops.Add(new GradientStop { Color = Brushes.ToColor(top), Offset = 0 });
+        brush.GradientStops.Add(new GradientStop { Color = Brushes.ToColor(below), Offset = 0.5 });
+        return brush;
+    }
 
     /// <summary>A line in a list: clear until the pointer is on it.</summary>
     public Border Row(UIElement child, Thickness? padding = null) => new()

@@ -12,7 +12,7 @@ namespace DockHub.Core.Protocol;
 /// Nodes ("k" is the kind):
 /// <list type="bullet">
 /// <item>stack: o ("h" or "v"), gap (0-32), align ("start", "center", "end"), children</item>
-/// <item>text: text, style ("display", "title", "body", "caption"), tone</item>
+/// <item>text: text, style ("huge", "display", "title", "body", "caption"), tone</item>
 /// <item>bar: value (0-1), tone</item>
 /// <item>ring: value (0-1), size (12-64), tone, child (optional, drawn inside)</item>
 /// <item>spark: values (up to 60 numbers, 0-1), tone</item>
@@ -49,7 +49,7 @@ public static class ViewTree
 
     private static readonly string[] Tones = ["default", "dim", "accent", "good", "warn", "bad", "green", "orange", "red", "blue", "cyan", "magenta", "pink", "purple", "yellow"];
     private static readonly string[] Papers = ["yellow", "green", "blue", "pink", "purple", "orange"];
-    private static readonly string[] Styles = ["display", "title", "body", "caption"];
+    private static readonly string[] Styles = ["huge", "display", "title", "body", "caption"];
     private static readonly string[] Aligns = ["start", "center", "end"];
 
     /// <summary>

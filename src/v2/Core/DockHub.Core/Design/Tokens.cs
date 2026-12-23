@@ -39,7 +39,7 @@ public sealed record Palette(
         SolidTint: 0xE6202024,
         Rim: 0x3CFFFFFF,
         Highlight: 0x1FFFFFFF,
-        Surface: 0xF2202127,
+        Surface: 0xF2252529,
         Indicator: 0xCCF5F5F7);
 
     /// <summary>Day: dark text on bright, milky glass.</summary>
@@ -57,7 +57,7 @@ public sealed record Palette(
         SolidTint: 0xE6F6F6F8,
         Rim: 0x6EFFFFFF,
         Highlight: 0x14000000,
-        Surface: 0xF5FAFAFC,
+        Surface: 0xF5FBFBFC,
         Indicator: 0xB31C1C1E);
 
     public static Palette For(bool dark) => dark ? Dark : Light;
@@ -105,6 +105,9 @@ public sealed record Palette(
     /// <summary>A small tile inside a card (the note of a song without a cover).</summary>
     public uint Fill => IsNight ? 0x14FFFFFFu : 0x0D000000u;
 
+    /// <summary>The surface of a window that opens from the dock (a panel, the control center, the Start menu): 1.x's popup, a little clear over the acrylic.</summary>
+    public uint Popup(bool acrylic) => (Surface & 0x00FFFFFF) | (acrylic ? 0xCC000000 : 0xFF000000);
+
     /// <summary>A sticky note's paper (1.x's colors); the first one for a name it doesn't know.</summary>
     public uint Paper(string? color) => color switch
     {
@@ -133,6 +136,7 @@ public sealed record Palette(
 /// <summary>Type sizes in DIP, by the protocol's text styles.</summary>
 public static class TypeRamp
 {
+    public const double Huge = 38;
     public const double Display = 22;
     public const double Title = 15;
     public const double Body = 13;
@@ -140,6 +144,7 @@ public static class TypeRamp
 
     public static double Size(string? style) => style switch
     {
+        "huge" => Huge,
         "display" => Display,
         "title" => Title,
         "caption" => Caption,
@@ -147,7 +152,7 @@ public static class TypeRamp
     };
 
     /// <summary>Semibold for display and title; regular otherwise.</summary>
-    public static bool Strong(string? style) => style is "display" or "title";
+    public static bool Strong(string? style) => style is "huge" or "display" or "title";
 }
 
 /// <summary>1.x's text on a widget's card, in DIP: size and the height of its line.</summary>
@@ -155,6 +160,7 @@ public static class CardType
 {
     public static (double Size, double Line) Of(string? style) => style switch
     {
+        "huge" => (38, 46),
         "display" => (22, 26),
         "title" => (17.5, 21),
         "caption" => (10.5, 13.5),

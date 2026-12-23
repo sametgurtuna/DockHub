@@ -337,10 +337,9 @@ internal sealed class ControlCenterWindow
     {
         _renders.Clear();
         _body.Children.Clear();
-        uint tint = _palette.Surface;
-        _root.Background = Brushes.Of(_acrylic ? (tint & 0x00FFFFFF) | 0xB4000000 : tint | 0xFF000000);
         _root.RequestedTheme = _host.Dock.IsDark ? ElementTheme.Dark : ElementTheme.Light;
         _kit = new Kit(_palette);
+        _kit.Popup(_root, _acrylic);
         _kit.TintControls(_root);
 
         var header = new TextBlock
@@ -465,7 +464,7 @@ internal sealed class ControlCenterWindow
         disc.HorizontalAlignment = HorizontalAlignment.Left;
         var tile = Tile(panel, ToggleHeight);
         Grid.SetColumn(tile, column);
-        Clickable(tile, action, () => _palette.Highlight);
+        Clickable(tile, action, () => _palette.Fill);
         _renders.Add(() =>
         {
             bool? on = state();

@@ -57,7 +57,7 @@ public class ViewTreeTests
     [Fact]
     public void Wrong_values_are_clamped_and_unknown_fields_dropped()
     {
-        var tree = JsonNode.Parse("""{"k":"stack","o":"diagonal","gap":999,"onclick":"x","children":[{"k":"text","text":"a","tone":"rainbow","style":"huge"},{"k":"bar","value":-3}]}""");
+        var tree = JsonNode.Parse("""{"k":"stack","o":"diagonal","gap":999,"onclick":"x","children":[{"k":"text","text":"a","tone":"rainbow","style":"gigantic"},{"k":"bar","value":-3}]}""");
         var clean = ViewTree.Validate(tree, out _)!;
         Assert.Equal("v", clean["o"]!.GetValue<string>());
         Assert.Equal(32, clean["gap"]!.GetValue<double>());

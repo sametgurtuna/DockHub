@@ -26,6 +26,9 @@ public abstract class Widget
     /// <summary>Enter was pressed in a text box of the panel; <paramref name="text"/> is what it held.</summary>
     public virtual void OnInput(string action, string text) { }
 
+    /// <summary>The panel opened or closed: what only it shows (running seconds) can wait until it is open.</summary>
+    public virtual void OnPanel(bool open) { }
+
     /// <summary>Power saving turned on or off. Timers made with Every adjust by themselves.</summary>
     public virtual void OnPowerChanged() { }
 

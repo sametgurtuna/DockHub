@@ -207,9 +207,9 @@ internal sealed class NotificationCenterWindow
     {
         if (_closed) return;
         var center = _host.Notifications;
-        _root.Background = Brushes.Of(_acrylic ? (_palette.Surface & 0x00FFFFFF) | 0xB4000000 : _palette.Surface | 0xFF000000);
         _root.RequestedTheme = _host.Dock.IsDark ? ElementTheme.Dark : ElementTheme.Light;
         _kit = new Kit(_palette);
+        _kit.Popup(_root, _acrylic);
         _kit.TintControls(_root);
 
         var page = new Grid { Padding = new Thickness(Pad, 8, Pad, Pad), RowSpacing = 8 };

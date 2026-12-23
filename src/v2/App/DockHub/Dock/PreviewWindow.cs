@@ -105,7 +105,7 @@ internal sealed class PreviewWindow
         EndPeek();
         ClearPictures();
         _root.Children.Clear();
-        _root.Background = Brushes.Of(palette.Surface);
+        _root.Background = Brushes.Of(palette.Popup(acrylic: false));
         var places = new List<(OpenWindow Window, double X, double Y)>();
         for (int i = 0; i < windows.Count; i++)
         {

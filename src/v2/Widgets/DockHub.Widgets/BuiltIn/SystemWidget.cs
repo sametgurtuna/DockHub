@@ -10,6 +10,14 @@ public sealed class SystemWidget : Widget
     private readonly SystemSampler _sampler = new();
     private double? _cpu;
     private double? _memory;
+    private readonly List<double> _cpuPast = [], _memoryPast = [];
+
+    /// <summary>The last minute, a value every two seconds.</summary>
+    private static void Remember(List<double> past, double? value)
+    {
+        past.Add(Math.Round(value ?? 0, 2));
+        if (past.Count > 30) past.RemoveAt(0);
+    }
 
     public override void Start()
     {
@@ -21,6 +29,8 @@ public sealed class SystemWidget : Widget
     {
         _cpu = _sampler.Cpu() ?? _cpu;
         _memory = SystemSampler.Memory();
+        Remember(_cpuPast, _cpu);
+        Remember(_memoryPast, _memory);
         Render();
     }
 
@@ -46,6 +56,17 @@ public sealed class SystemWidget : Widget
                 Ui.Stat(Percent(_cpu), "CPU", Tone(_cpu, "magenta")),
                 Ui.Stat(Percent(_memory), "RAM", Tone(_memory, "blue"))), 104.0),
         };
-        Context.Show(view, width);
+        Context.Show(view, width, Panel());
+    }
+
+    /// <summary>Both as big rings, and the last minute of each while the widget runs.</summary>
+    private JsonObject Panel()
+    {
+        JsonObject Part(string name, double? value, IEnumerable<double> past, string tone) => View.Column(8,
+            View.Ring(value ?? 0, 60, Tone(value, tone), View.Text(Percent(value), "body")),
+            View.Text(name, "caption", "dim"),
+            View.Spark(past, tone));
+        return Ui.Panel(14, Ui.Header(T("System", "Sistem")),
+            View.Row(28, Part(T("Processor", "İşlemci"), _cpu, _cpuPast, "magenta"), Part(T("Memory", "Bellek"), _memory, _memoryPast, "blue")));
     }
 }

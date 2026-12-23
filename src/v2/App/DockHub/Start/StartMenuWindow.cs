@@ -34,7 +34,7 @@ namespace DockHub.Start;
 internal sealed partial class StartMenuWindow
 {
     private const double PanelWidth = 560, PanelHeight = 640, Pad = 16, FooterHeight = 56;
-    private const int PinnedColumns = 6, FrequentCount = 6, SuggestedCount = 4, RecentCount = 6;
+    private const int PinnedColumns = 6, CategoryColumns = 3, FrequentCount = 6, SuggestedCount = 4, RecentCount = 6;
     private static readonly TimeSpan FileSearchDelay = TimeSpan.FromMilliseconds(250);
     private static readonly FontFamily IconFont = new(Glyphs.FontFamily);
 
@@ -62,6 +62,7 @@ internal sealed partial class StartMenuWindow
     private Kit _kit = new(Palette.Dark);
     private IReadOnlyList<RecentItem> _recent = [];
     private string? _openFolder;
+    private StartCategory? _openCategory;
     private bool _acrylic, _activated, _closed;
     private int _holdOpen, _selected;
 
@@ -365,10 +366,9 @@ internal sealed partial class StartMenuWindow
     {
         _root.Children.Clear();
         _root.RowDefinitions.Clear();
-        uint tint = _palette.Surface;
-        _root.Background = Brushes.Of(_acrylic ? (tint & 0x00FFFFFF) | 0xC8000000 : tint | 0xFF000000);
         _root.RequestedTheme = _dock.IsDark ? ElementTheme.Dark : ElementTheme.Light;
         _kit = new Kit(_palette);
+        _kit.Popup(_root, _acrylic);
         _kit.TintControls(_root);
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -379,7 +379,7 @@ internal sealed partial class StartMenuWindow
         _search.FontSize = 15;
         _search.MinHeight = 40;
         _search.Padding = new Thickness(38, 9, 12, 0);
-        _search.CornerRadius = new CornerRadius(Radius.Item);
+        _search.CornerRadius = new CornerRadius(20);
         var searchIcon = _kit.Icon(Glyphs.Search, 15, _palette.TextDim);
         searchIcon.HorizontalAlignment = HorizontalAlignment.Left;
         searchIcon.Margin = new Thickness(14, 0, 0, 0);
@@ -477,6 +477,12 @@ internal sealed partial class StartMenuWindow
             return;
         }
         _openFolder = null;
+        if (_openCategory is { } chosen && StartSearch.ByCategory(s_apps).FirstOrDefault(c => c.Category.Equals(chosen)) is { Apps.Count: > 0 } inCategory)
+        {
+            ShowCategory(Strings.Category(inCategory.Category), inCategory.Apps);
+            return;
+        }
+        _openCategory = null;
         // Pinned apps and folders, in their order; an app no longer installed is left out (and stays pinned).
         var tiles = new List<Border>();
         foreach (string id in _host.V2.StartPinned)
@@ -536,11 +542,7 @@ internal sealed partial class StartMenuWindow
         }
 
         _content.Children.Add(Heading(Strings.AllApps));
-        foreach (var (category, apps) in StartSearch.ByCategory(s_apps))
-        {
-            _content.Children.Add(_kit.Subheading(Strings.Category(category)));
-            foreach (var app in apps) _content.Children.Add(Row(app, 24, result: false));
-        }
+        _content.Children.Add(CategoryGrid());
     }
 
     /// <summary>The rows of a search, the web search last; the first is chosen, so Enter opens it.</summary>
@@ -1052,13 +1054,100 @@ internal sealed partial class StartMenuWindow
         FolderName = folder.Name;
     }
 
+    /// <summary>Every app by category, 1.x's boxes three to a line: the first apps open from the box, its last corner opens the rest.</summary>
+    private Grid CategoryGrid()
+    {
+        var grid = new Grid { ColumnSpacing = 14, RowSpacing = 14, Margin = new Thickness(0, Spacing.S, 0, Spacing.S) };
+        for (int c = 0; c < CategoryColumns; c++) grid.ColumnDefinitions.Add(new ColumnDefinition());
+        int i = 0;
+        foreach (var (category, apps) in StartSearch.ByCategory(s_apps))
+        {
+            var box = CategoryBox(category, apps);
+            if (i % CategoryColumns == 0) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetColumn(box, i % CategoryColumns);
+            Grid.SetRow(box, i / CategoryColumns);
+            grid.Children.Add(box);
+            i++;
+        }
+        return grid;
+    }
+
+    private StackPanel CategoryBox(StartCategory category, IReadOnlyList<StartApp> apps)
+    {
+        var cells = new Grid();
+        for (int n = 0; n < 2; n++)
+        {
+            cells.ColumnDefinitions.Add(new ColumnDefinition());
+            cells.RowDefinitions.Add(new RowDefinition());
+        }
+        void Open()
+        {
+            _openCategory = category;
+            Fill();
+        }
+        int alone = apps.Count > 4 ? 3 : apps.Count;
+        for (int n = 0; n < alone; n++)
+        {
+            var app = apps[n];
+            var icon = Icon(app, 32);
+            icon.HorizontalAlignment = HorizontalAlignment.Center;
+            Put(_kit.Row(icon), n, app.Name, cell => Clickable(cell, app));
+        }
+        if (apps.Count > 4)
+        {
+            var more = new Grid { Width = 34, Height = 34, RowSpacing = 4, ColumnSpacing = 4, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            for (int n = 0; n < 2; n++)
+            {
+                more.ColumnDefinitions.Add(new ColumnDefinition());
+                more.RowDefinitions.Add(new RowDefinition());
+            }
+            for (int n = 0; n < Math.Min(4, apps.Count - 3); n++)
+            {
+                var mini = Icon(apps[n + 3], 15);
+                Grid.SetColumn(mini, n % 2);
+                Grid.SetRow(mini, n / 2);
+                more.Children.Add(mini);
+            }
+            Put(_kit.Row(more), 3, Strings.Category(category), cell => _kit.Hover(cell, Open));
+        }
+        var box = _kit.Card(cells, Spacing.S);
+        box.Height = 138;
+        var name = _kit.Text(Strings.Category(category), TypeRamp.Body - 0.5);
+        name.HorizontalAlignment = HorizontalAlignment.Center;
+        return new StackPanel { Spacing = 8, Children = { box, name } };
+
+        void Put(Border cell, int at, string tip, Action<Border> wire)
+        {
+            cell.CornerRadius = new CornerRadius(Radius.Item);
+            ToolTipService.SetToolTip(cell, tip);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(cell, tip);
+            wire(cell);
+            Grid.SetColumn(cell, at % 2);
+            Grid.SetRow(cell, at / 2);
+            cells.Children.Add(cell);
+        }
+    }
+
+    /// <summary>An open category: back, its name, and all its apps as tiles.</summary>
+    private void ShowCategory(string title, IReadOnlyList<StartApp> apps)
+    {
+        var back = _kit.IconButton(Glyphs.ChevronLeft, Strings.Back, CloseFolder);
+        _content.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = Spacing.S, Margin = new Thickness(0, 0, 0, Spacing.S), Children = { back, _kit.Text(title, TypeRamp.Title, strong: true) } });
+        _content.Children.Add(TileGrid(apps.Select(Tile).ToList()));
+        FolderName = title;
+    }
+
     private void CloseFolder()
     {
         _openFolder = null;
+        _openCategory = null;
         FolderName = null;
         Fill();
         _search.Focus(FocusState.Programmatic);
     }
+
+    /// <summary>Shows the category boxes at the end of the list (measurement).</summary>
+    public void ShowAll() => _scroll.ChangeView(null, _scroll.ScrollableHeight, null, true);
 
     /// <summary>The name of the folder open now (measurement).</summary>
     public string? FolderName { get; private set; }
@@ -1205,7 +1294,7 @@ internal sealed partial class StartMenuWindow
                 e.Handled = true;
                 if (_search.Text.Length > 0) _search.Text = "";
                 else if (_chat) LeaveChat();
-                else if (_openFolder is not null) CloseFolder();
+                else if (_openFolder is not null || _openCategory is not null) CloseFolder();
                 else Close();
                 break;
             case VirtualKey.Enter when _chat:

@@ -75,6 +75,20 @@ public class WidgetRunnerTests
     }
 
     [Fact]
+    public void The_clock_runs_its_seconds_only_while_its_panel_is_open()
+    {
+        using var h = new Harness();
+        h.Run(("c", "clock", null));
+        string Panel() => h.Of(WidgetProtocol.View).Last()["panel"]!.ToJsonString();
+        string closed = Panel();
+        h.Act("c", DockHub.Core.Protocol.View.PanelOpened);
+        string open = Panel();
+        h.Act("c", DockHub.Core.Protocol.View.PanelClosed);
+        Assert.True(open.Count(c => c == ':') > closed.Count(c => c == ':'), open);
+        Assert.Equal(closed.Count(c => c == ':'), Panel().Count(c => c == ':'));
+    }
+
+    [Fact]
     public void Hello_names_the_protocol_and_the_types()
     {
         using var h = new Harness();

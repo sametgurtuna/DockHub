@@ -5,7 +5,8 @@ using DockHub.Core.Settings;
 
 namespace DockHub.Widgets.BuiltIn;
 
-/// <summary>The clock: time and date. Pressing it shows or hides the seconds (kept in its settings, as in 1.x).</summary>
+/// <summary>The clock: time and date. A click opens 1.x's panel: the time with its seconds, the day and the time zone; a button there shows
+/// or hides the seconds on the dock (kept in its settings, as in 1.x).</summary>
 public sealed class ClockWidget : Widget
 {
     /// <summary>A clock is checked every second whatever the power state; it is only sent when its text changes.</summary>
@@ -20,6 +21,14 @@ public sealed class ClockWidget : Widget
         if (action != "seconds") return;
         Context.Settings["seconds"] = !Seconds;
         Context.SaveSettings();
+        Render();
+    }
+
+    private bool _open;
+
+    public override void OnPanel(bool open)
+    {
+        _open = open;
         Render();
     }
 
@@ -53,7 +62,26 @@ public sealed class ClockWidget : Widget
             "calendar" => 128,
             _ => Math.Max(84, 18 + time.Length * 9.5),
         };
-        Context.Show(View.Button("seconds", body), width);
+        Context.Show(View.Button(View.OpenPanel, body), width, Panel(now));
+    }
+
+    /// <summary>The seconds run only while the panel is open, so a closed one sends nothing every second.</summary>
+    private JsonObject Panel(DateTime now) => View.Column(12,
+        View.Text(T("Clock", "Saat"), "caption", "dim"),
+        View.Text(Format(now, _open || Seconds, Context.Globals.TimeFormat, CultureInfo.CurrentCulture), "huge"),
+        View.Text(now.ToString("dddd, d MMMM yyyy", CultureInfo.CurrentCulture), "body"),
+        View.Text(Zone(TimeZoneInfo.Local, now), "caption", "dim"),
+        View.Button("seconds", View.Row(6, View.Glyph(Seconds ? Ui.Checked : Ui.Box, 13, Seconds ? "accent" : "dim"), View.Text(T("Show seconds", "Saniyeleri göster"), "caption"))));
+
+    /// <summary>The time zone's first city and its distance from Greenwich ("Istanbul · GMT+03:00").</summary>
+    public static string Zone(TimeZoneInfo zone, DateTime now)
+    {
+        var offset = zone.GetUtcOffset(now);
+        string gmt = $"GMT{(offset >= TimeSpan.Zero ? "+" : "-")}{Math.Abs(offset.Hours):D2}:{Math.Abs(offset.Minutes):D2}";
+        string name = zone.DisplayName;
+        int end = name.IndexOf(')');
+        string city = end >= 0 ? name[(end + 1)..].Split(',')[0].Trim() : "";
+        return city.Length > 0 ? $"{city} · {gmt}" : gmt;
     }
 
     /// <summary>The hour alone, in the format's 12 or 24 hours.</summary>

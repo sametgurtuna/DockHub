@@ -65,6 +65,14 @@ public sealed record Palette(
     /// <summary>This palette with another accent color (the user's choice or Windows').</summary>
     public Palette WithAccent(uint accent) => this with { Accent = 0xFF000000 | accent };
 
+    /// <summary>A theme's glass color on every glass and surface; how strongly each one covers stays the design's.</summary>
+    public Palette WithTint(uint? tint)
+    {
+        if (tint is not { } color) return this;
+        uint Colored(uint own) => (own & 0xFF000000) | (color & 0x00FFFFFF);
+        return this with { GlassTint = Colored(GlassTint), SolidTint = Colored(SolidTint), Surface = Colored(Surface) };
+    }
+
     /// <summary>A widget's tone (protocol: default, dim, accent, good, warn, bad) as a color.</summary>
     public uint Tone(string? tone) => tone switch
     {

@@ -29,6 +29,9 @@ public sealed class RunningApp(string key, long order)
     /// <summary>Its key, then the AppUserModelIDs its windows name.</summary>
     public IEnumerable<string> Keys => Windows.Where(w => !string.IsNullOrEmpty(w.AppId)).Select(w => AppKey.ForAumid(w.AppId!)).Prepend(Key).Distinct();
 
+    /// <summary>The app with one of its windows only (buttons not combined); with none when that window is gone.</summary>
+    public RunningApp Only(nint window) => new(Key, Order) { Windows = Windows.Where(w => w.Handle == window).ToList() };
+
     /// <summary>What the dock shows for it: the executable's name, else the first window's title.</summary>
     public string Title => Exe is { } exe && AppId is null ? AppPaths.FileNameWithoutExtension(exe) : Primary?.Title ?? "";
 }
@@ -43,11 +46,15 @@ public enum RunningChange { None, Windows, Apps }
 public sealed class RunningApps
 {
     private readonly Dictionary<string, RunningApp> _apps = [];
+    private readonly Dictionary<nint, long> _windowOrder = [];
     private long _order;
 
     public IReadOnlyList<RunningApp> Apps => [.. _apps.Values.OrderBy(a => a.Order)];
 
     public RunningApp? Find(string key) => _apps.GetValueOrDefault(key);
+
+    /// <summary>The app's windows in the order they were first seen: their buttons don't move when another comes forward.</summary>
+    public IReadOnlyList<OpenWindow> InOrder(RunningApp app) => [.. app.Windows.OrderBy(w => _windowOrder.GetValueOrDefault(w.Handle))];
 
     public RunningChange Update(IEnumerable<OpenWindow> windows)
     {
@@ -57,6 +64,11 @@ public sealed class RunningApps
             if (!byKey.TryGetValue(window.Key, out var list)) byKey[window.Key] = list = [];
             list.Add(window);
         }
+        var open = byKey.Values.SelectMany(l => l).Select(w => w.Handle).ToHashSet();
+        foreach (nint gone in _windowOrder.Keys.Where(h => !open.Contains(h)).ToList()) _windowOrder.Remove(gone);
+        // A list comes front to back: windows seen together for the first time get the back one (the older) first.
+        foreach (nint handle in byKey.Values.SelectMany(l => l).Select(w => w.Handle).Reverse())
+            if (!_windowOrder.ContainsKey(handle)) _windowOrder[handle] = ++_order;
 
         var change = RunningChange.None;
         foreach (string key in _apps.Keys.Where(k => !byKey.ContainsKey(k)).ToList())

@@ -141,7 +141,7 @@ internal sealed partial class DockWindow
     {
         var running = RunningOfChild(group, child);
         var image = new Image { Width = GroupIconSize, Height = GroupIconSize, Stretch = Stretch.Uniform };
-        _ = SetImageAsync(image, child.Path!, (int)Math.Round(GroupIconSize * DpiScale));
+        _ = SetImageAsync(image, child, (int)Math.Round(GroupIconSize * DpiScale));
         var mark = new Ellipse
         {
             Width = 4,

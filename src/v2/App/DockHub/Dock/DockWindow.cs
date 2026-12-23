@@ -188,7 +188,7 @@ internal sealed partial class DockWindow
                 SyncItems();
                 if (IsBar) TickClock();
                 break;
-            case "theme" or "themeAccent":
+            case "theme" or "themeAccent" or "themeTint":
                 ApplyTheme();
                 break;
             case "language":
@@ -200,7 +200,10 @@ internal sealed partial class DockWindow
             case "glass":
                 ApplyGlass();
                 break;
-            case "showRunningApps":
+            case "iconPack":
+                ResizeItems();
+                break;
+            case "showRunningApps" or "combineButtons":
                 SyncItems();
                 break;
             case "hotkeys" or "winNumberHotkeys":

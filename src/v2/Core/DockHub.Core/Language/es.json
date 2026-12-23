@@ -17,5 +17,14 @@
   "White noise, rain, a café or a forest, made by DockHub as it plays, so it never repeats.": "Ruido blanco, lluvia, una cafetería o un bosque, creados por DockHub mientras suenan, así que nunca se repiten.",
   "Yes, delete it": "Sí, eliminar",
   "a workspace that is gone": "un espacio de trabajo eliminado",
-  "{0} of {1} this week": "{0} de {1} esta semana"
+  "{0} of {1} this week": "{0} de {1} esta semana",
+  "Choose a folder that syncs between your PCs, such as OneDrive. DockHub shares your look, dock items, widget settings and shortcuts there, and takes changes made on your other PCs. Displays, the tray, the language, workspaces and saved tokens stay on each PC.": "Elige una carpeta que se sincronice entre tus PC, como OneDrive. DockHub comparte ahí el aspecto, los elementos del dock, los ajustes de los widgets y los atajos, y toma los cambios hechos en tus otros PC. Las pantallas, la bandeja, el idioma, los espacios de trabajo y las claves guardadas se quedan en cada PC.",
+  "Documents": "Documentos",
+  "Downloads": "Descargas",
+  "New InPrivate window": "Nueva ventana InPrivate",
+  "New empty window": "Nueva ventana vacía",
+  "New incognito window": "Nueva ventana de incógnito",
+  "New private window": "Nueva ventana privada",
+  "Pictures": "Imágenes",
+  "Saves how the dock looks now as a theme file. To add it to the store, open a pull request in the themes folder of DockHub's repository.": "Guarda el aspecto actual del dock como archivo de tema. Para añadirlo a la tienda, abre un pull request en la carpeta themes del repositorio de DockHub."
 }

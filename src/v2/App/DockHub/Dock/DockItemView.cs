@@ -44,6 +44,12 @@ internal sealed class DockItemView
     /// <summary>The app of a <see cref="ItemKind.Running"/> item.</summary>
     public DockHub.Core.Apps.RunningApp? App { get; set; }
 
+    /// <summary>The one window it stands for when buttons aren't combined; 0 stands for all of the app's.</summary>
+    public nint Window { get; set; }
+
+    /// <summary>Its window's title beside the icon.</summary>
+    public Microsoft.UI.Xaml.Controls.TextBlock? TitleText { get; set; }
+
     /// <summary>The running mark beside the icon, and what it was drawn for.</summary>
     public FrameworkElement? Indicator { get; set; }
     public string? IndicatorLook { get; set; }
@@ -64,7 +70,7 @@ internal sealed class DockItemView
     public double Scale = 1;
     public double Offset;
 
-    public bool Magnifies => Kind is ItemKind.App or ItemKind.Start or ItemKind.Group or ItemKind.Running;
+    public bool Magnifies => TitleText is null && Kind is ItemKind.App or ItemKind.Start or ItemKind.Group or ItemKind.Running;
 
     /// <summary>The tray icons, and the top bar's clock and control center button, at the far end of a full-width bar.</summary>
     public bool AtEnd => Kind is ItemKind.Clock or ItemKind.ControlCenter or ItemKind.Tray or ItemKind.TrayMore;

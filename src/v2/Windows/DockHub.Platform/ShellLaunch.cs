@@ -6,6 +6,21 @@ namespace DockHub.Platform;
 /// <summary>Starting what a dock item points at, as Explorer would: programs, shortcuts, documents, folders, shell: links.</summary>
 public static class ShellLaunch
 {
+    /// <summary>Asks Windows to run it as administrator; the user may say no.</summary>
+    public static bool StartAsAdmin(string exe)
+    {
+        try
+        {
+            using var _ = Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, Verb = "runas" });
+            return true;
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or FileNotFoundException)
+        {
+            Log.Info("not started as administrator: " + e.Message);
+            return false;
+        }
+    }
+
     public static bool Start(string target, string? arguments = null)
     {
         try

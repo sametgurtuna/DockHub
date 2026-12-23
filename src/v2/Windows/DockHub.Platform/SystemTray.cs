@@ -32,7 +32,13 @@ public sealed class SystemTray : IDisposable
     private readonly Dictionary<string, RECT> _places = [];
     private readonly Lock _gate = new();
     private readonly ManualResetEventSlim _ready = new();
-    private readonly WndProc _proc;
+    // A window class keeps the procedure it was first registered with for as long as DockHub runs, whichever tray made it:
+    // one procedure for all of them, and each tray has a thread of its own.
+    private static readonly WndProc Procedure = (hwnd, msg, wParam, lParam) =>
+        _mine is { } tray ? tray.OnMessage(hwnd, msg, wParam, lParam) : DefWindowProc(hwnd, msg, wParam, lParam);
+
+    [ThreadStatic]
+    private static SystemTray? _mine;
     private Thread? _thread;
     private nint _hwnd;
     private int _stamp;
@@ -43,7 +49,6 @@ public sealed class SystemTray : IDisposable
     public SystemTray(Action<IReadOnlyList<TrayIconInfo>> changed)
     {
         _changed = changed;
-        _proc = OnMessage;
     }
 
     private static long _calledAt = long.MinValue / 2;
@@ -130,12 +135,13 @@ public sealed class SystemTray : IDisposable
 
     private void Run()
     {
+        _mine = this;
         try
         {
             nint module = GetModuleHandle(null);
             foreach (string name in new[] { TrayClass, "TrayNotifyWnd" })
             {
-                var c = new WNDCLASS { lpfnWndProc = _proc, hInstance = module, lpszClassName = name };
+                var c = new WNDCLASS { lpfnWndProc = Procedure, hInstance = module, lpszClassName = name };
                 if (RegisterClass(ref c) == 0 && Marshal.GetLastWin32Error() != 1410 /* already there */)
                 {
                     Log.Warn($"tray: class {name} refused ({Marshal.GetLastWin32Error()})");

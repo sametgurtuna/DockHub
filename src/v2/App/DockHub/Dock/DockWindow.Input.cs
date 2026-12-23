@@ -31,7 +31,7 @@ internal sealed partial class DockWindow
             var item = ItemAt(MainOf(e.GetPosition(_root)));
             // A tray icon's menu is its app's own.
             if (item?.Kind == ItemKind.Tray) ClickTray(item, Core.Tray.TrayButton.Right);
-            else ShowMenu(e.GetPosition(_hitArea), item);
+            else _ = ShowMenuAsync(e.GetPosition(_hitArea), item);
         };
     }
 
@@ -130,7 +130,11 @@ internal sealed partial class DockWindow
             case ItemKind.App when item.Node?.Path is { } path:
                 // A running app comes forward; Shift starts another one, as on the taskbar.
                 if (RunningOf(item) is { } running && !ShiftDown) PressRunning(item, running);
-                else if (ShellLaunch.Start(path, item.Node.Arguments)) Hop(item, 1);
+                else if (ShellLaunch.Start(path, item.Node.Arguments))
+                {
+                    Hop(item, 1);
+                    DockHub.Appearance.DockSounds.Play(_host, DockHub.Core.Appearance.DockSound.Launch);
+                }
                 break;
             case ItemKind.Running when item.App is { } app:
                 if (ShiftDown && app.Exe is { } exe) ShellLaunch.Start(exe);
@@ -143,6 +147,7 @@ internal sealed partial class DockWindow
                 OpenTrayMore(item);
                 break;
             case ItemKind.Group:
+                DockHub.Appearance.DockSounds.Play(_host, DockHub.Core.Appearance.DockSound.Open);
                 OpenGroup(item);
                 break;
             case ItemKind.ControlCenter:
@@ -158,7 +163,10 @@ internal sealed partial class DockWindow
                 // "panel" is the dock's own action; a widget with a panel and no other button opens it anywhere.
                 bool hasPanel = _host.LastWidgetPanel(item.Id) is not null;
                 if (hasPanel && (action is null || action == DockHub.Core.Protocol.View.OpenPanel || Vertical))
+                {
+                    DockHub.Appearance.DockSounds.Play(_host, DockHub.Core.Appearance.DockSound.Open);
                     WidgetPanelWindow.Toggle(_host, this, item.Id, ScreenRectOf(item.Id));
+                }
                 else if (action is not null && action != DockHub.Core.Protocol.View.OpenPanel) _host.PressWidget(item.Id, action);
                 break;
         }
@@ -168,14 +176,43 @@ internal sealed partial class DockWindow
 
     private bool _menuOpen;
 
-    private void ShowMenu(Point at, DockItemView? item)
+    /// <summary>The menu, with the app's recent files if they are read in a moment (they are on a disk).</summary>
+    private async Task ShowMenuAsync(Point at, DockItemView? item)
+    {
+        IReadOnlyList<AppMenus.Recent> recent = Array.Empty<AppMenus.Recent>();
+        if (item is not null && item.Kind is ItemKind.App or ItemKind.Running && ExeOf(item) is { } exe)
+        {
+            var reading = Task.Run(() => AppMenus.RecentFor(exe));
+            if (await Task.WhenAny(reading, Task.Delay(400)) == reading && reading.IsCompletedSuccessfully) recent = reading.Result;
+        }
+        ShowMenu(at, item, recent);
+    }
+
+    private MenuFlyout? _shownMenu;
+
+    /// <summary>Measurement: the menu of the first pinned app that runs.</summary>
+    public async Task<bool> TryAppMenuAsync()
+    {
+        if (_items.FirstOrDefault(i => i.Kind == ItemKind.App && RunningOf(i) is not null) is not { } item) return false;
+        await ShowMenuAsync(GroupPoint(item), item);
+        return true;
+    }
+
+    /// <summary>Measurement: closes it and says how many entries it had.</summary>
+    public int CloseAppMenu()
+    {
+        _shownMenu?.Hide();
+        return _shownMenu?.Items.Count(i => i is not MenuFlyoutSeparator) ?? 0;
+    }
+
+    private void ShowMenu(Point at, DockItemView? item, IReadOnlyList<AppMenus.Recent>? recent = null)
     {
         App.Current.EnsureControlResources();
         HideLabel();
         HidePreview();
-        var menu = new MenuFlyout();
+        var menu = _shownMenu = new MenuFlyout();
 
-        if (item is not null) AddRunningMenu(menu, item);
+        if (item is not null) AddAppMenu(menu, item, recent ?? Array.Empty<AppMenus.Recent>());
         if (item?.Node is { } node && item.Kind is ItemKind.App or ItemKind.Widget or ItemKind.Group or ItemKind.Separator)
         {
             if (item.Kind == ItemKind.Widget && node.Widget is { } type)

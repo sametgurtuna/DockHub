@@ -92,7 +92,7 @@ internal sealed partial class DockWindow
             _ => !WindowsUsesLightTheme(),
         };
         uint accent = Accents.Parse(Shared.ThemeAccent) is { } chosen ? Accents.ForTheme(chosen, dark) : WindowsAccent(dark) ?? Palette.For(dark).Accent;
-        var palette = Palette.For(dark).WithAccent(accent);
+        var palette = Palette.For(dark).WithAccent(accent).WithTint(Accents.Parse(Shared.ThemeTint));
         if (palette == _palette && dark == IsDark && _tintShape is not null && _items.Count > 0) return;
         _palette = palette;
         IsDark = dark;
@@ -100,7 +100,7 @@ internal sealed partial class DockWindow
         ApplyTint();
         foreach (var item in _items)
         {
-            if (item.Kind is ItemKind.Start or ItemKind.Separator or ItemKind.Group or ItemKind.Clock or ItemKind.ControlCenter or ItemKind.TrayMore) SizeItem(item);
+            if (item.TitleText is not null || item.Kind is ItemKind.Start or ItemKind.Separator or ItemKind.Group or ItemKind.Clock or ItemKind.ControlCenter or ItemKind.TrayMore) SizeItem(item);
             item.Widget?.Restyle(_palette);
         }
         UpdateIndicators();

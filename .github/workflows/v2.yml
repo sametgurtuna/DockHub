@@ -103,7 +103,7 @@ jobs:
           $restored = if ($before -eq $after) { 'yes' } else { 'NO' }
           if ($restored -ne 'yes') { Write-Output "::warning::The work area did not come back: $before before, $after after" }
           Get-ChildItem (Join-Path $env:DOCKHUB_HOME 'logs') -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $shots "new-$($_.Name)") }
-          if (-not (Test-Path $result)) { Write-Output '::error::DockHub wrote no measurement: it stopped on the way'; Get-Content (Join-Path $env:DOCKHUB_HOME 'logs/dockhub.log') -ErrorAction SilentlyContinue; exit 1 }
+          if (-not (Test-Path $result)) { Write-Output '::error::DockHub wrote no measurement: it stopped on the way'; Get-Content (Join-Path $env:DOCKHUB_HOME 'logs/dockhub.log') -ErrorAction SilentlyContinue; Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = '.NET Runtime' } -MaxEvents 2 -ErrorAction SilentlyContinue | ForEach-Object { $_.Message }; exit 1 }
           Copy-Item $result $shots
           Get-Content $result
           $m = Get-Content $result | ConvertFrom-Json

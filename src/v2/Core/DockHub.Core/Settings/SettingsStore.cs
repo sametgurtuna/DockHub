@@ -166,6 +166,13 @@ public sealed class SettingsStore(SettingsPaths paths, TimeProvider? time = null
         }
     }
 
+    /// <summary>A copy of config.json before something replaces much of it (config-before-sync.json; the last one is kept).</summary>
+    public void CopyBefore(string what)
+    {
+        Directory.CreateDirectory(Paths.Backups);
+        JsonFiles.WriteAtomic(Path.Combine(Paths.Backups, $"before-{what}.json"), Shared.ToJson());
+    }
+
     /// <summary>Daily backups whose name starts with the prefix, newest first.</summary>
     public IEnumerable<string> DailyBackups(string prefix)
     {

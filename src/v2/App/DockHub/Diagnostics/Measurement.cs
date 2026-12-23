@@ -84,6 +84,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_tray is not null) result["tray"] = _tray;
             if (_desktop is not null) result["desktopWidgets"] = _desktop;
             if (_routines is not null) result["routines"] = _routines;
+            if (_extras is not null) result["extras"] = _extras;
             if (_tour is not null) result["tour"] = _tour;
             if (_voice is not null) result["voice"] = _voice;
             if (_startMenu is not null) result["startMenu"] = _startMenu;
@@ -1736,6 +1737,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await SnapWindow();
         await DragZonesTest();
         await RoutinesTest();
+        await ExtrasTest();
         foreach (var process in started)
         {
             try
@@ -1757,6 +1759,96 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             // Notepad may still hold it for a moment; it is in the temp folder.
         }
         await Task.Delay(1500);
+    }
+
+    private string? _extras;
+
+    /// <summary>A button per window, an app's menu, an icon pack, a theme from the store, a dock sound and sync between two PCs.</summary>
+    private async Task ExtrasTest()
+    {
+        var parts = new List<string>();
+        var dock = host.Dock;
+        var shared = host.Shared;
+        string temp = Path.Combine(Path.GetTempPath(), "dockhub-extras");
+        try
+        {
+            Directory.CreateDirectory(temp);
+            int before = dock.Items.Count;
+            shared.CombineButtons = CombineButtons.Never;
+            await Task.Delay(900);
+            Shot("dock-windows");
+            parts.Add($"per window: {dock.Items.Count(i => i.Window != 0)} buttons, {before} items before, {dock.Items.Count} now");
+            shared.CombineButtons = CombineButtons.Always;
+            await Task.Delay(600);
+            parts.Add($"combined again: {dock.Items.Count(i => i.Window != 0)}");
+
+            if (await dock.TryAppMenuAsync())
+            {
+                await Task.Delay(700);
+                ShotScreen("screen-appmenu");
+                parts.Add($"menu: {dock.CloseAppMenu()} entries");
+            }
+
+            string pack = Path.Combine(temp, "pack");
+            Directory.CreateDirectory(pack);
+            var pink = new byte[64 * 64 * 4];
+            for (int i = 0; i < pink.Length; i += 4) (pink[i], pink[i + 1], pink[i + 2], pink[i + 3]) = (0xB6, 0x7E, 0xFF, 0xFF);
+            Png.Write(Path.Combine(pack, "notepad.png"), pink, 64, 64);
+            shared.IconPack = pack;
+            await Task.Delay(900);
+            Shot("dock-iconpack");
+            parts.Add($"icon pack: {DockHub.Appearance.IconPacks.Count} picture");
+            shared.IconPack = "";
+
+            try
+            {
+                var themes = await DockHub.Appearance.ThemeStore.LoadAsync();
+                var glass = host.Glass;
+                DockHub.Appearance.ThemeStore.Apply(host, themes.First(t => t.Entry.Id == "aurora").Theme);
+                await Task.Delay(900);
+                Shot("dock-theme");
+                string on = $"{shared.ThemeName} {shared.ThemeTint}";
+                DockHub.Appearance.ThemeStore.Undo(host);
+                await Task.Delay(500);
+                parts.Add($"themes: {themes.Count}, on: {on}, undone: {shared.ThemeName is null && shared.ThemeTint is null && host.Glass == glass}");
+            }
+            catch (Exception e)
+            {
+                parts.Add("themes: " + e.Message.Split('\n')[0].Trim());
+            }
+
+            parts.Add($"sound: {DockHub.Appearance.DockSounds.Preview(DockHub.Core.Appearance.DockSound.Launch)}");
+
+            // Another PC with a bigger dock wrote the shared file.
+            var size = shared.Size;
+            string cloud = Path.Combine(temp, "cloud");
+            Directory.CreateDirectory(cloud);
+            shared.SyncFolder = cloud;
+            await Task.Delay(500);
+            string file = Path.Combine(cloud, SyncFile.FileName);
+            var mine = SyncFile.Parse(File.ReadAllText(file))!;
+            mine.Settings["size"] = "Large";
+            File.WriteAllText(file, new SyncFile("other", "Other PC", DateTime.UtcNow.AddSeconds(5), mine.Settings).ToJson());
+            await Until(() => shared.Size == DockSize.Large, TimeSpan.FromSeconds(6));
+            parts.Add($"sync: wrote {mine.DeviceId == shared.SyncDeviceId}, took {shared.Size}, no secrets {!File.ReadAllText(file).Contains("protected")}");
+            shared.SyncFolder = null;
+            shared.SyncDeviceId = null;
+            shared.SyncAppliedAt = null;
+            shared.Size = size;
+            await Task.Delay(500);
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: extras", e);
+        }
+        finally
+        {
+            shared.CombineButtons = CombineButtons.Always;
+            shared.IconPack = "";
+            shared.SyncFolder = null;
+        }
+        _extras = string.Join("; ", parts);
     }
 
     private string? _routines;

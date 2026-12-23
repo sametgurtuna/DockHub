@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json.Nodes;
+using DockHub.Core.Apps;
 using DockHub.Core.Design;
 using DockHub.Core.Hosting;
 using DockHub.Core.Motion;
@@ -93,20 +94,24 @@ internal sealed partial class DockWindow
     {
         var known = _host.WidgetTypes;
         var wanted = new List<(string Id, ItemKind Kind, DockItemNode? Node)>();
+        var windowOf = new Dictionary<string, nint>();
+        var split = new HashSet<string>();
         if (_surface.ShowStartButton) wanted.Add((StartId, ItemKind.Start, null));
         bool barOn = _host.Bar is not null;
         var docks = _host.SecondaryDisplays;
         var nodes = Shared.Items.Where(n => WidgetPlacement.ShowsOn(n, Role, barOn, SecondaryDevice, docks)).ToList();
         MatchRunning();
         var unpinned = UnpinnedShown;
-        _shownRunning = unpinned.Select(a => a.Key).ToList();
+        _shownRunning = RunningPlan();
         foreach (var node in nodes.Where(n => !n.PinnedEnd))
             AddWanted(node);
         // Running apps without a pin follow the dock's own items, as in 1.x; items pinned to the end stay last.
         if (unpinned.Count > 0)
         {
             wanted.Add((RunningSeparatorId, ItemKind.Separator, null));
-            foreach (var app in unpinned) wanted.Add((RunningPrefix + app.Key, ItemKind.Running, null));
+            foreach (var app in unpinned)
+                if (Combined) wanted.Add((RunningPrefix + app.Key, ItemKind.Running, null));
+                else AddWindows(app, WindowsHere(app), null);
         }
         foreach (var node in nodes.Where(n => n.PinnedEnd))
             AddWanted(node);
@@ -129,7 +134,24 @@ internal sealed partial class DockWindow
                 DockItemKind.Widget when node.Widget is { } type && known.Contains(type) => ItemKind.Widget,
                 _ => null,
             };
-            if (kind is { } k && wanted.All(w => w.Id != node.Id)) wanted.Add((node.Id, k, node));
+            if (kind is not { } k || wanted.Any(w => w.Id == node.Id)) return;
+            wanted.Add((node.Id, k, node));
+            // Not combined: the pin is its app's first window, the others follow it. The same app pinned twice splits once.
+            if (Combined || k != ItemKind.App || _match.ByItem.GetValueOrDefault(node.Id) is not { } app || !split.Add(app.Key)) return;
+            var windows = WindowsHere(app);
+            if (windows.Count == 0) return;
+            windowOf[node.Id] = windows[0].Handle;
+            AddWindows(app, windows.Skip(1), node);
+        }
+
+        void AddWindows(RunningApp app, IEnumerable<OpenWindow> windows, DockItemNode? pin)
+        {
+            foreach (var window in windows)
+            {
+                string id = $"{RunningPrefix}{app.Key}{WindowMark}{window.Handle}";
+                if (!windowOf.TryAdd(id, window.Handle)) continue;
+                wanted.Add((id, ItemKind.Running, pin));
+            }
         }
 
         var old = _items.ToDictionary(i => i.Id);
@@ -140,10 +162,17 @@ internal sealed partial class DockWindow
             if (old.Remove(id, out var existing) && existing.Kind == kind)
             {
                 _items.Add(existing);
+                nint window = windowOf.GetValueOrDefault(id);
+                if (existing.Window != window)
+                {
+                    bool looks = (existing.Window == 0) != (window == 0);
+                    existing.Window = window;
+                    if (looks) SizeItem(existing);
+                }
                 continue;
             }
             if (existing is not null) Leave(existing);
-            _items.Add(Create(id, kind, node));
+            _items.Add(Create(id, kind, node, windowOf.GetValueOrDefault(id)));
             if (kind == ItemKind.Widget) newWidgets.Add(id);
         }
         foreach (var gone in old.Values) Leave(gone);
@@ -161,7 +190,7 @@ internal sealed partial class DockWindow
         _leaving.Add(item);
     }
 
-    private DockItemView Create(string id, ItemKind kind, DockItemNode? node)
+    private DockItemView Create(string id, ItemKind kind, DockItemNode? node, nint window)
     {
         var item = new DockItemView(id, kind, node, kind switch
         {
@@ -172,7 +201,8 @@ internal sealed partial class DockWindow
             ItemKind.Widget => new Grid(),
             _ => new Grid(),
         });
-        if (kind == ItemKind.Running) item.App = _running.Find(id[RunningPrefix.Length..]);
+        item.Window = window;
+        if (kind == ItemKind.Running) item.App = _running.Find(id[RunningPrefix.Length..].Split(WindowMark)[0]);
         if (kind == ItemKind.Widget)
         {
             item.Widget = new WidgetView();
@@ -198,9 +228,10 @@ internal sealed partial class DockWindow
         {
             case ItemKind.Start or ItemKind.App or ItemKind.Group or ItemKind.Running:
                 item.Length = item.Depth = m.Icon;
+                item.TitleText = null;
                 if (item.Kind == ItemKind.Start) item.Replace(StartMark());
-                else if (item.Kind == ItemKind.App) item.Replace(AppIcon(item.Node!.Path!));
-                else if (item.Kind == ItemKind.Running) item.Replace(AppIcon(item.App is { } app ? IconPathOf(app) ?? "" : ""));
+                else if (item.Kind == ItemKind.App) item.Replace(WithTitle(item, AppIcon(item.Node!)));
+                else if (item.Kind == ItemKind.Running) item.Replace(WithTitle(item, item.Node is { } pin ? AppIcon(pin) : AppIcon(DockItemNode.App(item.App is { } app ? IconPathOf(app) ?? "" : ""))));
                 else item.Replace(GroupIcon(item.Node!));
                 item.IndicatorLook = null;
                 item.BadgeLook = null;
@@ -301,19 +332,45 @@ internal sealed partial class DockWindow
         return grid;
     }
 
-    private FrameworkElement AppIcon(string path)
+    /// <summary>Room for a window's title beside its icon, in DIP.</summary>
+    private const double TitleRoom = 128;
+
+    /// <summary>A window's own button shows its title, as the taskbar's does; on a side edge there is only room for the icon.</summary>
+    private FrameworkElement WithTitle(DockItemView item, FrameworkElement icon)
+    {
+        if (item.Window == 0 || Vertical) return icon;
+        item.Length = Metrics.Icon + TitleRoom;
+        item.TitleText = new TextBlock
+        {
+            Text = RunningOf(item)?.Title is not null ? WindowTitle(item) : "",
+            Width = TitleRoom - 12,
+            Margin = new Thickness(8, 0, 4, 0),
+            FontSize = TypeRamp.Caption + 1,
+            Foreground = Brushes.Of(_palette.Text),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        row.Children.Add(icon);
+        row.Children.Add(item.TitleText);
+        return row;
+    }
+
+    private string WindowTitle(DockItemView item) => RunningOf(item)?.Windows.FirstOrDefault()?.Title ?? "";
+
+    private FrameworkElement AppIcon(DockItemNode node)
     {
         double icon = Metrics.Icon;
         var grid = new Grid { Width = icon, Height = icon };
         var image = new Image { Width = icon, Height = icon, Stretch = Stretch.Uniform };
         grid.Children.Add(image);
-        _ = FillIconAsync(grid, image, path, icon);
+        _ = FillIconAsync(grid, image, node, icon);
         return grid;
     }
 
-    private async Task FillIconAsync(Grid grid, Image image, string path, double icon)
+    private async Task FillIconAsync(Grid grid, Image image, DockItemNode node, double icon)
     {
-        var source = await Icons.GetAsync(path, (int)Math.Round(icon * DpiScale));
+        var source = await DockHub.Appearance.IconPacks.IconAsync(node, (int)Math.Round(icon * DpiScale));
         if (source is not null)
         {
             image.Source = source;
@@ -352,13 +409,13 @@ internal sealed partial class DockWindow
                 Margin = new Thickness(inset + (index % 2) * (cell + 3), inset + (index / 2) * (cell + 3), 0, 0),
             };
             grid.Children.Add(image);
-            _ = SetImageAsync(image, child.Path!, (int)Math.Round(cell * DpiScale));
+            _ = SetImageAsync(image, child, (int)Math.Round(cell * DpiScale));
             index++;
         }
         return grid;
     }
 
-    private static async Task SetImageAsync(Image image, string path, int pixels) => image.Source = await Icons.GetAsync(path, pixels);
+    private static async Task SetImageAsync(Image image, DockItemNode node, int pixels) => image.Source = await DockHub.Appearance.IconPacks.IconAsync(node, pixels);
 
     // ---------------------------------------------------------------- Widgets
 

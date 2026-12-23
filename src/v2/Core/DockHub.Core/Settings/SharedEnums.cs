@@ -31,3 +31,6 @@ public enum DockItemKind { App, Widget, Separator, Group }
 public enum UiLanguage { System, English, Turkish, German, Spanish }
 
 public enum RunningIndicatorStyle { Line, Dots, Off }
+
+/// <summary>1.x's "Combine app buttons": one per app, or one per window.</summary>
+public enum CombineButtons { Always, Never }

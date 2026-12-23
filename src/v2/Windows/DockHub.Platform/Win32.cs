@@ -250,8 +250,27 @@ public static class Win32
 
     public delegate nint SubclassProc(nint hwnd, uint msg, nint wParam, nint lParam, nuint id, nuint data);
 
-    [DllImport("comctl32.dll")]
-    public static extern bool SetWindowSubclass(nint hwnd, SubclassProc proc, nuint id, nuint data);
+    private static readonly Dictionary<nint, SubclassProc> Subclasses = [];
+
+    /// <summary>
+    /// The procedure is kept until its window is gone: a closed window still gets its last messages, and one that
+    /// reached a collected delegate would end DockHub.
+    /// </summary>
+    public static bool SetWindowSubclass(nint hwnd, SubclassProc proc, nuint id, nuint data)
+    {
+        lock (Subclasses)
+        {
+            foreach (nint gone in Subclasses.Keys.Where(h => !IsWindow(h)).ToArray()) Subclasses.Remove(gone);
+            Subclasses[hwnd] = proc;
+        }
+        return SetSubclass(hwnd, proc, id, data);
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindow(nint hwnd);
+
+    [DllImport("comctl32.dll", EntryPoint = "SetWindowSubclass")]
+    private static extern bool SetSubclass(nint hwnd, SubclassProc proc, nuint id, nuint data);
 
     [DllImport("comctl32.dll")]
     public static extern bool RemoveWindowSubclass(nint hwnd, SubclassProc proc, nuint id);

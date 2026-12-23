@@ -84,7 +84,7 @@ internal sealed partial class DockWindow
         // With docks on every display a window that only moved can change which dock lists its app.
         if (_running.Update(windows) == RunningChange.None && !ByDisplay) return;
         MatchRunning();
-        if (!_shownRunning.SequenceEqual(UnpinnedShown.Select(a => a.Key))) SyncItems();
+        if (!_shownRunning.SequenceEqual(RunningPlan())) SyncItems();
         else UpdateIndicators();
         RefreshPreview();
         RunningChanged?.Invoke();
@@ -104,6 +104,28 @@ internal sealed partial class DockWindow
 
     /// <summary>The running apps' places the dock shows now (to see whether a new window list changes them).</summary>
     private List<string> _shownRunning = [];
+
+    /// <summary>One button per app; else one per window (1.x's "Combine app buttons").</summary>
+    private bool Combined => Shared.CombineButtons == CombineButtons.Always || !Shared.ShowRunningApps;
+
+    private const char WindowMark = '|';
+
+    /// <summary>The app's windows this dock lists, in the order they were opened.</summary>
+    private List<OpenWindow> WindowsHere(RunningApp app)
+    {
+        nint mine = ByDisplay ? Monitor : 0;
+        return _running.InOrder(app).Where(w => mine == 0 || Displays.MonitorOf(w.Handle) == mine).ToList();
+    }
+
+    /// <summary>What decides which buttons there are: the unpinned apps, and every window when they aren't combined.</summary>
+    private List<string> RunningPlan()
+    {
+        var plan = UnpinnedShown.Select(a => a.Key).ToList();
+        if (!Combined)
+            foreach (var app in _running.Apps)
+                plan.AddRange(WindowsHere(app).Select(w => $"{app.Key}{WindowMark}{w.Handle}"));
+        return plan;
+    }
 
     /// <summary>1.x's rule: with docks on several displays, each lists only the apps that have a window on it.</summary>
     private bool ByDisplay => !IsBar && Shared.ShowOnAllDisplays && Shared.RunningAppsOnOwnDisplay && _host.SecondaryDocks.Count > 0;
@@ -144,7 +166,9 @@ internal sealed partial class DockWindow
     }
 
     /// <summary>The app an item stands for, if it has windows.</summary>
-    private RunningApp? RunningOf(DockItemView item) => item.Kind switch
+    private RunningApp? RunningOf(DockItemView item) => item.Window == 0 ? AppOf(item) : AppOf(item)?.Only(item.Window);
+
+    private RunningApp? AppOf(DockItemView item) => item.Kind switch
     {
         ItemKind.Running => item.App,
         ItemKind.App or ItemKind.Group => _match.ByItem.GetValueOrDefault(item.Id),
@@ -164,6 +188,7 @@ internal sealed partial class DockWindow
             var app = RunningOf(item);
             SetIndicator(item, app);
             SetBadge(item, app);
+            if (item.TitleText is { } title && WindowTitle(item) is { Length: > 0 } text && title.Text != text) title.Text = text;
         }
     }
 
@@ -296,20 +321,70 @@ internal sealed partial class DockWindow
         QueueRunning();
     }
 
-    private void AddRunningMenu(MenuFlyout menu, DockItemView item)
+    /// <summary>The app's part of the menu: its windows, its tasks and recent files, then what can be done to it.</summary>
+    private void AddAppMenu(MenuFlyout menu, DockItemView item, IReadOnlyList<AppMenus.Recent> recent)
     {
-        var app = RunningOf(item);
-        if (app is null) return;
-        if (item.Kind == ItemKind.Running && IconPathOf(app) is { } path)
-            menu.Items.Add(Item(Strings.PinToDock, () => Shared.AddItem(DockItemNode.App(path, NameOf(app)))));
-        if (app.Windows.Count > 0)
+        if (item.Kind is not (ItemKind.App or ItemKind.Running)) return;
+        var all = AppOf(item);
+        // A window's own button is that window: no list of the app's windows.
+        if (item.Window == 0 && all is { Windows.Count: > 1 })
         {
-            var windows = app.Windows.ToList();
-            menu.Items.Add(Item(windows.Count == 1 ? Strings.CloseWindow : Strings.CloseWindows(windows.Count), () =>
+            foreach (var window in all.Windows.Take(12))
             {
-                foreach (var window in windows) WindowTracker.Close(window.Handle);
-            }));
+                nint handle = window.Handle;
+                string title = string.IsNullOrWhiteSpace(window.Title) ? NameOf(all) : window.Title;
+                menu.Items.Add(Item(title.Length > 50 ? title[..49] + "…" : title, () => WindowTracker.Activate(handle)));
+            }
+            menu.Items.Add(new MenuFlyoutSeparator());
+        }
+
+        string? exe = ExeOf(item);
+        var tasks = JumpLists.Tasks(exe);
+        foreach (var task in tasks) menu.Items.Add(Item(Strings.L(task.Title), () => ShellLaunch.Start(task.Target, task.Arguments)));
+        if (tasks.Count > 0) menu.Items.Add(new MenuFlyoutSeparator());
+        foreach (var file in recent)
+        {
+            var entry = Item(file.Name, () => ShellLaunch.Start(file.Path));
+            ToolTipService.SetToolTip(entry, file.Path);
+            menu.Items.Add(entry);
+        }
+        if (recent.Count > 0) menu.Items.Add(new MenuFlyoutSeparator());
+
+        string? path = item.Node?.Path ?? (all is null ? null : IconPathOf(all));
+        if (path is not null) menu.Items.Add(Item(Strings.L(all is null ? "Open" : "New window"), () =>
+        {
+            if (ShellLaunch.Start(path, item.Node?.Arguments)) Hop(item, 1);
+        }));
+        if (exe is not null)
+        {
+            menu.Items.Add(Item(Strings.L("Run as administrator"), () => ShellLaunch.StartAsAdmin(exe)));
+            menu.Items.Add(Item(Strings.L("Open file location"), () => ShellLaunch.Start("explorer.exe", $"/select,\"{exe}\"")));
+        }
+        if (item.Kind == ItemKind.Running && item.Node is null && path is not null)
+            menu.Items.Add(Item(Strings.PinToDock, () => Shared.AddItem(DockItemNode.App(path, NameOf(all!)))));
+        if (all is { Windows.Count: > 0 })
+        {
+            menu.Items.Add(new MenuFlyoutSeparator());
+            var windows = all.Windows.Select(w => w.Handle).ToList();
+            var own = item.Window != 0 ? windows.Where(w => w == item.Window).ToList() : windows;
+            void Close(List<nint> handles)
+            {
+                foreach (nint handle in handles) WindowTracker.Close(handle);
+            }
+            menu.Items.Add(Item(own.Count == 1 ? Strings.CloseWindow : Strings.CloseWindows(own.Count), () => Close(own)));
+            if (own.Count < windows.Count) menu.Items.Add(Item(Strings.CloseWindows(windows.Count), () => Close(windows)));
+            menu.Items.Add(Item(Strings.L("End process"), () => _ = AppMenus.EndAsync(own)));
         }
         menu.Items.Add(new MenuFlyoutSeparator());
+    }
+
+    /// <summary>The executable behind a pin or a running app; null for a Store app or a folder.</summary>
+    private string? ExeOf(DockItemView item)
+    {
+        string? path = item.Node?.Path is { } own && own.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? AppResolver.ReadShortcut(own)?.Target : item.Node?.Path;
+        if (path is null || !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) path = AppOf(item) is { AppId: null, Exe: { } running } ? running : null;
+        if (path is null) return null;
+        path = Environment.ExpandEnvironmentVariables(path);
+        return File.Exists(path) ? path : null;
     }
 }

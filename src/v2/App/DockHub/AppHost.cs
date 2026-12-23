@@ -201,6 +201,8 @@ internal sealed class AppHost
         _glassOverride = Program.Options.Glass;
         Program.Session.Started(DateTimeOffset.Now);
 
+        Appearance.IconPacks.Use(Shared.IconPack);
+        _itemIds = Shared.Items.Select(i => i.Id).ToHashSet();
         Store.Changed += () => { _saveTimer.Stop(); _saveTimer.Start(); };
         Shared.Changed += OnSettingChanged;
         Widgets.Event += e => _ui.TryEnqueue(() => OnWidgetEvent(e));
@@ -237,6 +239,7 @@ internal sealed class AppHost
         if (V2.PhoneEnabled) _ui.TryEnqueue(DispatcherQueuePriority.Low, () => Phone.Apply());
         // Stage manager, automations and screen time, where they are used: once the open windows are known.
         _ui.TryEnqueue(DispatcherQueuePriority.Low, SyncRoutines);
+        if (Shared.SyncFolder is not null) _ui.TryEnqueue(DispatcherQueuePriority.Low, () => Sync.Sync());
         // The other displays' docks come after the first frame; they follow the displays from then on.
         _ui.TryEnqueue(DispatcherQueuePriority.Low, SyncSecondaryDocks);
         Dock.DisplaysChanged += SyncSecondaryDocks;
@@ -267,6 +270,21 @@ internal sealed class AppHost
 
     // ---------------------------------------------------------------- Settings
 
+    private HashSet<string> _itemIds = [];
+    private SettingsSync? _sync;
+
+    /// <summary>Settings sync through a folder (runs only while one is chosen).</summary>
+    public SettingsSync Sync => _sync ??= new SettingsSync(this);
+
+    /// <summary>A sound for something added or removed; none when the items changed wholesale (a workspace).</summary>
+    private void SoundItems()
+    {
+        var now = Shared.Items.Select(i => i.Id).ToHashSet();
+        bool added = now.Except(_itemIds).Any(), removed = _itemIds.Except(now).Any();
+        _itemIds = now;
+        if (added != removed) Appearance.DockSounds.Play(this, added ? Core.Appearance.DockSound.Add : Core.Appearance.DockSound.Remove);
+    }
+
     private void OnSettingChanged(string name)
     {
         if (name.StartsWith("topBar.", StringComparison.Ordinal))
@@ -283,10 +301,18 @@ internal sealed class AppHost
         switch (name)
         {
             case "items":
+                SoundItems();
                 foreach (var dock in Docks) dock.SyncItems();
                 Bar?.OnSettingChanged(name);
                 RunWidgets();
                 SyncDesktop();
+                break;
+            case "iconPack":
+                Appearance.IconPacks.Use(Shared.IconPack);
+                foreach (var dock in Docks) dock.OnSettingChanged(name);
+                break;
+            case "syncFolder":
+                Sync.Sync();
                 break;
             case "desktopPlaces":
                 break;
@@ -840,6 +866,7 @@ internal sealed class AppHost
         {
             Log.Error("focus and stage stop", e);
         }
+        _sync?.Stop();
         SaveNow();
         Emergency();
         DragZones?.Dispose();

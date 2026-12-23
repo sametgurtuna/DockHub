@@ -17,5 +17,14 @@
   "White noise, rain, a café or a forest, made by DockHub as it plays, so it never repeats.": "Beyaz gürültü, yağmur, kafe ya da orman; DockHub çalarken üretir, bu yüzden hiç tekrarlamaz.",
   "Yes, delete it": "Evet, sil",
   "a workspace that is gone": "silinmiş bir çalışma alanı",
-  "{0} of {1} this week": "Bu hafta {0} / {1}"
+  "{0} of {1} this week": "Bu hafta {0} / {1}",
+  "Choose a folder that syncs between your PCs, such as OneDrive. DockHub shares your look, dock items, widget settings and shortcuts there, and takes changes made on your other PCs. Displays, the tray, the language, workspaces and saved tokens stay on each PC.": "Bilgisayarların arasında eşitlenen bir klasör seç, örneğin OneDrive. DockHub görünümü, dock öğelerini, widget ayarlarını ve kısayolları oradan paylaşır, diğer bilgisayarlarında yaptığın değişiklikleri alır. Ekranlar, bildirim alanı, dil, çalışma alanları ve kayıtlı anahtarlar her bilgisayarda kendine kalır.",
+  "Documents": "Belgeler",
+  "Downloads": "İndirilenler",
+  "New InPrivate window": "Yeni InPrivate penceresi",
+  "New empty window": "Yeni boş pencere",
+  "New incognito window": "Yeni gizli pencere",
+  "New private window": "Yeni özel pencere",
+  "Pictures": "Resimler",
+  "Saves how the dock looks now as a theme file. To add it to the store, open a pull request in the themes folder of DockHub's repository.": "Dock'un şu anki görünümünü tema dosyası olarak kaydeder. Mağazaya eklemek için DockHub deposunun themes klasörüne pull request aç."
 }

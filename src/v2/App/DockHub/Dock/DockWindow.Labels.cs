@@ -123,6 +123,7 @@ internal sealed partial class DockWindow
         ItemKind.Tray => TrayName(item),
         ItemKind.TrayMore => Strings.TrayMore,
         ItemKind.Group => item.Node?.GroupName ?? item.Node?.Name,
+        ItemKind.App or ItemKind.Running when item.Window != 0 && WindowTitle(item) is { Length: > 0 } title => title,
         ItemKind.Running when item.App is { } app => NameOf(app),
         ItemKind.App when item.Node is { } node => !string.IsNullOrWhiteSpace(node.Name) ? node.Name : NameOfPath(node.Path, RunningOf(item)),
         _ => null,

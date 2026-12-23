@@ -105,6 +105,7 @@ internal sealed partial class SettingsWindow
         _window.Closed += (_, _) =>
         {
             CloseRoutines();
+            CloseLook();
             _host.Phone.Changed -= OnPhoneChanged;
             _host.Updates.Changed -= OnUpdateChanged;
             _host.Tray.Changed -= OnTrayChanged;
@@ -459,6 +460,9 @@ internal sealed partial class SettingsWindow
             (MotionPreference.System, Strings.MotionSystem), (MotionPreference.Full, Strings.MotionFull),
             (MotionPreference.Reduced, Strings.MotionReduced), (MotionPreference.Off, Strings.MotionOff)], v => Shared.Motion = v)));
 
+        IconsAndSounds(p);
+        ThemesSection(p);
+
         p.Children.Add(_kit.Heading(Strings.DesktopWidgets));
         p.Children.Add(Row(Strings.DesktopLook, Strings.DesktopHint, Choice(Shared.DesktopWidgetLook, [
             (DesktopWidgetLook.Glass, Strings.DesktopLookGlass), (DesktopWidgetLook.Solid, Strings.DesktopLookSolid), (DesktopWidgetLook.Clear, Strings.DesktopLookClear)], v => Shared.DesktopWidgetLook = v)));
@@ -538,6 +542,8 @@ internal sealed partial class SettingsWindow
             (StartMenuChoice.DockHub, Strings.DockHubStart), (StartMenuChoice.Windows, Strings.WindowsStart)],
             v => _host.ChangeV2(s => s.StartMenu = v))));
         p.Children.Add(Row(Strings.ShowRunningApps, Strings.ShowRunningAppsHint, Toggle(Shared.ShowRunningApps, on => Shared.ShowRunningApps = on)));
+        p.Children.Add(Row(Strings.L("Combine app buttons"), Strings.L("Always: one button for all of an app's windows. Never: each window has a button of its own with its title (only its icon on a side dock), and the icons don't grow under the pointer."),
+            Choice(Shared.CombineButtons, new[] { (CombineButtons.Always, Strings.L("Always")), (CombineButtons.Never, Strings.L("Never")) }, v => Shared.CombineButtons = v)));
         p.Children.Add(Row(Strings.PreviewPeek, Strings.PreviewPeekHint, Toggle(Shared.PreviewPeek, on => Shared.PreviewPeek = on)));
         p.Children.Add(Row(Strings.StartWithWindows, Strings.StartWithWindowsHint, Toggle(Shared.StartWithWindows && Startup.IsThisApp(), on =>
         {
@@ -552,6 +558,7 @@ internal sealed partial class SettingsWindow
             (UiLanguage.German, "Deutsch"), (UiLanguage.Spanish, "Español")], v => Shared.Language = v)));
         p.Children.Add(Row(Strings.TimeFormat, null, Choice(Shared.TimeFormat, [
             ("System", Strings.LanguageSystem), ("TwentyFourHour", Strings.Time24), ("TwelveHour", Strings.Time12)], v => Shared.TimeFormat = v)));
+        SyncSection(p);
     }
 
     /// <summary>1.x's assistant settings: off by default; the key in Credential Manager, never in a file.</summary>

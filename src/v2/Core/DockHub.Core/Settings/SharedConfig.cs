@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using DockHub.Core.Appearance;
 using DockHub.Core.Automations;
 using DockHub.Core.Focus;
 using DockHub.Core.Input;
@@ -51,6 +52,65 @@ public sealed class SharedConfig
             if (DockHub.Core.Design.Accents.Parse(value) is { } color) SetString("themeAccent", DockHub.Core.Design.Accents.Format(color));
             else if (Root.Remove("themeAccent")) Changed?.Invoke("themeAccent");
         }
+    }
+
+    /// <summary>A theme's glass color (#RRGGBB); null keeps the design's own. 1.x's "themeTint".</summary>
+    public string? ThemeTint
+    {
+        get => DockHub.Core.Design.Accents.Parse(Root.GetString("themeTint")) is { } color ? DockHub.Core.Design.Accents.Format(color) : null;
+        set => SetText("themeTint", DockHub.Core.Design.Accents.Parse(value) is { } color ? DockHub.Core.Design.Accents.Format(color) : null);
+    }
+
+    /// <summary>The theme in use, by name, while its colors are on. 1.x's "themeName".</summary>
+    public string? ThemeName { get => Root.GetString("themeName"); set => SetText("themeName", value); }
+
+    /// <summary>Short sounds when an app opens and items come and go. 1.x's "dockSounds" (off).</summary>
+    public bool DockSounds { get => Root.GetBool("dockSounds", false); set => SetBool("dockSounds", value); }
+
+    /// <summary>The folder of the icon pack in use, or empty. 1.x's "iconPack".</summary>
+    public string IconPack { get => Root.GetString("iconPack")?.Trim() ?? ""; set => SetString("iconPack", value.Trim()); }
+
+    /// <summary>One button per app (Always) or per window (Never). 1.x's "combineButtons".</summary>
+    public CombineButtons CombineButtons { get => Root.GetEnum("combineButtons", CombineButtons.Always); set => SetEnum("combineButtons", value); }
+
+    // Settings sync, as 1.x writes it (SyncMerge).
+    public string? SyncFolder { get => Root.GetString("syncFolder") is { Length: > 0 } folder ? folder : null; set => SetText("syncFolder", value); }
+
+    public string? SyncDeviceId { get => Root.GetString("syncDeviceId") is { Length: > 0 } id ? id : null; set => SetText("syncDeviceId", value); }
+
+    public DateTime? SyncAppliedAt
+    {
+        get => DateTime.TryParse(Root.GetString("syncAppliedAt"), System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var at) ? at : null;
+        set => SetText("syncAppliedAt", value?.ToUniversalTime().ToString("O", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>A text left out of the file when null, as 1.x does.</summary>
+    private void SetText(string name, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            if (Root.Remove(name)) Changed?.Invoke(name);
+        }
+        else SetString(name, value.Trim());
+    }
+
+    /// <summary>
+    /// Several settings at once, by their names in the file (null removes one): a theme, or another PC's settings. Each
+    /// one that changes is announced after all of them are in place.
+    /// </summary>
+    public IReadOnlyList<string> Lay(IEnumerable<KeyValuePair<string, JsonNode?>> settings)
+    {
+        var changed = new List<string>();
+        foreach (var (name, value) in settings.ToList())
+        {
+            if (JsonNode.DeepEquals(Root[name], value)) continue;
+            Root.Remove(name);
+            if (value is not null) Root[name] = value.DeepClone();
+            changed.Add(name);
+        }
+        foreach (string name in changed) Changed?.Invoke(name);
+        return changed;
     }
 
     public BackdropKind Backdrop

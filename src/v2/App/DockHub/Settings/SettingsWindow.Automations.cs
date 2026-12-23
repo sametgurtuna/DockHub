@@ -4,7 +4,6 @@ using DockHub.Core.Automations;
 using DockHub.Core.Design;
 using DockHub.Core.Input;
 using DockHub.Platform;
-using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using K = DockHub.Core.Automations.AutomationKinds;
@@ -363,16 +362,6 @@ internal sealed partial class SettingsWindow
 
     private async Task PickProgramAsync(TextBox into)
     {
-        try
-        {
-            var picker = new Windows.Storage.Pickers.FileOpenPicker();
-            WinRT.Interop.InitializeWithWindow.Initialize(picker, Win32Interop.GetWindowFromWindowId(_window.AppWindow.Id));
-            foreach (string type in new[] { ".exe", ".lnk", ".bat", "*" }) picker.FileTypeFilter.Add(type);
-            if (await picker.PickSingleFileAsync() is { } file) into.Text = file.Path;
-        }
-        catch (Exception e)
-        {
-            DockHub.Core.Diagnostics.Log.Warn("automation program: " + e.Message);
-        }
+        if (await PickFileAsync(".exe", ".lnk", ".bat", "*") is { } path) into.Text = path;
     }
 }

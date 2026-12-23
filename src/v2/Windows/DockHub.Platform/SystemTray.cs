@@ -161,6 +161,7 @@ public sealed class SystemTray : IDisposable
             SetTimer(hwnd, 1, 2000, 0);
             StayFirst(hwnd);
             _hwnd = hwnd;
+            s_window = _hwnd;
             _ready.Set();
             while (GetMessage(out var m, 0, 0, 0) > 0)
             {
@@ -175,6 +176,7 @@ public sealed class SystemTray : IDisposable
         finally
         {
             _hwnd = 0;
+            s_window = _hwnd;
             _ready.Set();
         }
     }
@@ -298,7 +300,35 @@ public sealed class SystemTray : IDisposable
 
     private const string TaskbandProperty = "TaskbandHWND";
 
+    private static readonly object AsideGate = new();
+    private static nint s_window;
+
+    /// <summary>
+    /// A taskbar message of DockHub's own (a strip at a screen edge, the taskbar's state). Windows hands it to the first
+    /// "Shell_TrayWnd"; passed on from DockHub's, Explorer answered but kept no strip. So DockHub's window goes below
+    /// Explorer's for the length of the call.
+    /// </summary>
+    internal static nuint Directly(Func<nuint> call)
+    {
+        lock (AsideGate)
+        {
+            nint own = s_window;
+            if (own == 0) return call();
+            SetWindowPos(own, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            try { return call(); }
+            finally { SetWindowPos(own, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); }
+        }
+    }
+
     private static void StayFirst(nint hwnd)
+    {
+        // Never waits: the thread that holds the gate waits for this one.
+        if (!Monitor.TryEnter(AsideGate)) return;
+        try { Raise(hwnd); }
+        finally { Monitor.Exit(AsideGate); }
+    }
+
+    private static void Raise(nint hwnd)
     {
         if (FindWindow(TrayClass, null) != hwnd) SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }

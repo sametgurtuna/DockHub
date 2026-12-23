@@ -156,8 +156,17 @@ public static class Win32
         public nint lParam;
     }
 
-    [DllImport("shell32.dll")]
-    public static extern nuint SHAppBarMessage(uint message, ref APPBARDATA data);
+    [DllImport("shell32.dll", EntryPoint = "SHAppBarMessage")]
+    private static extern nuint SendAppBarMessage(uint message, ref APPBARDATA data);
+
+    /// <summary>Always to Explorer's taskbar, also while DockHub's tray window stands before it.</summary>
+    public static nuint SHAppBarMessage(uint message, ref APPBARDATA data)
+    {
+        var copy = data;
+        nuint result = SystemTray.Directly(() => SendAppBarMessage(message, ref copy));
+        data = copy;
+        return result;
+    }
 
     public static APPBARDATA AppBarData(nint hwnd) => new() { cbSize = Marshal.SizeOf<APPBARDATA>(), hWnd = hwnd };
 

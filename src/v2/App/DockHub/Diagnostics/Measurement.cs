@@ -70,6 +70,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             result["taskbarHiddenWhileRunning"] = host.Taskbar.IsHidden;
             if (_running.Count > 0) result["runningWhileTesting"] = new JsonArray([.. _running.Select(r => (JsonNode)r)]);
             if (_autoHide is not null) result["autoHide"] = _autoHide;
+            if (_stripLost is not null) result["warning"] = $"The dock's strip at the screen edge was not reserved after: {_stripLost}";
             if (_group is not null) result["group"] = _group;
             if (_drop is not null) result["drop"] = _drop;
             if (_settings is not null) result["settings"] = _settings;
@@ -224,6 +225,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         void Area(string after)
         {
             var area = host.Dock.WorkArea;
+            if (host.Dock.Reserving && host.Dock.EdgeOf == DockEdge.Bottom && area.Y + area.Height > host.Dock.WindowRect.Y + host.Dock.WindowRect.Height / 2) _stripLost ??= after;
             Log.Info($"measurement: work area after {after}: {area.X},{area.Y} {area.Width}x{area.Height}, strip {host.Dock.Reserving}");
         }
         Area("start");
@@ -1516,15 +1518,24 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 + string.Join(" / ", added.Select(n => n.Widget + " " + string.Join(" ", host.LastWidgetView(n.Id) is { } v ? Texts(v.Root).Take(3) : [])))
                 + $", notification: {Notifier.Last ?? "none"}");
             Shot("dock-widgets-planning");
+            foreach (var node in added) shared.RemoveItem(node.Id);
+            added.Clear();
+            if (!hadReminders) try { File.Delete(remindersFile); } catch (IOException) { }
+            // The pet alone, so it has its place on the screen; with full motion, which Windows Server has off.
+            var motion = shared.Motion;
+            shared.Motion = MotionPreference.Full;
+            var pet = DockItemNode.NewWidget("pet", "pet");
+            shared.AddItem(pet);
+            await Until(() => host.LastWidgetView(pet.Id) is not null, TimeSpan.FromSeconds(4));
+            await Task.Delay(900);
             bool walks = host.Pets?.Start() == true;
             await Task.Delay(2600);
             ShotScreen("pet-walk");
             bool under = host.Pets?.Walking == true;
             host.Pets?.Stop();
-            parts.Add($"pet went for a walk: {walks}, still walking: {under}, stopped: {host.Pets?.Walking == false}");
-            foreach (var node in added) shared.RemoveItem(node.Id);
-            added.Clear();
-            if (!hadReminders) try { File.Delete(remindersFile); } catch (IOException) { }
+            parts.Add($"pet went for a walk: {walks} (motion {host.Dock.Motion}, full screen {host.Dock.FullscreenApp}, hidden {host.Dock.Hidden}), still walking: {under}, stopped: {host.Pets?.Walking == false}");
+            shared.RemoveItem(pet.Id);
+            shared.Motion = motion;
             await Task.Delay(800);
 
             var todo = DockItemNode.NewWidget("todo", "list");
@@ -1646,18 +1657,23 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
 
         static async Task Drag(Windows.Graphics.RectInt32 r)
         {
-            SetCursorPos(r.X + r.Width / 5, r.Y + r.Height / 2);
-            await Task.Delay(100);
+            Move(r.X + r.Width / 5, r.Y + r.Height / 2);
+            await Task.Delay(150);
             mouse_event(0x0002 /* LEFTDOWN */, 0, 0, 0, 0);
             for (int i = 1; i <= 24; i++)
             {
-                SetCursorPos(r.X + r.Width / 5 + r.Width * 3 / 5 * i / 24, r.Y + r.Height / 2 + (int)(r.Height / 4 * Math.Sin(i / 3.0)));
-                // A move of the mouse as the hardware reports it: a place set alone doesn't always tell the window.
-                mouse_event(0x0001 /* MOVE */, 0, 0, 0, 0);
+                Move(r.X + r.Width / 5 + r.Width * 3 / 5 * i / 24, r.Y + r.Height / 2 + (int)(r.Height / 4 * Math.Sin(i / 3.0)));
                 await Task.Delay(25);
             }
             mouse_event(0x0004 /* LEFTUP */, 0, 0, 0, 0);
         }
+    }
+
+    /// <summary>Moves the mouse as its driver would: SetCursorPos alone doesn't tell a window that the pointer moved or left.</summary>
+    private static void Move(int x, int y)
+    {
+        var screen = DisplayArea.Primary.OuterBounds;
+        mouse_event(0x8001 /* MOVE, ABSOLUTE */, (int)(((x - screen.X) * 65536L + 32768) / screen.Width), (int)(((y - screen.Y) * 65536L + 32768) / screen.Height), 0, 0);
     }
 
     private async Task DisplayDocksTest()
@@ -1778,7 +1794,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         var dock = host.Dock;
         var shared = host.Shared;
         // Earlier tests leave the pointer on the dock, which keeps it shown.
-        SetCursorPos(dock.WorkArea.X + dock.WorkArea.Width / 2, dock.WorkArea.Y + dock.WorkArea.Height / 2);
+        Move(dock.WorkArea.X + dock.WorkArea.Width / 2, dock.WorkArea.Y + dock.WorkArea.Height / 2);
         await Task.Delay(500);
         shared.AutoHide = true;
         await Until(() => dock.Hidden, TimeSpan.FromSeconds(5));
@@ -1796,6 +1812,9 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     }
 
     private string? _autoHide;
+
+    /// <summary>The first step after which maximized windows would lie under the dock.</summary>
+    private string? _stripLost;
 
     /// <summary>
     /// Opens Notepad (pinned on a new dock) and Character Map (not pinned): Notepad's pin gets a running mark and

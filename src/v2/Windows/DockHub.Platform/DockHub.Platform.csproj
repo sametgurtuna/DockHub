@@ -7,6 +7,14 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Core\DockHub.Core\DockHub.Core.csproj" />
   </ItemGroup>
+  <!-- 1.x's battery readers for wireless receivers and controllers, one copy for both (see HardwareBatteries.cs). -->
+  <ItemGroup>
+    <Compile Include="..\..\..\CustomDock\Native\HidInterop.cs" Link="Hid\HidInterop.cs" />
+    <Compile Include="..\..\..\CustomDock\Services\Battery\Battery*.cs" Exclude="..\..\..\CustomDock\Services\Battery\BatteryHealthService.cs" LinkBase="Hid" />
+    <Compile Include="..\..\..\CustomDock\Services\Battery\HidReadGroup.cs" Link="Hid\HidReadGroup.cs" />
+    <Compile Include="..\..\..\CustomDock\Services\Battery\DeviceBatteryService.*.cs" Exclude="..\..\..\CustomDock\Services\Battery\DeviceBatteryService.Bluetooth.cs" LinkBase="Hid" />
+    <EmbeddedResource Include="..\..\..\CustomDock\Resources\battery-devices.json" LogicalName="CustomDock.Resources.battery-devices.json" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="System.Management" />
     <!-- The Start menu's file search (Windows Search index, Search.CollatorDSO), as in 1.x. -->

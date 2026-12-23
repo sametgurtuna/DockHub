@@ -393,7 +393,7 @@
   "Show the tour": "Rundgang zeigen",
   "Welcome to DockHub 2.0": "Willkommen bei DockHub 2.0",
   "A dock, a Start menu, widgets and a notification center for Windows 11. A few choices, all of which you can change later in the settings.": "Ein Dock, ein Startmenü, Widgets und ein Benachrichtigungscenter für Windows 11. Ein paar Entscheidungen, die du später alle in den Einstellungen ändern kannst.",
-  "Your 1.x settings came along, and a copy of them was kept first: going back to 1.7 loses nothing. DockHub is redrawn from the ground up, and a few small 1.7 features are not in 2.0 yet; the release notes list them.": "Deine Einstellungen aus 1.x sind mitgekommen, und vorher wurde eine Kopie gesichert: Der Weg zurück zu 1.7 kostet nichts. DockHub ist von Grund auf neu gezeichnet, und ein paar kleine Funktionen aus 1.7 fehlen noch in 2.0; sie stehen in den Versionshinweisen.",
+  "Your 1.x settings came along, and a copy of them was kept first: going back to 1.7 loses nothing. DockHub is redrawn from the ground up, and a few things work differently; the release notes list them.": "Deine Einstellungen aus 1.x sind mitgekommen, und vorher wurde eine Kopie gesichert: Der Weg zurück zu 1.7 kostet nichts. DockHub ist von Grund auf neu gezeichnet, und ein paar Dinge funktionieren anders; sie stehen in den Versionshinweisen.",
   "The dock": "Das Dock",
   "Drag an app onto the dock to pin it, drag items to move them, and right-click anything for its menu. The Windows taskbar always comes back when DockHub closes.": "Ziehe eine App auf das Dock, um sie anzuheften, ziehe Elemente, um sie zu verschieben, und öffne mit einem Rechtsklick ihr Menü. Die Windows-Taskleiste kommt immer zurück, wenn DockHub geschlossen wird.",
   "The look": "Das Aussehen",
@@ -537,5 +537,8 @@
   "d": "T",
   "h": "Std.",
   "Remind you \"{0}\" at {1}": "Dich um {1} an „{0}“ erinnern",
-  "Remind you \"{0}\"": "Dich an „{0}“ erinnern"
+  "Remind you \"{0}\"": "Dich an „{0}“ erinnern",
+  "Bluetooth, wireless receivers and controllers": "Bluetooth, Funkempfänger und Controller",
+  "Controller": "Controller",
+  "Edit the dock": "Dock bearbeiten"
 }

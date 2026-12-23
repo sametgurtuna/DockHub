@@ -393,7 +393,7 @@
   "Show the tour": "Mostrar el recorrido",
   "Welcome to DockHub 2.0": "Te damos la bienvenida a DockHub 2.0",
   "A dock, a Start menu, widgets and a notification center for Windows 11. A few choices, all of which you can change later in the settings.": "Un dock, un menú Inicio, widgets y un centro de notificaciones para Windows 11. Unas pocas elecciones, que puedes cambiar más tarde en la configuración.",
-  "Your 1.x settings came along, and a copy of them was kept first: going back to 1.7 loses nothing. DockHub is redrawn from the ground up, and a few small 1.7 features are not in 2.0 yet; the release notes list them.": "Tus ajustes de 1.x han venido contigo y antes se guardó una copia: volver a 1.7 no pierde nada. DockHub se ha redibujado desde cero y unas pocas funciones pequeñas de 1.7 aún no están en 2.0; las notas de la versión las enumeran.",
+  "Your 1.x settings came along, and a copy of them was kept first: going back to 1.7 loses nothing. DockHub is redrawn from the ground up, and a few things work differently; the release notes list them.": "Tus ajustes de 1.x han venido contigo y antes se guardó una copia: volver a 1.7 no pierde nada. DockHub se ha redibujado desde cero y algunas cosas funcionan de otra manera; las notas de la versión las enumeran.",
   "The dock": "El dock",
   "Drag an app onto the dock to pin it, drag items to move them, and right-click anything for its menu. The Windows taskbar always comes back when DockHub closes.": "Arrastra una aplicación al dock para anclarla, arrastra los elementos para moverlos y haz clic derecho en cualquiera para ver su menú. La barra de tareas de Windows siempre vuelve cuando DockHub se cierra.",
   "The look": "El aspecto",
@@ -537,5 +537,8 @@
   "d": "d",
   "h": "h",
   "Remind you \"{0}\" at {1}": "Recordarte «{0}» a las {1}",
-  "Remind you \"{0}\"": "Recordarte «{0}»"
+  "Remind you \"{0}\"": "Recordarte «{0}»",
+  "Bluetooth, wireless receivers and controllers": "Bluetooth, receptores inalámbricos y mandos",
+  "Controller": "Mando",
+  "Edit the dock": "Editar el dock"
 }

@@ -274,7 +274,7 @@ internal sealed partial class DockWindow
         }
         else
         {
-            edgeLine = DockGeometry.EdgeLine(Edge, ToBox(display.WorkArea));
+            edgeLine = DockGeometry.EdgeLine(Edge, ToBox(WorkArea));
         }
 
         // A dock on a side starts below the top bar's strip (and ends above one at the bottom), as on a Mac.
@@ -326,6 +326,22 @@ internal sealed partial class DockWindow
                 }
             }
             return _display;
+        }
+    }
+
+    /// <summary>
+    /// What other windows may use of that display, read from Windows each time: a DisplayArea kept its first work area
+    /// after the bar had taken its strip, and windows opened over the bar.
+    /// </summary>
+    public RectInt32 WorkArea
+    {
+        get
+        {
+            var fallback = Display.WorkArea;
+            nint monitor = _monitor;
+            foreach (var d in Displays.All())
+                if (d.Monitor == monitor) return new RectInt32(d.WorkArea.Left, d.WorkArea.Top, d.WorkArea.Right - d.WorkArea.Left, d.WorkArea.Bottom - d.WorkArea.Top);
+            return fallback;
         }
     }
 

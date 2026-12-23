@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace DockHub.Core.Power;
 
 // The Bluetooth part of 1.x's device batteries (src/CustomDock/Services/Battery): the address parsing, the kind guess
-// and the low battery warnings. The HID readers (Logitech, Razer, gamepads) stay in 1.x for now.
+// and the low battery warnings. The readers of receivers and controllers are in DockHub.Platform.
 
 public enum BatteryDeviceKind { Unknown, Headset, Mouse, Keyboard, Controller }
 

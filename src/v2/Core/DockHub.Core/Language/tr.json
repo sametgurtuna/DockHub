@@ -49,5 +49,8 @@
   "No web widgets yet": "Henüz web widget'ı yok",
   "Small web pages by others, for the dock, the top bar and the desktop. Each one reaches only what it shows before it is installed.": "Dock, üst çubuk ve masaüstü için başkalarının yaptığı küçük web sayfaları. Her biri yalnızca yüklenmeden önce gösterdiği yerlere erişir.",
   "Web widgets may show a timer or a progress there.": "Web widget'ları orada sayaç ya da ilerleme gösterebilir.",
-  "Widget update": "Widget güncellemesi"
+  "Widget update": "Widget güncellemesi",
+  "Bluetooth, wireless receivers and controllers": "Bluetooth, kablosuz alıcılar ve oyun kolları",
+  "Controller": "Oyun kolu",
+  "Edit the dock": "Dock'u düzenle"
 }

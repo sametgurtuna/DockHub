@@ -147,6 +147,9 @@ internal sealed class WebWidgetView
             Element.Children.Add(web);
             await web.EnsureCoreWebView2Async(environment);
             if (!ReferenceEquals(_web, web) || web.CoreWebView2 is not { } core) return;
+            // Once more: a color set before the browser exists isn't taken over, and the page stood on a gray box.
+            web.DefaultBackgroundColor = Colors.White;
+            web.DefaultBackgroundColor = Colors.Transparent;
             bool dev = _host.Shared.DebugLogging;
             WebViews.LockDown(core, _manifest.HostName, _manifest.Folder, IsHostAllowed, dev);
             core.WebMessageReceived += OnMessage;

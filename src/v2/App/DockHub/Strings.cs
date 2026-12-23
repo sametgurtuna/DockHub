@@ -165,6 +165,7 @@ internal static partial class Strings
         "desktop-widgets" => T("Show the desktop widgets", "Masaüstü widget'larını göster"),
         "stage-manager" => L("Turn the stage manager on or off"),
         "focus-mode" => L("Turn focus mode on or off"),
+        "edit-dock" => L("Edit the dock"),
         "voice" => T("Speak a command", "Sesli komut ver"),
         "snap-left" => T("Window to the left", "Pencere sola"),
         "snap-right" => T("Window to the right", "Pencere sağa"),
@@ -307,10 +308,12 @@ internal static partial class Strings
         "assistant" => T("Assistant", "Asistan"),
         "designed" => T("Designed widget", "Tasarlanan widget"),
         "do-not-disturb" => T("Do not disturb", "Rahatsız etmeyin"),
+        "drawing" => L("Drawing board"),
         _ => type,
     };
 
     public static string Edit => T("Edit", "Düzenle");
+    public static string SavedAs => T("Saved ", "Kaydedildi: ");
     public static string Done => T("Done", "Bitti");
     public static string WidgetsHeading => T("Widgets", "Widget'lar");
     public static string StartWidgetsEmpty => T("Add weather, your calendar, reminders and more with Edit.", "Hava durumu, takvim, hatırlatıcılar ve fazlasını Düzenle ile ekleyin.");
@@ -540,8 +543,8 @@ internal static partial class Strings
     public static string TourWelcome => T("Welcome to DockHub 2.0", "DockHub 2.0'a hoş geldiniz");
     public static string TourWelcomeNew => T("A dock, a Start menu, widgets and a notification center for Windows 11. A few choices, all of which you can change later in the settings.",
         "Windows 11 için dock, Başlat menüsü, widget'lar ve bildirim merkezi. Birkaç seçim yapalım; hepsini sonra ayarlardan değiştirebilirsiniz.");
-    public static string TourWelcomeFrom1x => T("Your 1.x settings came along, and a copy of them was kept first: going back to 1.7 loses nothing. DockHub is redrawn from the ground up, and a few small 1.7 features are not in 2.0 yet; the release notes list them.",
-        "1.x ayarlarınız olduğu gibi geldi ve önce bir kopyası alındı: 1.7'ye dönerseniz hiçbir şey kaybolmaz. DockHub baştan çizildi; birkaç küçük 1.7 özelliği 2.0'da henüz yok, listesi sürüm notlarında.");
+    public static string TourWelcomeFrom1x => T("Your 1.x settings came along, and a copy of them was kept first: going back to 1.7 loses nothing. DockHub is redrawn from the ground up, and a few things work differently; the release notes list them.",
+        "1.x ayarlarınız olduğu gibi geldi ve önce bir kopyası alındı: 1.7'ye dönerseniz hiçbir şey kaybolmaz. DockHub baştan çizildi ve birkaç şey artık başka türlü çalışıyor; listesi sürüm notlarında.");
     public static string TourDock => T("The dock", "Dock");
     public static string TourDockText => T("Drag an app onto the dock to pin it, drag items to move them, and right-click anything for its menu. The Windows taskbar always comes back when DockHub closes.",
         "Sabitlemek için bir uygulamayı dock'a sürükleyin, yerini değiştirmek için öğeleri sürükleyin, menüsü için sağ tıklayın. DockHub kapanınca Windows görev çubuğu her zaman geri gelir.");

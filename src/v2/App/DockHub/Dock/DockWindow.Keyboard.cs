@@ -139,6 +139,9 @@ internal sealed partial class DockWindow
             case HotkeyActions.FocusMode:
                 _host.Focus.Toggle();
                 break;
+            case HotkeyActions.EditDock:
+                DockHub.Settings.SettingsWindow.Open(_host, "items");
+                break;
             case HotkeyActions.Voice:
                 _ = _host.Voice.ListenAsync();
                 break;

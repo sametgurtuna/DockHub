@@ -308,7 +308,7 @@ internal sealed class ControlCenterWindow
     private void Place()
     {
         double scale = Win32.GetDpiForWindow(_hwnd) is var dpi and > 0 ? dpi / 96.0 : 1;
-        var area = _host.Dock.Display.WorkArea;
+        var area = _host.Dock.WorkArea;
         int w = (int)Math.Ceiling(PanelWidth * scale), h = (int)Math.Ceiling(_height * scale), m = (int)(12 * scale);
         var edge = Edge;
         int x = edge == DockEdge.Left ? area.X + m : area.X + area.Width - w - m;

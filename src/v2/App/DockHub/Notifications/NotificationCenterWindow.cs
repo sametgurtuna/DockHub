@@ -185,14 +185,14 @@ internal sealed class NotificationCenterWindow
 
     private DockEdge Edge => _host.Bar?.EdgeOf ?? _host.Shared.Edge;
 
-    private double Height => Math.Min(MaxHeight, _host.Dock.Display.WorkArea.Height / Math.Max(1, Scale) - 24);
+    private double Height => Math.Min(MaxHeight, _host.Dock.WorkArea.Height / Math.Max(1, Scale) - 24);
 
     private double Scale => Win32.GetDpiForWindow(_hwnd) is var dpi and > 0 ? dpi / 96.0 : 1;
 
     private void Place()
     {
         double scale = Scale;
-        var area = _host.Dock.Display.WorkArea;
+        var area = _host.Dock.WorkArea;
         int w = (int)Math.Ceiling(PanelWidth * scale), h = (int)Math.Ceiling(Height * scale), m = (int)(12 * scale);
         var edge = Edge;
         int x = edge == DockEdge.Left ? area.X + m : area.X + area.Width - w - m;

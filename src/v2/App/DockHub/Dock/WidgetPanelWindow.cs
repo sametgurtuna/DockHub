@@ -242,7 +242,7 @@ internal sealed class WidgetPanelWindow
     {
         if (_size == default) Measure();
         double scale = Win32.GetDpiForWindow(_hwnd) is var dpi and > 0 ? dpi / 96.0 : 1;
-        var area = _area ?? _dock.Display.WorkArea;
+        var area = _area ?? _dock.WorkArea;
         int w = (int)Math.Ceiling(_size.Width * scale), h = (int)Math.Ceiling(_size.Height * scale), gap = (int)(10 * scale);
         int cx = _anchor.X + _anchor.Width / 2, cy = _anchor.Y + _anchor.Height / 2;
         int x, y;

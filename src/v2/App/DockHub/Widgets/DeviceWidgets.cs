@@ -165,8 +165,8 @@ internal sealed class ClipboardWidget : DockWidget
 }
 
 /// <summary>
-/// 1.x's "battery-devices" (single, multi; lowBatteryAlert): Bluetooth headphones, mice, keyboards and controllers with
-/// their battery levels, and a notification when one runs low. The HID receivers 1.x reads are not here yet.
+/// 1.x's "battery-devices" (single, multi; lowBatteryAlert): headphones, mice, keyboards and controllers, on Bluetooth or
+/// a receiver of their own, with their battery levels, and a notification when one runs low.
 /// </summary>
 internal sealed class DeviceBatteryWidget : DockWidget
 {
@@ -187,10 +187,11 @@ internal sealed class DeviceBatteryWidget : DockWidget
         if (_scanning) return;
         _scanning = true;
         var queue = DispatcherQueue.GetForCurrentThread();
+        string root = Host.Store.Paths.Root, code = Strings.Code;
         _ = Task.Run(async () =>
         {
             IReadOnlyList<BatteryDevice> found = Array.Empty<BatteryDevice>();
-            try { found = await DeviceBatteries.ScanAsync().ConfigureAwait(false); }
+            try { found = await DeviceBatteries.ScanAsync(root, code).ConfigureAwait(false); }
             catch (Exception e) { Log.Warn("device batteries: " + e.Message.Split('\n')[0].Trim()); }
             queue.TryEnqueue(() =>
             {
@@ -249,10 +250,10 @@ internal sealed class DeviceBatteryWidget : DockWidget
             root = View.Button(View.OpenPanel, View.Row(10, _devices.Take(4).Select(d => View.Row(3, View.Glyph(Glyph(d), 14, Tone(d)), View.Text($"{d.Percent}%", "caption", Tone(d)))).ToArray()));
             width = 24 + 58 * Math.Min(4, _devices.Count);
         }
-        var rows = new List<JsonObject?> { Header(T("Device batteries", "Cihaz pilleri"), T("Connected Bluetooth devices", "Bağlı Bluetooth cihazları")) };
+        var rows = new List<JsonObject?> { Header(T("Device batteries", "Cihaz pilleri"), T("Bluetooth, wireless receivers and controllers", "Bluetooth, kablosuz alıcılar ve oyun kolları")) };
         if (_devices.Count == 0) rows.Add(View.Text(_scanned ? T("No connected device reports a battery level.", "Pil seviyesi bildiren bağlı cihaz yok.") : "…", "body", "dim"));
         foreach (var d in _devices.Take(10))
-            rows.Add(View.Row(8, View.Glyph(Glyph(d), 14, Tone(d)), View.Text(Short(d.Name, 28), "body"), View.Bar(d.Percent / 100.0, Tone(d)), View.Text($"{d.Percent}%", "caption", Tone(d))));
+            rows.Add(View.Row(8, View.Glyph(Glyph(d), 14, Tone(d)), View.Text(Short(d.Name, 28), "body"), View.Bar(d.Percent / 100.0, Tone(d)), View.Text(d.Charging ? $"{d.Percent}% ⚡" : $"{d.Percent}%", "caption", Tone(d))));
         rows.Add(Chips(new[] {
             Chip("scan", T("Check now", "Şimdi bak")),
             Chip("alert", Threshold == 0 ? T("Low warning off", "Düşük uyarısı kapalı") : T($"Warn at {Threshold}%", $"%{Threshold} altında uyar"), Threshold > 0),

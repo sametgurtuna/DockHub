@@ -1263,7 +1263,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         string? surface = widget?.Surface;
         try
         {
-            int workTop = host.Dock.Display.WorkArea.Y;
+            int workTop = host.Dock.WorkArea.Y;
             if (widget is not null)
             {
                 widget.Surface = WidgetPlacement.BarSurface;
@@ -1278,7 +1278,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 return;
             }
             var r = bar.WindowRect;
-            int workTopNow = host.Dock.Display.WorkArea.Y;
+            int workTopNow = host.Dock.WorkArea.Y;
             parts.Add($"bar on {bar.EdgeOf} at {r.X},{r.Y} {r.Width}x{r.Height}, reserving {bar.Reserving}, work area top {workTop} -> {workTopNow}");
             parts.Add($"bar items: {string.Join(" ", bar.ItemIds)}, clock \"{bar.ClockText}\"");
             parts.Add($"widget left the dock: {!host.Dock.ItemIds.Contains("widget:" + widget?.Widget)}");
@@ -1330,7 +1330,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             shared.TopBar.Enabled = false;
             await Until(() => host.Bar is null, TimeSpan.FromSeconds(2));
             await Task.Delay(1500);
-            parts.Add($"off: bar gone {host.Bar is null}, work area top {host.Dock.Display.WorkArea.Y}, widget back on the dock {host.Dock.ItemIds.Contains("widget:" + widget?.Widget)}");
+            parts.Add($"off: bar gone {host.Bar is null}, work area top {host.Dock.WorkArea.Y}, widget back on the dock {host.Dock.ItemIds.Contains("widget:" + widget?.Widget)}");
         }
         catch (Exception e)
         {
@@ -1444,7 +1444,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
 
             // The dock's own widgets: the player, the volume, the screen, the radios, the power mode, screenshots.
             (string Type, string Variant)[] own = [("media", "full"), ("audio", "slider"), ("display", "slider"), ("radios", "buttons"),
-                ("power-mode", "buttons"), ("screenshot", "buttons"), ("control-center", "icon"), ("clipboard", "latest"), ("battery-devices", "multi"), ("assistant", "status"), ("do-not-disturb", "status")];
+                ("power-mode", "buttons"), ("screenshot", "buttons"), ("control-center", "icon"), ("clipboard", "latest"), ("battery-devices", "multi"), ("assistant", "status"), ("do-not-disturb", "status"), ("drawing", "thumb")];
             foreach (var (type, variant) in own)
             {
                 var node = DockItemNode.NewWidget(type, variant);
@@ -1456,6 +1456,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             parts.Add($"dock row drawn {added.Count(n => host.LastWidgetView(n.Id) is not null)} of {added.Count}: "
                 + string.Join(" / ", added.Select(n => n.Widget + " " + string.Join(" ", host.LastWidgetView(n.Id) is { } v ? Texts(v.Root).Take(3) : []))));
             Shot("dock-widgets-own");
+            await DrawingTest(added.First(n => n.Widget == "drawing").Id, parts);
             // The clipboard widget catches what is copied (memory only).
             var clip = added.First(n => n.Widget == "clipboard");
             var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
@@ -1577,6 +1578,58 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     /// 1.x's docks on every display. The CI machine has one display: the setting is turned on (no dock should open),
     /// then a dock "for another display" is opened on it, a widget is moved there and back, and it closes.
     /// </summary>
+    /// <summary>The drawing board: a line drawn with the mouse, its picture on the dock, the PNG, and the pen over the whole screen.</summary>
+    private async Task DrawingTest(string id, List<string> parts)
+    {
+        try
+        {
+            host.Dock.SimulatePress(id);
+            await Until(() => Drawing.DrawingWindow.Current is not null, TimeSpan.FromSeconds(3));
+            if (Drawing.DrawingWindow.Current is not { } board)
+            {
+                parts.Add("drawing board: didn't open");
+                return;
+            }
+            await Task.Delay(700);
+            await Drag(board.PaperRect);
+            await Task.Delay(500);
+            string made = $"{board.Sketch.Strokes.Count} lines, {board.Sketch.Strokes.FirstOrDefault()?.Points.Count / 2} points";
+            ShotScreen("drawing-board");
+            byte[] png = await board.PngAsync();
+            board.Close();
+            await Task.Delay(400);
+            int kinds = host.LastWidgetView(id) is { } view && view.Root.ToJsonString().Contains("pixels", StringComparison.Ordinal) ? 1 : 0;
+            Drawing.ScreenDrawing.Toggle(host);
+            await Task.Delay(900);
+            var screen = Displays.All()[0].WorkArea;
+            await Drag(new Windows.Graphics.RectInt32(screen.Left + screen.Width / 4, screen.Top + screen.Height / 3, screen.Width / 2, screen.Height / 3));
+            await Task.Delay(400);
+            string over = $"{Drawing.ScreenDrawing.Lines} lines on the screen";
+            ShotScreen("drawing-screen");
+            Drawing.ScreenDrawing.Close();
+            await Task.Delay(300);
+            parts.Add($"drawing board: {made}, png {png.Length / 1024} KB, picture on the dock: {kinds == 1}, {over}, closed: {!Drawing.ScreenDrawing.IsOpen}");
+        }
+        catch (Exception e)
+        {
+            parts.Add("drawing board failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: drawing", e);
+        }
+
+        static async Task Drag(Windows.Graphics.RectInt32 r)
+        {
+            SetCursorPos(r.X + r.Width / 5, r.Y + r.Height / 2);
+            await Task.Delay(100);
+            mouse_event(0x0002 /* LEFTDOWN */, 0, 0, 0, 0);
+            for (int i = 1; i <= 24; i++)
+            {
+                SetCursorPos(r.X + r.Width / 5 + r.Width * 3 / 5 * i / 24, r.Y + r.Height / 2 + (int)(r.Height / 4 * Math.Sin(i / 3.0)));
+                await Task.Delay(16);
+            }
+            mouse_event(0x0004 /* LEFTUP */, 0, 0, 0, 0);
+        }
+    }
+
     private async Task DisplayDocksTest()
     {
         var shared = host.Shared;
@@ -1694,6 +1747,9 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     {
         var dock = host.Dock;
         var shared = host.Shared;
+        // Earlier tests leave the pointer on the dock, which keeps it shown.
+        SetCursorPos(dock.WorkArea.X + dock.WorkArea.Width / 2, dock.WorkArea.Y + dock.WorkArea.Height / 2);
+        await Task.Delay(500);
         shared.AutoHide = true;
         await Until(() => dock.Hidden, TimeSpan.FromSeconds(5));
         bool hid = dock.Hidden;
@@ -1801,10 +1857,11 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             menu.Close();
             if (DockHub.Start.StartMenuWindow.Open(host, host.Dock, null) is { } second)
             {
+                await Task.Delay(400);
                 clock.Restart();
                 second.Search("dev hello");
                 await Until(() => second.IsClosed || second.PluginRows.Count > 0 || second.PluginShows == DockHub.Core.Plugins.PluginViewKind.Problem, TimeSpan.FromSeconds(25));
-                parts.Add($"{second.PluginMode} after {clock.ElapsedMilliseconds} ms: {second.PluginRows.Count} rows, first {second.PluginRows.FirstOrDefault()}");
+                parts.Add($"{second.PluginMode} after {clock.ElapsedMilliseconds} ms: {second.PluginRows.Count} rows, first {second.PluginRows.FirstOrDefault()}" + (second.PluginMode is null ? $", shown {string.Join(" / ", second.Shown.Take(3))}, enabled {string.Join(" ", host.Plugins.Catalog.Enabled.Select(p => p.Id))}" : ""));
                 second.Close();
             }
             parts.Add($"running {host.Plugins.Running}");
@@ -1910,7 +1967,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                       s.stored = await dockhub.storage.get('k') + 1;
                       s.blocked = await dockhub.http.request({ url: 'https://example.com/' }).then(() => 'no', () => 'yes');
                       s.notify = await dockhub.notify({ title: 'x' }).then(() => 'allowed', () => 'refused');
-                      await dockhub.activity.start({ id: 'run', title: 'Test timer', countdown: 90, icon: 'timer' }).catch(e => s.stored += ' ' + e.message);
+                      await dockhub.activity.start({ id: 'run', title: 'Test timer', countdown: 90, icon: 'E916' }).catch(e => s.stored += ' ' + e.message);
                       tell();
                     })();
                     </script>

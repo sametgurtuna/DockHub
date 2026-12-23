@@ -323,7 +323,7 @@ internal sealed partial class StartMenuWindow
     private void Place()
     {
         double scale = Win32.GetDpiForWindow(_hwnd) is var dpi and > 0 ? dpi / 96.0 : 1;
-        var area = _dock.Display.WorkArea;
+        var area = _dock.WorkArea;
         int m = (int)(12 * scale);
         int w = Math.Min((int)Math.Ceiling(PanelWidth * scale), area.Width - 2 * m);
         int h = Math.Min((int)Math.Ceiling(PanelHeight * scale), area.Height - 2 * m);

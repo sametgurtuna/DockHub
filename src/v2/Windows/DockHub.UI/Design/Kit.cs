@@ -229,6 +229,18 @@ public sealed class Kit(Palette palette)
                      "ListViewItemSelectionIndicatorBrush",
                  })
             r[key] = fill;
+        // A focused text box took the app theme's colors: white in a dark Start menu.
+        void Paint(uint color, params string[] keys)
+        {
+            foreach (string key in keys) r[key] = new SolidColorBrush(Brushes.ToColor(color));
+        }
+        Paint(dark ? 0x0FFFFFFF : 0xB3FFFFFF, "TextControlBackground");
+        Paint(dark ? 0x15FFFFFF : 0x80F9F9F9, "TextControlBackgroundPointerOver");
+        Paint(dark ? 0xB31E1E1E : 0xFFFFFFFF, "TextControlBackgroundFocused");
+        Paint(dark ? 0xFFFFFFFF : 0xE4000000, "TextControlForeground", "TextControlForegroundPointerOver", "TextControlForegroundFocused",
+            "TextControlButtonForeground", "TextControlButtonForegroundPointerOver");
+        Paint(dark ? 0xC5FFFFFF : 0x9E000000, "TextControlPlaceholderForeground", "TextControlPlaceholderForegroundPointerOver");
+        Paint(dark ? 0x87FFFFFF : 0x72000000, "TextControlPlaceholderForegroundFocused");
         foreach (string key in new[]
                  {
                      "SliderTrackValueFillPointerOver", "SliderThumbBackgroundPointerOver", "ToggleSwitchFillOnPointerOver",

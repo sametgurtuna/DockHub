@@ -8,7 +8,7 @@ using Windows.Storage.Streams;
 namespace DockHub.Platform;
 
 /// <summary>
-/// Connected Bluetooth devices with a battery level, read as 1.x reads them: the level on the association endpoint,
+/// Connected devices with a battery level: 1.x's readers for wireless receivers and controllers, then Bluetooth as 1.x reads it: the level on the association endpoint,
 /// else the one Windows keeps on the device node (what Settings shows), else the Low Energy Battery Service itself.
 /// </summary>
 public static class DeviceBatteries
@@ -26,7 +26,28 @@ public static class DeviceBatteries
 
     private sealed record Connected(string Address, string Name, string AepId, bool LowEnergy, int? Level);
 
-    public static async Task<IReadOnlyList<BatteryDevice>> ScanAsync()
+    /// <summary>Everything that reports a level. <paramref name="root"/> is DockHub's folder (its battery-devices.json adds receivers).</summary>
+    public static async Task<IReadOnlyList<BatteryDevice>> ScanAsync(string root, string language)
+    {
+        CustomDock.Core.AppPaths.Root = root;
+        CustomDock.Core.L.Code = language;
+        var all = new List<BatteryDevice>();
+        try
+        {
+            all.AddRange(CustomDock.Services.DeviceBatteryService.ScanHardware().Select(d =>
+                new BatteryDevice(d.Id, d.Name, Math.Clamp(d.BatteryPercent, 0, 100), d.IsCharging, (BatteryDeviceKind)(int)d.Kind)));
+        }
+        catch (Exception e)
+        {
+            Log.Warn("device batteries (receivers): " + e.Message.Split('\n')[0].Trim());
+        }
+        // A controller read above is not listed a second time.
+        foreach (var device in await BluetoothAsync().ConfigureAwait(false))
+            if (!all.Any(d => d.Name.Equals(device.Name, StringComparison.OrdinalIgnoreCase))) all.Add(device);
+        return all;
+    }
+
+    private static async Task<IReadOnlyList<BatteryDevice>> BluetoothAsync()
     {
         var connected = new Dictionary<string, Connected>(StringComparer.OrdinalIgnoreCase);
         await Add(connected, ClassicProtocol, lowEnergy: false).ConfigureAwait(false);

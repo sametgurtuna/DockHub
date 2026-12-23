@@ -48,7 +48,7 @@ internal sealed class TourWindow
             presenter.IsResizable = false;
         }
         double scale = Win32.GetDpiForWindow(Win32Interop.GetWindowFromWindowId(_window.AppWindow.Id)) / 96.0;
-        var area = host.Dock.Display.WorkArea;
+        var area = host.Dock.WorkArea;
         int width = Math.Min((int)(680 * scale), area.Width - 32), height = Math.Min((int)(560 * scale), area.Height - 32);
         _window.AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - width) / 2, area.Y + (area.Height - height) / 2, width, height));
         host.Dock.PaletteChanged += OnPaletteChanged;

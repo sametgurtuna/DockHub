@@ -106,6 +106,9 @@ public static class HotkeyActions
 
     public const string FocusMode = "focus-mode";
 
+    /// <summary>1.x's edit mode of the dock: 2.0 moves items without one, so it opens the list of items in the settings.</summary>
+    public const string EditDock = "edit-dock";
+
     // 1.x's window shortcuts.
     public const string SnapLeft = "snap-left";
     public const string SnapRight = "snap-right";
@@ -142,6 +145,7 @@ public static class HotkeyActions
         new HotkeyAction(DesktopWidgets, "Win+Alt+W"),
         new HotkeyAction(StageManager, null),
         new HotkeyAction(FocusMode, null),
+        new HotkeyAction(EditDock, null),
         new HotkeyAction(Voice, "Win+Alt+V"),
     };
 

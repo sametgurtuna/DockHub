@@ -385,7 +385,8 @@ internal sealed partial class DockWindow
                 }
                 else if ((int)wParam == Win32.ABN_FULLSCREENAPP)
                 {
-                    bool fullscreen = lParam != 0;
+                    // DockHub's own sheets (drawing on the screen) cover a display too; the dock stays with them.
+                    bool fullscreen = lParam != 0 && !DesktopWatch.IsOwn(Win32.GetForegroundWindow());
                     _ui.TryEnqueue(() =>
                     {
                         FullscreenApp = fullscreen;

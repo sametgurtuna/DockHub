@@ -659,6 +659,7 @@ internal sealed partial class StartMenuWindow
         new("task-manager", Strings.TaskManager, "processes task manager görev yöneticisi işlemler"),
         new("lock", Strings.LockComputer, "lock kilitle"),
         new("open-notes", Strings.QuickNotes, "notes quick note notlar hızlı not"),
+        new("draw", Strings.L("Draw on the screen"), "draw çiz annotate pen kalem zeichnen dibujar"),
     ];
 
     /// <summary>A search row: the app's icon or a glyph for its kind, its title, and a second line where it has one.</summary>
@@ -786,6 +787,9 @@ internal sealed partial class StartMenuWindow
                 break;
             case "lock":
                 SessionActions.Lock();
+                break;
+            case "draw":
+                DockHub.Drawing.ScreenDrawing.Toggle(_host);
                 break;
             case "stage-manager":
                 _host.Shared.StageManager = !_host.Shared.StageManager;

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using DockHub.Core.Pets;
 using DockHub.Core.Protocol;
 using DockHub.Core.Settings;
 
@@ -7,45 +8,13 @@ namespace DockHub.Widgets.BuiltIn;
 
 /// <summary>
 /// 1.x's "pet" (pet, named; kind, color, name): an original pixel cat or dog drawn with the view tree's pixels. It
-/// blinks, sits now and then, sleeps at night, and a pet gives a heart. 1.x's walk along the dock needs a window of
-/// the dock's own and is not here yet.
+/// blinks, sits now and then, sleeps at night, and a pet gives a heart. Its walk along the dock
+/// (setting "walks") is the app's: it needs a window of its own.
 /// </summary>
 public sealed class PetWidget : Widget
 {
-    // . empty, B body, D darker body, E eye, P pink, W light belly. The same cells as 1.x's PetSprite.
-    private static readonly string[] CatStand =
-    [
-        "..........D...D.", "..........DD.DD.", "..........DBBBD.", "D.........BEBEB.", "D.........BBPBB.", ".D...BBBBBBBBBD.",
-        ".DBBBBBBBBBBBD..", "..BBBBWWWBBBB...", "..BBBBWWWBBBB...", "..BB.BB...BB.BB.", "..DD.DD...DD.DD.",
-    ];
-
-    private static readonly string[] DogStand =
-    [
-        "..........BBB...", ".........BBBBB..", "D.......DBEBBB..", "D.......DBBBBBD.", ".D......DBBBBBBD", ".DBBBBBBBBBBBBP.",
-        "..BBBBBBBBBBBB..", "..BBBWWWWBBBB...", "..BBBBBBBBBBB...", "..BB.BB...BB.BB.", "..DD.DD...DD.DD.",
-    ];
-
-    private static readonly string[] CatSit =
-    [
-        "..........D...D.", "..........DD.DD.", "..........DBBBD.", "..........BEBEB.", "..........BBPBB.", "........BBBBBBD.",
-        ".......BBBBWWB..", "......BBBBBWWB..", "..DD..BBBBBWWB..", "...DDDBBBBBBBB..", "......DD.DD.DD..",
-    ];
-
-    private static readonly string[] DogSit =
-    [
-        "..........BBB...", ".........BBBBB..", "........DBEBBB..", "........DBBBBBD.", "........DBBBBBBD", "........BBBBBBP.",
-        ".......BBBBWWB..", "......BBBBBWWB..", "..D...BBBBBWWB..", "...DDDBBBBBBBB..", "......DD.DD.DD..",
-    ];
-
     /// <summary>Body, darker shade, eye.</summary>
-    public static readonly Dictionary<string, (string Body, string Dark, string Eye)> Colors = new()
-    {
-        ["ginger"] = ("#E8954A", "#B06224", "#2A221C"),
-        ["gray"] = ("#9AA3AD", "#636B75", "#222A30"),
-        ["black"] = ("#3A3A42", "#1E1E24", "#F2D04A"),
-        ["cream"] = ("#EBD9B4", "#C2A678", "#2E2620"),
-        ["brown"] = ("#8B5A3C", "#5E3A24", "#1E1610"),
-    };
+    public static Dictionary<string, (string Body, string Dark, string Eye)> Colors => PetArt.Colors;
 
     private int _tick;
     private int _hearts;
@@ -54,6 +23,7 @@ public sealed class PetWidget : Widget
 
     private bool Dog => Context.Settings.GetString("kind") == "dog";
     private string Color => Context.Settings.GetString("color") is { } c && Colors.ContainsKey(c) ? c : "ginger";
+    private bool Walks => Context.Settings["walks"] is not JsonValue w || !w.TryGetValue(out bool on) || on;
     private string Name => (Context.Settings.GetString("name") ?? "").Trim();
     private string DisplayName => Name.Length > 0 ? Name : Dog ? T("Your dog", "Köpeğiniz") : T("Your cat", "Kediniz");
 
@@ -74,13 +44,8 @@ public sealed class PetWidget : Widget
     }
 
     /// <summary>The picture: its rows with the eyes closed when it blinks or sleeps, and its colors.</summary>
-    public static (string[] Rows, Dictionary<char, string> Palette) Sprite(bool dog, string color, bool sit, bool eyesClosed)
-    {
-        var rows = dog ? sit ? DogSit : DogStand : sit ? CatSit : CatStand;
-        var (body, dark, eye) = Colors.GetValueOrDefault(color, Colors["ginger"]);
-        var palette = new Dictionary<char, string> { ['B'] = body, ['D'] = dark, ['E'] = eyesClosed ? dark : eye, ['P'] = "#F29AA8", ['W'] = "#F6EEE0" };
-        return (rows, palette);
-    }
+    public static (string[] Rows, Dictionary<char, string> Palette) Sprite(bool dog, string color, bool sit, bool eyesClosed) =>
+        PetArt.Sprite(dog, color, sit, eyesClosed);
 
     public override void OnAction(string action)
     {
@@ -94,6 +59,10 @@ public sealed class PetWidget : Widget
                 break;
             case "cat" or "dog":
                 Context.Settings["kind"] = action;
+                Context.SaveSettings();
+                break;
+            case "walks":
+                Context.Settings["walks"] = !Walks;
                 Context.SaveSettings();
                 break;
             default:
@@ -133,7 +102,8 @@ public sealed class PetWidget : Widget
             View.Button("pet", View.Pixels(rows, palette, 4)),
             View.Input("name", Name, T("Its name", "Adı")),
             Ui.Chips([Ui.Chip("cat", T("Cat", "Kedi"), !Dog), Ui.Chip("dog", T("Dog", "Köpek"), Dog)]),
-            Ui.Chips(Colors.Keys.Select(c => Ui.Chip("color:" + c, ColorName(c), c == Color))));
+            Ui.Chips(Colors.Keys.Select(c => Ui.Chip("color:" + c, ColorName(c), c == Color))),
+            Ui.Chips([Ui.Chip("walks", T("Walks along the dock", "Dock boyunca yürür"), Walks)]));
         Context.Show(root, Context.Globals.Compact ? 48 : 64, panel);
     }
 

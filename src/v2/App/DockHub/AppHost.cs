@@ -629,9 +629,15 @@ internal sealed class AppHost
         SyncDesktop();
     }
 
+    private DockHub.Pets.PetWalks? _pets;
+
+    /// <summary>The pet widget's walks along the dock; made with the first pet.</summary>
+    public DockHub.Pets.PetWalks? Pets => _pets;
+
     private void SyncDesktop()
     {
         if (_exiting) return;
+        if (_pets is not null || Shared.Items.Any(i => i.Widget == "pet")) (_pets ??= new DockHub.Pets.PetWalks(this)).Sync();
         if (_desktop is null && !Shared.Items.Any(DockHub.Core.Desktop.DesktopStacks.IsOnDesktop)) return;
         _desktop ??= new DockHub.Desktop.DesktopWidgets(this);
         _desktop.Sync();
@@ -896,6 +902,7 @@ internal sealed class AppHost
         {
             Log.Error("focus and stage stop", e);
         }
+        _pets?.Stop();
         _sync?.Stop();
         _plugins?.StopAll();
         _webWidgets?.Stop();

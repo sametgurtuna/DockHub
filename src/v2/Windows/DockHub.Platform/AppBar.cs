@@ -54,6 +54,7 @@ public sealed class AppBar
         }
         SHAppBarMessage(ABM_SETPOS, ref data);
         Rect = data.rc;
+        Log.Info($"appbar strip {data.rc.Left},{data.rc.Top} to {data.rc.Right},{data.rc.Bottom}");
         return data.rc;
     }
 

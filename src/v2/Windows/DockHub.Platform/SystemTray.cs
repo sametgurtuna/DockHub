@@ -279,7 +279,9 @@ public sealed class SystemTray : IDisposable
         nint explorer = ExplorerTray();
         if (explorer == 0) return 0;
         const uint abortIfHung = 2;
-        return SendMessageTimeout(explorer, msg, wParam, lParam, abortIfHung, 4000, out nint result) != 0 ? result : 0;
+        if (SendMessageTimeout(explorer, msg, wParam, lParam, abortIfHung, 4000, out nint result) != 0) return result;
+        Log.Warn($"tray: Explorer didn't answer message 0x{msg:X} (error {Marshal.GetLastPInvokeError()})");
+        return 0;
     }
 
     /// <summary>Apps take the first window of the class from the top, so DockHub's stays above Explorer's.</summary>

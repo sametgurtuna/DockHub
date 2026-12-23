@@ -142,14 +142,13 @@ internal sealed class WebWidgetView
             State = "starting";
             var environment = await WebViews.EnvironmentAsync();
             if (_closed || _web is not null) return;
+            // WinUI paints the theme's window color behind every web view, a gray box on the dock; its own brushes keep theirs.
+            Application.Current.Resources["SolidBackgroundFillColorBase"] = Colors.Transparent;
             _web = web = new WebView2 { DefaultBackgroundColor = Colors.Transparent };
             Element.Children.Clear();
             Element.Children.Add(web);
             await web.EnsureCoreWebView2Async(environment);
             if (!ReferenceEquals(_web, web) || web.CoreWebView2 is not { } core) return;
-            // Once more: a color set before the browser exists isn't taken over, and the page stood on a gray box.
-            web.DefaultBackgroundColor = Colors.White;
-            web.DefaultBackgroundColor = Colors.Transparent;
             bool dev = _host.Shared.DebugLogging;
             WebViews.LockDown(core, _manifest.HostName, _manifest.Folder, IsHostAllowed, dev);
             core.WebMessageReceived += OnMessage;

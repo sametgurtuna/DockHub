@@ -40,7 +40,7 @@ public sealed class DesktopWatch : IDisposable
 
     private static readonly uint OwnProcessId = (uint)Environment.ProcessId;
 
-    private static bool IsOwn(nint hwnd) => hwnd != 0 && GetWindowThreadProcessId(hwnd, out uint pid) != 0 && pid == OwnProcessId;
+    public static bool IsOwn(nint hwnd) => hwnd != 0 && GetWindowThreadProcessId(hwnd, out uint pid) != 0 && pid == OwnProcessId;
 
     public void Dispose()
     {

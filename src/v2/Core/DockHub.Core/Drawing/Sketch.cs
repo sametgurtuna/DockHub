@@ -46,6 +46,9 @@ public sealed class Sketch
 
     public bool CanUndo => _undo.Count > 0;
 
+    /// <summary>Steps taken so far, for an undo shared by several sheets: it grows only with a new step.</summary>
+    public int Steps { get; private set; }
+
     public void Add(SketchStroke stroke)
     {
         if (stroke.Points.Count < 2 || _strokes.Count >= MaxStrokes) return;
@@ -91,6 +94,7 @@ public sealed class Sketch
 
     private void Step()
     {
+        Steps++;
         _undo.Add(_strokes.ToArray());
         if (_undo.Count > UndoSteps) _undo.RemoveAt(0);
     }

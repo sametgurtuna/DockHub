@@ -27,6 +27,9 @@ internal sealed partial class DockWindow
 
     public bool Hidden => _hidden;
 
+    /// <summary>What keeps the dock shown now (measurement).</summary>
+    public string KeptBy => $"hides {AutoHides}, menu {!_noActivate}, pointer {_pointerOver}, preview {PreviewShown}, timer {_hideTimer?.IsRunning}";
+
     private bool AutoHides => _surface.AutoHide && !_fullscreenHidden;
 
     /// <summary>How far the bar has moved past the screen edge, in DIP (0 when shown).</summary>

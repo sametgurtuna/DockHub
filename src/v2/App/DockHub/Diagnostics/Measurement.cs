@@ -221,15 +221,31 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     /// <summary>Plugins, HTML widgets, languages, the Start menu, the top bar and the widgets.</summary>
     private async Task FeatureTour()
     {
-        await PluginTest();
-        await WebWidgetTest();
-        await LanguageTest();
-        await StartMenuTest();
-        await AssistantTest();
+        void Area(string after)
+        {
+            var area = host.Dock.WorkArea;
+            Log.Info($"measurement: work area after {after}: {area.X},{area.Y} {area.Width}x{area.Height}, strip {host.Dock.Reserving}");
+        }
+        Area("start");
+        // The bar and the pet first: they need the strip at the screen's edge.
         await TopBarTest();
+        Area("top bar");
+        await PluginTest();
+        Area("plugins");
+        await WebWidgetTest();
+        Area("web widgets");
+        await LanguageTest();
+        Area("languages");
+        await StartMenuTest();
+        Area("start menu");
+        await AssistantTest();
+        Area("assistant");
         await WidgetsTest();
+        Area("widgets");
         await DisplayDocksTest();
+        Area("display docks");
         await AutoHide();
+        Area("auto-hide");
     }
 
     /// <summary>The settings window, page by page.</summary>
@@ -1500,6 +1516,12 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 + string.Join(" / ", added.Select(n => n.Widget + " " + string.Join(" ", host.LastWidgetView(n.Id) is { } v ? Texts(v.Root).Take(3) : [])))
                 + $", notification: {Notifier.Last ?? "none"}");
             Shot("dock-widgets-planning");
+            bool walks = host.Pets?.Start() == true;
+            await Task.Delay(2600);
+            ShotScreen("pet-walk");
+            bool under = host.Pets?.Walking == true;
+            host.Pets?.Stop();
+            parts.Add($"pet went for a walk: {walks}, still walking: {under}, stopped: {host.Pets?.Walking == false}");
             foreach (var node in added) shared.RemoveItem(node.Id);
             added.Clear();
             if (!hadReminders) try { File.Delete(remindersFile); } catch (IOException) { }
@@ -1593,7 +1615,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             await Task.Delay(700);
             await Drag(board.PaperRect);
             await Task.Delay(500);
-            string made = $"{board.Sketch.Strokes.Count} lines, {board.Sketch.Strokes.FirstOrDefault()?.Points.Count / 2} points";
+            string made = $"{board.Sketch.Strokes.Count} lines, {board.Sketch.Strokes.FirstOrDefault()?.Points.Count / 2} points [{string.Join(" ", board.Sketch.Strokes.FirstOrDefault()?.Points.Select(p => p.ToString("0")) ?? [])}], pointer {Pointer()} for {board.PaperRect.X},{board.PaperRect.Y}";
             ShotScreen("drawing-board");
             byte[] png = await board.PngAsync();
             board.Close();
@@ -1616,6 +1638,12 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             Log.Error("measurement: drawing", e);
         }
 
+        static string Pointer()
+        {
+            Win32.GetCursorPos(out var p);
+            return $"{p.X},{p.Y}";
+        }
+
         static async Task Drag(Windows.Graphics.RectInt32 r)
         {
             SetCursorPos(r.X + r.Width / 5, r.Y + r.Height / 2);
@@ -1624,7 +1652,9 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             for (int i = 1; i <= 24; i++)
             {
                 SetCursorPos(r.X + r.Width / 5 + r.Width * 3 / 5 * i / 24, r.Y + r.Height / 2 + (int)(r.Height / 4 * Math.Sin(i / 3.0)));
-                await Task.Delay(16);
+                // A move of the mouse as the hardware reports it: a place set alone doesn't always tell the window.
+                mouse_event(0x0001 /* MOVE */, 0, 0, 0, 0);
+                await Task.Delay(25);
             }
             mouse_event(0x0004 /* LEFTUP */, 0, 0, 0, 0);
         }
@@ -1753,6 +1783,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         shared.AutoHide = true;
         await Until(() => dock.Hidden, TimeSpan.FromSeconds(5));
         bool hid = dock.Hidden;
+        string kept = hid ? "" : $" ({dock.KeptBy})";
         await Task.Delay(900);
         Shot("dock-autohide-hidden");
         dock.Reveal();
@@ -1761,7 +1792,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         Shot("dock-autohide-shown");
         shared.AutoHide = false;
         await Task.Delay(2500);
-        _autoHide = $"hid by itself: {hid}, came back: {came}, stays after turning it off: {!dock.Hidden}";
+        _autoHide = $"hid by itself: {hid}{kept}, came back: {came}, stays after turning it off: {!dock.Hidden}";
     }
 
     private string? _autoHide;

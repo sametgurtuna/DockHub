@@ -24,8 +24,6 @@ internal static class ScreenDrawing
     /// <summary>Which sheet each line went to, for one undo across displays.</summary>
     private static readonly List<Sketch> s_order = [];
 
-    private static bool s_undoing;
-
     public static bool ControlDown => Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
 
     public static bool IsOpen => s_open is not null;
@@ -77,9 +75,7 @@ internal static class ScreenDrawing
             var last = s_order[^1];
             s_order.RemoveAt(s_order.Count - 1);
             if (!last.CanUndo) continue;
-            s_undoing = true;
             last.Undo();
-            s_undoing = false;
             return;
         }
     }
@@ -126,9 +122,13 @@ internal static class ScreenDrawing
             WindowStyles.MakeSeeThrough(_hwnd);
             WindowStyles.SetCorners(_hwnd, rounded: false);
             WindowStyles.HideBorder(_hwnd);
+            int steps = 0;
             Sketch.Changed += () =>
             {
-                if (!s_undoing && Sketch.CanUndo) s_order.Add(Sketch);
+                // One drag of the eraser changes the sheet often, but is one step.
+                if (Sketch.Steps == steps) return;
+                steps = Sketch.Steps;
+                s_order.Add(Sketch);
             };
             _root.KeyDown += (_, e) =>
             {

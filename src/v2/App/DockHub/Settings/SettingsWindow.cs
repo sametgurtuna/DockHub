@@ -61,7 +61,8 @@ internal sealed partial class SettingsWindow
             IsBackButtonVisible = NavigationViewBackButtonVisible.Collapsed,
             IsSettingsVisible = false,
             IsPaneToggleButtonVisible = false,
-            OpenPaneLength = 220,
+            // Room for the longest title: German's "Fokus und Bildschirmzeit", Spanish's screen time.
+            OpenPaneLength = 272,
             Content = _scroll,
         };
         foreach (var (tag, text, glyph) in new[]

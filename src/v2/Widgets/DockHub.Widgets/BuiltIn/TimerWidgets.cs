@@ -46,7 +46,7 @@ public sealed class StopwatchWidget : Widget
             ? View.Button("toggle", View.Column(0, View.Glyph(_watch.IsRunning ? Ui.Pause : Ui.Play, 14, "accent"), View.Text(time.Length > 5 ? time[..^3] : time, "caption")))
             : View.Row(4,
                 View.Button("toggle", View.Glyph(_watch.IsRunning ? Ui.Pause : Ui.Play, 16, "accent")),
-                View.Button(View.OpenPanel, View.Column(0, View.Text(time, "title"), View.Text(state, "caption", "dim"))));
+                View.Button(View.OpenPanel, View.Lines(View.Text(time, "title"), View.Text(state, "caption", "dim"))));
 
         var laps = new List<JsonObject?>();
         TimeSpan previous = TimeSpan.Zero;
@@ -158,7 +158,7 @@ public sealed class CountdownWidget : Widget
             ? View.Button("toggle", View.Ring(done, 34, tone, View.Text(Finished ? "✓" : ((int)Math.Ceiling(remaining.TotalMinutes)).ToString(CultureInfo.InvariantCulture), "caption")))
             : View.Row(6,
                 View.Button("toggle", View.Ring(done, 30, tone, View.Glyph(Finished ? Ui.Reset : Running ? Ui.Pause : Ui.Play, 12, tone))),
-                View.Button(View.OpenPanel, View.Column(0, View.Text(time, "title", Finished ? "good" : "default"), View.Text(Ui.Short(state, 14), "caption", "dim"))));
+                View.Button(View.OpenPanel, View.Lines(View.Text(time, "title", Finished ? "good" : "default"), View.Text(Ui.Short(state, 14), "caption", "dim"))));
 
         int[] presets = [60, 180, 300, 600, 900, 1500, 1800, 3600];
         int total = (int)Total.TotalSeconds;
@@ -282,7 +282,7 @@ public sealed class FocusWidget : Widget
             ? View.Button("toggle", View.Ring(done, 34, tone, View.Text(((int)Math.Ceiling(remaining.TotalMinutes)).ToString(CultureInfo.InvariantCulture), "caption")))
             : View.Row(6,
                 View.Button("toggle", View.Ring(done, 30, tone, View.Glyph(running ? Ui.Pause : Ui.Play, 12, tone))),
-                View.Button(View.OpenPanel, View.Column(0, View.Text(time, "title"), View.Text(phase, "caption", "dim"))));
+                View.Button(View.OpenPanel, View.Lines(View.Text(time, "title"), View.Text(phase, "caption", "dim"))));
 
         var panel = Ui.Panel(10,
             Ui.Header(phase, T($"Session {_session} of {Sessions}", $"{Sessions} oturumun {_session}. oturumu")),

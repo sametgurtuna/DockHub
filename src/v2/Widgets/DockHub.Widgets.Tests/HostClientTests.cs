@@ -61,7 +61,7 @@ public class HostClientTests
         Thread.Sleep(500);
         Assert.Contains("clock", s.Client.Types);
         Assert.Contains("system", s.Client.Types);
-        Assert.Equal("digital", s.Client.VariantsOf("clock")[0]);
+        Assert.Equal("analog", s.Client.VariantsOf("clock")[0]);
         Assert.Contains("bars", s.Client.VariantsOf("system"));
         Assert.DoesNotContain(s.Events, e => e is WidgetErrorEvent { Id: "w1" } or WidgetViewEvent { Id: "w1" });
         Assert.Empty(s.Client.Quarantined);

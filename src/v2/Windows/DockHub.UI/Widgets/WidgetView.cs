@@ -25,6 +25,10 @@ public sealed class WidgetView
     private JsonObject? _tree;
     private Palette _palette = Palette.Dark;
     private readonly bool _interactive;
+    private readonly bool _card;
+
+    /// <summary>The paper the whole view lies on (a sticky note), for the card around it to take its color; null without one.</summary>
+    public string? Paper => _tree is not null && Str(_tree, "k") == "paper" ? Str(_tree, "color") : null;
 
     /// <summary>A button was pressed or Enter typed in a text box (with its text), in an interactive view.</summary>
     public event Action<string, string?>? Pressed;
@@ -33,8 +37,10 @@ public sealed class WidgetView
     /// <paramref name="interactive"/>: drawn in a window that takes clicks and keys (a widget's panel), so buttons
     /// light up and press by themselves, and text boxes take typing. The dock's own widgets are not: the dock hit-tests.
     /// </summary>
-    public WidgetView(bool interactive = false)
+    /// <param name="card">Drawn on a card (the dock, the desktop): 1.x's text sizes and line heights.</param>
+    public WidgetView(bool interactive = false, bool card = false)
     {
+        _card = card;
         _interactive = interactive;
         _root.HorizontalAlignment = HorizontalAlignment.Stretch;
         _root.VerticalAlignment = VerticalAlignment.Stretch;
@@ -69,6 +75,20 @@ public sealed class WidgetView
     public void Restyle(Palette palette)
     {
         if (_tree is not null && !ReferenceEquals(palette, _palette)) Show(_tree, palette);
+    }
+
+    /// <summary>How wide the drawn view wants to be, whatever room it has now.</summary>
+    public double NaturalWidth
+    {
+        get
+        {
+            if (_root.Children.Count == 0) return 0;
+            var content = (FrameworkElement)_root.Children[0];
+            content.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            double width = content.DesiredSize.Width;
+            content.InvalidateMeasure();
+            return width;
+        }
     }
 
     /// <summary>The action of the button under a point (in <see cref="Element"/>'s coordinates), innermost first.</summary>
@@ -119,6 +139,23 @@ public sealed class WidgetView
             case "text":
             {
                 string style = Str(node, "style");
+                if (_card)
+                {
+                    var (size, line) = CardType.Of(style);
+                    return new TextBlock
+                    {
+                        Text = Str(node, "text"),
+                        FontSize = size,
+                        LineHeight = line,
+                        LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+                        FontWeight = CardType.Strong(style) ? FontWeights.SemiBold : FontWeights.Normal,
+                        Foreground = Brushes.Of(_palette.Tone(Str(node, "tone"))),
+                        TextTrimming = TextTrimming.CharacterEllipsis,
+                        TextWrapping = TextWrapping.NoWrap,
+                        MaxLines = 1,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                    };
+                }
                 return new TextBlock
                 {
                     Text = Str(node, "text"),
@@ -139,7 +176,7 @@ public sealed class WidgetView
                     Height = 4,
                     MinWidth = 40,
                     CornerRadius = new CornerRadius(2),
-                    Background = Brushes.Of(_palette.Track),
+                    Background = Brushes.Of(TrackOf(Str(node, "tone"))),
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                 };
                 if (horizontalParent) grid.Width = 48;
@@ -154,12 +191,12 @@ public sealed class WidgetView
                 double size = Num(node, "size");
                 var grid = new Grid { Width = size, Height = size };
                 double thickness = Math.Max(2, Math.Round(size / 9));
-                grid.Children.Add(new Ellipse { Stroke = Brushes.Of(_palette.Track), StrokeThickness = thickness });
+                grid.Children.Add(new Ellipse { Stroke = Brushes.Of(TrackOf(Str(node, "tone"))), StrokeThickness = thickness });
                 var arc = new Ellipse
                 {
                     Stroke = Brushes.Of(_palette.Tone(Str(node, "tone"))),
                     StrokeThickness = thickness,
-                    StrokeDashCap = PenLineCap.Flat,
+                    StrokeDashCap = PenLineCap.Round,
                     RenderTransformOrigin = new Point(0.5, 0.5),
                     RenderTransform = new RotateTransform { Angle = -90 },
                 };
@@ -170,6 +207,13 @@ public sealed class WidgetView
                     var inner = Build(child, horizontalParent: false);
                     inner.HorizontalAlignment = HorizontalAlignment.Center;
                     inner.VerticalAlignment = VerticalAlignment.Center;
+                    // The number inside a small ring on a card: 1.x's smaller, bolder figures.
+                    if (_card && inner is TextBlock number && size <= 40)
+                    {
+                        number.FontSize = 8.5;
+                        number.LineHeight = 11;
+                        number.FontWeight = FontWeights.SemiBold;
+                    }
                     grid.Children.Add(inner);
                 }
                 return grid;
@@ -195,6 +239,39 @@ public sealed class WidgetView
                     FontSize = Num(node, "size"),
                     Foreground = Brushes.Of(_palette.Tone(Str(node, "tone"))),
                 };
+            case "clock":
+                return WidgetArt.Clock(Str(node, "time"), Num(node, "size"), _palette);
+            case "weather":
+                return WidgetArt.Weather((int)Num(node, "code"), IsDay(node), Num(node, "size"), _palette);
+            case "tile":
+            {
+                double size = Num(node, "size");
+                return new Border
+                {
+                    Width = size,
+                    Height = size,
+                    CornerRadius = new CornerRadius(Radius.Small),
+                    Background = Brushes.Of(_palette.Fill),
+                    Child = new FontIcon { Glyph = Glyph(node), FontFamily = GlyphFont, FontSize = Math.Round(size * 0.42), Foreground = Brushes.Of(_palette.Tone(Str(node, "tone"))) },
+                };
+            }
+            case "paper":
+            {
+                var before = _palette;
+                uint paper = _palette.Paper(Str(node, "color"));
+                _palette = _palette.OnPaper;
+                var inner = node["child"] is JsonObject sheet ? Build(sheet, horizontalParent) : new Grid();
+                _palette = before;
+                // At the root of a card the card itself is the paper.
+                bool whole = _card && ReferenceEquals(node, _tree);
+                return new Border
+                {
+                    Child = inner,
+                    Background = whole ? null : Brushes.Of(paper),
+                    CornerRadius = new CornerRadius(whole ? 0 : Cards.Corner),
+                    Padding = whole ? new Thickness(0) : new Thickness(12, 10, 12, 10),
+                };
+            }
             case "spacer":
             {
                 double size = Num(node, "size");
@@ -302,7 +379,16 @@ public sealed class WidgetView
                 if (icon.Glyph != glyph) icon.Glyph = glyph;
                 break;
             }
-            case "button":
+            case "tile":
+                if (element is Border { Child: FontIcon tile }) tile.Glyph = Glyph(node);
+                break;
+            case "clock":
+                WidgetArt.SetClock((Canvas)element, Str(node, "time"));
+                break;
+            case "weather":
+                WidgetArt.SetWeather((Canvas)element, (int)Num(node, "code"), IsDay(node), _palette);
+                break;
+            case "button" or "paper":
                 if (node["child"] is JsonObject content && element is Border { Child: FrameworkElement inner }) Patch(inner, content);
                 break;
             case "wrap":
@@ -323,6 +409,11 @@ public sealed class WidgetView
     }
 
     // ---------------------------------------------------------------- Pieces
+
+    /// <summary>The unfilled part of a ring or bar: a faint shade of its own color, as in 1.x.</summary>
+    private uint TrackOf(string tone) => tone is "default" or "dim" or "" ? _palette.Track : (_palette.Tone(tone) & 0x00FFFFFF) | 0x40000000;
+
+    private static bool IsDay(JsonObject node) => node["day"] is not JsonValue v || !v.TryGetValue(out bool day) || day;
 
     /// <summary>A pixel picture: one rectangle for each run of the same color in a row.</summary>
     private static void DrawPixels(Canvas canvas, JsonObject node)
@@ -371,8 +462,10 @@ public sealed class WidgetView
     private static void SetRing(Ellipse arc, double size, double thickness, double value)
     {
         double circumference = Math.PI * (size - thickness) / thickness;
-        double dash = Math.Clamp(value, 0, 1) * circumference;
-        arc.Opacity = dash < 0.05 ? 0 : 1;
+        value = Math.Clamp(value, 0, 1);
+        // Round ends reach half the thickness beyond the dash on both sides.
+        double dash = value >= 0.999 ? circumference : value * circumference - 1;
+        arc.Opacity = value < 0.005 ? 0 : 1;
         arc.StrokeDashArray = new DoubleCollection { Math.Max(dash, 0.001), circumference + 1 };
     }
 

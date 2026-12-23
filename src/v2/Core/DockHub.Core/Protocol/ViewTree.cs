@@ -26,9 +26,15 @@ namespace DockHub.Core.Protocol;
 /// <item>pixels: rows (up to 24 strings of up to 24 characters; "." is empty, any other letter or digit a color),
 /// palette (up to 8 of character to "#RRGGBB"), scale (1-4 device independent pixels a dot). A little picture: the
 /// pet, an icon of the widget's own.</item>
+/// <item>clock: time ("HH:mm" or "HH:mm:ss"), size (20-64). A small analog clock.</item>
+/// <item>weather: code (a WMO weather code, 0-99), day (true or false), size (12-64). A colored picture of the weather.</item>
+/// <item>tile: code, size (20-48), tone. A glyph on a soft rounded square.</item>
+/// <item>paper: color ("yellow", "green", "blue", "pink", "purple", "orange"), child. Colored paper with dark ink; at the
+/// root of a widget's view it is the whole card on the dock.</item>
 /// </list>
 /// A widget may send a second, bigger tree with its view: its panel, opened by a click on the widget.
-/// Tones: "default", "dim", "accent", "good", "warn", "bad".
+/// Tones: "default", "dim", "accent", "good", "warn", "bad", and the colors "green", "orange", "red", "blue", "cyan",
+/// "magenta", "pink", "purple", "yellow".
 /// </summary>
 public static class ViewTree
 {
@@ -41,7 +47,8 @@ public static class ViewTree
     public const int MaxPixels = 24;
     public const int MaxColors = 8;
 
-    private static readonly string[] Tones = ["default", "dim", "accent", "good", "warn", "bad"];
+    private static readonly string[] Tones = ["default", "dim", "accent", "good", "warn", "bad", "green", "orange", "red", "blue", "cyan", "magenta", "pink", "purple", "yellow"];
+    private static readonly string[] Papers = ["yellow", "green", "blue", "pink", "purple", "orange"];
     private static readonly string[] Styles = ["display", "title", "body", "caption"];
     private static readonly string[] Aligns = ["start", "center", "end"];
 
@@ -107,6 +114,17 @@ public static class ViewTree
                 break;
             case "glyph":
                 shape.Append(':').Append(Num(node, "size")).Append(':').Append(Str(node, "tone"));
+                break;
+            case "clock" or "weather":
+                shape.Append(':').Append(Num(node, "size"));
+                break;
+            case "tile":
+                shape.Append(':').Append(Num(node, "size")).Append(':').Append(Str(node, "tone"));
+                break;
+            case "paper":
+                shape.Append(':').Append(Str(node, "color")).Append('(');
+                if (node["child"] is JsonObject sheet) AppendShape(sheet, shape);
+                shape.Append(')');
                 break;
             case "spacer":
                 shape.Append(':').Append(Num(node, "size"));
@@ -209,16 +227,33 @@ public static class ViewTree
                 break;
             }
             case "glyph":
-            {
-                string code = Str(o, "code");
-                if (!int.TryParse(code, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int point) || point < 0x20 || point > 0x10FFFF
-                    || point is >= 0xD800 and <= 0xDFFF)
-                    throw new InvalidViewException($"glyph code \"{code}\" is not a character");
-                clean["code"] = point.ToString("X4", CultureInfo.InvariantCulture);
+                clean["code"] = GlyphOf(o);
                 clean["size"] = Clamp(Num(o, "size", 16), 10, 40);
                 clean["tone"] = OneOf(Str(o, "tone"), Tones, "default");
                 break;
+            case "clock":
+            {
+                string time = Str(o, "time");
+                if (!TimeOnly.TryParseExact(time, ["HH:mm", "HH:mm:ss"], CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+                    throw new InvalidViewException($"clock time \"{time}\" is not HH:mm or HH:mm:ss");
+                clean["time"] = time;
+                clean["size"] = Clamp(Num(o, "size", 30), 20, 64);
+                break;
             }
+            case "weather":
+                clean["code"] = (int)Clamp(Num(o, "code", 3), 0, 99);
+                clean["day"] = o["day"] is not JsonValue day || day.GetValueKind() != JsonValueKind.False;
+                clean["size"] = Clamp(Num(o, "size", 28), 12, 64);
+                break;
+            case "tile":
+                clean["code"] = GlyphOf(o);
+                clean["size"] = Clamp(Num(o, "size", 34), 20, 48);
+                clean["tone"] = OneOf(Str(o, "tone"), Tones, "default");
+                break;
+            case "paper":
+                clean["color"] = OneOf(Str(o, "color"), Papers, "yellow");
+                clean["child"] = Clean(o["child"], depth + 1, budget);
+                break;
             case "spacer":
                 clean["size"] = Clamp(Num(o, "size", 4), 0, 64);
                 break;
@@ -270,6 +305,15 @@ public static class ViewTree
                 throw new InvalidViewException($"unknown node kind \"{kind}\"");
         }
         return clean;
+    }
+
+    private static string GlyphOf(JsonObject o)
+    {
+        string code = Str(o, "code");
+        if (!int.TryParse(code, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int point) || point < 0x20 || point > 0x10FFFF
+            || point is >= 0xD800 and <= 0xDFFF)
+            throw new InvalidViewException($"glyph code \"{code}\" is not a character");
+        return point.ToString("X4", CultureInfo.InvariantCulture);
     }
 
     private static bool IsColor(string color) => color.Length == 7 && color[0] == '#' && color[1..].All(Uri.IsHexDigit);

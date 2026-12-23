@@ -137,20 +137,20 @@ public sealed class HydrationWidget : Widget
     {
         int count = Count, goal = Goal;
         double share = (double)count / goal;
-        string tone = count >= goal ? "good" : "accent";
+        string tone = count >= goal ? "good" : "cyan";
         var next = (Last ?? DateTime.Now) + TimeSpan.FromMinutes(Interval) - DateTime.Now;
         string counted = $"{count}/{goal}";
         JsonObject view = Context.Globals.Compact
             ? View.Button("add", View.Ring(share, 34, tone, View.Text(counted, "caption")))
             : Context.Variant == "timer"
-                ? View.Row(6, View.Button("add", View.Text("💧", "title")),
-                    View.Button(View.OpenPanel, View.Column(0, View.Text(next > TimeSpan.Zero ? Ui.Span(next, Context.Globals.Code) : T("Now", "Şimdi"), "body"), View.Text(counted, "caption", "dim"))))
-                : View.Row(6, View.Button("add", View.Ring(share, 30, tone, View.Glyph(Ui.Add, 12, tone))),
-                    View.Button(View.OpenPanel, View.Column(0, View.Text(counted, "title"), View.Text(T("glasses", "bardak"), "caption", "dim"))));
+                ? View.Row(6, View.Button("add", View.Glyph(0xEB42, 20, "cyan")),
+                    View.Button(View.OpenPanel, View.Lines(View.Text(next > TimeSpan.Zero ? Ui.Span(next, Context.Globals.Code) : T("Now", "Şimdi"), "body"), View.Text(counted, "caption", "dim"))))
+                : View.Row(6, View.Button("add", View.Ring(share, 32, tone, View.Glyph(0xEB42, 13, tone))),
+                    View.Button(View.OpenPanel, View.Lines(View.Row(1, View.Text(count.ToString(CultureInfo.InvariantCulture), "title"), View.Text("/" + goal, "body", "dim")), View.Text(T("glasses", "bardak"), "caption", "dim"))));
         double liters = count * GlassMl / 1000.0;
         var panel = Ui.Panel(10,
             Ui.Header(T("Water", "Su"), T($"{count} of {goal} glasses, {liters:0.##} L", $"{goal} bardağın {count} tanesi, {liters:0.##} L")),
-            View.Row(12, View.Ring(share, 56, tone, View.Text("💧", "title")),
+            View.Row(12, View.Ring(share, 56, tone, View.Glyph(0xEB42, 22, tone)),
                 count >= goal ? View.Text(T("Goal reached", "Hedefe ulaşıldı"), "title", "good") : View.Text(T($"{goal - count} to go", $"{goal - count} kaldı"), "title")),
             View.Row(8, Ui.Action("add", Ui.Add, T("A glass", "Bir bardak"), "accent"), Ui.Action("undo", Ui.Undo, T("Undo", "Geri al"))),
             View.Text(T("Daily goal", "Günlük hedef"), "caption", "dim"),
@@ -172,6 +172,11 @@ public sealed class NotesWidget : Widget
         Render();
     }
 
+    /// <summary>The paper's color, 1.x's setting "color".</summary>
+    private string Color => (Ui.Str(Context.Settings, "color") ?? "yellow").ToLowerInvariant() is var c && c == "red" ? "pink" : c;
+
+    private static readonly string[] Colors = ["Yellow", "Orange", "Red", "Purple", "Blue", "Green"];
+
     private void Save(IEnumerable<string> lines)
     {
         _data["text"] = string.Join("\n", lines).Trim('\n');
@@ -184,7 +189,13 @@ public sealed class NotesWidget : Widget
     {
         _data = Context.LoadData();
         var lines = Lines;
-        if (action == "clear") Save([]);
+        if (action.StartsWith("color:", StringComparison.Ordinal) && Colors.Contains(action[6..]))
+        {
+            Context.Settings["color"] = action[6..];
+            Context.SaveSettings();
+            Render();
+        }
+        else if (action == "clear") Save([]);
         else if (action.StartsWith("del:", StringComparison.Ordinal) && int.TryParse(action[4..], CultureInfo.InvariantCulture, out int i) && i >= 0 && i < lines.Count)
         {
             lines.RemoveAt(i);
@@ -206,15 +217,16 @@ public sealed class NotesWidget : Widget
         var lines = Lines.Where(l => l.Trim().Length > 0).ToList();
         string first = lines.FirstOrDefault() ?? T("Sticky note", "Yapışkan not");
         var view = Context.Globals.Compact
-            ? View.Button(View.OpenPanel, View.Glyph(Ui.Edit, 18, "warn"))
-            : View.Button(View.OpenPanel, View.Row(8, View.Glyph(Ui.Edit, 14, "warn"),
-                View.Column(0, View.Text(Ui.Short(first, 22), "body"), View.Text(lines.Count > 1 ? Ui.Short(lines[1], 26) : T("Click to write", "Yazmak için tıklayın"), "caption", "dim"))));
+            ? View.Paper(Color, View.Button(View.OpenPanel, View.Glyph(Ui.Edit, 18)))
+            : View.Paper(Color, View.Button(View.OpenPanel, View.Lines(
+                View.Text(Ui.Short(first, 24), "body"), View.Text(lines.Count > 1 ? Ui.Short(lines[1], 28) : T("Click to write", "Yazmak için tıklayın"), "caption", "dim"))));
         var all = Lines;
         var rows = all.Select((line, i) => (line, i)).Where(p => p.line.Trim().Length > 0).Take(24)
             .Select(p => View.Row(6, View.Wrap(Ui.Short(p.line, 300)), View.Button("del:" + p.i, View.Glyph(Ui.Close, 10, "dim"))));
         var panel = Ui.Panel(8, new JsonObject?[] { Ui.Header(T("Note", "Not")) }
             .Concat(lines.Count == 0 ? [View.Text(T("Nothing written yet.", "Henüz bir şey yazılmadı."), "body", "dim")] : rows)
             .Append(View.Input("add", "", T("Add a line and press Enter", "Bir satır yazıp Enter'a basın")))
+            .Append(Ui.Chips(Colors.Select(c => View.Button("color:" + c, View.Glyph(string.Equals(c == "Red" ? "pink" : c, Color, StringComparison.OrdinalIgnoreCase) ? 0xE73E : 0xE91F, 16, c == "Red" ? "pink" : c.ToLowerInvariant())))))
             .Append(lines.Count > 0 ? Ui.Action("clear", Ui.Delete, T("Clear the note", "Notu temizle")) : null));
         Context.Show(view, Context.Globals.Compact ? 44 : 170, panel);
     }
@@ -297,7 +309,7 @@ public sealed class TodoWidget : Widget
         var view = Context.Globals.Compact || Context.Variant == "count"
             ? View.Button(View.OpenPanel, View.Column(0, View.Text(count, "title", tasks.Count > 0 ? "accent" : "dim"), View.Text(T("to do", "yapılacak"), "caption", "dim")))
             : View.Button(View.OpenPanel, View.Row(8, View.Glyph(Ui.Box, 14, "accent"),
-                View.Column(0, View.Text(tasks.Count > 0 ? Ui.Short(Ui.Str(tasks[0], "text")!, 22) : T("All done", "Hepsi bitti"), "body"),
+                View.Lines(View.Text(tasks.Count > 0 ? Ui.Short(Ui.Str(tasks[0], "text")!, 22) : T("All done", "Hepsi bitti"), "body"),
                     View.Text(tasks.Count > 1 ? T($"{tasks.Count - 1} more", $"{tasks.Count - 1} tane daha") : T("To do", "Yapılacaklar"), "caption", "dim"))));
         var rows = tasks.Take(20).Select(task => View.Row(8,
             View.Button("done:" + Ui.Str(task, "id"), View.Glyph(Ui.Box, 16, "accent")),
@@ -515,7 +527,7 @@ public sealed class EventCountdownWidget : Widget
             view = Context.Variant == "ring" || Context.Globals.Compact
                 ? View.Button(View.OpenPanel, View.Ring(share, 36, next.Left == 0 ? "good" : "accent", View.Text(next.Left == 0 ? next.Emoji : next.Left.ToString(CultureInfo.InvariantCulture), "caption")))
                 : View.Button(View.OpenPanel, View.Row(6, View.Text(next.Emoji, "title"),
-                    View.Column(0, View.Text(Days(next.Left), "body", next.Left == 0 ? "good" : "default"), View.Text(Ui.Short(next.Name, 16), "caption", "dim"))));
+                    View.Lines(View.Text(Days(next.Left), "body", next.Left == 0 ? "good" : "default"), View.Text(Ui.Short(next.Name, 16), "caption", "dim"))));
         }
         var rows = events.Select(e => View.Row(8,
             View.Text(e.Emoji, "title"),

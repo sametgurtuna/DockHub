@@ -57,6 +57,7 @@ internal sealed partial class DockWindow
         _root.SizeChanged += (_, _) => ApplyFrame();
         Window.Content = _root;
         HookPointer();
+        HookLiquid();
         HookAutoHide();
         HookLabel();
         HookDrag();
@@ -201,7 +202,7 @@ internal sealed partial class DockWindow
             case "glass":
                 ApplyGlass();
                 break;
-            case "iconPack":
+            case "iconPack" or "widgetStyle" or "alignWidgetWidths":
                 ResizeItems();
                 break;
             case "showRunningApps" or "combineButtons":

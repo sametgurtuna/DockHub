@@ -27,16 +27,16 @@ public sealed record Palette(
     /// <summary>Night: light text on dark, smoky glass.</summary>
     public static readonly Palette Dark = new(
         Text: 0xFFF5F5F7,
-        TextDim: 0xA6F5F5F7,
-        TextFaint: 0x66F5F5F7,
+        TextDim: 0xFFA1A1A6,
+        TextFaint: 0xFF7C7C82,
         Accent: 0xFF5B8CFF,
-        Good: 0xFF4CD58A,
-        Warn: 0xFFFFC145,
-        Bad: 0xFFFF6B6B,
-        Track: 0x38FFFFFF,
-        Separator: 0x33FFFFFF,
-        GlassTint: 0x461A1B20,
-        SolidTint: 0xE61E1F24,
+        Good: 0xFF32D74B,
+        Warn: 0xFFFF9F0A,
+        Bad: 0xFFFF453A,
+        Track: 0x2EFFFFFF,
+        Separator: 0x2EFFFFFF,
+        GlassTint: 0x8C1B1B20,
+        SolidTint: 0xE6202024,
         Rim: 0x3CFFFFFF,
         Highlight: 0x1FFFFFFF,
         Surface: 0xF2202127,
@@ -45,15 +45,15 @@ public sealed record Palette(
     /// <summary>Day: dark text on bright, milky glass.</summary>
     public static readonly Palette Light = new(
         Text: 0xFF1C1C1E,
-        TextDim: 0x961C1C1E,
-        TextFaint: 0x611C1C1E,
+        TextDim: 0xFF6E6E73,
+        TextFaint: 0xFF8E8E93,
         Accent: 0xFF2F6BFF,
-        Good: 0xFF1E9E5A,
-        Warn: 0xFFC77C00,
-        Bad: 0xFFD93C3C,
-        Track: 0x28000000,
+        Good: 0xFF28B446,
+        Warn: 0xFFF58A00,
+        Bad: 0xFFF0362B,
+        Track: 0x1F000000,
         Separator: 0x24000000,
-        GlassTint: 0x5AFFFFFF,
+        GlassTint: 0x8CF2F2F5,
         SolidTint: 0xE6F6F6F8,
         Rim: 0x6EFFFFFF,
         Highlight: 0x14000000,
@@ -81,8 +81,43 @@ public sealed record Palette(
         "good" => Good,
         "warn" => Warn,
         "bad" => Bad,
+        "green" => Good,
+        "orange" => Warn,
+        "red" => Bad,
+        "blue" => IsNight ? 0xFF0A84FF : 0xFF007AFF,
+        "cyan" => IsNight ? 0xFF5AC8FA : 0xFF1AA3D9,
+        "magenta" => IsNight ? 0xFFD55CF5 : 0xFFB93FDB,
+        "pink" => IsNight ? 0xFFFF6FB5 : 0xFFF2338A,
+        "purple" => IsNight ? 0xFFBF5AF2 : 0xFF9B45D6,
+        "yellow" => IsNight ? 0xFFFFD60A : 0xFFE0AE00,
         _ => Text,
     };
+
+    /// <summary>Light text means a dark theme.</summary>
+    private bool IsNight => (Text & 0xFF) > 0x80;
+
+    /// <summary>A widget's card on the dock, as in 1.x: its fill and thin border, at rest and under the pointer.</summary>
+    public uint Card => IsNight ? 0xB5242428 : 0xD6FFFFFF;
+    public uint CardHover => IsNight ? 0xCC323238 : 0xF2FFFFFF;
+    public uint CardBorder => IsNight ? 0x1CFFFFFFu : 0x14000000u;
+    public uint CardHoverBorder => IsNight ? 0x38FFFFFFu : 0x2E000000u;
+
+    /// <summary>A small tile inside a card (the note of a song without a cover).</summary>
+    public uint Fill => IsNight ? 0x14FFFFFFu : 0x0D000000u;
+
+    /// <summary>A sticky note's paper (1.x's colors); the first one for a name it doesn't know.</summary>
+    public uint Paper(string? color) => color switch
+    {
+        "green" => IsNight ? 0xFFA3D48A : 0xFFA9DDA6,
+        "blue" => IsNight ? 0xFF86BBF2 : 0xFF95C5F5,
+        "pink" or "red" => IsNight ? 0xFFF2848F : 0xFFF59AA4,
+        "purple" => IsNight ? 0xFFD59BEA : 0xFFDDAEEF,
+        "orange" => IsNight ? 0xFFF5A55B : 0xFFF7B372,
+        _ => IsNight ? 0xFFF3CD5B : 0xFFF5D366,
+    };
+
+    /// <summary>The colors for what is written on paper: dark ink in either theme.</summary>
+    public Palette OnPaper => Light with { Text = 0xFF1C1C1E, TextDim = 0xB31C1C1E, TextFaint = 0x801C1C1E, Accent = 0xFF1C1C1E };
 
     /// <summary>The glass tint with the user's tint opacity (1.x's setting, 0 to 1) applied to its alpha.</summary>
     public uint TintWith(double opacity, bool solid)
@@ -113,6 +148,36 @@ public static class TypeRamp
 
     /// <summary>Semibold for display and title; regular otherwise.</summary>
     public static bool Strong(string? style) => style is "display" or "title";
+}
+
+/// <summary>1.x's text on a widget's card, in DIP: size and the height of its line.</summary>
+public static class CardType
+{
+    public static (double Size, double Line) Of(string? style) => style switch
+    {
+        "display" => (22, 26),
+        "title" => (17.5, 21),
+        "caption" => (10.5, 13.5),
+        _ => (12.5, 16),
+    };
+
+    /// <summary>Everything but captions is semibold there.</summary>
+    public static bool Strong(string? style) => style != "caption";
+}
+
+/// <summary>A widget's card on the dock.</summary>
+public static class Cards
+{
+    public const double Corner = 10;
+    public const double Pad = 8;
+
+    /// <summary>A card's length for a widget as wide as this, rounded up to half its height so a row keeps a rhythm (1.x's "even widths").</summary>
+    public static double Length(double width, double height, bool even)
+    {
+        double length = width + 2 * Pad;
+        double step = height / 2;
+        return even && step >= 8 ? Math.Max(length, Math.Ceiling((length - 0.5) / step) * step) : length;
+    }
 }
 
 /// <summary>Corner radii in DIP.</summary>

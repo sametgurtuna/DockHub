@@ -196,6 +196,11 @@ public sealed class AiUsageWidget : Widget
 
     private string Resets(DateTime? at) => at is not { } r ? "" : T("resets ", "sıfırlanır ") + (r.Date == DateTime.Today ? r.ToString("t", CultureInfo.CurrentCulture) : r.ToString("ddd t", CultureInfo.CurrentCulture));
 
+    /// <summary>1.x's colors: orange for the short limit, blue for the long one, red when one is nearly used up.</summary>
+    private static string First(AiLimits l) => l.Primary >= 90 ? "bad" : "orange";
+    private static string Second(double value) => value >= 90 ? "bad" : "blue";
+    private static string Points(double? value) => value is { } v ? Ui.Points(v / 100) : "–";
+
     private void Render()
     {
         var l = _limits;
@@ -204,36 +209,36 @@ public sealed class AiUsageWidget : Widget
         double width;
         if (l is null)
         {
-            root = View.Button(View.OpenPanel, View.Column(0, View.Glyph(0xE945, 16, "dim"), compact ? null : View.Text(_loading ? "…" : T("AI usage", "AI kullanımı"), "caption", "dim")));
+            root = View.Button(View.OpenPanel, View.Column(0, View.Glyph(0xE945, 16, "orange"), compact ? null : View.Text(_loading ? "…" : T("AI usage", "AI kullanımı"), "caption", "dim")));
             width = compact ? 44 : 80;
         }
         else if (Context.Variant == "rings" || compact)
         {
-            var rings = new List<JsonObject?> { View.Ring((l.Primary ?? 0) / 100, compact ? 26 : 30, Tone(l.Primary ?? 0), View.Text(Pct(l.Primary), "caption")) };
-            if (!compact && l.Secondary is { } s) rings.Add(View.Ring(s / 100, 30, Tone(s), View.Text(Pct(s), "caption")));
-            root = View.Button(View.OpenPanel, View.Stack(compact ? "v" : "h", 6, rings));
+            var rings = new List<JsonObject?> { compact ? View.Ring((l.Primary ?? 0) / 100, 26, First(l), View.Text(Points(l.Primary), "caption")) : Ui.Gauge((l.Primary ?? 0) / 100, First(l), View.Text(Points(l.Primary), "caption"), Label(l.PrimaryLabel)) };
+            if (!compact && l.Secondary is { } s) rings.Add(Ui.Gauge(s / 100, Second(s), View.Text(Points(s), "caption"), Label(l.SecondaryLabel ?? "week")));
+            root = View.Button(View.OpenPanel, View.Stack(compact ? "v" : "h", compact ? 6 : 16, rings));
             width = compact ? 44 : 90;
         }
         else if (Context.Variant == "bars")
         {
             root = View.Button(View.OpenPanel, View.Column(3,
-                View.Row(6, View.Text(Label(l.PrimaryLabel), "caption", "dim"), View.Bar((l.Primary ?? 0) / 100, Tone(l.Primary ?? 0)), View.Text(Pct(l.Primary), "caption")),
-                l.Secondary is { } s ? View.Row(6, View.Text(Label(l.SecondaryLabel ?? "week"), "caption", "dim"), View.Bar(s / 100, Tone(s)), View.Text(Pct(s), "caption")) : null));
+                Ui.Meter(Label(l.PrimaryLabel), (l.Primary ?? 0) / 100, First(l), Pct(l.Primary)),
+                l.Secondary is { } s ? Ui.Meter(Label(l.SecondaryLabel ?? "week"), s / 100, Second(s), Pct(s)) : null));
             width = 170;
         }
         else
         {
-            root = View.Button(View.OpenPanel, View.Row(8,
-                View.Column(0, View.Text(Pct(l.Primary), "body", Tone(l.Primary ?? 0)), View.Text(Label(l.PrimaryLabel), "caption", "dim")),
-                l.Secondary is { } s ? View.Column(0, View.Text(Pct(s), "body", Tone(s)), View.Text(Label(l.SecondaryLabel ?? "week"), "caption", "dim")) : null));
+            root = View.Button(View.OpenPanel, View.Row(18,
+                Ui.Stat(Pct(l.Primary), Label(l.PrimaryLabel), First(l)),
+                l.Secondary is { } s ? Ui.Stat(Pct(s), Label(l.SecondaryLabel ?? "week"), Second(s)) : null));
             width = 96;
         }
         var lines = new List<JsonObject?> { Ui.Header(Title, l is null ? Problem : l.Detail) };
         if (l is not null)
         {
-            lines.Add(View.Row(8, View.Text(Label(l.PrimaryLabel), "body"), View.Bar((l.Primary ?? 0) / 100, Tone(l.Primary ?? 0)), View.Text(Pct(l.Primary), "body"), View.Text(Resets(l.PrimaryResets), "caption", "dim")));
+            lines.Add(View.Row(8, View.Text(Label(l.PrimaryLabel), "body"), View.Bar((l.Primary ?? 0) / 100, First(l)), View.Text(Pct(l.Primary), "body"), View.Text(Resets(l.PrimaryResets), "caption", "dim")));
             if (l.Secondary is { } s)
-                lines.Add(View.Row(8, View.Text(Label(l.SecondaryLabel ?? "week"), "body"), View.Bar(s / 100, Tone(s)), View.Text(Pct(s), "body"), View.Text(Resets(l.SecondaryResets), "caption", "dim")));
+                lines.Add(View.Row(8, View.Text(Label(l.SecondaryLabel ?? "week"), "body"), View.Bar(s / 100, Second(s)), View.Text(Pct(s), "body"), View.Text(Resets(l.SecondaryResets), "caption", "dim")));
         }
         lines.Add(View.Wrap(T("Read on this PC; nothing is sent anywhere.", "Bu bilgisayarda okunur; hiçbir yere gönderilmez."), "dim"));
         lines.Add(Ui.Chips(Providers.Select(p => Ui.Chip("provider:" + p, p switch { "codex" => "Codex", "gemini" => "Gemini", _ => "Claude" }, p == Provider))));

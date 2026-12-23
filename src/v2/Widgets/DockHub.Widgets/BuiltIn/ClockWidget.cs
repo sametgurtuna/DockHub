@@ -31,22 +31,26 @@ public sealed class ClockWidget : Widget
         string time = Format(now, Seconds, Context.Globals.TimeFormat, CultureInfo.CurrentCulture);
         string date = now.ToString("ddd d MMM", CultureInfo.CurrentCulture);
         bool compact = Context.Globals.Compact;
+        string dial = now.ToString(Seconds ? "HH:mm:ss" : "HH:mm", CultureInfo.InvariantCulture);
         JsonObject body = Context.Variant switch
         {
             // On a side edge: hours over minutes, as 1.x shows it there.
-            "digital" or "" when compact => View.Column(0,
+            "digital" when compact => View.Column(0,
                 View.Text(Hours(now, Context.Globals.TimeFormat, CultureInfo.CurrentCulture), "title"),
                 View.Text(now.ToString("mm", CultureInfo.CurrentCulture), "title", "dim")),
-            // The minute hand as a ring around the time: the dock's own look for "analog".
-            "analog" => View.Ring(now.Minute / 60.0 + now.Second / 3600.0, 40, "accent", View.Text(Format(now, false, Context.Globals.TimeFormat, CultureInfo.CurrentCulture, hourOnly: true), "caption")),
-            "calendar" => View.Column(0, View.Text(now.Day.ToString(CultureInfo.CurrentCulture), "title", "accent"), View.Text(now.ToString("ddd", CultureInfo.CurrentCulture), "caption", "dim")),
+            "calendar" when compact => View.Column(0, View.Text(now.ToString("ddd", CultureInfo.CurrentCulture), "caption", "red"), View.Text(now.Day.ToString(CultureInfo.CurrentCulture), "title")),
+            "calendar" => View.Row(12,
+                View.Column(0, View.Text(now.ToString("ddd", CultureInfo.CurrentCulture).ToUpper(CultureInfo.CurrentCulture), "caption", "red"), View.Text(now.Day.ToString(CultureInfo.CurrentCulture), "title")),
+                View.Lines(View.Text(now.ToString("dddd", CultureInfo.CurrentCulture), "body"), View.Text(now.ToString("MMMM yyyy", CultureInfo.CurrentCulture), "caption", "dim"))),
+            "analog" when compact => View.Clock(dial, 40),
+            "analog" or "" => View.Row(10, View.Clock(dial), View.Lines(View.Text(time, "title"), View.Text(date, "caption", "dim"))),
             _ => View.Column(0, View.Text(time, "title"), View.Text(date, "caption", "dim")),
         };
         double width = Context.Variant switch
         {
             _ when compact => 44,
-            "analog" => 56,
-            "calendar" => 56,
+            "analog" or "" => 118,
+            "calendar" => 128,
             _ => Math.Max(84, 18 + time.Length * 9.5),
         };
         Context.Show(View.Button("seconds", body), width);

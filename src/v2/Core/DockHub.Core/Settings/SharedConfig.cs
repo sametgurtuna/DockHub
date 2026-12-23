@@ -123,6 +123,19 @@ public sealed class SharedConfig
     }
 
     /// <summary>How strongly the dock's color covers the glass, 0 to 1.</summary>
+    /// <summary>1.x's widget style: a card for each widget, or none with a thin line between them.</summary>
+    public bool SeamlessWidgets
+    {
+        get => string.Equals(Root.GetString("widgetStyle"), "Seamless", StringComparison.OrdinalIgnoreCase);
+        set => SetString("widgetStyle", value ? "Seamless" : "Cards");
+    }
+
+    /// <summary>A widget's card lights up under the pointer.</summary>
+    public bool HoverEffect { get => Root.GetBool("hoverEffect", true); set => SetBool("hoverEffect", value); }
+
+    /// <summary>Widget cards keep widths in even steps.</summary>
+    public bool AlignWidgetWidths { get => Root.GetBool("alignWidgetWidths", true); set => SetBool("alignWidgetWidths", value); }
+
     public double TintOpacity { get => Math.Clamp(Root.GetDouble("tintOpacity", 0.55), 0, 1); set => SetNumber("tintOpacity", Math.Clamp(value, 0, 1)); }
 
     public DockSize Size { get => Root.GetEnum("size", DockSize.Small); set => SetEnum("size", value); }

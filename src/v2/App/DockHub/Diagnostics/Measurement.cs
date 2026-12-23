@@ -1399,6 +1399,31 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             added.Clear();
             await Task.Delay(800);
 
+            // 1.x's familiar cards side by side, then the same without cards.
+            foreach (var (name, cards) in new[] { ("dock-cards", new[] { ("clock", "analog"), ("weather", "current"), ("notes", "sticky"), ("media", "full") }),
+                ("dock-cards-more", new[] { ("status", "rings"), ("system", "numbers"), ("network", "chart"), ("clock", "calendar") }) })
+            {
+                foreach (var (type, variant) in cards)
+                {
+                    var node = DockItemNode.NewWidget(type, variant);
+                    shared.AddItem(node);
+                    added.Add(node);
+                }
+                await Until(() => added.All(n => host.LastWidgetView(n.Id) is not null), TimeSpan.FromSeconds(6));
+                await Task.Delay(4000);
+                Shot(name);
+                if (name == "dock-cards-more")
+                {
+                    shared.SeamlessWidgets = true;
+                    await Task.Delay(900);
+                    Shot("dock-seamless");
+                    shared.SeamlessWidgets = false;
+                }
+                foreach (var node in added) shared.RemoveItem(node.Id);
+                added.Clear();
+                await Task.Delay(800);
+            }
+
             (string Type, string Variant)[] system = [("disk", "bar"), ("gpu", "numbers"), ("temperatures", "number"), ("network", "chart"), ("network-info", "signal"), ("ping", "chart"),
                 ("recycle-bin", "details"), ("health", "ring"), ("status", "rings")];
             foreach (var (type, variant) in system)

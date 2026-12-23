@@ -467,6 +467,10 @@ internal sealed partial class SettingsWindow
             (ThemePreference.Dark, Strings.Dark), (ThemePreference.Light, Strings.Light), (ThemePreference.System, Strings.FollowWindows)], v => Shared.Theme = v)));
         p.Children.Add(Row(Strings.AccentColor, Strings.AccentHint, AccentPicker()));
         p.Children.Add(Row(Strings.TintOpacity, null, Slider(Shared.TintOpacity * 100, 0, 100, 5, v => $"{v:0}%", v => Shared.TintOpacity = v / 100)));
+        p.Children.Add(Row(Strings.L("Widget style"), Strings.L("Cards puts every widget on a card of its own. Seamless sets them right on the dock, with a thin line between two widgets."), Choice(Shared.SeamlessWidgets, [
+            (false, Strings.L("Cards")), (true, Strings.L("Seamless"))], v => Shared.SeamlessWidgets = v)));
+        p.Children.Add(Row(Strings.L("Even widget widths"), Strings.L("Widget cards use a few standard widths and round up to a common grid, so the dock keeps an even rhythm."), Toggle(Shared.AlignWidgetWidths, on => Shared.AlignWidgetWidths = on)));
+        p.Children.Add(Row(Strings.L("Card hover"), Strings.L("Widget card gently lights up when hovered."), Toggle(Shared.HoverEffect, on => Shared.HoverEffect = on)));
         p.Children.Add(Row(Strings.RunningMark, null, Choice(Shared.RunningIndicator, [
             (RunningIndicatorStyle.Line, Strings.MarkLine), (RunningIndicatorStyle.Dots, Strings.MarkDots), (RunningIndicatorStyle.Off, Strings.MarkOff)], v => Shared.RunningIndicator = v)));
         p.Children.Add(Row(Strings.Motion, null, Choice(Shared.Motion, [

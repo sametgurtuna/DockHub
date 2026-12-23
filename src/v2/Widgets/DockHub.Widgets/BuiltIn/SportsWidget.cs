@@ -212,7 +212,7 @@ public sealed class SportsWidget : Widget
             string left = race is null ? "" : Ui.Span(race.Start - DateTime.UtcNow, Context.Globals.Code);
             view = View.Button(View.OpenPanel, compact
                 ? View.Column(0, View.Text("F1", "body", "accent"), View.Text(race is null ? "–" : left, "caption", "dim"))
-                : View.Row(6, View.Text("🏁", "title"), View.Column(0, View.Text(Ui.Short(race?.Name ?? _error ?? "Formula 1", 20), "body"),
+                : View.Row(6, View.Text("🏁", "title"), View.Lines(View.Text(Ui.Short(race?.Name ?? _error ?? "Formula 1", 20), "body"),
                     View.Text(race is null ? (_loading ? "…" : T("No race left", "Yarış kalmadı")) : left, "caption", "dim"))));
             lines.Add(Ui.Header("Formula 1", _error ?? (race is null ? null : $"{race.Name}, {race.Start.ToLocalTime().ToString("ddd d MMM, t", CultureInfo.CurrentCulture)}")));
             if (_f1.Last is { } last)

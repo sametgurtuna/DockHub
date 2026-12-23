@@ -383,7 +383,7 @@ public sealed class NewsWidget : Widget
         JsonObject view = Context.Variant == "icon" || Context.Globals.Compact
             ? View.Button(View.OpenPanel, View.Glyph(0xE789, 18, item is null ? "dim" : "accent"))
             : View.Button(View.OpenPanel, View.Row(8, View.Glyph(0xE789, 14, "accent"),
-                View.Column(0, View.Text(item is null ? _error ?? "…" : Ui.Short(item.Title, 34), "body"), View.Text(item is null ? T("News", "Haberler") : item.Source + (Age(item.Published) is { Length: > 0 } a ? " · " + a : ""), "caption", "dim"))));
+                View.Lines(View.Text(item is null ? _error ?? "…" : Ui.Short(item.Title, 34), "body"), View.Text(item is null ? T("News", "Haberler") : item.Source + (Age(item.Published) is { Length: > 0 } a ? " · " + a : ""), "caption", "dim"))));
         var rows = _items.Take(10).Select((it, i) => View.Button("open:" + i, Ui.Panel(1,
             View.Wrap(Ui.Short(it.Title, 140)),
             View.Text(it.Source + (Age(it.Published) is { Length: > 0 } a ? " · " + a : ""), "caption", "dim"))));
@@ -475,7 +475,7 @@ public sealed class HolidaysWidget : Widget
         else if (Context.Variant == "compact" || Context.Globals.Compact)
             view = View.Button(View.OpenPanel, View.Column(0, View.Text((next[0].Day.DayNumber - today.DayNumber).ToString(CultureInfo.InvariantCulture), "title", "accent"), View.Text(T("days", "gün"), "caption", "dim")));
         else
-            view = View.Button(View.OpenPanel, View.Row(6, View.Text("🎉", "title"), View.Column(0, View.Text(Ui.Short(next[0].Name, 18), "body"), View.Text(Left(next[0].Day), "caption", "dim"))));
+            view = View.Button(View.OpenPanel, View.Row(6, View.Text("🎉", "title"), View.Lines(View.Text(Ui.Short(next[0].Name, 18), "body"), View.Text(Left(next[0].Day), "caption", "dim"))));
         var rows = next.Take(8).Select(d => View.Row(10, View.Text(d.Day.ToString("d MMM ddd", CultureInfo.CurrentCulture), "caption", "dim"), View.Text(Ui.Short(d.Name, 36), "body"), View.Text(Left(d.Day), "caption", "accent")));
         var panel = Ui.Panel(8, new JsonObject?[] { Ui.Header(T("Holidays", "Resmî tatiller"), Country + (_error is null ? "" : ", " + _error)) }
             .Concat(rows)
@@ -533,7 +533,7 @@ public sealed class PrayerWidget : Widget
         JsonObject view = Context.Variant == "countdown" || Context.Globals.Compact
             ? View.Button(View.OpenPanel, View.Column(0, View.Text(countdown, "body", tone), View.Text(Ui.Short(Name(next), 6), "caption", "dim")))
             : View.Button(View.OpenPanel, View.Row(6, View.Glyph(0xE708, 14, tone),
-                View.Column(0, View.Text(Name(next) + " " + at.ToString("HH:mm", CultureInfo.CurrentCulture), "body"), View.Text(countdown, "caption", tone))));
+                View.Lines(View.Text(Name(next) + " " + at.ToString("HH:mm", CultureInfo.CurrentCulture), "body"), View.Text(countdown, "caption", tone))));
         var current = PrayerTimes.Current(now, day);
         var rows = day.All.Select(p => View.Row(14,
             View.Text(Name(p.Prayer), "body", p.Prayer == next ? "accent" : p.Prayer == current ? "default" : "dim"),

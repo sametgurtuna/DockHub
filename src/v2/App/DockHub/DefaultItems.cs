@@ -16,7 +16,7 @@ internal static class DefaultItems
         yield return DockItemNode.App(Path.Combine(system, "notepad.exe"), "Notepad");
         yield return DockItemNode.App(Path.Combine(system, "taskmgr.exe"), "Task Manager");
         yield return DockItemNode.Separator();
-        yield return DockItemNode.NewWidget("clock", "digital");
+        yield return DockItemNode.NewWidget("clock", "analog");
         yield return DockItemNode.NewWidget("system", "rings");
     }
 }

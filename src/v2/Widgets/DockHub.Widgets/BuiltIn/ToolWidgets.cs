@@ -133,7 +133,7 @@ public sealed class StackWidget : Widget
         double width;
         if (Context.Variant == "details" && !Context.Globals.Compact)
         {
-            view = View.Button(View.OpenPanel, View.Row(8, View.Glyph(0xE896, 16, "accent"), View.Column(0,
+            view = View.Button(View.OpenPanel, View.Row(8, View.Glyph(0xE896, 16, "accent"), View.Lines(
                 View.Text(first is null ? Ui.Short(name, 18) : Ui.Short(first.Name, 22), "body"),
                 View.Text(first is null ? T("Empty", "Boş") : Age(first.LastWriteTime), "caption", "dim"))));
             width = 180;
@@ -335,7 +335,7 @@ public sealed class SpeedTestWidget : Widget
         if (Context.Variant == "details" && !Context.Globals.Compact && !_running && last is not null)
         {
             view = View.Button(View.OpenPanel, View.Row(10,
-                View.Column(0, View.Text("↓ " + SpeedMath.Format(last.Download), "body"), View.Text("↑ " + SpeedMath.Format(last.Upload), "caption", "dim")),
+                View.Lines(View.Text("↓ " + SpeedMath.Format(last.Download), "body"), View.Text("↑ " + SpeedMath.Format(last.Upload), "caption", "dim")),
                 View.Text(Math.Round(last.Ping) + " ms", "caption", "dim")));
             width = 130;
         }
@@ -351,9 +351,9 @@ public sealed class SpeedTestWidget : Widget
             {
                 Ui.Header(T("Internet speed", "İnternet hızı"), _error ?? (_running ? PhaseName + "…" : "speed.cloudflare.com")),
                 _running ? View.Text(number + " " + unit, "display", "accent") : last is null ? null : View.Row(16,
-                    View.Column(0, View.Text(SpeedMath.Format(last.Download), "title"), View.Text(T("Mbps down", "Mbps indirme"), "caption", "dim")),
-                    View.Column(0, View.Text(SpeedMath.Format(last.Upload), "title"), View.Text(T("Mbps up", "Mbps yükleme"), "caption", "dim")),
-                    View.Column(0, View.Text(Math.Round(last.Ping).ToString(CultureInfo.CurrentCulture), "title"), View.Text(T("ms ping", "ms ping"), "caption", "dim"))),
+                    View.Lines(View.Text(SpeedMath.Format(last.Download), "title"), View.Text(T("Mbps down", "Mbps indirme"), "caption", "dim")),
+                    View.Lines(View.Text(SpeedMath.Format(last.Upload), "title"), View.Text(T("Mbps up", "Mbps yükleme"), "caption", "dim")),
+                    View.Lines(View.Text(Math.Round(last.Ping).ToString(CultureInfo.CurrentCulture), "title"), View.Text(T("ms ping", "ms ping"), "caption", "dim"))),
                 results.Count > 1 ? View.Spark(results.TakeLast(20).Select(r => r.Download / Math.Max(1, results.Max(x => x.Download))), "accent") : null,
                 Ui.Chip(_running ? "stop" : "run", _running ? T("Stop", "Durdur") : T("Test now", "Şimdi test et"), true),
             }

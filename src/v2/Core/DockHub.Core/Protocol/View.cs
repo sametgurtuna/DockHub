@@ -10,6 +10,9 @@ public static class View
 
     public static JsonObject Column(double gap, params JsonObject?[] children) => Stack("v", gap, children);
 
+    /// <summary>Lines of text under each other, all starting at the left: a value with its caption beside an icon.</summary>
+    public static JsonObject Lines(params JsonObject?[] children) => Stack("v", 0, children, "start");
+
     public static JsonObject Stack(string orientation, double gap, IEnumerable<JsonObject?> children, string align = "center")
     {
         var array = new JsonArray();
@@ -48,6 +51,19 @@ public static class View
         foreach (var (key, color) in palette) colors[key.ToString()] = color;
         return new JsonObject { ["k"] = "pixels", ["rows"] = new JsonArray([.. rows.Select(r => (JsonNode?)JsonValue.Create(r))]), ["palette"] = colors, ["scale"] = scale };
     }
+
+    /// <summary>A small analog clock showing "HH:mm" or "HH:mm:ss" (then with a second hand).</summary>
+    public static JsonObject Clock(string time, double size = 30) => new() { ["k"] = "clock", ["time"] = time, ["size"] = size };
+
+    /// <summary>A colored picture of the weather: a WMO weather code, by day or by night.</summary>
+    public static JsonObject Weather(int code, bool day = true, double size = 28) => new() { ["k"] = "weather", ["code"] = code, ["day"] = day, ["size"] = size };
+
+    /// <summary>A glyph on a soft rounded square.</summary>
+    public static JsonObject Tile(int code, double size = 34, string tone = "default")
+        => new() { ["k"] = "tile", ["code"] = code.ToString("X4", CultureInfo.InvariantCulture), ["size"] = size, ["tone"] = tone };
+
+    /// <summary>Colored paper with dark ink on it: on the dock, the whole card. Colors: yellow, green, blue, pink, purple, orange.</summary>
+    public static JsonObject Paper(string color, JsonObject child) => new() { ["k"] = "paper", ["color"] = color, ["child"] = child };
 
     public static JsonObject Spacer(double size) => new() { ["k"] = "spacer", ["size"] = size };
 

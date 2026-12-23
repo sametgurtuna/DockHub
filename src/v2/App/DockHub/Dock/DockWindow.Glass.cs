@@ -21,6 +21,7 @@ internal sealed partial class DockWindow
     private ShapeVisual? _tintVisual;
     private CompositionRoundedRectangleGeometry? _tintGeometry;
     private CompositionSpriteShape? _tintShape;
+    private CompositionSpriteShape? _sheenShape;
     private Palette _palette = Palette.Dark;
     private bool _regionSet;
 
@@ -102,6 +103,7 @@ internal sealed partial class DockWindow
         {
             if (item.TitleText is not null || item.Kind is ItemKind.Start or ItemKind.Separator or ItemKind.Group or ItemKind.Clock or ItemKind.ControlCenter or ItemKind.TrayMore) SizeItem(item);
             item.Widget?.Restyle(_palette);
+            StyleCard(item);
             item.Web?.Restyle();
         }
         UpdateIndicators();
@@ -153,9 +155,10 @@ internal sealed partial class DockWindow
         var c = Compositor;
         _tintGeometry = c.CreateRoundedRectangleGeometry();
         _tintShape = c.CreateSpriteShape(_tintGeometry);
-        _tintShape.StrokeThickness = 1;
         _tintVisual = c.CreateShapeVisual();
+        _sheenShape = c.CreateSpriteShape(_tintGeometry);
         _tintVisual.Shapes.Add(_tintShape);
+        _tintVisual.Shapes.Add(_sheenShape);
         ElementCompositionPreview.SetElementChildVisual(_tintHost, _tintVisual);
     }
 
@@ -171,7 +174,22 @@ internal sealed partial class DockWindow
             _ => _palette.TintWith(Shared.TintOpacity, solid: false),
         };
         _tintShape.FillBrush = c.CreateColorBrush(Brushes.ToColor(fill));
-        _tintShape.StrokeBrush = c.CreateColorBrush(Brushes.ToColor(SeeThrough ? _palette.Rim : 0x00000000));
+        if (_sheenShape is null) return;
+        // The light on the glass, as in 1.x: a sheen on its upper half and a rim that is brightest at the top. The
+        // liquid glass has more of both, and a little shade below.
+        var light = GlassLight.For(IsDark, liquid: Glass == GlassKind.Shaped);
+        _sheenShape.FillBrush = Fade(c, light.Sheen, Vector2.UnitY);
+        _sheenShape.StrokeThickness = SeeThrough ? 1 : 0;
+        _sheenShape.StrokeBrush = SeeThrough ? Fade(c, light.Rim, new Vector2(light.Slant, 1)) : null;
+    }
+
+    private static CompositionLinearGradientBrush Fade(Compositor c, IEnumerable<LightStop> stops, Vector2 end)
+    {
+        var brush = c.CreateLinearGradientBrush();
+        brush.StartPoint = Vector2.Zero;
+        brush.EndPoint = end;
+        foreach (var stop in stops) brush.ColorStops.Add(c.CreateColorGradientStop(stop.Offset, Brushes.ToColor(stop.Color)));
+        return brush;
     }
 
     /// <summary>The bar where it is now (with the magnification's extra length), in the window's DIP.</summary>

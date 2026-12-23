@@ -230,6 +230,8 @@ internal sealed class DeviceBatteryWidget : DockWidget
 
     private string Tone(BatteryDevice d) => d.Percent <= Math.Max(Threshold, 10) ? "bad" : d.Percent <= 30 ? "warn" : "default";
 
+    private string Ring(BatteryDevice d) => Tone(d) is "default" ? "good" : Tone(d);
+
     public override (JsonObject Root, double Width, JsonObject? Panel) Draw()
     {
         var lowest = _devices.OrderBy(d => d.Percent).FirstOrDefault();
@@ -242,13 +244,13 @@ internal sealed class DeviceBatteryWidget : DockWidget
         }
         else if (Compact || Variant != "multi")
         {
-            root = View.Button(View.OpenPanel, View.Column(0, View.Glyph(Glyph(lowest), 16, Tone(lowest)), View.Text($"{lowest.Percent}%", "caption", Tone(lowest))));
+            root = View.Button(View.OpenPanel, View.Column(1, View.Ring(lowest.Percent / 100.0, 28, Ring(lowest), View.Glyph(Glyph(lowest), 13)), View.Text($"{lowest.Percent}%", "caption", "dim")));
             width = 48;
         }
         else
         {
-            root = View.Button(View.OpenPanel, View.Row(10, _devices.Take(4).Select(d => View.Row(3, View.Glyph(Glyph(d), 14, Tone(d)), View.Text($"{d.Percent}%", "caption", Tone(d)))).ToArray()));
-            width = 24 + 58 * Math.Min(4, _devices.Count);
+            root = View.Button(View.OpenPanel, View.Row(10, _devices.Take(4).Select(d => View.Column(1, View.Ring(d.Percent / 100.0, 28, Ring(d), View.Glyph(Glyph(d), 13)), View.Text($"{d.Percent}%", "caption", "dim"))).ToArray()));
+            width = 40 * Math.Min(4, _devices.Count);
         }
         var rows = new List<JsonObject?> { Header(T("Device batteries", "Cihaz pilleri"), T("Bluetooth, wireless receivers and controllers", "Bluetooth, kablosuz alıcılar ve oyun kolları")) };
         if (_devices.Count == 0) rows.Add(View.Text(_scanned ? T("No connected device reports a battery level.", "Pil seviyesi bildiren bağlı cihaz yok.") : "…", "body", "dim"));
@@ -365,7 +367,7 @@ internal sealed class DoNotDisturbWidget : DockWidget
         string counted = count switch { 0 => T("No notifications", "Bildirim yok"), 1 => T("1 notification", "1 bildirim"), _ => T($"{count} notifications", $"{count} bildirim") };
         if (Compact || Variant == "icon")
             return (View.Button("center", View.Column(0, View.Glyph(0xE708, 18, tone), count > 0 ? View.Text(count > 9 ? "9+" : count.ToString(), "caption", "dim") : null)), 44, null);
-        var root = View.Button("center", View.Row(6, View.Glyph(0xE708, 16, tone), View.Column(0,
+        var root = View.Button("center", View.Row(6, View.Glyph(0xE708, 16, tone), View.Lines(
             View.Text(T("Do not disturb", "Rahatsız etmeyin"), "caption"),
             View.Text((on ? T("On", "Açık") : T("Off", "Kapalı")) + " · " + counted, "caption", "dim"))));
         return (root, 150, null);

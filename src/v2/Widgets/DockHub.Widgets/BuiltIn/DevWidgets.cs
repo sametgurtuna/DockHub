@@ -435,7 +435,7 @@ public sealed class HomeAssistantWidget : Widget
         var view = fav is null
             ? View.Button(View.OpenPanel, View.Column(0, View.Glyph(0xE80F, 16, ready ? "default" : "dim"), Context.Globals.Compact ? null : View.Text(ready ? T("Pick", "Seçin") : T("Set up", "Kurun"), "caption", "dim")))
             : View.Row(6, View.Button("favorite-tap", View.Glyph(HomeAssistantData.IsActive(fav) ? 0xEA80 : 0xE7E8, 16, tone)),
-                Context.Globals.Compact ? null : View.Button(View.OpenPanel, View.Column(0, View.Text(Ui.Short(fav.Name, 14), "caption"), View.Text(Value(fav), "caption", tone))));
+                Context.Globals.Compact ? null : View.Button(View.OpenPanel, View.Lines(View.Text(Ui.Short(fav.Name, 14), "caption"), View.Text(Value(fav), "caption", tone))));
         var lines = new List<JsonObject?> { Ui.Header("Home Assistant", _error ?? (BaseUrl.Length > 0 ? BaseUrl : null)) };
         if (BaseUrl.Length == 0) lines.Add(View.Input("url", "", T("Address, e.g. homeassistant.local:8123", "Adres, ör. homeassistant.local:8123")));
         else if (!ready)

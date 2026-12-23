@@ -211,9 +211,8 @@ internal sealed partial class DockWindow
         }
         else if (kind == ItemKind.Widget)
         {
-            item.Widget = new WidgetView();
+            item.Widget = new WidgetView(card: true);
             item.Dimmed = true;
-            item.Replace(WidgetContent(item));
         }
         // A page takes the pointer itself, so it lies over the area that takes it for the rest of the dock.
         _root.Children.Insert(_root.Children.IndexOf(_hitArea) + (item.Web is null ? 0 : 1), item.Container);
@@ -272,15 +271,16 @@ internal sealed partial class DockWindow
                 break;
             case ItemKind.Widget when item.Web is { } web:
                 item.Depth = m.WidgetHeight;
-                item.Length = Vertical ? m.WidgetHeight : web.Width;
+                item.Length = Vertical ? m.WidgetHeight : CardLength(web.Width);
                 ShowWeb(item, web);
+                StyleCard(item);
                 break;
             case ItemKind.Widget:
                 item.Depth = m.WidgetHeight;
                 // Along a side edge a widget is as long as the bar is thick; along the bottom or top, as wide as its
                 // view asked (kept from the last view, so coming back from a side edge doesn't cut it).
-                item.Length = Vertical ? m.WidgetHeight : _widgetWidths.GetValueOrDefault(WidthKey(item.Id), DefaultWidgetLength);
-                item.Replace(WidgetContent(item));
+                item.Length = Vertical ? m.WidgetHeight : CardLength(_widgetWidths.GetValueOrDefault(WidthKey(item.Id), DefaultWidgetLength));
+                item.Replace(CardAround(item, WidgetContent(item)));
                 break;
         }
         var (w, h) = Vertical ? (item.Depth, item.Length) : (item.Length, item.Depth);
@@ -398,16 +398,20 @@ internal sealed partial class DockWindow
         });
     }
 
-    /// <summary>A group: a tile with its first four apps small inside (opening it comes with Faz 3).</summary>
+    /// <summary>A group: a tile in its color (1.x's "groupAccent") with its first four apps small inside.</summary>
     private FrameworkElement GroupIcon(DockItemNode node)
     {
+        string accent = node.Node["groupAccent"] is JsonValue v && v.TryGetValue(out string? key) ? key : "AccentBlueBrush";
+        uint tone = _palette.Tone(accent.Replace("Accent", "", StringComparison.Ordinal).Replace("Brush", "", StringComparison.Ordinal).ToLowerInvariant());
         double icon = Metrics.Icon, inset = Math.Round(icon * 0.14), cell = Math.Floor((icon - 2 * inset - 3) / 2);
         var grid = new Grid
         {
             Width = icon,
             Height = icon,
             CornerRadius = new CornerRadius(Radius.Item * icon / 48),
-            Background = Brushes.Of(_palette.Track),
+            Background = Brushes.Of((tone & 0x00FFFFFF) | 0x2A000000),
+            BorderBrush = Brushes.Of((tone & 0x00FFFFFF) | 0x82000000),
+            BorderThickness = new Thickness(1),
         };
         int index = 0;
         foreach (var child in node.Children.Where(c => !string.IsNullOrWhiteSpace(c.Path)).Take(4))
@@ -436,6 +440,8 @@ internal sealed partial class DockWindow
         var item = _items.Find(i => i.Id == id && i.Kind == ItemKind.Widget);
         if (item?.Widget is null) return;
         item.Widget.Show(root, _palette);
+        width = Math.Max(width, Math.Min(Math.Ceiling(item.Widget.NaturalWidth), MostWidgetLength));
+        StyleCard(item);
         if (item.Dimmed)
         {
             item.Dimmed = false;
@@ -447,9 +453,10 @@ internal sealed partial class DockWindow
             item.Widget.Element.Width = width;
             return;
         }
-        if (Math.Abs(item.Length - width) > 0.5)
+        double length = CardLength(width);
+        if (Math.Abs(item.Length - length) > 0.5)
         {
-            item.Length = width;
+            item.Length = length;
             SizeItem(item);
             Relayout(snap: false);
         }
@@ -554,6 +561,7 @@ internal sealed partial class DockWindow
             if (instant || Motion == MotionLevel.Off) item.Opacity.Snap();
         }
         _barLength.Target = bar;
+        UpdateDividers();
         if (instant || double.IsNaN(_barLength.Value)) _barLength.Snap();
         PlaceWindow();
         if (instant)
@@ -599,6 +607,7 @@ internal sealed partial class DockWindow
             if (item.Opacity.Step(SpringSpec.Snappy, dt, 0.01)) moving = true;
             else Remove(item);
         }
+        moving |= StepLiquid(dt);
         ApplyFrame();
         if (!moving) Settled();
         return moving;
@@ -646,6 +655,7 @@ internal sealed partial class DockWindow
         }
         _extra = extra;
         PlaceBar();
+        DrawLiquid();
         PlaceLabel();
         PlaceFocusRing();
         PlaceNumbers();

@@ -10,7 +10,7 @@ public static class WidgetCatalog
 {
     public static IReadOnlyList<WidgetKind> BuiltIn { get; } =
     [
-        new("clock", "Clock", ["digital", "analog", "calendar"], () => new ClockWidget()),
+        new("clock", "Clock", ["analog", "digital", "calendar"], () => new ClockWidget()),
         new("system", "CPU and memory", ["numbers", "rings", "bars"], () => new SystemWidget()),
         new("world-clock", "World clock", ["single", "multi"], () => new WorldClockWidget()),
         new("stopwatch", "Stopwatch", ["default"], () => new StopwatchWidget()),

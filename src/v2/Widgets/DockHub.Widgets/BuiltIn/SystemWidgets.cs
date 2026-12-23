@@ -117,21 +117,26 @@ public sealed class NetworkWidget : Widget
 
     private void Render()
     {
-        string down = "↓ " + Machine.Rate(_down), up = "↑ " + Machine.Rate(_up);
+        JsonObject Rate(string arrow, string tone, double speed)
+        {
+            string[] parts = Machine.Rate(speed).Split(' ');
+            return View.Row(5, View.Text(arrow, "body", tone), View.Text(parts[0], "body"), View.Text(parts[1], "caption", "dim"));
+        }
+        JsonObject Rates() => View.Stack("v", 2, [Rate("↓", "blue", _down), Rate("↑", "pink", _up)], "start");
         JsonObject view = Context.Globals.Compact
             ? View.Button(View.OpenPanel, View.Column(0, View.Text(Machine.Rate(_down).Split(' ')[0], "body"), View.Text(Machine.Rate(_down).Split(' ')[1], "caption", "dim")))
             : Context.Variant == "chart"
-                ? View.Button(View.OpenPanel, View.Column(2, View.Row(8, View.Text(down, "caption"), View.Text(up, "caption", "dim")), View.Spark(Scaled(_downs))))
-                : View.Button(View.OpenPanel, View.Column(0, View.Text(down, "caption"), View.Text(up, "caption", "dim")));
+                ? View.Button(View.OpenPanel, View.Row(12, Rates(), View.Column(0, View.Spark(Scaled(_downs), "blue"), View.Spark(Scaled(_ups), "pink"))))
+                : View.Button(View.OpenPanel, Rates());
         var panel = Ui.Panel(8,
             Ui.Header(T("Network speed", "Ağ hızı"), T("All adapters together", "Tüm bağdaştırıcılar birlikte")),
-            View.Row(16, Ui.Panel(0, View.Text(T("Download", "İndirme"), "caption", "dim"), View.Text(Machine.Rate(_down), "title", "accent")),
-                Ui.Panel(0, View.Text(T("Upload", "Yükleme"), "caption", "dim"), View.Text(Machine.Rate(_up), "title"))),
+            View.Row(16, Ui.Panel(0, View.Text(T("Download", "İndirme"), "caption", "dim"), View.Text(Machine.Rate(_down), "title", "blue")),
+                Ui.Panel(0, View.Text(T("Upload", "Yükleme"), "caption", "dim"), View.Text(Machine.Rate(_up), "title", "pink"))),
             View.Text(T("Last minute, download", "Son bir dakika, indirme"), "caption", "dim"),
-            View.Spark(Scaled(_downs)),
+            View.Spark(Scaled(_downs), "blue"),
             View.Text(T("Upload", "Yükleme"), "caption", "dim"),
-            View.Spark(Scaled(_ups), "dim"));
-        Context.Show(view, Context.Globals.Compact ? 48 : Context.Variant == "chart" ? 130 : 96, panel);
+            View.Spark(Scaled(_ups), "pink"));
+        Context.Show(view, Context.Globals.Compact ? 48 : Context.Variant == "chart" ? 170 : 96, panel);
     }
 }
 
@@ -316,7 +321,7 @@ public sealed class RecycleBinWidget : Widget
         string count = items.ToString(CultureInfo.CurrentCulture);
         JsonObject view = Context.Variant == "details" && !Context.Globals.Compact
             ? View.Button(View.OpenPanel, View.Row(6, View.Glyph(glyph, 16, full ? "accent" : "dim"),
-                View.Column(0, View.Text(full ? T($"{count} items", $"{count} öğe") : T("Empty", "Boş"), "body"), View.Text(full ? Machine.Size(bin!.Value.Bytes) : T("Recycle Bin", "Geri Dönüşüm"), "caption", "dim"))))
+                View.Lines(View.Text(full ? T($"{count} items", $"{count} öğe") : T("Empty", "Boş"), "body"), View.Text(full ? Machine.Size(bin!.Value.Bytes) : T("Recycle Bin", "Geri Dönüşüm"), "caption", "dim"))))
             : View.Button(View.OpenPanel, View.Glyph(glyph, 20, full ? "accent" : "dim"));
         var panel = Ui.Panel(10,
             Ui.Header(T("Recycle Bin", "Geri Dönüşüm Kutusu"), bin is null ? T("Not available here", "Burada yok") : full ? T($"{count} items, {Machine.Size(bin.Value.Bytes)}", $"{count} öğe, {Machine.Size(bin.Value.Bytes)}") : T("Empty", "Boş")),
@@ -374,7 +379,7 @@ public sealed class HealthWidget : Widget
         JsonObject view = Context.Variant == "icon" || Context.Globals.Compact
             ? View.Button(View.OpenPanel, View.Ring(score / 100.0, 34, tone, View.Glyph(0xE95E, 12, tone)))
             : View.Button(View.OpenPanel, View.Row(6, View.Ring(score / 100.0, 32, tone, View.Text(score.ToString(CultureInfo.InvariantCulture), "caption")),
-                View.Column(0, View.Text(level, "body", tone), View.Text(T("Health", "Sağlık"), "caption", "dim"))));
+                View.Lines(View.Text(level, "body", tone), View.Text(T("Health", "Sağlık"), "caption", "dim"))));
         var issues = new List<JsonObject>();
         if (disk >= 90) issues.Add(View.Wrap(T($"The system drive is {disk:0}% full. Empty the Recycle Bin or move big files.", $"Sistem sürücüsü %{disk:0} dolu. Geri Dönüşüm Kutusu'nu boşaltın ya da büyük dosyaları taşıyın."), "warn"));
         if (memory >= 90) issues.Add(View.Wrap(T($"Memory is {memory:0}% used. Closing apps you don't need frees it.", $"Belleğin %{memory:0} kadarı kullanımda. Gerekmeyen uygulamaları kapatmak yer açar."), "warn"));
@@ -428,18 +433,20 @@ public sealed class StatusWidget : Widget
         if (Machine.Drives().FirstOrDefault() is { } d) parts.Add(("disk", T("Disk", "Disk"), 0xEDA2, d.Used));
         if (SystemSampler.Memory() is double m) parts.Add(("memory", T("Memory", "Bellek"), 0xE964, m));
         parts.Add(("cpu", T("Processor", "İşlemci"), 0xE950, _cpu ?? 0));
-        string Tone(string key, double v) => key == "battery" ? (v <= 0.15 ? "bad" : v <= 0.3 ? "warn" : "good") : v >= 0.9 ? "bad" : v >= 0.75 ? "warn" : "accent";
+        string Tone(string key, double v) => key == "battery" ? (v < 0.2 && battery?.Charging != true ? "bad" : "good") : v >= 0.9 ? "bad" : "good";
         var shown = parts.Where(p => Context.Settings.GetBool("show" + char.ToUpperInvariant(p.Key[0]) + p.Key[1..], true)).ToList();
         if (shown.Count == 0) shown = parts.Take(1).ToList();
         if (Context.Globals.Compact) shown = shown.Take(1).ToList();
+        string Name(string key) => key switch { "battery" => T("Battery", "Pil"), "disk" => "Disk", "memory" => "RAM", _ => "CPU" };
         JsonObject Ring(string key, int glyph, double v) => Context.Variant switch
         {
-            "icons" => View.Glyph(glyph, 16, Tone(key, v)),
-            "percent" => View.Ring(v, 30, Tone(key, v), View.Text(Math.Round(v * 100).ToString(CultureInfo.InvariantCulture), "caption")),
-            _ => View.Ring(v, 30, Tone(key, v), View.Glyph(glyph, 11, Tone(key, v))),
+            _ when Context.Globals.Compact => View.Ring(v, 34, Tone(key, v), View.Glyph(glyph, 14)),
+            "icons" => View.Ring(v, 32, Tone(key, v), View.Glyph(glyph, 14)),
+            "percent" => Ui.Gauge(v, Tone(key, v), View.Text(Ui.Points(v), "caption"), Name(key), 26),
+            _ => Ui.Gauge(v, Tone(key, v), View.Glyph(glyph, 12), Ui.Percent(v), 26),
         };
-        var view = View.Button(View.OpenPanel, View.Row(Context.Variant == "icons" ? 8 : 4, [.. shown.Select(p => Ring(p.Key, p.Glyph, p.Value))]));
-        double width = Context.Globals.Compact ? 44 : 14 + shown.Count * (Context.Variant == "icons" ? 24 : 34);
+        var view = View.Button(View.OpenPanel, View.Row(12, [.. shown.Select(p => Ring(p.Key, p.Glyph, p.Value))]));
+        double width = Context.Globals.Compact ? 44 : shown.Count * 42 - 8;
         var panel = Ui.Panel(8, new JsonObject?[] { Ui.Header(T("Status", "Durum"), T("Tap one to show or hide it", "Göstermek ya da gizlemek için dokunun")) }
             .Concat(parts.Select(p =>
             {

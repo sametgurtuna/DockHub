@@ -137,7 +137,7 @@ public sealed class AlarmWidget : Widget
         var view = Context.Globals.Compact
             ? View.Button(View.OpenPanel, View.Column(0, View.Glyph(0xE823, 16, Enabled ? "accent" : "dim"), View.Text(time, "caption", Enabled ? "default" : "dim")))
             : View.Row(8, View.Button("toggle", View.Glyph(0xE823, 16, Enabled ? "accent" : "dim")),
-                View.Button(View.OpenPanel, View.Column(0, View.Text(time, "body", Enabled ? "default" : "dim"), View.Text(left, "caption", "dim"))));
+                View.Button(View.OpenPanel, View.Lines(View.Text(time, "body", Enabled ? "default" : "dim"), View.Text(left, "caption", "dim"))));
         var panel = Ui.Panel(8,
             Ui.Header(T("Alarm", "Alarm"), Enabled ? T("Rings in ", "Çalmasına ") + left : T("Off", "Kapalı")),
             View.Text(time, "display", Enabled ? "accent" : "dim"),
@@ -251,7 +251,7 @@ public sealed class RemindersWidget : Widget
         }
         else if (Context.Variant == "next")
         {
-            view = View.Button(View.OpenPanel, View.Row(6, View.Glyph(0xEA8F, 14, "accent"), View.Column(0,
+            view = View.Button(View.OpenPanel, View.Row(6, View.Glyph(0xEA8F, 14, "accent"), View.Lines(
                 View.Text(next is null ? T("No reminders", "Hatırlatıcı yok") : Ui.Short(next.Text, 20), "body", next is null ? "dim" : "default"),
                 next is null ? null : View.Text(When(next.Due), "caption", "dim"))));
             width = 150;
@@ -348,8 +348,8 @@ public sealed class CalendarWidget : Widget
         else
         {
             view = View.Button(View.OpenPanel, View.Row(8,
-                View.Column(0, View.Text(today.ToString("ddd", CultureInfo.CurrentCulture).ToUpper(CultureInfo.CurrentCulture), "caption", "accent"), View.Text(today.Day.ToString(CultureInfo.InvariantCulture), "title")),
-                View.Column(0, View.Text(next is null ? _error is null ? T("Nothing coming", "Yakında bir şey yok") : T("Calendar", "Takvim") : Ui.Short(Title(next), 22), "body", next is null ? "dim" : "default"),
+                View.Lines(View.Text(today.ToString("ddd", CultureInfo.CurrentCulture).ToUpper(CultureInfo.CurrentCulture), "caption", "accent"), View.Text(today.Day.ToString(CultureInfo.InvariantCulture), "title")),
+                View.Lines(View.Text(next is null ? _error is null ? T("Nothing coming", "Yakında bir şey yok") : T("Calendar", "Takvim") : Ui.Short(Title(next), 22), "body", next is null ? "dim" : "default"),
                     View.Text(next is null ? _error ?? "" : next.AllDay ? Day(next.Start) : (next.Start.Date == today ? "" : Day(next.Start) + " ") + next.Start.ToString("t", CultureInfo.CurrentCulture), "caption", "dim"))));
             width = 190;
         }
@@ -459,7 +459,7 @@ public sealed class MeetingsWidget : Widget
         else
         {
             view = View.Row(8, View.Button(View.OpenPanel, View.Ring(share, 30, tone, View.Glyph(0xE8F1, 12, tone))),
-                View.Button(View.OpenPanel, View.Column(0, View.Text(title, "body"), View.Text(caption, "caption", tone))),
+                View.Button(View.OpenPanel, View.Lines(View.Text(title, "body"), View.Text(caption, "caption", tone))),
                 canJoin ? View.Button(current is not null ? "join" : "join-next", View.Glyph(0xE714, 14, "accent")) : null);
             width = canJoin ? 190 : 160;
         }

@@ -48,6 +48,7 @@ internal sealed partial class DockWindow
     private void Hover(double main)
     {
         CancelHide();
+        bool entered = !_pointerOver;
         _pointerOver = true;
         _pointer = main;
         bool magnify = Magnify > 0;
@@ -66,6 +67,8 @@ internal sealed partial class DockWindow
         if (!_loop.Running) ApplyFrame();
         if (magnify) Animate();
         var item = ItemAt(main);
+        LightCard(item);
+        FlowLiquid(entered);
         UpdateLabel(PreviewShown ? null : item);
         UpdatePreview(item);
     }
@@ -93,9 +96,10 @@ internal sealed partial class DockWindow
         bool was = _pointerOver;
         _pointerOver = false;
         HideLabel();
+        LightCard(null);
         UpdatePreview(null);
         if (AutoHides && (was || _hideTimer is { IsRunning: false })) ScheduleHide(HideAfter);
-        if (_factor.Target == 0 && !_grown) return;
+        if (_factor.Target == 0 && !_grown && _liquid is null) return;
         _factor.Target = 0;
         if (Motion != MotionLevel.Full) _factor.Snap();
         Animate();
@@ -164,7 +168,7 @@ internal sealed partial class DockWindow
                 break;
             case ItemKind.Widget when item.Widget is { } widget:
                 var t = item.Container.Translation;
-                string? action = Vertical ? widget.SoleAction : widget.ActionAt(new Point(rootPoint.X - t.X, rootPoint.Y - t.Y)) ?? widget.SoleAction;
+                string? action = Vertical ? widget.SoleAction : widget.ActionAt(new Point(rootPoint.X - t.X - Cards.Pad, rootPoint.Y - t.Y - 1)) ?? widget.SoleAction;
                 // "panel" is the dock's own action; a widget with a panel and no other button opens it anywhere.
                 bool hasPanel = _host.LastWidgetPanel(item.Id) is not null;
                 if (hasPanel && (action is null || action == DockHub.Core.Protocol.View.OpenPanel || Vertical))

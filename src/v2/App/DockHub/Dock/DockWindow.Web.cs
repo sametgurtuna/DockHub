@@ -34,16 +34,16 @@ internal sealed partial class DockWindow
             web.Element.HorizontalAlignment = HorizontalAlignment.Center;
             web.Element.VerticalAlignment = VerticalAlignment.Center;
             // Moved only when it isn't there: a web view starts drawing again after each move.
-            if (!ReferenceEquals(item.Content, web.Element)) item.Replace(web.Element);
+            if (item.Card is null || !ReferenceEquals(item.Card.Child, web.Element)) item.Replace(CardAround(item, web.Element));
             return;
         }
-        item.Replace(new FontIcon
+        item.Replace(CardAround(item, new FontIcon
         {
             Glyph = Glyphs.Web,
             FontFamily = new Microsoft.UI.Xaml.Media.FontFamily(Glyphs.FontFamily),
             FontSize = Math.Round(Metrics.WidgetHeight * 0.45),
             Foreground = Brushes.Of(_palette.Text),
-        });
+        }));
     }
 
     private void AddWebMenu(MenuFlyout menu, WebWidgetView page, DockItemNode node)

@@ -158,44 +158,44 @@ public sealed class WeatherWidget : Widget
         }
         else if (Context.Globals.Compact)
         {
-            view = View.Button(View.OpenPanel, View.Column(0, View.Text(Forecast.Emoji(f.Code, f.Day), "body"), View.Text(Degrees(f.Temperature), "caption")));
+            view = View.Button(View.OpenPanel, View.Column(0, View.Weather(f.Code, f.Day, 26), View.Text(Degrees(f.Temperature), "caption")));
             width = 44;
         }
         else if (Context.Variant == "hourly" && f.Hours.Count > 0)
         {
             var hours = f.Hours.Where(h => h.Time > DateTime.Now.AddMinutes(-30)).Take(4).ToList();
             view = View.Button(View.OpenPanel, View.Row(10, [.. hours.Select(h => View.Column(0,
-                View.Text(h.Time.ToString("HH", CultureInfo.CurrentCulture), "caption", "dim"), View.Text(Forecast.Emoji(h.Code, h.Day), "body"), View.Text(Degrees(h.Temperature), "caption")))]));
+                View.Text(h.Time.ToString("HH", CultureInfo.CurrentCulture), "caption", "dim"), View.Weather(h.Code, h.Day, 16), View.Text(Degrees(h.Temperature), "caption")))]));
             width = 16 + hours.Count * 36;
         }
         else if (Context.Variant == "conditions")
         {
-            view = View.Button(View.OpenPanel, View.Row(6, View.Text(Forecast.Emoji(f.Code, f.Day), "title"),
-                View.Column(0, View.Text(Degrees(f.Temperature), "body"), View.Text(Ui.Short(Forecast.Describe(f.Code, Context.Globals.Code), 14), "caption", "dim"))));
+            view = View.Button(View.OpenPanel, View.Row(6, View.Weather(f.Code, f.Day, 32),
+                View.Lines(View.Text(Degrees(f.Temperature), "body"), View.Text(Ui.Short(Forecast.Describe(f.Code, Context.Globals.Code), 14), "caption", "dim"))));
             width = 112;
         }
         else
         {
-            view = View.Button(View.OpenPanel, View.Row(6, View.Text(Forecast.Emoji(f.Code, f.Day), "title"),
-                View.Column(0, View.Text(Degrees(f.Temperature), "title"), View.Text(Ui.Short(city, 10), "caption", "dim"))));
+            view = View.Button(View.OpenPanel, View.Row(6, View.Weather(f.Code, f.Day, 32),
+                View.Lines(View.Text(Degrees(f.Temperature), "title"), View.Text(Ui.Short(city, 10), "caption", "dim"))));
             width = 96;
         }
 
         var lines = new List<JsonObject?> { Ui.Header(place.Name, _searching is not null ? T("Searching…", "Aranıyor…") : _error) };
         if (f is not null)
         {
-            lines.Add(View.Row(12, View.Text(Forecast.Emoji(f.Code, f.Day), "display"),
+            lines.Add(View.Row(12, View.Weather(f.Code, f.Day, 48),
                 Ui.Panel(2, View.Text(Degrees(f.Temperature), "display"), View.Text(Forecast.Describe(f.Code, Context.Globals.Code), "body"))));
             lines.Add(View.Text(T($"Feels like {Degrees(f.Feels)}, humidity {f.Humidity}%, wind {Math.Round(f.Wind)} km/h",
                 $"Hissedilen {Degrees(f.Feels)}, nem %{f.Humidity}, rüzgâr {Math.Round(f.Wind)} km/sa"), "caption", "dim"));
             var hours = f.Hours.Where(h => h.Time > DateTime.Now.AddMinutes(-30)).Take(7).ToList();
             if (hours.Count > 0)
                 lines.Add(View.Row(12, [.. hours.Select(h => View.Column(2, View.Text(h.Time.ToString("HH", CultureInfo.CurrentCulture), "caption", "dim"),
-                    View.Text(Forecast.Emoji(h.Code, h.Day), "body"), View.Text(Degrees(h.Temperature), "caption")))]));
+                    View.Weather(h.Code, h.Day, 16), View.Text(Degrees(h.Temperature), "caption")))]));
             foreach (var day in f.Days.Take(6))
                 lines.Add(View.Row(10,
                     View.Text(day.Day == DateOnly.FromDateTime(DateTime.Today) ? T("Today", "Bugün") : day.Day.ToString("ddd", CultureInfo.CurrentCulture), "body"),
-                    View.Text(Forecast.Emoji(day.Code), "body"),
+                    View.Weather(day.Code, true, 20),
                     View.Text($"{Degrees(day.Low)} / {Degrees(day.High)}", "body"),
                     day.Rain is int r && r >= 20 ? View.Text($"💧{r}%", "caption", "accent") : null));
         }
@@ -272,7 +272,7 @@ public sealed class AirQualityWidget : Widget
         string number = index is double n ? Math.Round(n).ToString(CultureInfo.InvariantCulture) : "–";
         JsonObject view = Context.Variant == "details" && !Context.Globals.Compact
             ? View.Button(View.OpenPanel, View.Row(6, View.Ring(share, 30, tone, View.Text(number, "caption")),
-                View.Column(0, View.Text(index is null ? _error ?? "…" : BandName(band), "body", tone), View.Text(T("Air", "Hava"), "caption", "dim"))))
+                View.Lines(View.Text(index is null ? _error ?? "…" : BandName(band), "body", tone), View.Text(T("Air", "Hava"), "caption", "dim"))))
             : View.Button(View.OpenPanel, View.Ring(share, 36, tone, View.Text(number, "caption")));
         var place = Place.For(Context);
         JsonObject Part(string name, string key) => View.Row(8, View.Text(name, "caption", "dim"),
@@ -333,8 +333,8 @@ public sealed class SkyWidget : Widget
         JsonObject view = (Context.Globals.Compact ? "moon" : Context.Variant) switch
         {
             "moon" => View.Button(View.OpenPanel, View.Text(moonEmoji, "title")),
-            "sun" => View.Button(View.OpenPanel, View.Row(6, View.Text(sunGlyph, "title"), View.Column(0, View.Text(Time(next.Time), "body"), View.Text(next.Label, "caption", "dim")))),
-            _ => View.Button(View.OpenPanel, View.Row(6, View.Text(moonEmoji, "title"), View.Column(0, View.Text(Time(next.Time), "body"), View.Text(next.Label, "caption", "dim")))),
+            "sun" => View.Button(View.OpenPanel, View.Row(6, View.Text(sunGlyph, "title"), View.Lines(View.Text(Time(next.Time), "body"), View.Text(next.Label, "caption", "dim")))),
+            _ => View.Button(View.OpenPanel, View.Row(6, View.Text(moonEmoji, "title"), View.Lines(View.Text(Time(next.Time), "body"), View.Text(next.Label, "caption", "dim")))),
         };
         double width = (Context.Globals.Compact ? "moon" : Context.Variant) == "moon" ? 44 : 104;
 

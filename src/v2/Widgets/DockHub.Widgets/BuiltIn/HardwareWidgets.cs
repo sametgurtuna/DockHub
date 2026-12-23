@@ -208,7 +208,7 @@ public sealed class GpuWidget : Widget
         }
         else
         {
-            view = View.Button(View.OpenPanel, View.Row(12, View.Column(0, View.Text(loadText, "body"), View.Text("GPU", "caption", "dim")), View.Column(0, View.Text(memText, "body"), View.Text("VRAM", "caption", "dim"))));
+            view = View.Button(View.OpenPanel, View.Row(12, View.Lines(View.Text(loadText, "body"), View.Text("GPU", "caption", "dim")), View.Lines(View.Text(memText, "body"), View.Text("VRAM", "caption", "dim"))));
             width = 104;
         }
         var panel = Ui.Panel(8,

@@ -81,7 +81,7 @@ internal sealed partial class SettingsWindow
         p.Children.Add(new TextBlock { Text = Strings.DesignerIntro, TextWrapping = TextWrapping.Wrap, Opacity = 0.75, Margin = new Thickness(0, 0, 0, 12) });
 
         // Preview first: every change below shows here at once, drawn as the dock draws it.
-        _dPreview = new WidgetView();
+        _dPreview = new WidgetView(card: true);
         _dPanelPreview = new WidgetView(interactive: false);
         var previews = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 24 };
         previews.Children.Add(_kit.Card(new Grid { MinWidth = 60, MinHeight = 44, Children = { _dPreview.Element } }, 12));

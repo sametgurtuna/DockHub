@@ -116,7 +116,7 @@ internal sealed class DesktopCard
         {
             _built = built;
             string id = Front.Id;
-            _view = new WidgetView(interactive: true);
+            _view = new WidgetView(interactive: true, card: true);
             _view.Pressed += (action, text) =>
             {
                 Pressed = DateTime.UtcNow;

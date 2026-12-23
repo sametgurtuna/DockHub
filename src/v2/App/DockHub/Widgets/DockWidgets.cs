@@ -219,8 +219,8 @@ internal sealed class MediaWidget : DockWidget
         double width;
         if (!m.HasSession)
         {
-            root = View.Button(View.OpenPanel, View.Row(6, View.Glyph(0xE8D6, 16, "dim"), Compact || Variant == "mini" ? null : View.Text(hide ? "" : T("Nothing playing", "Çalan yok"), "caption", "dim")));
-            width = Compact || Variant == "mini" ? 44 : hide ? 44 : 132;
+            root = View.Button(View.OpenPanel, Compact || Variant == "mini" || hide ? View.Glyph(0xE8D6, 18, "pink") : View.Row(10, View.Tile(0xE8D6, 36, "pink"), View.Lines(View.Text(T("Nothing playing", "Çalan yok"), "body"), View.Text(T("Start a media player", "Bir medya oynatıcı başlatın"), "caption", "dim"))));
+            width = Compact || Variant == "mini" ? 44 : hide ? 44 : 176;
         }
         else if (Compact || Variant == "mini")
         {
@@ -229,13 +229,13 @@ internal sealed class MediaWidget : DockWidget
         }
         else if (Variant == "compact")
         {
-            root = View.Row(8, View.Button(View.OpenPanel, View.Column(0, View.Text(Short(m.Title, 18), "body"), View.Text(Short(m.Artist, 20), "caption", "dim"))), play, next);
+            root = View.Row(9, View.Tile(0xE8D6, 32, "pink"), View.Button(View.OpenPanel, View.Lines(View.Text(Short(m.Title, 18), "body"), View.Text(Short(m.Artist, 20), "caption", "dim"))), play, next);
             width = 200;
         }
         else
         {
             double share = m.Duration > TimeSpan.Zero ? m.PositionNow(DateTimeOffset.Now) / m.Duration : 0;
-            root = View.Row(8, View.Button(View.OpenPanel, View.Column(2, View.Text(Short(m.Title, 24), "body"), View.Text(Short(m.Artist, 26), "caption", "dim"), View.Bar(share))), prev, play, next);
+            root = View.Row(10, View.Tile(0xE8D6, 36, "pink"), View.Button(View.OpenPanel, View.Stack("v", 1, [View.Text(Short(m.Title, 24), "body"), View.Text(Short(m.Artist, 26), "caption", "dim"), View.Bar(share, "dim")], "start")), prev, play, next);
             width = 260;
         }
         var players = _media?.Players() ?? [];
@@ -299,7 +299,7 @@ internal sealed class AudioWidget : DockWidget
         }
         else
         {
-            root = View.Row(6, View.Button("mute", View.Glyph(glyph, 16, tone)), View.Button("down", View.Glyph(0xE738, 12, "dim")),
+            root = View.Row(6, View.Button("mute", View.Glyph(glyph, 18, tone)), View.Button("down", View.Glyph(0xE738, 12, "dim")),
                 View.Button(View.OpenPanel, View.Column(2, View.Text(_muted ? T("Muted", "Sessiz") : percent + "%", "caption"), View.Bar(_muted ? 0 : percent / 100.0))),
                 View.Button("up", View.Glyph(0xE710, 12, "dim")));
             width = 150;

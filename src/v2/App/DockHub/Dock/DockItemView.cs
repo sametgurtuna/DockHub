@@ -41,6 +41,12 @@ internal sealed class DockItemView
     public FrameworkElement Content { get; private set; }
     public WidgetView? Widget { get; set; }
 
+    /// <summary>The card around a widget.</summary>
+    public Border? Card { get; set; }
+
+    /// <summary>The thin line after it in the Seamless style.</summary>
+    public Border? Divider { get; set; }
+
     /// <summary>An HTML widget's page, instead of <see cref="Widget"/>.</summary>
     public DockHub.Web.WebWidgetView? Web { get; set; }
 
@@ -86,6 +92,7 @@ internal sealed class DockItemView
         ElementCompositionPreview.SetIsTranslationEnabled(content, true);
         Inner.Children.Clear();
         Inner.Children.Add(content);
+        if (Divider is not null) Inner.Children.Add(Divider);
         Content = content;
     }
 

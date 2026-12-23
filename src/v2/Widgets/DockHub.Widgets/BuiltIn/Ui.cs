@@ -20,6 +20,21 @@ internal static class Ui
     public static JsonObject Header(string title, string? detail = null)
         => Panel(4, View.Text(title, "title"), detail is null ? null : View.Text(detail, "caption", "dim"));
 
+    /// <summary>A number with its name under it, marked by a dot of its color (1.x's "numbers" look).</summary>
+    public static JsonObject Stat(string value, string name, string tone)
+        => View.Lines(View.Text(value, "title"), View.Row(5, View.Text("\u25CF", "caption", tone), View.Text(name, "caption", "dim")));
+
+    /// <summary>A ring with a number or an icon in it and its name under it.</summary>
+    public static JsonObject Gauge(double value, string tone, JsonObject inside, string name, double size = 28)
+        => View.Column(1, View.Ring(value, size, tone, inside), View.Text(name, "caption", "dim"));
+
+    /// <summary>A named bar with its number at the end.</summary>
+    public static JsonObject Meter(string name, double value, string tone, string number)
+        => View.Row(8, View.Text(name, "caption", "dim"), View.Bar(value, tone), View.Text(number, "body"));
+
+    /// <summary>A share as whole points without the sign, for inside a ring.</summary>
+    public static string Points(double value) => Math.Round(Math.Clamp(value, 0, 1) * 100).ToString(CultureInfo.InvariantCulture);
+
     /// <summary>A button with an icon and a word.</summary>
     public static JsonObject Action(string action, int glyph, string? text = null, string tone = "default")
         => View.Button(action, View.Row(6, View.Glyph(glyph, 14, tone), text is null ? null : View.Text(text, "body", tone)));

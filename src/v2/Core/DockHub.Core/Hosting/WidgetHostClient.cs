@@ -162,6 +162,7 @@ public sealed class WidgetHostClient : IDisposable
         _running = false;
         _startedAt = Stopwatch.GetTimestamp();
         SetState(Restarts == 0 ? HostState.Starting : HostState.Restarting, null);
+        var reading = ReadAsync(pipe, generation, cancel.Token);
         try
         {
             var process = Process.Start(_startInfo(name));
@@ -170,7 +171,9 @@ public sealed class WidgetHostClient : IDisposable
                 process.EnableRaisingEvents = true;
                 // Never handled on the thread that raises it: that thread can hold a lock Process.Dispose needs,
                 // while Restart waits for ours (a deadlock seen on Linux).
-                process.Exited += (_, _) => ThreadPool.QueueUserWorkItem(_ => Restart(generation, "exited"));
+                // What it said last (which widget was stuck) may still be in the pipe: read to its end first.
+                process.Exited += (_, _) => _ = Task.WhenAny(reading, Task.Delay(1000)).ContinueWith(_ => Restart(generation, "exited"),
+                    CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
                 _process = process;
             }
         }
@@ -178,7 +181,6 @@ public sealed class WidgetHostClient : IDisposable
         {
             Log.Error("widget process didn't start", e);
         }
-        _ = ReadAsync(pipe, generation, cancel.Token);
     }
 
     private async Task ReadAsync(NamedPipeServerStream pipe, int generation, CancellationToken cancel)

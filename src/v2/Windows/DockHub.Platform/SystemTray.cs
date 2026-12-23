@@ -46,6 +46,11 @@ public sealed class SystemTray : IDisposable
         _proc = OnMessage;
     }
 
+    private static long _calledAt = long.MinValue / 2;
+
+    /// <summary>"TaskbarCreated" was DockHub's own call for icons just now: Explorer didn't restart.</summary>
+    public static bool JustCalled => Environment.TickCount64 - _calledAt < 2000;
+
     public bool Running => _hwnd != 0;
 
     /// <summary>Explorer's taskbar window, never DockHub's own stand-in.</summary>
@@ -73,6 +78,7 @@ public sealed class SystemTray : IDisposable
             return;
         }
         // Apps add their icons again on this, now to DockHub's window.
+        _calledAt = Environment.TickCount64;
         SendNotifyMessage(HWND_BROADCAST, RegisterWindowMessage("TaskbarCreated"), 0, 0);
         Log.Info("tray: listening");
     }

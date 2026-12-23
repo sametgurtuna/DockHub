@@ -416,7 +416,7 @@ internal sealed partial class DockWindow
                 _host.Exit("Windows is ending the session");
                 return 0;
         }
-        if (msg == _taskbarCreated && _taskbarCreated != 0)
+        if (msg == _taskbarCreated && _taskbarCreated != 0 && !SystemTray.JustCalled)
         {
             // Explorer restarted: its new taskbar doesn't know the dock's strip.
             Log.Info("Explorer restarted");

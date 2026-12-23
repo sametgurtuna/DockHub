@@ -75,6 +75,10 @@ DockHub looks for a new version every hour and installs it when you click the no
 > [!TIP]
 > **Taskbar missing?** Run `DockHub.exe --restore-taskbar` or use *Settings › General › Restore the Windows taskbar*. Don't run DockHub together with StartAllBack, ExplorerPatcher or RetroBar.
 
+## DockHub 2.0
+
+2.0 is a rewrite for Windows 11, developed in [`src/v2`](src/v2) and not released yet: a new design, DockHub's own Start menu and search, a notification center, workspaces, widgets in a process of their own, voice commands and a [phone link](docs/phone.md) for Android. Windows 10 and the Mac stay on 1.7.x. See the [draft release notes](docs/release-notes/v2.0.0.md), which also list what 1.7 has and 2.0 doesn't.
+
 ## Build from source
 
 ```powershell
@@ -114,6 +118,7 @@ No account and no telemetry. DockHub only goes online for the widgets you add (w
 - [Launcher plugins](docs/plugin-sdk.md): JavaScript commands for the quick launcher
 - [Notch API](docs/notch-api.md): live activities from scripts and apps
 - [Battery devices](docs/battery-devices.md): headsets, mice and receivers the Device batteries widget can read
+- [Phone link](docs/phone.md): the Android app of DockHub 2.0, pairing, security and protocol
 - [Release notes](docs/release-notes): what changed in each version
 
 ## Contributing

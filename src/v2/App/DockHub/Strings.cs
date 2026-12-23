@@ -508,8 +508,8 @@ internal static class Strings
     public static string TourWelcome => T("Welcome to DockHub 2.0", "DockHub 2.0'a hoş geldiniz");
     public static string TourWelcomeNew => T("A dock, a Start menu, widgets and a notification center for Windows 11. A few choices, all of which you can change later in the settings.",
         "Windows 11 için dock, Başlat menüsü, widget'lar ve bildirim merkezi. Birkaç seçim yapalım; hepsini sonra ayarlardan değiştirebilirsiniz.");
-    public static string TourWelcomeFrom1x => T("Your 1.x settings came along, and a copy of them was kept first: going back to 1.7 loses nothing. DockHub is redrawn from the ground up; here is what to look at.",
-        "1.x ayarlarınız olduğu gibi geldi ve önce bir kopyası alındı: 1.7'ye dönerseniz hiçbir şey kaybolmaz. DockHub baştan çizildi; bakmaya değer yerler şunlar.");
+    public static string TourWelcomeFrom1x => T("Your 1.x settings came along, and a copy of them was kept first: going back to 1.7 loses nothing. DockHub is redrawn from the ground up, and a few 1.7 features (desktop widgets, scenes, automations and others) are not in 2.0 yet; the release notes list them.",
+        "1.x ayarlarınız olduğu gibi geldi ve önce bir kopyası alındı: 1.7'ye dönerseniz hiçbir şey kaybolmaz. DockHub baştan çizildi; bazı 1.7 özellikleri (masaüstü widget'ları, sahneler, otomasyonlar ve başkaları) 2.0'da henüz yok, listesi sürüm notlarında.");
     public static string TourDock => T("The dock", "Dock");
     public static string TourDockText => T("Drag an app onto the dock to pin it, drag items to move them, and right-click anything for its menu. The Windows taskbar always comes back when DockHub closes.",
         "Sabitlemek için bir uygulamayı dock'a sürükleyin, yerini değiştirmek için öğeleri sürükleyin, menüsü için sağ tıklayın. DockHub kapanınca Windows görev çubuğu her zaman geri gelir.");

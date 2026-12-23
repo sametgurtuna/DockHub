@@ -63,6 +63,18 @@ The script publishes a self-contained ReadyToRun build to `artifacts/publish/win
 
 ---
 
+### DockHub 2.0 (`src/v2`)
+
+WinUI 3 without `.xaml` files. Core, the widgets and their tests build and run on any OS; the app itself runs on Windows 11.
+
+```powershell
+dotnet test src/v2/Core/DockHub.Core.Tests -c Release
+dotnet test src/v2/Widgets/DockHub.Widgets.Tests -c Release
+pwsh installer/build-v2.ps1
+```
+
+The installer has the same app id as 1.x and upgrades it in place. A `v2.*` tag runs `release-v2.yml`; other tags run 1.x's `release.yml`. The Android app is in [`android/`](../android/README.md).
+
 ### macOS (Swift 6 & SPM)
 
 #### Prerequisites

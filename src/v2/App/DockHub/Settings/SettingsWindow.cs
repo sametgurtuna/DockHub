@@ -73,6 +73,7 @@ internal sealed partial class SettingsWindow
             ("keyboard", Strings.PageKeyboard, Glyphs.Keyboard),
             ("assistant", Strings.PageAssistant, Glyphs.Assistant),
             ("workspaces", Strings.PageWorkspaces, Glyphs.Dock),
+            ("phone", Strings.PagePhone, Glyphs.Phone),
             ("designer", Strings.PageDesigner, Glyphs.Look),
             ("about", Strings.PageAbout, Glyphs.Info),
         })
@@ -95,8 +96,10 @@ internal sealed partial class SettingsWindow
         _window.AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - width) / 2, area.Y + (area.Height - height) / 2, width, height));
         _host.Shared.Changed += OnSettingChanged;
         _host.Dock.PaletteChanged += OnPaletteChanged;
+        _host.Phone.Changed += OnPhoneChanged;
         _window.Closed += (_, _) =>
         {
+            _host.Phone.Changed -= OnPhoneChanged;
             _host.Shared.Changed -= OnSettingChanged;
             _host.Dock.PaletteChanged -= OnPaletteChanged;
             if (ReferenceEquals(Current, this)) Current = null;
@@ -210,6 +213,7 @@ internal sealed partial class SettingsWindow
                 "assistant" => Strings.PageAssistant,
                 "designer" => Strings.PageDesigner,
                 "workspaces" => Strings.PageWorkspaces,
+                "phone" => Strings.PagePhone,
                 "about" => Strings.PageAbout,
                 _ => Strings.PageDock,
             };
@@ -234,6 +238,9 @@ internal sealed partial class SettingsWindow
                 break;
             case "workspaces":
                 WorkspacesPage(panel);
+                break;
+            case "phone":
+                PhonePage(panel);
                 break;
             case "designer":
                 Designer(panel);

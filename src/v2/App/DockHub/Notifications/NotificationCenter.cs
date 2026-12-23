@@ -26,7 +26,13 @@ internal sealed class NotificationCenter(AppHost host) : IDisposable
     /// <summary>Whether Windows' list could be read the last time (false: no notifications shown from it).</summary>
     public bool Readable { get; private set; } = true;
 
-    public int Count => _items.Count + _own.Count;
+    public int Count => _items.Count + _own.Count + Phone.Count;
+
+    /// <summary>Paired phones' notifications (only when the phone link was started).</summary>
+    private IReadOnlyList<NotificationItem> Phone => host.PhoneIfStarted?.Notifications ?? Array.Empty<NotificationItem>();
+
+    /// <summary>The phone link's list changed.</summary>
+    public void PhoneChanged() => Changed?.Invoke();
 
     /// <summary>Raised on the UI thread when the list or Do Not Disturb changed.</summary>
     public event Action? Changed;
@@ -54,7 +60,7 @@ internal sealed class NotificationCenter(AppHost host) : IDisposable
         Changed?.Invoke();
     }
 
-    public List<NotificationGroup> Groups() => NotificationFeed.Group(_own.Concat(_items));
+    public List<NotificationGroup> Groups() => NotificationFeed.Group(_own.Concat(Phone).Concat(_items));
 
     private void Refresh() => Refresh(initial: false);
 
@@ -96,7 +102,7 @@ internal sealed class NotificationCenter(AppHost host) : IDisposable
     public void Dispose() => _windows.Dispose();
 
     /// <summary>The measurement's line.</summary>
-    public string Summary => $"windows {(Readable ? _items.Count.ToString() : "unreadable")}, dockhub {_own.Count}, do not disturb {DoNotDisturb}, groups {Groups().Count}";
+    public string Summary => $"windows {(Readable ? _items.Count.ToString() : "unreadable")}, dockhub {_own.Count}, phone {Phone.Count}, do not disturb {DoNotDisturb}, groups {Groups().Count}";
 
     public static void Log(string message) => Core.Diagnostics.Log.Info("notification center: " + message);
 }

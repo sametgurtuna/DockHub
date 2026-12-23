@@ -231,6 +231,8 @@ internal sealed class AppHost
         _ui.TryEnqueue(DispatcherQueuePriority.Low, Widgets.Start);
         // Workspaces that follow a virtual desktop: watched from the start.
         if (V2.Workspaces.Any(w => w.DesktopId is not null)) _ui.TryEnqueue(DispatcherQueuePriority.Low, () => Workspaces.Sync());
+        // The phone link: only when the user turned it on.
+        if (V2.PhoneEnabled) _ui.TryEnqueue(DispatcherQueuePriority.Low, () => Phone.Apply());
         // The other displays' docks come after the first frame; they follow the displays from then on.
         _ui.TryEnqueue(DispatcherQueuePriority.Low, SyncSecondaryDocks);
         Dock.DisplaysChanged += SyncSecondaryDocks;
@@ -521,6 +523,13 @@ internal sealed class AppHost
 
     public WorkspaceSwitcher Workspaces => _workspaces ??= new WorkspaceSwitcher(this);
 
+    private PhoneLink? _phone;
+
+    /// <summary>The phone link (listens only while the setting is on).</summary>
+    public PhoneLink Phone => _phone ??= new PhoneLink(this);
+
+    public PhoneLink? PhoneIfStarted => _phone;
+
     /// <summary>Every widget run again (the dock's items or the Start menu's changed wholesale: a workspace switch).</summary>
     public void RestartWidgets()
     {
@@ -731,5 +740,6 @@ internal sealed class AppHost
         try { DockWidgets.StopAll(); } catch (Exception e) { Log.Error("dock widgets stop", e); }
         try { Widgets.Dispose(); } catch (Exception e) { Log.Error("widget process stop", e); }
         try { Power.Dispose(); } catch (Exception e) { Log.Error("power", e); }
+        try { _phone?.Dispose(); } catch (Exception e) { Log.Error("phone link", e); }
     }
 }

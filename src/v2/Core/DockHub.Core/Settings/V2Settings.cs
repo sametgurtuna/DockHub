@@ -60,6 +60,14 @@ public sealed class Workspace
 }
 
 /// <summary>What the Start button and the Windows key open.</summary>
+/// <summary>A paired phone as the settings keep it.</summary>
+public sealed class PhoneEntry
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public DateTimeOffset PairedAt { get; set; }
+}
+
 public enum StartMenuChoice { DockHub, Windows }
 
 /// <summary>config.v2.json: settings only DockHub 2.0 has. Names it doesn't know (from a newer 2.x) are kept.</summary>
@@ -104,6 +112,14 @@ public sealed class V2Settings
 
     /// <summary>The workspace in use; its items are the ones in config.json, so 1.x sees the dock as it is now.</summary>
     public string? ActiveWorkspace { get; set; }
+
+    /// <summary>The phone link (off until turned on): DockHub listens on the local network only while it's on.</summary>
+    public bool PhoneEnabled { get; set; }
+
+    public int PhonePort { get; set; } = DockHub.Core.Phone.PhoneProtocol.DefaultPort;
+
+    /// <summary>Paired phones. Their keys are in the secret store ("phone-&lt;id&gt;"), never here.</summary>
+    public List<PhoneEntry> Phones { get; set; } = [];
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; set; }

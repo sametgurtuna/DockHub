@@ -80,6 +80,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_controlCenter is not null) result["controlCenter"] = _controlCenter;
             if (_notifications is not null) result["notifications"] = _notifications;
             if (_workspaces is not null) result["workspaces"] = _workspaces;
+            if (_phone is not null) result["phone"] = _phone;
             if (_startMenu is not null) result["startMenu"] = _startMenu;
             if (_assistant is not null) result["assistant"] = _assistant;
             if (_topBar is not null) result["topBar"] = _topBar;
@@ -199,6 +200,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await ControlCenterTest();
         await NotificationsTest();
         await WorkspacesTest();
+        await PhoneTest();
         await StartMenuTest();
         await AssistantTest();
         await TopBarTest();
@@ -624,6 +626,98 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     private string? _notifications;
 
     private string? _workspaces;
+
+    private string? _phone;
+
+    /// <summary>
+    /// The phone link over loopback, with the C# end of the protocol standing in for the Android app: pair with the code,
+    /// connect with the key it gave, send a notification, copied text, a file, the battery and what it plays, then forget.
+    /// </summary>
+    private async Task PhoneTest()
+    {
+        var parts = new List<string>();
+        var link = host.Phone;
+        bool wasOn = link.Listening;
+        string? id = null;
+        string? file = null;
+        try
+        {
+            if (!link.Start(wasOn ? host.V2.PhonePort : 0))
+            {
+                _phone = "couldn't listen: " + link.Problem;
+                return;
+            }
+            string? code = await link.StartPairingAsync();
+            if (code is null)
+            {
+                _phone = "pairing didn't open";
+                return;
+            }
+            byte[]? key = null;
+            using (var pairing = new System.Net.Sockets.TcpClient())
+            {
+                await pairing.ConnectAsync(System.Net.IPAddress.Loopback, link.Port);
+                var stream = pairing.GetStream();
+                using var secure = await DockHub.Core.Phone.PhoneHandshake.ConnectAsync(stream, DockHub.Core.Phone.PhoneProtocol.PairHello, DockHub.Core.Phone.PhoneProtocol.PairKey(code));
+                if (secure is null)
+                {
+                    _phone = "pairing handshake refused";
+                    return;
+                }
+                await secure.SendAsync(new JsonObject { ["t"] = "pair", ["name"] = "Measure phone" });
+                var paired = await secure.ReceiveAsync();
+                id = paired?["id"]?.GetValue<string>();
+                key = paired?["key"]?.GetValue<string>() is { } k ? Convert.FromBase64String(k) : null;
+            }
+            await Until(() => host.V2.Phones.Any(p => p.Id == id), TimeSpan.FromSeconds(3));
+            parts.Add($"paired: {id is not null && key is not null && host.V2.Phones.Any(p => p.Id == id)}, code closed: {link.Code is null}");
+            if (id is null || key is null) return;
+
+            using var client = new System.Net.Sockets.TcpClient();
+            await client.ConnectAsync(System.Net.IPAddress.Loopback, link.Port);
+            using var phone = await DockHub.Core.Phone.PhoneHandshake.ConnectAsync(client.GetStream(), id, key);
+            if (phone is null)
+            {
+                parts.Add("connect refused");
+                return;
+            }
+            var hello = await phone.ReceiveAsync();
+            parts.Add($"hello: {hello?["t"]?.GetValue<string>() == "hello"}");
+            await phone.SendAsync(new JsonObject { ["t"] = "notif", ["key"] = "m1", ["app"] = "Messages", ["package"] = "com.example.sms", ["title"] = "Measure", ["body"] = "from the phone" });
+            await phone.SendAsync(new JsonObject { ["t"] = "battery", ["level"] = 64, ["charging"] = false });
+            await phone.SendAsync(new JsonObject { ["t"] = "media", ["title"] = "Measure song", ["artist"] = "DockHub", ["app"] = "Player", ["playing"] = true });
+            await phone.SendAsync(new JsonObject { ["t"] = "clip", ["text"] = "copied on the phone" });
+            byte[] data = System.Text.Encoding.UTF8.GetBytes("a file from the phone");
+            await phone.SendAsync(new JsonObject { ["t"] = "file", ["id"] = "f1", ["name"] = "../measure-phone.txt", ["size"] = data.Length });
+            await phone.SendAsync(new JsonObject { ["t"] = "chunk", ["id"] = "f1", ["data"] = Convert.ToBase64String(data) });
+            await phone.SendAsync(new JsonObject { ["t"] = "file-end", ["id"] = "f1" });
+            await Until(() => link.LastFile is not null && link.LastClipboard is not null && link.Notifications.Count > 0, TimeSpan.FromSeconds(4));
+            file = link.LastFile;
+            parts.Add($"connected {link.Connected.Contains(id)}, notification: {link.Notifications.FirstOrDefault()?.App}, in center: {host.Notifications.Groups().Any(g => g.AppId.StartsWith("phone:", StringComparison.Ordinal))}");
+            parts.Add($"battery {link.Battery(id)?.Level}, media {link.Media(id)?.Title}, clipboard {link.LastClipboard == "copied on the phone"}");
+            parts.Add($"file: {(file is null ? "none" : Path.GetFileName(file) + " in " + Path.GetFileName(Path.GetDirectoryName(file)) + ", same text " + (File.ReadAllText(file) == "a file from the phone"))}");
+            bool sent = await link.SendMedia(id, "next");
+            var command = await phone.ReceiveAsync();
+            parts.Add($"command to phone: {sent && command?["cmd"]?.GetValue<string>() == "next"}");
+            await phone.SendAsync(new JsonObject { ["t"] = "notif-gone", ["key"] = "m1" });
+            await Until(() => link.Notifications.Count == 0, TimeSpan.FromSeconds(3));
+            parts.Add($"gone: {link.Notifications.Count == 0}");
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: phone", e);
+        }
+        finally
+        {
+            if (id is not null) link.Forget(id);
+            if (file is not null) try { File.Delete(file); } catch (IOException) { }
+            await Task.Delay(300);
+            parts.Add($"forgotten: phones {host.V2.Phones.Count}, key {(id is null ? "-" : SecretStore.Has("phone-" + id) ? "kept" : "gone")}");
+            if (!wasOn) link.Stop();
+            _phone ??= string.Join(", ", parts);
+        }
+    }
 
     /// <summary>
     /// Workspaces: a second one made, switched to, an item taken off its dock, back to the first (the item is there),

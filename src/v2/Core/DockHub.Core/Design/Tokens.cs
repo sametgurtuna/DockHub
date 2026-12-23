@@ -314,6 +314,7 @@ public static class Glyphs
     public const string Note = "\uE70B";
     public const string Currency = "\uE8C7";
     public const string Microphone = "\uE720";
+    public const string Phone = "\uE8EA";
     public const string Music = "\uE8D6";
     public const string ChevronLeft = "\uE76B";
     public const string ChevronRight = "\uE76C";

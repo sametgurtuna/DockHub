@@ -173,6 +173,12 @@ public sealed class PhoneHub(IPhoneKeys keys, string pcName)
     public void Forget(string id)
     {
         keys.Set(id, null);
+        Disconnect(id);
+    }
+
+    /// <summary>Closes a phone's link (it may connect again).</summary>
+    public void Disconnect(string id)
+    {
         SecureLink? link;
         lock (_gate)
         {

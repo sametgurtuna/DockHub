@@ -113,6 +113,9 @@ public sealed class V2Settings
     /// <summary>The workspace in use; its items are the ones in config.json, so 1.x sees the dock as it is now.</summary>
     public string? ActiveWorkspace { get; set; }
 
+    /// <summary>Voice commands: off until turned on (Windows' speech recognition may use Microsoft's online service).</summary>
+    public bool VoiceEnabled { get; set; }
+
     /// <summary>The phone link (off until turned on): DockHub listens on the local network only while it's on.</summary>
     public bool PhoneEnabled { get; set; }
 

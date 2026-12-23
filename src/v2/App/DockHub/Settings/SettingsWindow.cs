@@ -483,7 +483,7 @@ internal sealed partial class SettingsWindow
         p.Children.Add(Row(Strings.WinNumbers, Strings.WinNumbersHint, Toggle(Shared.WinNumberHotkeys, on => Shared.WinNumberHotkeys = on)));
         // The shortcuts, shared with 1.x: click, then press the keys (Backspace turns one off, Esc keeps it).
         p.Children.Add(new TextBlock { Text = Strings.ShortcutHint, Opacity = 0.7, Margin = new Thickness(2, 12, 0, 4), TextWrapping = TextWrapping.Wrap });
-        foreach (var action in DockHub.Core.Input.HotkeyActions.All)
+        foreach (var action in DockHub.Core.Input.HotkeyActions.All.Where(a => a.Id != DockHub.Core.Input.HotkeyActions.Voice || _host.V2.VoiceEnabled))
             p.Children.Add(Row(Strings.ShortcutName(action.Id), null, ShortcutRecorder(action.Id)));
 
         // 1.x's drag zones: on or off, and a layout for each display.
@@ -534,6 +534,14 @@ internal sealed partial class SettingsWindow
     {
         p.Children.Add(Header(Strings.PageAssistant));
         p.Children.Add(Row(Strings.AssistantOn, Strings.AssistantOnHint, Toggle(Shared.AssistantEnabled, on => Shared.AssistantEnabled = on)));
+        p.Children.Add(Row(Strings.VoiceOn, Strings.VoiceOnHint, Toggle(_host.V2.VoiceEnabled, on =>
+        {
+            _host.ChangeV2(v => v.VoiceEnabled = on);
+            _host.Dock.RefreshHotkeys();
+            _host.Ui.TryEnqueue(Build);
+        })));
+        if (_host.V2.VoiceEnabled)
+            p.Children.Add(Row(Strings.ShortcutName("voice"), Strings.VoiceExamples, ShortcutRecorder(DockHub.Core.Input.HotkeyActions.Voice)));
         if (!Shared.AssistantEnabled) return;
         var provider = Shared.AssistantProvider;
         p.Children.Add(Row(Strings.AssistantProviderLabel, null, Choice(provider,

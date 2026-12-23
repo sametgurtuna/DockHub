@@ -154,6 +154,7 @@ internal static class Strings
         "toggle-auto-hide" => T("Turn auto-hide on or off", "Otomatik gizlemeyi aç ya da kapat"),
         "control-center" => T("Open the control center", "Kontrol merkezini aç"),
         "open-launcher" => T("Open the Start menu to search", "Aramak için Başlat menüsünü aç"),
+        "voice" => T("Speak a command", "Sesli komut ver"),
         "snap-left" => T("Window to the left", "Pencere sola"),
         "snap-right" => T("Window to the right", "Pencere sağa"),
         "snap-maximize" => T("Maximize the window", "Pencereyi ekranı kaplat"),
@@ -491,6 +492,28 @@ internal static class Strings
     public static string Clear => T("Clear", "Temizle");
     public static string ShowLess => T("Show less", "Daha az göster");
     public static string ShowMore(int n) => T($"{n} more", $"{n} tane daha");
+    public static string VoiceOn => T("Voice commands", "Sesli komut");
+    public static string VoiceOnHint => T("Off by default. Listens only after the shortcut or the microphone button, for one sentence, with Windows' speech recognition. Windows' online speech recognition sends what you say to Microsoft; DockHub keeps no sound.",
+        "Varsayılan olarak kapalı. Yalnızca kısayola ya da mikrofon düğmesine basınca, tek bir cümle için Windows'un konuşma tanımasıyla dinler. Windows'un çevrimiçi konuşma tanıması söylediklerinizi Microsoft'a gönderir; DockHub hiçbir ses saklamaz.");
+    public static string VoiceExamples => T("For example: open Spotify, volume 30, next song, dark mode, take a note, search for invoice. Anything else is searched for.",
+        "Örneğin: Spotify'ı aç, sesi 30 yap, sonraki şarkı, koyu tema, not al, fatura ara. Başka her şey aranır.");
+    public static string VoiceSpeak => T("Speak", "Konuş");
+    public static string VoiceListening => T("Listening…", "Dinliyorum…");
+    public static string VoiceNothing => T("Didn't hear anything. Type, or try again.", "Bir şey duyulmadı. Yazın ya da yeniden deneyin.");
+    public static string VoicePrivacy => T("Turn on Windows Settings > Privacy > Speech first.", "Önce Windows Ayarlar > Gizlilik > Konuşma'yı açın.");
+    public static string VoiceMicrophone => T("The microphone can't be used. See Windows Settings > Privacy > Microphone.", "Mikrofon kullanılamıyor. Windows Ayarlar > Gizlilik > Mikrofon'a bakın.");
+    public static string VoiceFailed => T("Speech recognition didn't work. Type instead.", "Konuşma tanıma çalışmadı. Yazabilirsiniz.");
+    public static string VoiceOpened(string app) => T($"Opened {app}", $"{app} açıldı");
+    public static string VoiceVolume(int percent) => T($"Volume {percent}%", $"Ses %{percent}");
+    public static string VoiceMuted => T("Sound off", "Ses kapalı");
+    public static string VoiceUnmuted => T("Sound on", "Ses açık");
+    public static string VoiceMedia => T("Done", "Tamam");
+    public static string VoiceNoPlayer => T("Nothing is playing", "Çalan bir şey yok");
+    public static string VoiceDark => T("Dark mode", "Koyu tema");
+    public static string VoiceLight => T("Light mode", "Açık tema");
+    public static string VoiceHides => T("The dock hides by itself", "Dock kendiliğinden gizleniyor");
+    public static string VoiceStays => T("The dock stays", "Dock hep açık");
+    public static string VoiceNoted => T("Note added", "Not eklendi");
     public static string PagePhone => T("Phone", "Telefon");
     public static string PhoneIntro => T("Pair your Android phone with DockHub: its notifications come to the notification center and the notch, what it plays shows in the notch, copied text and shared files come to this PC, and the PC can send its clipboard, control the phone's player or make it ring. Everything stays on your local network: DockHub listens only there while this is on, and uses no server or cloud.",
         "Android telefonunuzu DockHub ile eşleştirin: bildirimleri bildirim merkezine ve çentiğe gelir, çaldığı çentikte görünür, kopyaladığınız yazılar ve paylaştığınız dosyalar bu bilgisayara gelir; bilgisayar da panosunu gönderebilir, telefondaki oynatıcıyı yönetebilir ya da telefonu çaldırabilir. Hepsi yerel ağınızda kalır: bu açıkken DockHub yalnızca orada dinler, sunucu ya da bulut kullanmaz.");

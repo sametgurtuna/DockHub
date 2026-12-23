@@ -163,6 +163,34 @@ internal sealed class StartMenuWindow
         else _search.Text = text;
     }
 
+    // ---------------------------------------------------------------- Voice
+
+    private Action? _stopVoice;
+
+    public bool IsClosed => _closed;
+
+    /// <summary>What the search box says when empty (the measurement reads it).</summary>
+    public string VoiceLine => _search.PlaceholderText;
+
+    public bool HasText => _search.Text.Length > 0;
+
+    /// <summary>What the empty search box says while listening (and afterwards, when nothing came of it); null: as usual.</summary>
+    public void SetVoice(string? line, Action? stop)
+    {
+        _stopVoice = stop;
+        if (!_closed) _search.PlaceholderText = line ?? (_chat ? Strings.AskFollowUp : Strings.SearchApps);
+    }
+
+    /// <summary>The words so far, from the recognizer's own thread.</summary>
+    public void Heard(string words) => _host.Ui.TryEnqueue(() =>
+    {
+        if (!_closed && _stopVoice is not null) _search.PlaceholderText = words + "…";
+    });
+
+    public void AskAloud(string question) => Ask(question);
+
+    public void AddSpokenNote(string text) => AddNote(text);
+
     /// <summary>The apps once read (the measurement waits for them).</summary>
     public static Task<IReadOnlyList<StartApp>> AppsAsync() => s_loading ?? Load();
 
@@ -216,6 +244,7 @@ internal sealed class StartMenuWindow
     {
         if (_closed) return;
         _closed = true;
+        _stopVoice?.Invoke();
         _dock.PaletteChanged -= OnPaletteChanged;
         _fileTimer.Stop();
         _fileSearch?.Cancel();
@@ -343,6 +372,24 @@ internal sealed class StartMenuWindow
         if (_search.Parent is Grid old) old.Children.Remove(_search);
         searchBox.Children.Add(_search);
         searchBox.Children.Add(searchIcon);
+        if (_host.V2.VoiceEnabled)
+        {
+            _search.Padding = new Thickness(38, 9, 44, 0);
+            var microphone = new Button
+            {
+                Content = _kit.Icon(Glyphs.Microphone, 15, _palette.TextDim),
+                Background = Brushes.Of(0),
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(8),
+                Margin = new Thickness(0, 0, 5, 0),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            ToolTipService.SetToolTip(microphone, Strings.VoiceSpeak);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(microphone, Strings.VoiceSpeak);
+            microphone.Click += (_, _) => _ = _host.Voice.ListenAsync();
+            searchBox.Children.Add(microphone);
+        }
         _root.Children.Add(searchBox);
 
         _scroll.Content = _content;

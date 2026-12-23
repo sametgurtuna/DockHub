@@ -10,9 +10,6 @@ pluginManagement {
             }
         }
     }
-    plugins {
-        id("com.android.application") version "8.7.3"
-    }
 }
 dependencyResolutionManagement {
     repositories {
@@ -29,6 +26,6 @@ dependencyResolutionManagement {
 rootProject.name = "DockHub"
 include(":protocol")
 // The app needs the Android SDK (CI has it); the protocol and its tests build anywhere with a JDK.
-if (System.getenv("ANDROID_HOME") != null || System.getenv("ANDROID_SDK_ROOT") != null || file("local.properties").exists()) {
-    include(":app")
-}
+val android = System.getenv("ANDROID_HOME") != null || System.getenv("ANDROID_SDK_ROOT") != null || file("local.properties").exists()
+gradle.extra["android"] = android
+if (android) include(":app")

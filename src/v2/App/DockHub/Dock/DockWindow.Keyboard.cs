@@ -73,12 +73,19 @@ internal sealed partial class DockWindow
         var actions = HotkeyActions.All;
         for (int i = 0; i < actions.Count; i++)
         {
+            if (actions[i].Id == HotkeyActions.Voice && !_host.V2.VoiceEnabled) continue;
             if (Shared.HotkeyFor(actions[i].Id) is not { } hotkey) continue;
             if (!_hotkeys.Register(HotkeyIdBase + i, hotkey.Modifiers, hotkey.VirtualKey))
                 Log.Warn($"shortcut {hotkey} for {actions[i].Id} is taken by another app");
         }
         UpdateWinNumbers();
     }
+
+    /// <summary>Voice commands were turned on or off: their shortcut comes or goes.</summary>
+    public void RefreshHotkeys() => RegisterHotkeys();
+
+    /// <summary>Where the Start button is on the screen, if the dock has one.</summary>
+    public Windows.Graphics.RectInt32? StartRect => ScreenRectOf(StartId);
 
     private void OnHotkey(int id)
     {
@@ -106,6 +113,9 @@ internal sealed partial class DockWindow
             case HotkeyActions.OpenLauncher:
                 // 1.x's launcher shortcut opens the Start menu, ready to type into (even when the Start button opens Windows').
                 DockHub.Start.StartMenuWindow.Toggle(_host, this, ScreenRectOf(StartId));
+                break;
+            case HotkeyActions.Voice:
+                _ = _host.Voice.ListenAsync();
                 break;
             case var other when HotkeyActions.SnapOf(other) is { } snap:
                 // 1.x's window shortcuts: the window in front (never the dock, which doesn't take focus).

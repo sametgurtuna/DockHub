@@ -81,6 +81,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_notifications is not null) result["notifications"] = _notifications;
             if (_workspaces is not null) result["workspaces"] = _workspaces;
             if (_phone is not null) result["phone"] = _phone;
+            if (_voice is not null) result["voice"] = _voice;
             if (_startMenu is not null) result["startMenu"] = _startMenu;
             if (_assistant is not null) result["assistant"] = _assistant;
             if (_topBar is not null) result["topBar"] = _topBar;
@@ -201,6 +202,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await NotificationsTest();
         await WorkspacesTest();
         await PhoneTest();
+        await VoiceTest();
         await StartMenuTest();
         await AssistantTest();
         await TopBarTest();
@@ -221,7 +223,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 return;
             }
             await Task.Delay(1200);
-            foreach (string page in new[] { "dock", "items", "look", "behavior", "keyboard", "workspaces", "designer", "about" })
+            foreach (string page in new[] { "dock", "items", "look", "behavior", "keyboard", "assistant", "workspaces", "phone", "designer", "about" })
             {
                 window.Show(page);
                 await Task.Delay(700);
@@ -240,7 +242,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 Save("settings-" + page, new Win32.RECT { Left = position.X, Top = position.Y, Right = position.X + size.Width, Bottom = position.Y + size.Height });
             }
             window.Close();
-            _settings = "eight pages shown; designer: " + (_designer ?? "(none)");
+            _settings = "ten pages shown; designer: " + (_designer ?? "(none)");
         }
         catch (Exception e)
         {
@@ -626,6 +628,59 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     private string? _notifications;
 
     private string? _workspaces;
+
+    private string? _voice;
+
+    /// <summary>
+    /// Voice commands without a microphone: sentences as the recognizer would give them are done or searched for, and
+    /// listening on a computer that can't hear says why instead of failing.
+    /// </summary>
+    private async Task VoiceTest()
+    {
+        var parts = new List<string>();
+        bool was = host.V2.VoiceEnabled, hides = host.Shared.AutoHide;
+        try
+        {
+            await host.Voice.ListenAsync();
+            parts.Add($"off: menu {(DockHub.Start.StartMenuWindow.Current is null ? "stays closed" : "opened")}");
+            host.ChangeV2(v => v.VoiceEnabled = true);
+            host.Dock.RefreshHotkeys();
+            foreach (string spoken in new[] { "Hide the dock", "Keep the dock", "bilgisayarı kapat" })
+            {
+                if (DockHub.Start.StartMenuWindow.Open(host, host.Dock, null) is not { } menu) continue;
+                await Task.Delay(500);
+                string? done = await host.Voice.RunAsync(DockHub.Core.Voice.VoiceCommands.Parse(spoken), menu);
+                await Task.Delay(300);
+                parts.Add($"\"{spoken}\": {done ?? "searched"}, auto-hide {host.Shared.AutoHide}");
+                DockHub.Start.StartMenuWindow.Current?.Close();
+                await Task.Delay(400);
+            }
+            var listening = host.Voice.ListenAsync();
+            await Task.Delay(1000);
+            if (DockHub.Start.StartMenuWindow.Current is { } open)
+            {
+                var r = open.Rect;
+                Save("voice", new Win32.RECT { Left = r.X, Top = r.Y, Right = r.X + r.Width, Bottom = r.Y + r.Height });
+            }
+            if (host.Voice.Listening) await host.Voice.ListenAsync();
+            await Task.WhenAny(listening, Task.Delay(8000));
+            parts.Add($"listening ended: {listening.IsCompletedSuccessfully}, said: {DockHub.Start.StartMenuWindow.Current?.VoiceLine}");
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: voice", e);
+        }
+        finally
+        {
+            DockHub.Start.StartMenuWindow.Current?.Close();
+            host.Shared.AutoHide = hides;
+            host.ChangeV2(v => v.VoiceEnabled = was);
+            host.Dock.RefreshHotkeys();
+            _voice = string.Join(", ", parts);
+        }
+        await Task.Delay(500);
+    }
 
     private string? _phone;
 

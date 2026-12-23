@@ -96,6 +96,9 @@ public static class HotkeyActions
     /// <summary>1.x's quick launcher: in 2.0 it opens the Start menu with its search.</summary>
     public const string OpenLauncher = "open-launcher";
 
+    /// <summary>Listens for one spoken sentence. Only registered while voice commands are on (2.0's own setting).</summary>
+    public const string Voice = "voice";
+
     // 1.x's window shortcuts.
     public const string SnapLeft = "snap-left";
     public const string SnapRight = "snap-right";
@@ -129,6 +132,7 @@ public static class HotkeyActions
         new HotkeyAction(SnapNextDisplay, "Ctrl+Alt+Shift+Right"),
         new HotkeyAction(SnapPreviousDisplay, "Ctrl+Alt+Shift+Left"),
         new HotkeyAction(OpenLauncher, "Win+Alt+Space"),
+        new HotkeyAction(Voice, "Win+Alt+V"),
     };
 
     /// <summary>What a window shortcut does with the window in front; null for the dock's own actions.</summary>

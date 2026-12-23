@@ -523,6 +523,10 @@ internal sealed class AppHost
 
     public WorkspaceSwitcher Workspaces => _workspaces ??= new WorkspaceSwitcher(this);
 
+    private DockHub.Voice.VoiceService? _voice;
+
+    public DockHub.Voice.VoiceService Voice => _voice ??= new DockHub.Voice.VoiceService(this);
+
     private PhoneLink? _phone;
 
     /// <summary>The phone link (listens only while the setting is on).</summary>

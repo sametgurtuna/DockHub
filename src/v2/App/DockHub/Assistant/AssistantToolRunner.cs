@@ -78,7 +78,7 @@ internal sealed class AssistantToolRunner(AppHost host)
             {
                 bool dark = AssistantTools.Boolean(args, "dark") ?? true, before = WindowsTheme.IsDark();
                 var theme = Config.Theme;
-                SetDark(dark);
+                SetDark(host, dark);
                 return Ok(dark ? "Dark mode is on." : "Light mode is on.", () =>
                 {
                     WindowsTheme.SetDark(before);
@@ -130,9 +130,9 @@ internal sealed class AssistantToolRunner(AppHost host)
     }
 
     /// <summary>Windows and DockHub dark or light together, as the control center's switch.</summary>
-    private void SetDark(bool dark)
+    internal static void SetDark(AppHost host, bool dark)
     {
         WindowsTheme.SetDark(dark);
-        if (Config.Theme != ThemePreference.System) Config.Theme = dark ? ThemePreference.Dark : ThemePreference.Light;
+        if (host.Shared.Theme != ThemePreference.System) host.Shared.Theme = dark ? ThemePreference.Dark : ThemePreference.Light;
     }
 }

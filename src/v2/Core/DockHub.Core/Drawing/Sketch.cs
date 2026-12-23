@@ -18,6 +18,17 @@ public sealed record SketchStroke(string Color, double Size, bool Marker, IReadO
         return false;
     }
 
+    /// <summary>
+    /// Can the pen have passed this point on its way? Windows' list of the points between two events at times holds one
+    /// from elsewhere, which drew a spike across the sheet.
+    /// </summary>
+    public static bool OnTheWay(double x, double y, double fromX, double fromY, double toX, double toY)
+    {
+        double direct = Math.Sqrt(Math.Pow(toX - fromX, 2) + Math.Pow(toY - fromY, 2));
+        double through = Math.Sqrt(Math.Pow(x - fromX, 2) + Math.Pow(y - fromY, 2)) + Math.Sqrt(Math.Pow(toX - x, 2) + Math.Pow(toY - y, 2));
+        return through <= direct * 1.6 + 16;
+    }
+
     internal static double Distance(double x, double y, double ax, double ay, double bx, double by)
     {
         double dx = bx - ax, dy = by - ay, length = dx * dx + dy * dy;

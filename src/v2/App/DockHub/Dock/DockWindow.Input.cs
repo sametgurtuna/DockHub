@@ -86,10 +86,11 @@ internal sealed partial class DockWindow
 
     public void EndHover()
     {
+        bool was = _pointerOver;
         _pointerOver = false;
         HideLabel();
         UpdatePreview(null);
-        if (AutoHides) ScheduleHide(HideAfter);
+        if (AutoHides && (was || _hideTimer is { IsRunning: false })) ScheduleHide(HideAfter);
         if (_factor.Target == 0 && !_grown) return;
         _factor.Target = 0;
         if (Motion != MotionLevel.Full) _factor.Snap();

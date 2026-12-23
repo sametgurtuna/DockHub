@@ -70,4 +70,14 @@ public class SketchTests
         Assert.NotNull(ViewTree.Validate(View.Pixels(rows, palette, 1.8), out string? error));
         Assert.Null(error);
     }
+
+    [Fact]
+    public void A_point_from_elsewhere_is_not_on_the_way()
+    {
+        Assert.True(SketchStroke.OnTheWay(93, 154, 88, 145, 98, 163));
+        Assert.True(SketchStroke.OnTheWay(150, 40, 100, 0, 200, 0));
+        // Seen on Windows: between two points 20 apart, one 200 away.
+        Assert.False(SketchStroke.OnTheWay(197, -22, 88, 145, 98, 163));
+        Assert.False(SketchStroke.OnTheWay(197, -22, 266, 128, 276, 148));
+    }
 }

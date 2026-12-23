@@ -32,6 +32,7 @@ internal sealed class InkSurface : Canvas
     private Polyline? _line;
     private uint? _pointer;
     private bool _erased;
+    private Windows.Foundation.Point _last;
 
     public InkSurface(Sketch sketch, Pen pen)
     {
@@ -48,6 +49,7 @@ internal sealed class InkSurface : Canvas
             if (!CapturePointer(e.Pointer)) return;
             _pointer = e.Pointer.PointerId;
             _erased = false;
+            _last = at.Position;
             e.Handled = true;
             if (_pen.Erasing || at.Properties.IsEraser) Erase(at.Position);
             else Begin(at.Position);
@@ -56,10 +58,14 @@ internal sealed class InkSurface : Canvas
         {
             if (_pointer != e.Pointer.PointerId) return;
             // Every point since the last event, oldest first: a fast line stays round.
-            foreach (var at in e.GetIntermediatePoints(this).OrderBy(p => p.Timestamp))
+            var now = e.GetCurrentPoint(this).Position;
+            var from = _last;
+            foreach (var at in e.GetIntermediatePoints(this).OrderBy(p => p.Timestamp).Select(p => p.Position).Append(now))
             {
-                if (_line is null) Erase(at.Position);
-                else Continue(at.Position);
+                if (at == _last || !SketchStroke.OnTheWay(at.X, at.Y, from.X, from.Y, now.X, now.Y)) continue;
+                _last = at;
+                if (_line is null) Erase(at);
+                else Continue(at);
             }
             e.Handled = true;
         };

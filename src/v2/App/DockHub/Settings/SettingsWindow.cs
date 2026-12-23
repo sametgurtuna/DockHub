@@ -62,7 +62,7 @@ internal sealed partial class SettingsWindow
             IsSettingsVisible = false,
             IsPaneToggleButtonVisible = false,
             // Room for the longest title: German's "Fokus und Bildschirmzeit", Spanish's screen time.
-            OpenPaneLength = 292,
+            OpenPaneLength = 300,
             Content = _scroll,
         };
         foreach (var (tag, text, glyph) in new[]

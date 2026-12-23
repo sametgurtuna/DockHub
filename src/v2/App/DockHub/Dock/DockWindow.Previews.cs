@@ -97,11 +97,13 @@ internal sealed partial class DockWindow
 
     public void HidePreview()
     {
+        bool shown = PreviewShown;
         _previewTimer?.Stop();
         _previewNext = null;
         _previewFor = null;
         _preview?.Hide();
-        if (AutoHides && !_pointerOver) ScheduleHide(HideAfter);
+        // Only a preview that was there held the dock: called with none, it would put the hiding off again and again.
+        if (shown && AutoHides && !_pointerOver) ScheduleHide(HideAfter);
     }
 
     private void OnPreviewUsed(nint handle, bool closed)

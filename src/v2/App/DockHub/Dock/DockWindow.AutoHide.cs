@@ -27,8 +27,11 @@ internal sealed partial class DockWindow
 
     public bool Hidden => _hidden;
 
+    /// <summary>How often hiding was put off or planned (measurement).</summary>
+    public int HideAsked { get; private set; }
+
     /// <summary>What keeps the dock shown now (measurement).</summary>
-    public string KeptBy => $"hides {AutoHides}, menu {!_noActivate}, pointer {_pointerOver}, preview {PreviewShown}, timer {_hideTimer?.IsRunning}";
+    public string KeptBy => $"hides {AutoHides}, menu {!_noActivate}, pointer {_pointerOver}, preview {PreviewShown}, timer {_hideTimer?.IsRunning}, planned {HideAsked} times";
 
     private bool AutoHides => _surface.AutoHide && !_fullscreenHidden;
 
@@ -70,6 +73,7 @@ internal sealed partial class DockWindow
         if (_hideTimer is null || !AutoHides) return;
         _hideTimer.Stop();
         _hideTimer.Interval = after;
+        HideAsked++;
         _hideTimer.Start();
     }
 

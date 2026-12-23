@@ -169,6 +169,11 @@ internal sealed class AppHost
 
     private DockHub.Assistant.AssistantService? _assistant;
 
+    /// <summary>1.x's launcher plugins, in the Start menu's search; none runs before it is used.</summary>
+    public DockHub.Plugins.PluginService Plugins => _plugins ??= new DockHub.Plugins.PluginService(this);
+
+    private DockHub.Plugins.PluginService? _plugins;
+
     private Radios? _radios;
 
     /// <summary>What plays: one reader for the notch and the control center, made when one of them first needs it.</summary>
@@ -867,6 +872,7 @@ internal sealed class AppHost
             Log.Error("focus and stage stop", e);
         }
         _sync?.Stop();
+        _plugins?.StopAll();
         SaveNow();
         Emergency();
         DragZones?.Dispose();

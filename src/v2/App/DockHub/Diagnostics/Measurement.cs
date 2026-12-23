@@ -85,6 +85,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_desktop is not null) result["desktopWidgets"] = _desktop;
             if (_routines is not null) result["routines"] = _routines;
             if (_extras is not null) result["extras"] = _extras;
+            if (_plugins is not null) result["plugins"] = _plugins;
             if (_tour is not null) result["tour"] = _tour;
             if (_voice is not null) result["voice"] = _voice;
             if (_startMenu is not null) result["startMenu"] = _startMenu;
@@ -1738,6 +1739,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await DragZonesTest();
         await RoutinesTest();
         await ExtrasTest();
+        await PluginTest();
         foreach (var process in started)
         {
             try
@@ -1759,6 +1761,62 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             // Notepad may still hold it for a moment; it is in the temp folder.
         }
         await Task.Delay(1500);
+    }
+
+    private string? _plugins;
+
+    /// <summary>A shipped launcher plugin from the Start menu: found by name, opened by its alias, a list and an action.</summary>
+    private async Task PluginTest()
+    {
+        var parts = new List<string>();
+        try
+        {
+            parts.Add($"{host.Plugins.Catalog.All.Count} plugins, web view before: {DockHub.Web.WebViews.Used}");
+            if (DockHub.Start.StartMenuWindow.Open(host, host.Dock, null) is not { } menu)
+            {
+                _plugins = "the menu didn't open";
+                return;
+            }
+            menu.Search("colors");
+            await Task.Delay(300);
+            parts.Add("found: " + menu.Shown.Contains("Colors"));
+            var clock = Stopwatch.StartNew();
+            menu.Search("color #3478F6");
+            await Until(() => menu.PluginRows.Count > 0 || menu.PluginShows == DockHub.Core.Plugins.PluginViewKind.Problem, TimeSpan.FromSeconds(25));
+            parts.Add($"{menu.PluginMode} after {clock.ElapsedMilliseconds} ms: {menu.PluginShows} {string.Join(" / ", menu.PluginRows)}{(menu.PluginRows.Count == 0 ? menu.ChatText : "")}");
+            await Task.Delay(400);
+            ShotScreen("start-plugin");
+            menu.Close();
+            if (DockHub.Start.StartMenuWindow.Open(host, host.Dock, null) is { } second)
+            {
+                clock.Restart();
+                second.Search("dev hello");
+                await Until(() => second.PluginRows.Count > 0 || second.PluginShows == DockHub.Core.Plugins.PluginViewKind.Problem, TimeSpan.FromSeconds(25));
+                parts.Add($"{second.PluginMode} after {clock.ElapsedMilliseconds} ms: {second.PluginRows.Count} rows, first {second.PluginRows.FirstOrDefault()}");
+                second.Close();
+            }
+            parts.Add($"running {host.Plugins.Running}");
+            if (Settings.SettingsWindow.Open(host, "plugins") is { } settings)
+            {
+                await Until(() => settings.PluginsShown.Store > 0, TimeSpan.FromSeconds(8));
+                await Task.Delay(700);
+                parts.Add($"page: {settings.PluginsShown.Installed} installed, {settings.PluginsShown.Store} in the store");
+                ShotScreen("settings-plugins");
+                settings.Close();
+            }
+            host.Plugins.StopAll();
+            parts.Add($"stopped, running {host.Plugins.Running}");
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: plugins", e);
+        }
+        finally
+        {
+            DockHub.Start.StartMenuWindow.Current?.Close();
+        }
+        _plugins = string.Join("; ", parts);
     }
 
     private string? _extras;

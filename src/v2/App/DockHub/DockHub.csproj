@@ -20,6 +20,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Windows\DockHub.UI\DockHub.UI.csproj" />
     <Content Include="Assets\DockHub.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- The launcher plugins DockHub ships, the same as 1.x's. -->
+    <Content Include="..\..\..\..\plugins\*\**" LinkBase="Plugins" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- The app's resource index (DockHub.pri, with WinUI's control styles merged in) is built next to the exe but
        dotnet publish leaves it out of an unpackaged app: without it menus can't find their styles. -->

@@ -26,5 +26,21 @@
   "New incognito window": "Neues Inkognito-Fenster",
   "New private window": "Neues privates Fenster",
   "Pictures": "Bilder",
-  "Saves how the dock looks now as a theme file. To add it to the store, open a pull request in the themes folder of DockHub's repository.": "Speichert das aktuelle Aussehen des Docks als Designdatei. Für den Store öffne einen Pull Request im Ordner themes des DockHub-Repositorys."
+  "Saves how the dock looks now as a theme file. To add it to the store, open a pull request in the themes folder of DockHub's repository.": "Speichert das aktuelle Aussehen des Docks als Designdatei. Für den Store öffne einen Pull Request im Ordner themes des DockHub-Repositorys.",
+  "\"{0}\" is not a host name.": "\"{0}\" ist kein Hostname.",
+  "A plugin has 1 to {0} commands.": "Ein Plugin hat 1 bis {0} Befehle.",
+  "Install from file…": "Aus Datei installieren…",
+  "Plugin store": "Plugin-Store",
+  "Plugins": "Plugins",
+  "Plugins add commands to the Start menu's search. Type a command's name, or its short name and a space.": "Plugins fügen der Suche im Startmenü Befehle hinzu. Gib den Namen eines Befehls ein oder sein Kürzel und ein Leerzeichen.",
+  "Plugins need the Microsoft Edge WebView2 Runtime.": "Plugins benötigen die Microsoft Edge WebView2 Runtime.",
+  "Saved. Type to replace it.": "Gespeichert. Zum Ersetzen neu eingeben.",
+  "The alias \"{0}\" must be 1 to 12 lower-case letters or digits.": "Das Kürzel \"{0}\" muss aus 1 bis 12 Kleinbuchstaben oder Ziffern bestehen.",
+  "The command \"{0}\" has mode \"{1}\"; use view or action.": "Der Befehl \"{0}\" hat den Modus \"{1}\"; verwende view oder action.",
+  "The command \"{0}\" needs a title of up to 60 characters.": "Der Befehl \"{0}\" braucht einen Titel mit höchstens 60 Zeichen.",
+  "The command id \"{0}\" is invalid or repeated.": "Die Befehls-ID \"{0}\" ist ungültig oder doppelt.",
+  "The file \"{0}\" is outside the plugin's folder.": "Die Datei \"{0}\" liegt außerhalb des Plugin-Ordners.",
+  "The secret couldn't be saved.": "Der geheime Wert konnte nicht gespeichert werden.",
+  "The secret setting \"{0}\" can't have a default.": "Die geheime Einstellung \"{0}\" darf keinen Standardwert haben.",
+  "The setting \"{0}\" has an unknown type.": "Die Einstellung \"{0}\" hat einen unbekannten Typ."
 }

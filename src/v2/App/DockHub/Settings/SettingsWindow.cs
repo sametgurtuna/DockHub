@@ -76,6 +76,7 @@ internal sealed partial class SettingsWindow
             ("windows", Strings.L("Windows and scenes"), Glyphs.Windows),
             ("automations", Strings.L("Automations"), Glyphs.Automation),
             ("focus", Strings.L("Focus and screen time"), Glyphs.Focus),
+            ("plugins", Strings.L("Plugins"), Glyphs.Command),
             ("phone", Strings.PagePhone, Glyphs.Phone),
             ("designer", Strings.PageDesigner, Glyphs.Look),
             ("about", Strings.PageAbout, Glyphs.Info),
@@ -106,6 +107,7 @@ internal sealed partial class SettingsWindow
         {
             CloseRoutines();
             CloseLook();
+            ClosePlugins();
             _host.Phone.Changed -= OnPhoneChanged;
             _host.Updates.Changed -= OnUpdateChanged;
             _host.Tray.Changed -= OnTrayChanged;
@@ -225,6 +227,7 @@ internal sealed partial class SettingsWindow
                 "windows" => Strings.L("Windows and scenes"),
                 "automations" => Strings.L("Automations"),
                 "focus" => Strings.L("Focus and screen time"),
+                "plugins" => Strings.L("Plugins"),
                 "phone" => Strings.PagePhone,
                 "about" => Strings.PageAbout,
                 _ => Strings.PageDock,
@@ -250,6 +253,9 @@ internal sealed partial class SettingsWindow
                 break;
             case "workspaces":
                 WorkspacesPage(panel);
+                break;
+            case "plugins":
+                PluginsPage(panel);
                 break;
             case "windows":
                 WindowsPage(panel);

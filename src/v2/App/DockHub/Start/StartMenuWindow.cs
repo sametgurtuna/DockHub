@@ -31,7 +31,7 @@ namespace DockHub.Start;
 /// for the run and read again each time the menu opens, so an app installed meanwhile turns up.
 /// </para>
 /// </summary>
-internal sealed class StartMenuWindow
+internal sealed partial class StartMenuWindow
 {
     private const double PanelWidth = 560, PanelHeight = 640, Pad = 16, FooterHeight = 56;
     private const int PinnedColumns = 6, FrequentCount = 6, SuggestedCount = 4, RecentCount = 6;
@@ -372,6 +372,9 @@ internal sealed class StartMenuWindow
         if (_search.Parent is Grid old) old.Children.Remove(_search);
         searchBox.Children.Add(_search);
         searchBox.Children.Add(searchIcon);
+        _searchIcon = searchIcon;
+        _pluginChip = PluginChip();
+        searchBox.Children.Add(_pluginChip);
         if (_host.V2.VoiceEnabled)
         {
             _search.Padding = new Thickness(38, 9, 44, 0);
@@ -391,6 +394,7 @@ internal sealed class StartMenuWindow
             searchBox.Children.Add(microphone);
         }
         _root.Children.Add(searchBox);
+        ShowChip();
 
         _scroll.Content = _content;
         _scroll.Padding = new Thickness(Pad, 0, Pad, 8);
@@ -408,6 +412,13 @@ internal sealed class StartMenuWindow
     private void Fill()
     {
         if (_closed) return;
+        // A plugin's mode: what is typed is the plugin's.
+        if (_plugin is not null)
+        {
+            PluginSearch(_search.Text.Trim());
+            return;
+        }
+        if (!_chat && OpenByAlias(_search.Text)) return;
         _content.Children.Clear();
         _results.Clear();
         _selected = 0;
@@ -599,6 +610,7 @@ internal sealed class StartMenuWindow
         new("windows", Strings.SettingsPage(Strings.L("Windows and scenes")), "windows scenes stage manager zones pencereler sahneler sahne yöneticisi bölgeler settings ayarlar dockhub"),
         new("automations", Strings.SettingsPage(Strings.L("Automations")), "automations rules when otomasyon kural settings ayarlar dockhub"),
         new("focus", Strings.SettingsPage(Strings.L("Focus and screen time")), "focus screen time statistics odak ekran süresi istatistik settings ayarlar dockhub"),
+        new("plugins", Strings.SettingsPage(Strings.L("Plugins")), "plugins store extensions eklenti mağaza uzantı settings ayarlar dockhub"),
         new("about", Strings.SettingsPage(Strings.PageAbout), "about version update hakkında sürüm güncelleme dockhub"),
     ];
 
@@ -622,6 +634,7 @@ internal sealed class StartMenuWindow
             yield return new("focus-allow", Strings.L("Allow {0} for 5 minutes", paused), words + " allow izin ver " + paused);
         yield return new("focus-sound", Strings.L("Focus sound"), words + " sound rain café forest noise ses yağmur kafe orman");
         yield return new("stage-manager", Strings.L("Stage manager"), "stage manager windows strip sahne yöneticisi pencereler şerit");
+        foreach (var command in PluginCommands()) yield return command;
     }
 
     private static StartEntry[] FixedCommands() =>
@@ -635,7 +648,8 @@ internal sealed class StartMenuWindow
     /// <summary>A search row: the app's icon or a glyph for its kind, its title, and a second line where it has one.</summary>
     private Border HitRow(StartHit hit)
     {
-        UIElement icon = hit.App is { } app ? Icon(app, 28) : hit.Kind == StartHitKind.File ? FileIcon(hit)
+        var plugin = FindPlugin(hit);
+        UIElement icon = plugin is { } p ? PluginIcon(p.Command.Icon ?? p.Plugin.Icon) : hit.App is { } app ? Icon(app, 28) : hit.Kind == StartHitKind.File ? FileIcon(hit)
             : hit.Kind == StartHitKind.Emoji ? new TextBlock { Text = hit.Target, FontSize = 20, Width = 28, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
             : _kit.Disc(hit.Kind switch
             {
@@ -650,7 +664,7 @@ internal sealed class StartMenuWindow
             }, 28, hit.Kind == StartHitKind.Assistant ? _palette.Accent : _palette.Track, hit.Kind == StartHitKind.Assistant ? null : _palette.Text);
         var title = _kit.Text(hit.Title);
         var lines = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { title } };
-        string? detail = hit.Detail ?? hit.Kind switch
+        string? detail = plugin is { } q ? DetailOf(q.Plugin, q.Command) : hit.Detail ?? hit.Kind switch
         {
             StartHitKind.App => Strings.App,
             StartHitKind.Calculation or StartHitKind.Conversion or StartHitKind.Emoji => Strings.EnterCopies,
@@ -686,6 +700,16 @@ internal sealed class StartMenuWindow
     /// <summary>What a row does: opens it, copies it or runs it. Ctrl+Enter shows a file in its folder.</summary>
     private void Run(StartHit hit, bool reveal)
     {
+        if (_plugin is not null)
+        {
+            RunItem(hit, second: reveal);
+            return;
+        }
+        if (FindPlugin(hit) is { } found)
+        {
+            RunPlugin(found.Plugin, found.Command);
+            return;
+        }
         if (hit.App is { } app)
         {
             Launch(app);
@@ -1154,6 +1178,7 @@ internal sealed class StartMenuWindow
 
     private void OnKey(object sender, KeyRoutedEventArgs e)
     {
+        if (OnPluginKey(e)) return;
         switch (e.Key)
         {
             case VirtualKey.Escape:

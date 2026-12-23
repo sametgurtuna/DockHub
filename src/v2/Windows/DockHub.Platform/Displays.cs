@@ -36,6 +36,14 @@ public static class Displays
         return all.Count > 0 ? all[0] : null;
     }
 
+    /// <summary>The display a point of the screen is on.</summary>
+    public static DisplayInfo? At(int x, int y)
+    {
+        foreach (var d in All())
+            if (x >= d.Bounds.Left && x < d.Bounds.Right && y >= d.Bounds.Top && y < d.Bounds.Bottom) return d;
+        return null;
+    }
+
     /// <summary>The monitor handle of the display a window is on (most of it).</summary>
     public static nint MonitorOf(nint hwnd) => MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
 

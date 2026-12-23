@@ -17,6 +17,13 @@ public static class Phrases
     /// <summary>The text in a language ("en", "tr", "de" or "es"); null when there is no translation.</summary>
     public static string? Find(string code, string english) => Table(code)?.GetValueOrDefault(english);
 
+    /// <summary>The language the app shows, for texts made in this library (why a plugin can't be installed).</summary>
+    public static string Current { get; set; } = "en";
+
+    public static string L(string english) => Get(Current, english);
+
+    public static string L(string english, params object?[] values) => string.Format(System.Globalization.CultureInfo.CurrentCulture, L(english), values);
+
     public static string Get(string code, string english) => Find(code, english) ?? english;
 
     public static IReadOnlyDictionary<string, string>? Table(string code)

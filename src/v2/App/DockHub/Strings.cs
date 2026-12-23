@@ -24,6 +24,7 @@ internal static partial class Strings
             UiLanguage.Spanish => "es",
             _ => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName is "tr" or "de" or "es" ? CultureInfo.CurrentUICulture.TwoLetterISOLanguageName : "en",
         };
+        DockHub.Core.Language.Phrases.Current = Code;
         _turkish = Code == "tr";
     }
 

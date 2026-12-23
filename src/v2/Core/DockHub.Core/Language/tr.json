@@ -26,5 +26,21 @@
   "New incognito window": "Yeni gizli pencere",
   "New private window": "Yeni özel pencere",
   "Pictures": "Resimler",
-  "Saves how the dock looks now as a theme file. To add it to the store, open a pull request in the themes folder of DockHub's repository.": "Dock'un şu anki görünümünü tema dosyası olarak kaydeder. Mağazaya eklemek için DockHub deposunun themes klasörüne pull request aç."
+  "Saves how the dock looks now as a theme file. To add it to the store, open a pull request in the themes folder of DockHub's repository.": "Dock'un şu anki görünümünü tema dosyası olarak kaydeder. Mağazaya eklemek için DockHub deposunun themes klasörüne pull request aç.",
+  "\"{0}\" is not a host name.": "\"{0}\" bir sunucu adı değil.",
+  "A plugin has 1 to {0} commands.": "Bir eklentide 1 ile {0} arası komut olur.",
+  "Install from file…": "Dosyadan yükle…",
+  "Plugin store": "Eklenti mağazası",
+  "Plugins": "Eklentiler",
+  "Plugins add commands to the Start menu's search. Type a command's name, or its short name and a space.": "Eklentiler Başlat menüsünün aramasına komut ekler. Komutun adını ya da kısa adını ve bir boşluk yaz.",
+  "Plugins need the Microsoft Edge WebView2 Runtime.": "Eklentiler için Microsoft Edge WebView2 Runtime gerekir.",
+  "Saved. Type to replace it.": "Kayıtlı. Değiştirmek için yaz.",
+  "The alias \"{0}\" must be 1 to 12 lower-case letters or digits.": "\"{0}\" kısa adı 1 ile 12 arası küçük harf ya da rakam olmalı.",
+  "The command \"{0}\" has mode \"{1}\"; use view or action.": "\"{0}\" komutunun modu \"{1}\"; view ya da action kullan.",
+  "The command \"{0}\" needs a title of up to 60 characters.": "\"{0}\" komutunun en çok 60 karakterlik bir başlığı olmalı.",
+  "The command id \"{0}\" is invalid or repeated.": "\"{0}\" komut kimliği geçersiz ya da tekrarlı.",
+  "The file \"{0}\" is outside the plugin's folder.": "\"{0}\" dosyası eklentinin klasörünün dışında.",
+  "The secret couldn't be saved.": "Gizli değer kaydedilemedi.",
+  "The secret setting \"{0}\" can't have a default.": "\"{0}\" gizli ayarının varsayılanı olamaz.",
+  "The setting \"{0}\" has an unknown type.": "\"{0}\" ayarının türü bilinmiyor."
 }

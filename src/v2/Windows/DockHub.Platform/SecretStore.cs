@@ -102,4 +102,50 @@ public static class SecretStore
             Marshal.FreeHGlobal(blob);
         }
     }
+
+    /// <summary>A secret 1.x kept encrypted for this Windows user (DPAPI, Base64); null when it can't be opened here.</summary>
+    public static string? Unseal(string value)
+    {
+        try
+        {
+            byte[] bytes = Convert.FromBase64String(value);
+            var pinned = GCHandle.Alloc(bytes, GCHandleType.Pinned);
+            try
+            {
+                var input = new Blob { Size = bytes.Length, Data = pinned.AddrOfPinnedObject() };
+                if (!CryptUnprotectData(ref input, 0, 0, 0, 0, 1 /* never ask */, out var output)) return null;
+                try
+                {
+                    var plain = new byte[output.Size];
+                    Marshal.Copy(output.Data, plain, 0, plain.Length);
+                    return Encoding.UTF8.GetString(plain);
+                }
+                finally
+                {
+                    LocalFree(output.Data);
+                }
+            }
+            finally
+            {
+                pinned.Free();
+            }
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Blob
+    {
+        public int Size;
+        public IntPtr Data;
+    }
+
+    [DllImport("crypt32.dll", SetLastError = true)]
+    private static extern bool CryptUnprotectData(ref Blob input, IntPtr description, IntPtr entropy, IntPtr reserved, IntPtr prompt, int flags, out Blob output);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr LocalFree(IntPtr memory);
 }

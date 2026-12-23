@@ -44,6 +44,17 @@ internal sealed partial class DockWindow
         _hideTimer.Tick += (_, _) => HideNow();
     }
 
+    public DockSurface Surface => _surface;
+
+    /// <summary>Focus mode with "hide the dock" started or ended.</summary>
+    public void SetFocusHides(bool hides)
+    {
+        if (_surface.FocusHides == hides) return;
+        bool before = _surface.AutoHide;
+        _surface.FocusHides = hides;
+        if (_surface.AutoHide != before) OnSettingChanged(IsBar ? "topBar.autoHide" : "autoHide");
+    }
+
     /// <summary>Auto-hide turned on or off, or the dock just started with it on.</summary>
     private void ApplyAutoHide(TimeSpan? after = null)
     {

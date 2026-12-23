@@ -56,7 +56,7 @@ internal sealed class WidgetPanelWindow
         presenter.IsMinimizable = false;
         presenter.SetBorderAndTitleBar(false, false);
         _window.AppWindow.SetPresenter(presenter);
-        _window.AppWindow.IsShownInSwitchers = false;
+        _window.AppWindow.HideFromSwitchers();
         WindowStyles.MakeToolWindow(_hwnd);
         WindowStyles.SetActivatable(_hwnd, true);
         _subclass = WndProc;

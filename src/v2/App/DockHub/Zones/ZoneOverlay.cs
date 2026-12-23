@@ -44,7 +44,7 @@ internal sealed class ZoneOverlay
         presenter.IsMinimizable = false;
         presenter.SetBorderAndTitleBar(false, false);
         _window.AppWindow.SetPresenter(presenter);
-        _window.AppWindow.IsShownInSwitchers = false;
+        _window.AppWindow.HideFromSwitchers();
         _window.AppWindow.Title = "DockHub zones";
         WindowStyles.MakeToolWindow(_hwnd);
         _subclass = WndProc;

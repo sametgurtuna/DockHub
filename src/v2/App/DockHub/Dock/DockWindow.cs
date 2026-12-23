@@ -111,7 +111,7 @@ internal sealed partial class DockWindow
         _presenter.IsMinimizable = false;
         _presenter.SetBorderAndTitleBar(false, false);
         Window.AppWindow.SetPresenter(_presenter);
-        Window.AppWindow.IsShownInSwitchers = false;
+        Window.AppWindow.HideFromSwitchers();
         WindowStyles.MakeToolWindow(Hwnd);
         _subclass = WndProc;
         Win32.SetWindowSubclass(Hwnd, _subclass, 1, 0);

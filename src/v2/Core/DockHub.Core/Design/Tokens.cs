@@ -275,6 +275,9 @@ public static class Glyphs
     public const string Items = "\uE71D";
     public const string Look = "\uE790";
     public const string Keyboard = "\uE765";
+    public const string Focus = "\uE71C";
+    public const string Windows = "\uE737";
+    public const string Automation = "\uE945";
     public const string Info = "\uE946";
     public const string Assistant = "\uE99A";
     public const string Wifi = "\uE701";

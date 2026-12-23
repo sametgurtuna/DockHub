@@ -86,7 +86,7 @@ internal sealed class StartMenuWindow
         presenter.IsMinimizable = false;
         presenter.SetBorderAndTitleBar(false, false);
         _window.AppWindow.SetPresenter(presenter);
-        _window.AppWindow.IsShownInSwitchers = false;
+        _window.AppWindow.HideFromSwitchers();
         WindowStyles.MakeToolWindow(_hwnd);
         WindowStyles.SetActivatable(_hwnd, true);
         _subclass = WndProc;
@@ -596,11 +596,35 @@ internal sealed class StartMenuWindow
         new("look", Strings.SettingsPage(Strings.PageLook), "look glass theme color görünüm cam tema renk settings ayarlar dockhub"),
         new("behavior", Strings.SettingsPage(Strings.PageBehavior), "behavior startup taskbar language battery davranış başlangıç görev çubuğu dil pil settings ayarlar dockhub"),
         new("keyboard", Strings.SettingsPage(Strings.PageKeyboard), "keyboard hotkeys shortcuts klavye kısayol settings ayarlar dockhub"),
+        new("windows", Strings.SettingsPage(Strings.L("Windows and scenes")), "windows scenes stage manager zones pencereler sahneler sahne yöneticisi bölgeler settings ayarlar dockhub"),
+        new("automations", Strings.SettingsPage(Strings.L("Automations")), "automations rules when otomasyon kural settings ayarlar dockhub"),
+        new("focus", Strings.SettingsPage(Strings.L("Focus and screen time")), "focus screen time statistics odak ekran süresi istatistik settings ayarlar dockhub"),
         new("about", Strings.SettingsPage(Strings.PageAbout), "about version update hakkında sürüm güncelleme dockhub"),
     ];
 
     /// <summary>A few things DockHub does, by name (1.x's launcher commands that 2.0 has).</summary>
-    private static StartEntry[] Commands() =>
+    private IEnumerable<StartEntry> Commands()
+    {
+        foreach (var command in FixedCommands()) yield return command;
+        // 1.x's launcher: scenes by name ("scene work"), and focus mode.
+        foreach (var scene in _host.Shared.Scenes)
+            yield return new("scene:" + scene.Id, Strings.L("Scene: {0}", scene.Name), "scene desktop windows sahne masaüstü pencereler " + scene.Name);
+        bool focusing = _host.FocusIfStarted?.Manual == true;
+        const string words = "focus mode concentrate do not disturb odak modu odaklan rahatsız etme";
+        if (focusing) yield return new("focus:0", Strings.L("End focus"), words);
+        else
+        {
+            yield return new("focus:-1", Strings.L("Start focus"), words);
+            yield return new("focus:25", Strings.L("Start focus") + " · " + Strings.L("For {0} minutes", 25), words + " 25");
+            yield return new("focus:50", Strings.L("Start focus") + " · " + Strings.L("For {0} minutes", 50), words + " 50");
+        }
+        if (_host.FocusIfStarted?.LastPaused is { } paused)
+            yield return new("focus-allow", Strings.L("Allow {0} for 5 minutes", paused), words + " allow izin ver " + paused);
+        yield return new("focus-sound", Strings.L("Focus sound"), words + " sound rain café forest noise ses yağmur kafe orman");
+        yield return new("stage-manager", Strings.L("Stage manager"), "stage manager windows strip sahne yöneticisi pencereler şerit");
+    }
+
+    private static StartEntry[] FixedCommands() =>
     [
         new("control-center", Strings.ControlCenter, "quick settings wifi bluetooth kontrol merkezi hızlı ayarlar"),
         new("task-manager", Strings.TaskManager, "processes task manager görev yöneticisi işlemler"),
@@ -722,6 +746,23 @@ internal sealed class StartMenuWindow
                 break;
             case "lock":
                 SessionActions.Lock();
+                break;
+            case "stage-manager":
+                _host.Shared.StageManager = !_host.Shared.StageManager;
+                break;
+            case "focus-sound":
+                _host.Focus.Sounds.Toggle();
+                break;
+            case "focus-allow" when _host.FocusIfStarted?.LastPaused is { } paused:
+                _host.Focus.Allow(paused);
+                break;
+            case var scene when scene.StartsWith("scene:", StringComparison.Ordinal):
+                _host.Scenes.Open(scene["scene:".Length..]);
+                break;
+            case var focus when focus.StartsWith("focus:", StringComparison.Ordinal):
+                int minutes = int.Parse(focus["focus:".Length..], System.Globalization.CultureInfo.InvariantCulture);
+                if (minutes == 0) _host.Focus.End();
+                else _host.Focus.Begin(minutes > 0 ? TimeSpan.FromMinutes(minutes) : null);
                 break;
             case "open-notes":
                 if (!File.Exists(NotesFile)) AddNote(null);

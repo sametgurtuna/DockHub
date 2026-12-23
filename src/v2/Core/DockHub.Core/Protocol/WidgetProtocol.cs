@@ -40,6 +40,10 @@ public static class WidgetProtocol
     /// protocol 2: an older dock ignores it.</summary>
     public const string Notify = "notify";
 
+    /// <summary>{ id, name, on }: something a widget is doing that the dock follows (name "focus": a focus session runs).
+    /// Added within protocol 2: an older dock ignores it.</summary>
+    public const string State = "state";
+
     // Dock to host.
 
     /// <summary>{ instances: [{ id, type, variant, settings }], saving }: run exactly these widgets.</summary>

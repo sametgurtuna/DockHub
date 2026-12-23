@@ -35,4 +35,7 @@ public sealed record WidgetSaveEvent(string Id, JsonObject Settings) : HostEvent
 /// <summary>A widget asks for a notification (an alarm, a reminder); the dock shows it.</summary>
 public sealed record WidgetNotifyEvent(string Id, string Title, string Body) : HostEvent;
 
+/// <summary>A widget started or stopped doing something the dock follows ("focus": a focus session).</summary>
+public sealed record WidgetStateEvent(string Id, string Name, bool On) : HostEvent;
+
 public sealed record HostStateEvent(HostState State, string? Reason) : HostEvent;

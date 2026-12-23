@@ -53,7 +53,7 @@ internal sealed class NotificationCenterWindow
         presenter.IsMinimizable = false;
         presenter.SetBorderAndTitleBar(false, false);
         _window.AppWindow.SetPresenter(presenter);
-        _window.AppWindow.IsShownInSwitchers = false;
+        _window.AppWindow.HideFromSwitchers();
         WindowStyles.MakeToolWindow(_hwnd);
         WindowStyles.SetActivatable(_hwnd, true);
         _subclass = (hwnd, msg, wParam, lParam, id, data) => msg == Win32.WM_NCCALCSIZE && wParam != 0 ? 0 : Win32.DefSubclassProc(hwnd, msg, wParam, lParam);

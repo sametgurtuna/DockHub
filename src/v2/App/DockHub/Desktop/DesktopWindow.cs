@@ -67,7 +67,7 @@ internal sealed class DesktopWindow
         presenter.IsMinimizable = false;
         presenter.SetBorderAndTitleBar(false, false);
         _window.AppWindow.SetPresenter(presenter);
-        _window.AppWindow.IsShownInSwitchers = false;
+        _window.AppWindow.HideFromSwitchers();
         WindowStyles.MakeToolWindow(_hwnd);
         _subclass = WndProc;
         Win32.SetWindowSubclass(_hwnd, _subclass, 1, 0);

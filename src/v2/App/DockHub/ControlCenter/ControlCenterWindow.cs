@@ -107,7 +107,7 @@ internal sealed class ControlCenterWindow
         presenter.IsMinimizable = false;
         presenter.SetBorderAndTitleBar(false, false);
         _window.AppWindow.SetPresenter(presenter);
-        _window.AppWindow.IsShownInSwitchers = false;
+        _window.AppWindow.HideFromSwitchers();
         // Not in the taskbar or Alt+Tab, but it takes the focus: it closes when the focus goes elsewhere.
         WindowStyles.MakeToolWindow(_hwnd);
         WindowStyles.SetActivatable(_hwnd, true);
@@ -976,6 +976,7 @@ internal sealed class ControlCenterWindow
         var items = new (string Glyph, string Name, Action Action)[]
         {
             (Glyphs.Screenshot, Strings.Screenshot, () => ShellLaunch.Start("ms-screenclip:")),
+            (Glyphs.Focus, _host.FocusIfStarted?.Manual == true ? Strings.L("End focus") : Strings.L("Focus"), () => _host.Focus.Toggle()),
             (Glyphs.Lock, Strings.Lock, () => LockWorkStation()),
             (Glyphs.Settings, Strings.Settings, () => DockHub.Settings.SettingsWindow.Open(_host)),
             (Glyphs.System, Strings.WindowsSettings, () => ShellLaunch.Start("ms-settings:")),

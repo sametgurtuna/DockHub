@@ -49,7 +49,7 @@ internal sealed class PreviewWindow
         presenter.IsMinimizable = false;
         presenter.SetBorderAndTitleBar(false, false);
         _window.AppWindow.SetPresenter(presenter);
-        _window.AppWindow.IsShownInSwitchers = false;
+        _window.AppWindow.HideFromSwitchers();
         _window.AppWindow.Title = "DockHub";
         WindowStyles.MakeToolWindow(_hwnd);
         _subclass = WndProc;

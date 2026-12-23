@@ -268,6 +268,9 @@ public sealed class WidgetHostClient : IDisposable
                     string body = Text(message, "body") ?? "";
                     raised = new WidgetNotifyEvent(id, title.Length > 80 ? title[..80] : title, body.Length > 240 ? body[..240] : body);
                     break;
+                case WidgetProtocol.State when Text(message, "id") is { } id && Text(message, "name") is { } name:
+                    raised = new WidgetStateEvent(id, name, message["on"] is JsonValue ov && ov.TryGetValue(out bool on) && on);
+                    break;
                 case WidgetProtocol.Save when Text(message, "id") is { } id && message["settings"] is JsonObject settings:
                     raised = new WidgetSaveEvent(id, (JsonObject)settings.DeepClone());
                     UpdateRunSettings(id, settings);

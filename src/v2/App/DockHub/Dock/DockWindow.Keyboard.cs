@@ -78,8 +78,19 @@ internal sealed partial class DockWindow
             if (!_hotkeys.Register(HotkeyIdBase + i, hotkey.Modifiers, hotkey.VirtualKey))
                 Log.Warn($"shortcut {hotkey} for {actions[i].Id} is taken by another app");
         }
+        _extraHotkeys = _host.ExtraHotkeys();
+        for (int i = 0; i < _extraHotkeys.Count; i++)
+        {
+            var (name, hotkey, _) = _extraHotkeys[i];
+            if (!_hotkeys.Register(ExtraHotkeyBase + i, hotkey.Modifiers, hotkey.VirtualKey))
+                Log.Warn($"shortcut {hotkey} for {name} is taken by another app");
+        }
         UpdateWinNumbers();
     }
+
+    /// <summary>The shortcuts of scenes and automations.</summary>
+    private IReadOnlyList<(string Name, Hotkey Hotkey, Action Run)> _extraHotkeys = Array.Empty<(string, Hotkey, Action)>();
+    private const int ExtraHotkeyBase = HotkeyIdBase + 0x100;
 
     /// <summary>Voice commands were turned on or off: their shortcut comes or goes.</summary>
     public void RefreshHotkeys() => RegisterHotkeys();
@@ -89,6 +100,11 @@ internal sealed partial class DockWindow
 
     private void OnHotkey(int id)
     {
+        if (id >= ExtraHotkeyBase)
+        {
+            if (id - ExtraHotkeyBase < _extraHotkeys.Count) _extraHotkeys[id - ExtraHotkeyBase].Run();
+            return;
+        }
         int index = id - HotkeyIdBase;
         if (index < 0 || index >= HotkeyActions.All.Count) return;
         switch (HotkeyActions.All[index].Id)
@@ -116,6 +132,12 @@ internal sealed partial class DockWindow
                 break;
             case HotkeyActions.DesktopWidgets:
                 _host.Desktop?.Toggle();
+                break;
+            case HotkeyActions.StageManager:
+                Shared.StageManager = !Shared.StageManager;
+                break;
+            case HotkeyActions.FocusMode:
+                _host.Focus.Toggle();
                 break;
             case HotkeyActions.Voice:
                 _ = _host.Voice.ListenAsync();

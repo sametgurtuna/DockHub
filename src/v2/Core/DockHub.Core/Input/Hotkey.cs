@@ -102,6 +102,10 @@ public static class HotkeyActions
     /// <summary>1.x's: the widgets on the desktop over the windows, and back.</summary>
     public const string DesktopWidgets = "desktop-widgets";
 
+    public const string StageManager = "stage-manager";
+
+    public const string FocusMode = "focus-mode";
+
     // 1.x's window shortcuts.
     public const string SnapLeft = "snap-left";
     public const string SnapRight = "snap-right";
@@ -136,6 +140,8 @@ public static class HotkeyActions
         new HotkeyAction(SnapPreviousDisplay, "Ctrl+Alt+Shift+Left"),
         new HotkeyAction(OpenLauncher, "Win+Alt+Space"),
         new HotkeyAction(DesktopWidgets, "Win+Alt+W"),
+        new HotkeyAction(StageManager, null),
+        new HotkeyAction(FocusMode, null),
         new HotkeyAction(Voice, "Win+Alt+V"),
     };
 

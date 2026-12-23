@@ -186,6 +186,7 @@ public sealed class FocusWidget : Widget
     private int _session = 1;
     private DateTime? _endsAt;
     private TimeSpan? _pausedAt;
+    private bool _reported;
 
     private int FocusMinutes => Math.Clamp(Context.Settings.GetInt("focusMinutes", 25), 1, 180);
     private int BreakMinutes => Math.Clamp(Context.Settings.GetInt("breakMinutes", 5), 1, 60);
@@ -208,7 +209,13 @@ public sealed class FocusWidget : Widget
     private void Tick()
     {
         if (_endsAt is null) return;
-        if (Remaining <= TimeSpan.Zero) Next(AutoStart);
+        if (Remaining <= TimeSpan.Zero)
+        {
+            bool rest = !_break;
+            Next(AutoStart);
+            Context.Notify(rest ? T("Focus session over", "Odak oturumu bitti") : T("Break over", "Mola bitti"),
+                rest ? T("Time for a break.", "Mola zamanı.") : T("Back to focus.", "Odağa dönme zamanı."));
+        }
         Render();
     }
 
@@ -263,6 +270,8 @@ public sealed class FocusWidget : Widget
 
     private void Render()
     {
+        bool focusing = _endsAt is not null && !_break;
+        if (focusing != _reported) Context.Report("focus", _reported = focusing);
         var remaining = Remaining;
         double done = 1 - remaining.TotalSeconds / Length.TotalSeconds;
         string tone = _break ? "good" : "accent";

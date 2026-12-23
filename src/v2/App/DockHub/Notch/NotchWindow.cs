@@ -132,7 +132,7 @@ internal sealed class NotchWindow
         presenter.IsMinimizable = false;
         presenter.SetBorderAndTitleBar(false, false);
         _window.AppWindow.SetPresenter(presenter);
-        _window.AppWindow.IsShownInSwitchers = false;
+        _window.AppWindow.HideFromSwitchers();
         _window.AppWindow.Title = "DockHub notch";
         WindowStyles.MakeToolWindow(_hwnd);
         _subclass = WndProc;
@@ -903,6 +903,12 @@ internal sealed class NotchWindow
             : notice.Percent is not { } percent ? ""
             : notice.Left is { } left ? $"{Strings.Percent(percent)} · {Strings.TimeLeft(left)}"
             : Strings.Percent(percent);
+        // Focus mode: it waits, and is listed when focus ends.
+        if (_host.FocusIfStarted is { HoldsNotifications: true } focus)
+        {
+            focus.Hold(detail.Length > 0 ? $"{title}: {detail}" : title);
+            return;
+        }
         ShowActivity(new Activity(notice.Glyph, title, detail, notice.Percent / 100.0));
     }
 

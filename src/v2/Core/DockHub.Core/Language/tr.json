@@ -1,0 +1,21 @@
+{
+  "Allow for 5 minutes": "5 dakika izin ver",
+  "Allow {0} for 5 minutes": "{0} için 5 dakika izin ver",
+  "Also from the control center, the Start menu's search, a shortcut or an automation.": "Kontrol merkezinden, Başlat menüsünün aramasından, bir kısayolla ya da otomasyonla da başlar.",
+  "Days in a row: {0} · longest: {1}": "Arka arkaya gün: {0} · en uzun: {1}",
+  "Do": "Yap",
+  "Executable name, for example steam or cs2.": "Çalıştırılabilir dosyanın adı, örneğin steam ya da cs2.",
+  "Executable names, separated by commas, for example discord, steam. Their windows are minimized when they come to the front.": "Çalıştırılabilir dosya adları, virgülle ayrılmış, örneğin discord, steam. Öne geldiklerinde pencereleri küçültülür.",
+  "For example, switch back to the workspace you had, or set the volume back.": "Örneğin önceki çalışma alanına döner ya da sesi eski haline getirir.",
+  "Keeps the open apps, their displays and places. Opening the scene later starts what isn't running and puts every window back. Also from the Start menu's search: type scene.": "Açık uygulamaları, ekranlarını ve yerlerini saklar. Sahneyi sonra açınca çalışmayanlar başlar, her pencere yerine döner. Başlat menüsünün aramasından da: sahne yaz.",
+  "Make a workspace first in Settings › Workspaces.": "Önce Ayarlar › Çalışma alanları'nda bir çalışma alanı oluştur.",
+  "Only if": "Yalnızca şu durumda",
+  "Scene: {0}": "Sahne: {0}",
+  "Switch to a workspace": "Bir çalışma alanına geç",
+  "What the notch would show (other apps' notifications, device notices) waits until focus ends, then the notch lists it. Alarms and reminders still ring. Windows' own notifications follow Do Not Disturb.": "Çentiğin göstereceği şeyler (diğer uygulamaların bildirimleri, aygıt bildirimleri) odak bitene kadar bekler, sonra çentik onları listeler. Alarmlar ve hatırlatıcılar yine çalar. Windows'un kendi bildirimleri Rahatsız Etme'ye uyar.",
+  "When": "Ne zaman",
+  "White noise, rain, a café or a forest, made by DockHub as it plays, so it never repeats.": "Beyaz gürültü, yağmur, kafe ya da orman; DockHub çalarken üretir, bu yüzden hiç tekrarlamaz.",
+  "Yes, delete it": "Evet, sil",
+  "a workspace that is gone": "silinmiş bir çalışma alanı",
+  "{0} of {1} this week": "Bu hafta {0} / {1}"
+}

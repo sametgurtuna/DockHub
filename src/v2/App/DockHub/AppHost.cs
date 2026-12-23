@@ -235,6 +235,8 @@ internal sealed class AppHost
         if (V2.Workspaces.Any(w => w.DesktopId is not null)) _ui.TryEnqueue(DispatcherQueuePriority.Low, () => Workspaces.Sync());
         // The phone link: only when the user turned it on.
         if (V2.PhoneEnabled) _ui.TryEnqueue(DispatcherQueuePriority.Low, () => Phone.Apply());
+        // Stage manager, automations and screen time, where they are used: once the open windows are known.
+        _ui.TryEnqueue(DispatcherQueuePriority.Low, SyncRoutines);
         // The other displays' docks come after the first frame; they follow the displays from then on.
         _ui.TryEnqueue(DispatcherQueuePriority.Low, SyncSecondaryDocks);
         Dock.DisplaysChanged += SyncSecondaryDocks;
@@ -352,6 +354,20 @@ internal sealed class AppHost
             case "hideWindowsVolumeOsd":
                 if (!Shared.HideWindowsVolumeOsd) VolumeOsd.Restore();
                 break;
+            case "scenes":
+                Dock.OnSettingChanged("hotkeys");
+                break;
+            case "automations":
+                SyncRoutines();
+                Dock.OnSettingChanged("hotkeys");
+                break;
+            case "stageManager" or "screenTime":
+                SyncRoutines();
+                break;
+            case "focusModeWithTimer" or "focusBlockedApps" or "focusBlockedSites" or "focusKeepNotifications" or "focusHideDock"
+                or "focusSound" or "focusSoundVolume" or "focusSoundManual" or "focusWeeklyGoal":
+                _focus?.OnSettingChanged(name);
+                break;
             case "notchLyricsOff":
                 Notch?.OnLyricsSettingChanged();
                 break;
@@ -456,7 +472,10 @@ internal sealed class AppHost
         }
         // Widgets move between docks, and running apps are split by display only while several docks exist.
         if (changed)
+        {
             foreach (var dock in Docks) dock.SyncItems();
+            _focus?.HideDocks();
+        }
     }
 
     /// <summary>Opens the top bar, or closes it, as 1.x's setting says; the dock takes back or gives up its widgets.</summary>
@@ -560,6 +579,52 @@ internal sealed class AppHost
         if (_desktop is null && !Shared.Items.Any(DockHub.Core.Desktop.DesktopStacks.IsOnDesktop)) return;
         _desktop ??= new DockHub.Desktop.DesktopWidgets(this);
         _desktop.Sync();
+    }
+
+    private Focus.FocusMode? _focus;
+
+    /// <summary>1.x's focus mode, with its statistics and sounds; made the first time something needs it.</summary>
+    public Focus.FocusMode Focus => _focus ??= new Focus.FocusMode(this);
+
+    public Focus.FocusMode? FocusIfStarted => _focus;
+
+    private Focus.ScreenTime? _screenTime;
+
+    public Focus.ScreenTime ScreenTime => _screenTime ??= new Focus.ScreenTime(this);
+
+    private Scenes.SceneRunner? _scenes;
+
+    public Scenes.SceneRunner Scenes => _scenes ??= new Scenes.SceneRunner(this);
+
+    private Scenes.StageManager? _stage;
+
+    public Scenes.StageManager Stage => _stage ??= new Scenes.StageManager(this);
+
+    private Automations.AutomationRunner? _automations;
+
+    public Automations.AutomationRunner Automations => _automations ??= new Automations.AutomationRunner(this);
+
+    /// <summary>Starts what these settings ask for; nothing is made while there is no rule, stage or screen time.</summary>
+    private void SyncRoutines()
+    {
+        if (_exiting) return;
+        if (_stage is not null || Shared.StageManager) Stage.Sync();
+        if (_screenTime is not null || Shared.ScreenTime) ScreenTime.Apply();
+        if (_automations is not null || Shared.Automations.Count > 0) Automations.Sync();
+    }
+
+    /// <summary>The shortcuts of scenes and automations, for the dock to register with its own.</summary>
+    public IReadOnlyList<(string Name, Core.Input.Hotkey Hotkey, Action Run)> ExtraHotkeys()
+    {
+        var list = new List<(string, Core.Input.Hotkey, Action)>();
+        foreach (var scene in Shared.Scenes)
+            if (Core.Input.Hotkey.Parse(scene.Hotkey) is { } hotkey)
+            {
+                string id = scene.Id;
+                list.Add(("scene " + scene.Name, hotkey, () => Scenes.Open(id)));
+            }
+        if (Shared.Automations.Count > 0) list.AddRange(Automations.Shortcuts());
+        return list;
     }
 
     private TrayHost? _tray;
@@ -691,6 +756,7 @@ internal sealed class AppHost
             // Widgets keep their data where 1.x keeps it (notes, tasks, habits), beside config.json.
             ["data"] = Program.Paths.Data,
         };
+        _focus?.KeepSessions(instances.Select(i => i.Id));
         Widgets.Run(instances, globals, PowerProfile.Saving);
         DockWidgets.Run(instances, DockGeometry.IsVertical(Shared.Edge), Strings.IsTurkish);
     }
@@ -715,6 +781,9 @@ internal sealed class AppHost
                 Bar?.ShowWidget(view.Id, view.Width, view.Root);
                 _desktop?.Show(view.Id);
                 global::DockHub.Start.StartMenuWindow.Current?.WidgetChanged(view.Id);
+                break;
+            case WidgetStateEvent { Name: "focus" } focusing:
+                Focus.Report(focusing.Id, focusing.On);
                 break;
             case WidgetNotifyEvent notify:
                 Notifier.Show(this, notify.Title, notify.Body);
@@ -744,6 +813,7 @@ internal sealed class AppHost
                 Log.Info($"widget process: {state.State}" + (state.Reason is { } why ? $" ({why})" : ""));
                 foreach (var dock in Docks) dock.OnWidgetHostState(state.State);
                 Bar?.OnWidgetHostState(state.State);
+                if (state.State is HostState.Restarting or HostState.Failed) _focus?.ForgetSessions();
                 if (state.State == HostState.Running) SyncDesktop();
                 else if (state.State is HostState.Restarting or HostState.Failed) _desktop?.Dim(null);
                 break;
@@ -760,6 +830,16 @@ internal sealed class AppHost
         Log.Info("exiting: " + reason);
         _saveTimer.Stop();
         IdleMemory?.Stop();
+        try
+        {
+            _focus?.Exit();
+            _screenTime?.Save();
+            _stage?.Stop();
+        }
+        catch (Exception e)
+        {
+            Log.Error("focus and stage stop", e);
+        }
         SaveNow();
         Emergency();
         DragZones?.Dispose();
@@ -786,6 +866,7 @@ internal sealed class AppHost
             _emergencyDone = true;
         }
         try { _tray?.Stop(); } catch (Exception e) { Log.Error("tray stop", e); }
+        try { _stage?.Restore(); } catch (Exception e) { Log.Error("stage restore", e); }
         try { Taskbar.Restore(); } catch (Exception e) { Log.Error("taskbar restore", e); }
         try { Dock?.ReleaseEdge(); } catch (Exception e) { Log.Error("appbar remove", e); }
         try { Bar?.ReleaseEdge(); } catch (Exception e) { Log.Error("bar appbar remove", e); }

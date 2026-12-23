@@ -1,6 +1,11 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using DockHub.Core.Automations;
+using DockHub.Core.Focus;
 using DockHub.Core.Input;
 using DockHub.Core.Media;
+using DockHub.Core.Scenes;
 using DockHub.Core.Shell;
 using DockHub.Core.Windowing;
 
@@ -275,6 +280,124 @@ public sealed class SharedConfig
     public void ResetHotkey(string action)
     {
         if (Root["hotkeys"] is JsonObject map && map.Remove(action)) Changed?.Invoke("hotkeys");
+    }
+
+    // ------------------------------------------------------------------ Scenes, automations and focus (1.x's keys)
+
+    /// <summary>How 1.x writes scenes and automations: camelCase names, enums as text.</summary>
+    private static readonly JsonSerializerOptions Lists = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    /// <summary>The desktop scenes. An entry this version can't read is skipped, and kept in the file.</summary>
+    public IReadOnlyList<Scene> Scenes => ReadList<Scene>("scenes");
+
+    /// <summary>Adds a scene, or puts it in the place of the one with its id.</summary>
+    public void SaveScene(Scene scene) => SaveInList("scenes", scene.Id, scene);
+
+    public void RemoveScene(string id) => RemoveFromList("scenes", id);
+
+    /// <summary>"When this happens, do that" rules.</summary>
+    public IReadOnlyList<AutomationRule> Automations => ReadList<AutomationRule>("automations");
+
+    public void SaveAutomation(AutomationRule rule) => SaveInList("automations", rule.Id, rule);
+
+    public void RemoveAutomation(string id) => RemoveFromList("automations", id);
+
+    private T[] ReadList<T>(string name) where T : class
+    {
+        if (Root[name] is not JsonArray array) return [];
+        var list = new List<T>();
+        foreach (var node in array)
+        {
+            if (node is not JsonObject) continue;
+            try
+            {
+                if (node.Deserialize<T>(Lists) is { } item) list.Add(item);
+            }
+            catch (JsonException)
+            {
+                // A newer version's kind: not shown here, still in the file.
+            }
+        }
+        return [.. list];
+    }
+
+    private void SaveInList<T>(string name, string id, T item)
+    {
+        if (Root[name] is not JsonArray array)
+        {
+            array = [];
+            Root[name] = array;
+        }
+        var node = JsonSerializer.SerializeToNode(item, Lists);
+        for (int i = 0; i < array.Count; i++)
+        {
+            if (array[i] is not JsonObject o || o.GetString("id") != id) continue;
+            array[i] = node;
+            Changed?.Invoke(name);
+            return;
+        }
+        array.Add(node);
+        Changed?.Invoke(name);
+    }
+
+    private void RemoveFromList(string name, string id)
+    {
+        if (Root[name] is not JsonArray array) return;
+        for (int i = array.Count - 1; i >= 0; i--)
+            if (array[i] is JsonObject o && o.GetString("id") == id) array.RemoveAt(i);
+        if (array.Count == 0) Root.Remove(name);
+        Changed?.Invoke(name);
+    }
+
+    /// <summary>The app in front has the screen, the others wait in a strip at the left edge (off). 1.x's "stageManager".</summary>
+    public bool StageManager { get => Root.GetBool("stageManager", false); set => SetBool("stageManager", value); }
+
+    /// <summary>Every focus timer session turns focus mode on. 1.x's "focusModeWithTimer" (off).</summary>
+    public bool FocusModeWithTimer { get => Root.GetBool("focusModeWithTimer", false); set => SetBool("focusModeWithTimer", value); }
+
+    /// <summary>The apps and the sites (words of a browser tab's title) focus mode pauses.</summary>
+    public IReadOnlyList<string> FocusBlockedApps { get => Texts("focusBlockedApps"); set => SetTexts("focusBlockedApps", value); }
+
+    public IReadOnlyList<string> FocusBlockedSites { get => Texts("focusBlockedSites"); set => SetTexts("focusBlockedSites", value); }
+
+    /// <summary>DockHub's notifications show during focus too; by default they wait.</summary>
+    public bool FocusKeepNotifications { get => Root.GetBool("focusKeepNotifications", false); set => SetBool("focusKeepNotifications", value); }
+
+    public bool FocusHideDock { get => Root.GetBool("focusHideDock", false); set => SetBool("focusHideDock", value); }
+
+    public FocusSound FocusSound { get => Root.GetEnum("focusSound", FocusSound.None); set => SetEnum("focusSound", value); }
+
+    /// <summary>Volume of the focus sound, 5 to 100. 1.x writes 0 (or nothing) for its default, 40.</summary>
+    public int FocusSoundVolume
+    {
+        get => Root.GetInt("focusSoundVolume", 0) is var v and > 0 ? Math.Clamp(v, 5, 100) : 40;
+        set => Set("focusSoundVolume", JsonValue.Create(value == 40 ? 0 : Math.Clamp(value, 5, 100)));
+    }
+
+    /// <summary>The focus sound only plays when started by hand.</summary>
+    public bool FocusSoundManual { get => Root.GetBool("focusSoundManual", false); set => SetBool("focusSoundManual", value); }
+
+    /// <summary>Minutes of focus a week to aim for. 1.x writes 0 (or nothing) for its default, 300.</summary>
+    public int FocusWeeklyGoal
+    {
+        get => Root.GetInt("focusWeeklyGoal", 0) is var v and > 0 ? Math.Clamp(v, 30, 6000) : 300;
+        set => Set("focusWeeklyGoal", JsonValue.Create(value == 300 ? 0 : Math.Clamp(value, 30, 6000)));
+    }
+
+    /// <summary>Count how long each app is in front, on this PC only (off). 1.x's "screenTime".</summary>
+    public bool ScreenTime { get => Root.GetBool("screenTime", false); set => SetBool("screenTime", value); }
+
+    private void SetTexts(string name, IReadOnlyList<string> texts)
+    {
+        if (Texts(name).SequenceEqual(texts)) return;
+        if (texts.Count == 0) Root.Remove(name);
+        else Root[name] = new JsonArray([.. texts.Select(t => (JsonNode?)JsonValue.Create(t))]);
+        Changed?.Invoke(name);
     }
 
     // ------------------------------------------------------------------ Assistant (1.x's keys; keys of services in Credential Manager)

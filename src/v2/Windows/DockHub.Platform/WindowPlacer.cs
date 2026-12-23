@@ -90,6 +90,23 @@ public static class WindowPlacer
         return !ShellClasses.Contains(Win32.ClassOf(hwnd));
     }
 
+    public static bool IsMaximized(nint hwnd) => IsZoomed(hwnd);
+
+    /// <summary>The desktop itself (its icons' window).</summary>
+    public static bool IsDesktop(nint hwnd) => Win32.ClassOf(hwnd) is "Progman" or "WorkerW";
+
+    public static bool IsMinimized(nint hwnd) => IsIconic(hwnd);
+
+    public static void Maximize(nint hwnd) => ShowWindow(hwnd, SW_MAXIMIZE);
+
+    /// <summary>Sends a window away without giving another the focus, and brings one back the same way.</summary>
+    public static void MinimizeQuietly(nint hwnd) => ShowWindowAsync(hwnd, 7 /* SW_SHOWMINNOACTIVE */);
+
+    public static void RestoreQuietly(nint hwnd) => ShowWindowAsync(hwnd, 4 /* SW_SHOWNOACTIVATE */);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindowAsync(nint hwnd, int command);
+
     /// <summary>The frame you see (without the invisible resize border); the window rectangle if DWM has none.</summary>
     public static ScreenBox VisibleFrame(nint hwnd)
     {

@@ -87,7 +87,11 @@ internal sealed class NotificationCenter(AppHost host) : IDisposable
                     _items = list;
                     Readable = true;
                     // Live in the notch: the newest that came, for a moment. Do Not Disturb keeps it quiet.
-                    if (arrived.Count > 0 && !dnd && host.Notch is { } notch)
+                    if (arrived.Count > 0 && host.FocusIfStarted is { HoldsNotifications: true } focus)
+                    {
+                        foreach (var item in arrived) focus.Hold(item.App + ": " + item.Title);
+                    }
+                    else if (arrived.Count > 0 && !dnd && host.Notch is { } notch)
                     {
                         var last = arrived[^1];
                         notch.ShowMessage("\uE7E7", last.App + ": " + last.Title, last.Body);

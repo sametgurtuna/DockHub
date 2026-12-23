@@ -78,6 +78,9 @@ public interface IWidgetContext
     /// <summary>A notification from the dock (an alarm rang, a reminder is due): a title and a line or two.</summary>
     void Notify(string title, string body = "");
 
+    /// <summary>Tells the dock that something it follows started or stopped ("focus": a focus session runs).</summary>
+    void Report(string name, bool on);
+
     /// <summary>
     /// Runs slow work (a network call, a ping) off the widget thread, then <paramref name="done"/> back on it with the
     /// result, or <paramref name="failed"/> with what went wrong. Nothing comes back once the widget has stopped.

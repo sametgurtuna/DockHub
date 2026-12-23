@@ -355,6 +355,17 @@ public sealed class WidgetRunner : IDisposable
             }));
         }
 
+        public void Report(string name, bool on)
+        {
+            if (Stopped) return;
+            Runner._send(WidgetProtocol.Message(WidgetProtocol.State, m =>
+            {
+                m["id"] = Id;
+                m["name"] = name;
+                m["on"] = on;
+            }));
+        }
+
         public void Retime()
         {
             lock (_tickers) foreach (var ticker in _tickers) ticker.Retime();

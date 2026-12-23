@@ -151,6 +151,7 @@ public sealed class SystemTray : IDisposable
             }
             // Some apps look for this child to find the icons' place.
             CreateWindowEx(0, "TrayNotifyWnd", "", child, 0, 0, 0, 0, hwnd, 0, module, 0);
+            ShareTaskband(hwnd);
             SetTimer(hwnd, 1, 2000, 0);
             StayFirst(hwnd);
             _hwnd = hwnd;
@@ -182,11 +183,13 @@ public sealed class SystemTray : IDisposable
                     return OnCopyData(msg, wParam, lParam);
                 case WM_TIMER:
                     StayFirst(hwnd);
+                    ShareTaskband(hwnd);
                     RemoveDead();
                     if (!_told) Publish();
                     return 0;
                 case WM_CLOSE when hwnd == _hwnd:
                     KillTimer(hwnd, 1);
+                    RemoveProp(hwnd, TaskbandProperty);
                     DestroyWindow(hwnd);
                     return 0;
                 case WM_DESTROY when hwnd == _hwnd:
@@ -274,6 +277,19 @@ public sealed class SystemTray : IDisposable
     }
 
     /// <summary>Apps take the first window of the class from the top, so DockHub's stays above Explorer's.</summary>
+    /// <summary>
+    /// ITaskbarList (progress on a button, WinUI's IsShownInSwitchers) asks the first "Shell_TrayWnd" which window has
+    /// the buttons, and fails without an answer: apps that don't expect that stop. The answer is Explorer's own,
+    /// which still keeps them. Read again on the timer, as Explorer may restart.
+    /// </summary>
+    private static void ShareTaskband(nint hwnd)
+    {
+        nint band = ExplorerTray() is var explorer and not 0 ? GetProp(explorer, TaskbandProperty) : 0;
+        if (band != 0 && band != GetProp(hwnd, TaskbandProperty)) SetProp(hwnd, TaskbandProperty, band);
+    }
+
+    private const string TaskbandProperty = "TaskbandHWND";
+
     private static void StayFirst(nint hwnd)
     {
         if (FindWindow(TrayClass, null) != hwnd) SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
@@ -382,6 +398,9 @@ public sealed class SystemTray : IDisposable
     [DllImport("user32.dll")] private static extern bool TranslateMessage(ref MSG msg);
     [DllImport("user32.dll", EntryPoint = "DispatchMessageW")] private static extern nint DispatchMessage(ref MSG msg);
     [DllImport("user32.dll", EntryPoint = "PostMessageW")] private static extern bool PostMessage(nint hwnd, uint msg, nint wParam, nint lParam);
+    [DllImport("user32.dll", EntryPoint = "GetPropW", CharSet = CharSet.Unicode)] private static extern nint GetProp(nint hwnd, string name);
+    [DllImport("user32.dll", EntryPoint = "SetPropW", CharSet = CharSet.Unicode)] private static extern bool SetProp(nint hwnd, string name, nint value);
+    [DllImport("user32.dll", EntryPoint = "RemovePropW", CharSet = CharSet.Unicode)] private static extern nint RemoveProp(nint hwnd, string name);
     [DllImport("user32.dll")] private static extern void PostQuitMessage(int code);
     [DllImport("user32.dll")] private static extern nint SetTimer(nint hwnd, nint id, uint ms, nint proc);
     [DllImport("user32.dll")] private static extern bool KillTimer(nint hwnd, nint id);

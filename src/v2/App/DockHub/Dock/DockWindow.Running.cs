@@ -87,7 +87,16 @@ internal sealed partial class DockWindow
         if (!_shownRunning.SequenceEqual(UnpinnedShown.Select(a => a.Key))) SyncItems();
         else UpdateIndicators();
         RefreshPreview();
+        RunningChanged?.Invoke();
     }
+
+    /// <summary>The open apps, whether the dock shows them or not (automations and the stage manager follow them).</summary>
+    public IReadOnlyList<RunningApp> RunningApps => _running.Apps;
+
+    public event Action? RunningChanged;
+
+    /// <summary>The taskbar's windows right now, front to back.</summary>
+    public IReadOnlyList<OpenWindow> WindowsNow() => _tracker?.Snapshot() ?? Array.Empty<OpenWindow>();
 
     /// <summary>The running apps that get their own place on the dock.</summary>
     private IReadOnlyList<RunningApp> UnpinnedShown =>
@@ -143,7 +152,7 @@ internal sealed partial class DockWindow
     };
 
     /// <summary>Where a running app's icon comes from: its app in the Apps folder, else its executable.</summary>
-    private static string? IconPathOf(RunningApp app) =>
+    internal static string? IconPathOf(RunningApp app) =>
         app.AppId is { } id ? AppKey.AppsFolderPrefix + id : app.Exe;
 
     // ---------------------------------------------------------------- Indicators

@@ -8,4 +8,13 @@
   <ItemGroup>
     <InternalsVisibleTo Include="DockHub.Core.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- 1.x's translations, and 2.0's own texts. -->
+    <EmbeddedResource Include="..\..\..\CustomDock\Resources\Strings_tr.json" LogicalName="Phrases.tr.json" />
+    <EmbeddedResource Include="..\..\..\CustomDock\Resources\Strings_de.json" LogicalName="Phrases.de.json" />
+    <EmbeddedResource Include="..\..\..\CustomDock\Resources\Strings_es.json" LogicalName="Phrases.es.json" />
+    <EmbeddedResource Include="Language\tr.json" LogicalName="Phrases2.tr.json" />
+    <EmbeddedResource Include="Language\de.json" LogicalName="Phrases2.de.json" />
+    <EmbeddedResource Include="Language\es.json" LogicalName="Phrases2.es.json" />
+  </ItemGroup>
 </Project>

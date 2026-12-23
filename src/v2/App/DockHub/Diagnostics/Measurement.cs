@@ -83,6 +83,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_phone is not null) result["phone"] = _phone;
             if (_tray is not null) result["tray"] = _tray;
             if (_desktop is not null) result["desktopWidgets"] = _desktop;
+            if (_routines is not null) result["routines"] = _routines;
             if (_tour is not null) result["tour"] = _tour;
             if (_voice is not null) result["voice"] = _voice;
             if (_startMenu is not null) result["startMenu"] = _startMenu;
@@ -229,10 +230,15 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 return;
             }
             await Task.Delay(1200);
-            foreach (string page in new[] { "dock", "items", "look", "behavior", "keyboard", "assistant", "workspaces", "phone", "designer", "about" })
+            foreach (string page in new[] { "dock", "items", "look", "behavior", "keyboard", "assistant", "workspaces", "windows", "automations", "focus", "phone", "designer", "about" })
             {
                 window.Show(page);
                 await Task.Delay(700);
+                if (page == "automations")
+                {
+                    window.TryAutomation(3);
+                    await Task.Delay(500);
+                }
                 if (page == "designer")
                 {
                     // A store design opened in the designer: its address is read for real and the preview draws it.
@@ -248,7 +254,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 Save("settings-" + page, new Win32.RECT { Left = position.X, Top = position.Y, Right = position.X + size.Width, Bottom = position.Y + size.Height });
             }
             window.Close();
-            _settings = "ten pages shown; designer: " + (_designer ?? "(none)");
+            _settings = "thirteen pages shown; designer: " + (_designer ?? "(none)");
         }
         catch (Exception e)
         {
@@ -1729,6 +1735,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await Preview();
         await SnapWindow();
         await DragZonesTest();
+        await RoutinesTest();
         foreach (var process in started)
         {
             try
@@ -1750,6 +1757,101 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             // Notepad may still hold it for a moment; it is in the temp folder.
         }
         await Task.Delay(1500);
+    }
+
+    private string? _routines;
+
+    /// <summary>
+    /// Scenes, the stage manager, an automation, focus mode, its sound and screen time, with Notepad and Character Map
+    /// open. Everything set here is taken back.
+    /// </summary>
+    private async Task RoutinesTest()
+    {
+        var parts = new List<string>();
+        var dock = host.Dock;
+        var shared = host.Shared;
+        nint notepad = dock.WindowOfExe("notepad.exe"), map = dock.WindowOfExe("charmap.exe");
+        try
+        {
+            if (notepad == 0 || map == 0)
+            {
+                _routines = $"no windows (notepad {notepad != 0}, character map {map != 0})";
+                return;
+            }
+            // A scene: saved, moved away from, opened.
+            var work = WindowPlacer.WorkAreaOf(notepad);
+            WindowPlacer.Place(notepad, DockHub.Core.Windowing.WindowLayout.Target(DockHub.Core.Windowing.SnapAction.Left, work));
+            await Task.Delay(400);
+            var saved = WindowPlacer.VisibleFrame(notepad);
+            var scene = host.Scenes.Capture("Test");
+            WindowPlacer.Place(notepad, DockHub.Core.Windowing.WindowLayout.Target(DockHub.Core.Windowing.SnapAction.TopRight, work));
+            WindowTracker.Minimize(map);
+            await Task.Delay(400);
+            string did = await host.Scenes.OpenAsync(scene);
+            await Task.Delay(600);
+            var back = WindowPlacer.VisibleFrame(notepad);
+            parts.Add($"scene: {scene.Apps.Count} apps, {did}, notepad back {Math.Abs(back.X - saved.X) <= 2 && Math.Abs(back.Width - saved.Width) <= 2}, map back {!WindowPlacer.IsMinimized(map)}");
+
+            // The stage: one app stays, the other waits in the strip, a click swaps them, off restores.
+            WindowTracker.Activate(map);
+            await Task.Delay(700);
+            shared.StageManager = true;
+            await Task.Delay(1200);
+            bool parked = WindowPlacer.IsMinimized(notepad);
+            var strip = host.Stage.StripRect;
+            ShotScreen("screen-stage");
+            bool brought = host.Stage.BringFirst();
+            await Task.Delay(1400);
+            parts.Add($"stage: notepad waits {parked}, cards {host.Stage.Cards}, strip {strip.Width}x{strip.Height}, swapped {brought && !WindowPlacer.IsMinimized(notepad) && WindowPlacer.IsMinimized(map)}");
+            shared.StageManager = false;
+            await Task.Delay(700);
+            parts.Add($"stage off: both back {!WindowPlacer.IsMinimized(notepad) && !WindowPlacer.IsMinimized(map)}");
+
+            // An automation: while Character Map is open, focus is on; removed, it is undone.
+            var rule = new DockHub.Core.Automations.AutomationRule
+            {
+                Name = "Test",
+                Trigger = new() { Kind = DockHub.Core.Automations.AutomationKinds.AppOpen, Text = "charmap" },
+                UndoWhenOver = true,
+            };
+            rule.Actions.Add(new() { Kind = DockHub.Core.Automations.AutomationKinds.Focus, Number = -1 });
+            shared.FocusBlockedApps = new[] { "notepad" };
+            shared.FocusHideDock = true;
+            shared.SaveAutomation(rule);
+            await Task.Delay(1000);
+            bool on = host.Focus.Active;
+            WindowTracker.Activate(map);
+            await Task.Delay(500);
+            WindowTracker.Activate(notepad);
+            await Task.Delay(1200);
+            parts.Add($"automation: focus {on}, paused {host.Focus.LastPaused ?? "nothing"} (minimized {WindowPlacer.IsMinimized(notepad)}), dock hides {dock.Surface.FocusHides}");
+            host.Automations.Reset(rule.Id);
+            shared.RemoveAutomation(rule.Id);
+            await Task.Delay(500);
+            parts.Add($"undone: focus {host.Focus.Active}, dock hides {dock.Surface.FocusHides}");
+
+            host.Focus.Sounds.Play(DockHub.Core.Focus.FocusSound.Rain);
+            await Task.Delay(700);
+            parts.Add($"sound: {host.Focus.Sounds.Playing} (the CI machine may have no output)");
+            host.Focus.Sounds.Play(DockHub.Core.Focus.FocusSound.None);
+            parts.Add($"front app: {ForegroundApp.Read()?.Exe ?? "none"}");
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: routines", e);
+        }
+        finally
+        {
+            shared.StageManager = false;
+            shared.FocusHideDock = false;
+            shared.FocusBlockedApps = Array.Empty<string>();
+            foreach (var rule in shared.Automations.ToArray()) shared.RemoveAutomation(rule.Id);
+            host.FocusIfStarted?.End();
+            if (notepad != 0) WindowPlacer.RestoreQuietly(notepad);
+        }
+        _routines = string.Join("; ", parts);
+        await Task.Delay(500);
     }
 
     /// <summary>The windows of a running app as live pictures beyond the dock.</summary>

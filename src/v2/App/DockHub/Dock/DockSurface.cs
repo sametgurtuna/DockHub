@@ -20,7 +20,10 @@ internal sealed class DockSurface(SharedConfig shared, DockRole role)
 
     public DockLayout Layout => IsBar ? shared.TopBar.Layout : shared.Layout;
 
-    public bool AutoHide => IsBar ? shared.TopBar.AutoHide : shared.AutoHide;
+    /// <summary>Focus mode hides the dock while it is on ("focusHideDock").</summary>
+    public bool FocusHides { get; set; }
+
+    public bool AutoHide => (IsBar ? shared.TopBar.AutoHide : shared.AutoHide) || FocusHides;
 
     public DockWidthMode WidthMode => IsBar ? DockWidthMode.Full : shared.WidthMode;
 

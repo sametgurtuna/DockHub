@@ -1,0 +1,21 @@
+{
+  "Allow for 5 minutes": "Permitir 5 minutos",
+  "Allow {0} for 5 minutes": "Permitir {0} durante 5 minutos",
+  "Also from the control center, the Start menu's search, a shortcut or an automation.": "También desde el centro de control, la búsqueda del menú Inicio, un atajo o una automatización.",
+  "Days in a row: {0} · longest: {1}": "Días seguidos: {0} · la racha más larga: {1}",
+  "Do": "Hacer",
+  "Executable name, for example steam or cs2.": "Nombre del ejecutable, por ejemplo steam o cs2.",
+  "Executable names, separated by commas, for example discord, steam. Their windows are minimized when they come to the front.": "Nombres de ejecutables separados por comas, por ejemplo discord, steam. Sus ventanas se minimizan cuando pasan al frente.",
+  "For example, switch back to the workspace you had, or set the volume back.": "Por ejemplo, volver al espacio de trabajo anterior o restaurar el volumen.",
+  "Keeps the open apps, their displays and places. Opening the scene later starts what isn't running and puts every window back. Also from the Start menu's search: type scene.": "Guarda las aplicaciones abiertas, sus pantallas y posiciones. Al abrir la escena más tarde se inicia lo que falte y cada ventana vuelve a su sitio. También desde la búsqueda del menú Inicio: escribe escena.",
+  "Make a workspace first in Settings › Workspaces.": "Crea primero un espacio de trabajo en Ajustes › Espacios de trabajo.",
+  "Only if": "Solo si",
+  "Scene: {0}": "Escena: {0}",
+  "Switch to a workspace": "Cambiar a un espacio de trabajo",
+  "What the notch would show (other apps' notifications, device notices) waits until focus ends, then the notch lists it. Alarms and reminders still ring. Windows' own notifications follow Do Not Disturb.": "Lo que mostraría el notch (notificaciones de otras aplicaciones, avisos de dispositivos) espera hasta que termine la concentración y luego se muestra en una lista. Las alarmas y los recordatorios siguen sonando. Las notificaciones de Windows siguen No molestar.",
+  "When": "Cuando",
+  "White noise, rain, a café or a forest, made by DockHub as it plays, so it never repeats.": "Ruido blanco, lluvia, una cafetería o un bosque, creados por DockHub mientras suenan, así que nunca se repiten.",
+  "Yes, delete it": "Sí, eliminar",
+  "a workspace that is gone": "un espacio de trabajo eliminado",
+  "{0} of {1} this week": "{0} de {1} esta semana"
+}

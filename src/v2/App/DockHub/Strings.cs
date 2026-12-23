@@ -7,18 +7,32 @@ namespace DockHub;
 /// The words DockHub shows, in English and Turkish for now (German and Spanish follow with the settings window, as
 /// in 1.x). The language setting is shared with 1.x; System follows Windows.
 /// </summary>
-internal static class Strings
+internal static partial class Strings
 {
     private static bool _turkish;
 
-    public static void Apply(UiLanguage language) => _turkish = language switch
-    {
-        UiLanguage.Turkish => true,
-        UiLanguage.System => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr",
-        _ => false,
-    };
+    /// <summary>"en", "tr", "de" or "es".</summary>
+    public static string Code { get; private set; } = "en";
 
-    private static string T(string english, string turkish) => _turkish ? turkish : english;
+    public static void Apply(UiLanguage language)
+    {
+        Code = language switch
+        {
+            UiLanguage.English => "en",
+            UiLanguage.Turkish => "tr",
+            UiLanguage.German => "de",
+            UiLanguage.Spanish => "es",
+            _ => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName is "tr" or "de" or "es" ? CultureInfo.CurrentUICulture.TwoLetterISOLanguageName : "en",
+        };
+        _turkish = Code == "tr";
+    }
+
+    /// <summary>A text by its English words, from the translation tables (1.x's and 2.0's).</summary>
+    public static string L(string english) => DockHub.Core.Language.Phrases.Get(Code, english);
+
+    public static string L(string english, params object?[] values) => string.Format(CultureInfo.CurrentCulture, L(english), values);
+
+    private static string T(string english, string turkish) => _turkish ? turkish : L(english);
 
     public static bool IsTurkish => _turkish;
 
@@ -155,6 +169,8 @@ internal static class Strings
         "control-center" => T("Open the control center", "Kontrol merkezini aç"),
         "open-launcher" => T("Open the Start menu to search", "Aramak için Başlat menüsünü aç"),
         "desktop-widgets" => T("Show the desktop widgets", "Masaüstü widget'larını göster"),
+        "stage-manager" => L("Turn the stage manager on or off"),
+        "focus-mode" => L("Turn focus mode on or off"),
         "voice" => T("Speak a command", "Sesli komut ver"),
         "snap-left" => T("Window to the left", "Pencere sola"),
         "snap-right" => T("Window to the right", "Pencere sağa"),
@@ -530,8 +546,8 @@ internal static class Strings
     public static string TourWelcome => T("Welcome to DockHub 2.0", "DockHub 2.0'a hoş geldiniz");
     public static string TourWelcomeNew => T("A dock, a Start menu, widgets and a notification center for Windows 11. A few choices, all of which you can change later in the settings.",
         "Windows 11 için dock, Başlat menüsü, widget'lar ve bildirim merkezi. Birkaç seçim yapalım; hepsini sonra ayarlardan değiştirebilirsiniz.");
-    public static string TourWelcomeFrom1x => T("Your 1.x settings came along, and a copy of them was kept first: going back to 1.7 loses nothing. DockHub is redrawn from the ground up, and a few 1.7 features (scenes, automations, focus mode and others) are not in 2.0 yet; the release notes list them.",
-        "1.x ayarlarınız olduğu gibi geldi ve önce bir kopyası alındı: 1.7'ye dönerseniz hiçbir şey kaybolmaz. DockHub baştan çizildi; bazı 1.7 özellikleri (sahneler, otomasyonlar, odak modu ve başkaları) 2.0'da henüz yok, listesi sürüm notlarında.");
+    public static string TourWelcomeFrom1x => T("Your 1.x settings came along, and a copy of them was kept first: going back to 1.7 loses nothing. DockHub is redrawn from the ground up, and a few 1.7 features (Jump Lists, launcher plugins, sync and others) are not in 2.0 yet; the release notes list them.",
+        "1.x ayarlarınız olduğu gibi geldi ve önce bir kopyası alındı: 1.7'ye dönerseniz hiçbir şey kaybolmaz. DockHub baştan çizildi; bazı 1.7 özellikleri (Jump List'ler, başlatıcı eklentileri, eşitleme ve başkaları) 2.0'da henüz yok, listesi sürüm notlarında.");
     public static string TourDock => T("The dock", "Dock");
     public static string TourDockText => T("Drag an app onto the dock to pin it, drag items to move them, and right-click anything for its menu. The Windows taskbar always comes back when DockHub closes.",
         "Sabitlemek için bir uygulamayı dock'a sürükleyin, yerini değiştirmek için öğeleri sürükleyin, menüsü için sağ tıklayın. DockHub kapanınca Windows görev çubuğu her zaman geri gelir.");

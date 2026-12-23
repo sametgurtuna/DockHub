@@ -43,6 +43,42 @@ public class SharedConfigTests
     }
 
     [Fact]
+    public void Scenes_and_automations_are_1xs_and_one_changes_alone()
+    {
+        var root = JsonNode.Parse("""
+            {"scenes":[{"id":"s1","name":"Work","apps":[{"path":"C:\\code.exe","place":"LeftHalf"}],"others":"Minimize"},
+                       {"id":"s2","name":"New","others":"Teleport","later":1}],
+             "automations":[{"id":"r1","name":"Dark","trigger":{"kind":"at","text":"20:00"},"actions":[{"kind":"theme","number":1}]}]}
+            """)!.AsObject();
+        var c = new SharedConfig(root);
+        var scene = Assert.Single(c.Scenes);
+        Assert.Equal(DockHub.Core.Scenes.ScenePlace.LeftHalf, scene.Apps[0].Place);
+        scene.Name = "Works";
+        c.SaveScene(scene);
+        Assert.Equal("Works", root["scenes"]![0]!["name"]!.GetValue<string>());
+        Assert.Equal("LeftHalf", root["scenes"]![0]!["apps"]![0]!["place"]!.GetValue<string>());
+        Assert.Equal(1, root["scenes"]![1]!["later"]!.GetValue<int>());
+        Assert.Equal("20:00", Assert.Single(c.Automations).Trigger.Text);
+        c.RemoveAutomation("r1");
+        Assert.False(root.ContainsKey("automations"));
+    }
+
+    [Fact]
+    public void Focus_defaults_are_written_as_1x_writes_them()
+    {
+        var root = new JsonObject();
+        var c = new SharedConfig(root);
+        Assert.Equal((40, 300), (c.FocusSoundVolume, c.FocusWeeklyGoal));
+        c.FocusSoundVolume = 60;
+        c.FocusSoundVolume = 40;
+        Assert.Equal(0, root["focusSoundVolume"]!.GetValue<int>());
+        c.FocusBlockedApps = ["steam"];
+        c.FocusBlockedApps = [];
+        Assert.False(root.ContainsKey("focusBlockedApps"));
+        Assert.False(c.ScreenTime);
+    }
+
+    [Fact]
     public void Peek_setting_is_1xs_previewPeek()
     {
         var root = new JsonObject { ["previewPeek"] = false };

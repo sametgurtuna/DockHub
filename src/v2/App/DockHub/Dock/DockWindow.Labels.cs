@@ -129,7 +129,7 @@ internal sealed partial class DockWindow
     };
 
     /// <summary>A desktop app by its file's description ("Character Map" for charmap.exe), a Store app by its window.</summary>
-    private static string NameOf(RunningApp app) =>
+    internal static string NameOf(RunningApp app) =>
         app.AppId is null && app.Exe is { } exe ? Description(exe) ?? app.Title : app.Title;
 
     private static string? NameOfPath(string? path, RunningApp? running)

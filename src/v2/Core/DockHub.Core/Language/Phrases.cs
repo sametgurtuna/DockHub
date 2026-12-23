@@ -1,0 +1,44 @@
+using System.Text.Json;
+
+namespace DockHub.Core.Language;
+
+/// <summary>
+/// The translations, gettext style as in 1.x: the English text is the key. 1.x's own tables are used, plus 2.0's new
+/// texts in files beside this one. A table is read the first time its language is used; a text without a translation
+/// stays English.
+/// </summary>
+public static class Phrases
+{
+    public static IReadOnlyList<string> Codes { get; } = ["tr", "de", "es"];
+
+    private static readonly Lock Gate = new();
+    private static readonly Dictionary<string, Dictionary<string, string>> Tables = [];
+
+    /// <summary>The text in a language ("en", "tr", "de" or "es"); null when there is no translation.</summary>
+    public static string? Find(string code, string english) => Table(code)?.GetValueOrDefault(english);
+
+    public static string Get(string code, string english) => Find(code, english) ?? english;
+
+    public static IReadOnlyDictionary<string, string>? Table(string code)
+    {
+        if (!Codes.Contains(code)) return null;
+        lock (Gate)
+        {
+            if (Tables.TryGetValue(code, out var table)) return table;
+            table = new Dictionary<string, string>(StringComparer.Ordinal);
+            Read($"Phrases.{code}.json", table);
+            Read($"Phrases2.{code}.json", table);
+            Tables[code] = table;
+            return table;
+        }
+    }
+
+    private static void Read(string resource, Dictionary<string, string> into)
+    {
+        using var stream = typeof(Phrases).Assembly.GetManifestResourceStream(resource);
+        if (stream is null) return;
+        using var document = JsonDocument.Parse(stream, Settings.JsonFiles.Lenient);
+        foreach (var entry in document.RootElement.EnumerateObject())
+            if (entry.Value.ValueKind == JsonValueKind.String) into[entry.Name] = entry.Value.GetString()!;
+    }
+}

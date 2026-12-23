@@ -73,6 +73,9 @@ internal sealed partial class SettingsWindow
             ("keyboard", Strings.PageKeyboard, Glyphs.Keyboard),
             ("assistant", Strings.PageAssistant, Glyphs.Assistant),
             ("workspaces", Strings.PageWorkspaces, Glyphs.Dock),
+            ("windows", Strings.L("Windows and scenes"), Glyphs.Windows),
+            ("automations", Strings.L("Automations"), Glyphs.Automation),
+            ("focus", Strings.L("Focus and screen time"), Glyphs.Focus),
             ("phone", Strings.PagePhone, Glyphs.Phone),
             ("designer", Strings.PageDesigner, Glyphs.Look),
             ("about", Strings.PageAbout, Glyphs.Info),
@@ -101,6 +104,7 @@ internal sealed partial class SettingsWindow
         _host.Tray.Changed += OnTrayChanged;
         _window.Closed += (_, _) =>
         {
+            CloseRoutines();
             _host.Phone.Changed -= OnPhoneChanged;
             _host.Updates.Changed -= OnUpdateChanged;
             _host.Tray.Changed -= OnTrayChanged;
@@ -147,7 +151,7 @@ internal sealed partial class SettingsWindow
     {
         // A new language rebuilds even when chosen here: every word changes. The notch's and the bar's switches show or hide their rows.
         // The items page lists them: a change from the dock (a pin, a drag) shows there.
-        if ((_writing && name is not ("language" or "mediaNotch" or "topBar.enabled" or "assistantEnabled" or "assistantProvider" or "taskbarMode" or "showTray")) || _rebuildQueued || name == "trayIcons" || (name == "items" && _page != "items")) return;
+        if ((_writing && name is not ("language" or "mediaNotch" or "topBar.enabled" or "assistantEnabled" or "assistantProvider" or "taskbarMode" or "showTray")) || _rebuildQueued || (_draft is not null && _page == "automations") || name == "trayIcons" || (name == "items" && _page != "items")) return;
         _rebuildQueued = true;
         _host.Ui.TryEnqueue(() =>
         {
@@ -217,6 +221,9 @@ internal sealed partial class SettingsWindow
                 "assistant" => Strings.PageAssistant,
                 "designer" => Strings.PageDesigner,
                 "workspaces" => Strings.PageWorkspaces,
+                "windows" => Strings.L("Windows and scenes"),
+                "automations" => Strings.L("Automations"),
+                "focus" => Strings.L("Focus and screen time"),
                 "phone" => Strings.PagePhone,
                 "about" => Strings.PageAbout,
                 _ => Strings.PageDock,
@@ -242,6 +249,15 @@ internal sealed partial class SettingsWindow
                 break;
             case "workspaces":
                 WorkspacesPage(panel);
+                break;
+            case "windows":
+                WindowsPage(panel);
+                break;
+            case "automations":
+                AutomationsPage(panel);
+                break;
+            case "focus":
+                FocusPage(panel);
                 break;
             case "phone":
                 PhonePage(panel);
@@ -503,22 +519,6 @@ internal sealed partial class SettingsWindow
         p.Children.Add(new TextBlock { Text = Strings.ShortcutHint, Opacity = 0.7, Margin = new Thickness(2, 12, 0, 4), TextWrapping = TextWrapping.Wrap });
         foreach (var action in DockHub.Core.Input.HotkeyActions.All.Where(a => a.Id != DockHub.Core.Input.HotkeyActions.Voice || _host.V2.VoiceEnabled))
             p.Children.Add(Row(Strings.ShortcutName(action.Id), null, ShortcutRecorder(action.Id)));
-
-        // 1.x's drag zones: on or off, and a layout for each display.
-        p.Children.Add(_kit.Heading(Strings.Dragging));
-        p.Children.Add(Row(Strings.DragZones, Strings.DragZonesHint, Toggle(!Shared.DragZonesOff, on => Shared.DragZonesOff = !on)));
-        var displays = Displays.All();
-        for (int i = 0; i < displays.Count; i++)
-        {
-            var display = displays[i];
-            var screen = ScreenBox.FromEdges(display.Bounds.Left, display.Bounds.Top, display.Bounds.Right, display.Bounds.Bottom);
-            string device = display.Device;
-            p.Children.Add(Row(Strings.ZonesOn(Strings.DisplayNumber(i + 1, display.Primary)), Strings.Pixels(screen.Width, screen.Height),
-                Choice(Shared.ZoneLayoutFor(device, screen), [
-                    (ZoneLayout.Halves, Strings.TwoHalves), (ZoneLayout.Thirds, Strings.ThreeColumns),
-                    (ZoneLayout.Quarters, Strings.FourCorners), (ZoneLayout.Wide, Strings.WideCenter)],
-                    v => Shared.SetZoneLayout(device, v))));
-        }
     }
 
     private void Behavior(StackPanel p)
@@ -770,7 +770,19 @@ internal sealed partial class SettingsWindow
 
     private FrameworkElement ShortcutRecorder(string action)
     {
-        string Shown() => Shared.HotkeyFor(action)?.ToString() ?? Strings.ShortcutOff;
+        var record = RecordButton(() => Shared.HotkeyFor(action), hotkey => Shared.SetHotkey(action, hotkey));
+        var reset = Button(Strings.ShortcutDefault, () =>
+        {
+            Write(() => Shared.ResetHotkey(action));
+            record.Content = Shared.HotkeyFor(action)?.ToString() ?? Strings.ShortcutOff;
+        });
+        return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { record, reset } };
+    }
+
+    /// <summary>A button that takes the next shortcut pressed: Backspace turns it off, Esc keeps it.</summary>
+    private Button RecordButton(Func<DockHub.Core.Input.Hotkey?> read, Action<DockHub.Core.Input.Hotkey?> set)
+    {
+        string Shown() => read()?.ToString() ?? Strings.ShortcutOff;
         var record = new Button { Content = Shown(), MinWidth = 150 };
         bool listening = false;
         record.Click += (_, _) =>
@@ -807,7 +819,7 @@ internal sealed partial class SettingsWindow
             }
             if (key is Windows.System.VirtualKey.Back or Windows.System.VirtualKey.Delete && modifiers == 0)
             {
-                Write(() => Shared.SetHotkey(action, null));
+                Write(() => set(null));
                 record.Content = Shown();
                 return;
             }
@@ -819,15 +831,10 @@ internal sealed partial class SettingsWindow
                 listening = true;
                 return;
             }
-            Write(() => Shared.SetHotkey(action, hotkey));
+            Write(() => set(hotkey));
             record.Content = Shown();
         };
-        var reset = Button(Strings.ShortcutDefault, () =>
-        {
-            Write(() => Shared.ResetHotkey(action));
-            record.Content = Shown();
-        });
-        return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { record, reset } };
+        return record;
     }
 
     private static bool Down(Windows.System.VirtualKey key) =>

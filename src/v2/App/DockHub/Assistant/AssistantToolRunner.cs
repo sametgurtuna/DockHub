@@ -17,6 +17,7 @@ internal sealed class AssistantToolRunner(AppHost host)
     [
         AssistantTools.SetDockPosition, AssistantTools.SetAutoHide, AssistantTools.SetDarkMode, AssistantTools.SetVolume,
         AssistantTools.SetMute, AssistantTools.OpenApp, AssistantTools.PinApp, AssistantTools.UnpinApp,
+        AssistantTools.Focus, AssistantTools.OpenScene, AssistantTools.SwitchProfile,
     ];
 
     private SharedConfig Config => host.Shared;
@@ -123,6 +124,33 @@ internal sealed class AssistantToolRunner(AppHost host)
                 Config.RemoveItem(item.Id);
                 var restored = DockItemNode.App(item.Path!, item.Name, item.Arguments);
                 return Ok($"Removed {match} from the dock.", () => Config.AddItem(restored, index >= 0 ? index : null));
+            }
+            case AssistantTools.Focus:
+            {
+                int minutes = AssistantTools.Integer(args, "minutes") ?? -1;
+                if (minutes == 0)
+                {
+                    host.Focus.End();
+                    return Ok("Focus mode ended.");
+                }
+                host.Focus.Begin(minutes > 0 ? TimeSpan.FromMinutes(Math.Min(minutes, 600)) : null);
+                return Ok(minutes > 0 ? $"Focus mode is on for {minutes} minutes." : "Focus mode is on until turned off.", host.Focus.End);
+            }
+            case AssistantTools.OpenScene:
+            {
+                var scenes = Config.Scenes;
+                if (AssistantTools.BestMatch(scenes.Select(s => s.Name), AssistantTools.String(args, "name")) is not { } name) return Fail("No scene has that name.");
+                host.Scenes.Open(scenes.First(s => s.Name == name).Id);
+                return Ok($"Opening the scene {name}.");
+            }
+            case AssistantTools.SwitchProfile:
+            {
+                var all = host.V2.Workspaces;
+                if (AssistantTools.BestMatch(all.Select(w => w.Name), AssistantTools.String(args, "name")) is not { } name) return Fail("No workspace has that name.");
+                string? before = host.V2.ActiveWorkspace;
+                string id = all.First(w => w.Name == name).Id;
+                if (id != before) host.Workspaces.Switch(id);
+                return Ok($"Switched to {name}.", before is null || before == id ? null : () => host.Workspaces.Switch(before));
             }
             default:
                 return Fail("DockHub 2.0 can't do that yet.");

@@ -98,7 +98,7 @@ internal sealed partial class SettingsWindow
         double scale = Win32.GetDpiForWindow(Win32Interop.GetWindowFromWindowId(_window.AppWindow.Id)) / 96.0;
         // Centered in the work area of the dock's display, and never larger than it.
         var area = _host.Dock.WorkArea;
-        int width = Math.Min((int)(900 * scale), area.Width - 32), height = Math.Min((int)(680 * scale), area.Height - 32);
+        int width = Math.Min((int)(1120 * scale), area.Width - 32), height = Math.Min((int)(760 * scale), area.Height - 32);
         _window.AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - width) / 2, area.Y + (area.Height - height) / 2, width, height));
         _host.Shared.Changed += OnSettingChanged;
         _host.Dock.PaletteChanged += OnPaletteChanged;
@@ -754,7 +754,7 @@ internal sealed partial class SettingsWindow
             "WinNumbers" => 0xE765,
             "ReplaceTaskbar" => 0xE75B,
             "ShowTray" => 0xE7EB,
-            "ShowStartButton" or "StartButtonOpens" => 0xE782,
+            "ShowStartButton" or "StartButtonOpens" => 0xECA5,
             "StartWithWindows" => 0xE7E8,
             "BatterySaving" => 0xE83F,
             "Language" => 0xF2B7,

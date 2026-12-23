@@ -296,6 +296,8 @@ internal sealed partial class DockWindow
         var element = item.Widget!.Element;
         if (element.Parent is Panel panel) panel.Children.Remove(element);
         else if (element.Parent is Viewbox box) box.Child = null;
+        // Still on its old card: it leaves that one first, or the box of a side edge refuses it.
+        else if (element.Parent is Border card) card.Child = null;
         if (!Vertical)
         {
             // Back from a side edge: the size set for the small layout there goes; the item's box sizes it again.

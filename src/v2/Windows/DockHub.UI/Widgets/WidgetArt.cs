@@ -14,24 +14,29 @@ internal static class WidgetArt
 {
     // ---------------------------------------------------------------- Clock
 
-    private sealed record Hands(Line Hour, Line Minute, Line Second, double Size);
+    private sealed record Hands(Line Hour, Line Minute, Line Second, double Size, Ellipse Face, IReadOnlyList<Line> Ticks)
+    {
+        public bool? Day { get; set; }
+    }
 
-    /// <summary>A dark dial with light hands and an orange center, readable on both themes.</summary>
+    /// <summary>1.x's dial: white by day, dark by night, with an orange center.</summary>
     public static Canvas Clock(string time, double size, Palette palette)
     {
         double r = size / 2;
-        var ink = Brushes.Of(0xFFF2F2F7);
         var accent = Brushes.Of(palette.Tone("orange"));
         var canvas = new Canvas { Width = size, Height = size };
-        canvas.Children.Add(new Ellipse { Width = size, Height = size, Fill = Brushes.Of(0xFF2C2C30), Stroke = Brushes.Of(0x4D808088), StrokeThickness = 1 });
+        var face = new Ellipse { Width = size, Height = size, Stroke = Brushes.Of(0x4D808088), StrokeThickness = 1 };
+        canvas.Children.Add(face);
+        var ticks = new List<Line>();
         for (int i = 0; i < 12; i++)
         {
             var from = Polar(r, i % 3 == 0 ? r * 0.72 : r * 0.8, i * 30);
             var to = Polar(r, r * 0.9, i * 30);
-            canvas.Children.Add(Stroke(from, to, Brushes.Of(0x80F2F2F7), Math.Max(1, size / 36), round: false));
+            ticks.Add(Stroke(from, to, accent, Math.Max(1, size / 36), round: false));
+            canvas.Children.Add(ticks[i]);
         }
         var center = new Point(r, r);
-        var hands = new Hands(Stroke(center, center, ink, size / 14), Stroke(center, center, ink, size / 20), Stroke(center, center, accent, Math.Max(1, size / 40)), size);
+        var hands = new Hands(Stroke(center, center, accent, size / 14), Stroke(center, center, accent, size / 20), Stroke(center, center, accent, Math.Max(1, size / 40)), size, face, ticks);
         canvas.Children.Add(hands.Hour);
         canvas.Children.Add(hands.Minute);
         canvas.Children.Add(hands.Second);
@@ -46,6 +51,14 @@ internal static class WidgetArt
     {
         if (canvas.Tag is not Hands hands
             || !TimeOnly.TryParseExact(time, ["HH:mm", "HH:mm:ss"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)) return;
+        bool day = t.Hour is >= 6 and < 18;
+        if (hands.Day != day)
+        {
+            hands.Day = day;
+            hands.Face.Fill = Brushes.Of(day ? 0xFFF5F5F7 : 0xFF2C2C30);
+            hands.Hour.Stroke = hands.Minute.Stroke = Brushes.Of(day ? 0xFF1C1C1E : 0xFFF2F2F7);
+            foreach (var tick in hands.Ticks) tick.Stroke = Brushes.Of(day ? 0x801C1C1E : 0x80F2F2F7);
+        }
         double r = hands.Size / 2, minutes = t.Minute + t.Second / 60.0, hours = t.Hour % 12 + minutes / 60;
         Point(hands.Hour, Polar(r, 0, 0), Polar(r, r * 0.48, hours * 30));
         Point(hands.Minute, Polar(r, 0, 0), Polar(r, r * 0.72, minutes * 6));

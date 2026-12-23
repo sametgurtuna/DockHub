@@ -47,6 +47,28 @@ public sealed class DockItemNode
     /// </summary>
     public string? Display { get => Node.GetString("display"); set => Node.SetOrRemove("display", value); }
 
+    // 1.x's desktop widgets: the corner in DIP from the work area's (null: not placed yet), the size (DesktopCells;
+    // null: as on the dock), and the stack the widget is in.
+    public double? DesktopX { get => Number("desktopX"); set => SetNumber("desktopX", value); }
+
+    public double? DesktopY { get => Number("desktopY"); set => SetNumber("desktopY", value); }
+
+    public string? DesktopSize { get => Node.GetString("desktopSize"); set => Node.SetOrRemove("desktopSize", value); }
+
+    public string? StackId { get => Node.GetString("stackId"); set => Node.SetOrRemove("stackId", value); }
+
+    public bool StackFront { get => Node.GetBool("stackFront", false); set => Node.SetOrRemove("stackFront", value ? true : null); }
+
+    public bool StackSmart { get => Node.GetBool("stackSmart", false); set => Node.SetOrRemove("stackSmart", value ? true : null); }
+
+    private double? Number(string name) => Node.GetDouble(name, double.NaN) is var v && double.IsNaN(v) ? null : v;
+
+    private void SetNumber(string name, double? value)
+    {
+        if (value is { } v) Node[name] = v;
+        else Node.Remove(name);
+    }
+
     public bool PinnedEnd { get => Node.GetBool("pinnedEnd", false); set => Node.SetOrRemove("pinnedEnd", value ? true : null); }
 
     public string? GroupName { get => Node.GetString("groupName"); set => Node.SetOrRemove("groupName", value); }

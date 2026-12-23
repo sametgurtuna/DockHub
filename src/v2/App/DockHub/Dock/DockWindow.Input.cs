@@ -227,6 +227,12 @@ internal sealed partial class DockWindow
                     node.Surface = IsBar ? null : WidgetPlacement.BarSurface;
                     Shared.NotifyItemsChanged();
                 }));
+            if (item.Kind == ItemKind.Widget)
+                menu.Items.Add(Item(Strings.MoveToDesktop, () =>
+                {
+                    DockHub.Core.Desktop.DesktopStacks.ToDesktop(node, SecondaryDevice);
+                    Shared.NotifyItemsChanged();
+                }));
             menu.Items.Add(Item(IsBar ? Strings.RemoveFromBar : Strings.RemoveFromDock, () => Shared.RemoveItem(node.Id)));
             menu.Items.Add(new MenuFlyoutSeparator());
         }

@@ -114,6 +114,9 @@ internal sealed partial class DockWindow
                 // 1.x's launcher shortcut opens the Start menu, ready to type into (even when the Start button opens Windows').
                 DockHub.Start.StartMenuWindow.Toggle(_host, this, ScreenRectOf(StartId));
                 break;
+            case HotkeyActions.DesktopWidgets:
+                _host.Desktop?.Toggle();
+                break;
             case HotkeyActions.Voice:
                 _ = _host.Voice.ListenAsync();
                 break;

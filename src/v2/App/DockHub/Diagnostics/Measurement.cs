@@ -82,6 +82,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_workspaces is not null) result["workspaces"] = _workspaces;
             if (_phone is not null) result["phone"] = _phone;
             if (_tray is not null) result["tray"] = _tray;
+            if (_desktop is not null) result["desktopWidgets"] = _desktop;
             if (_tour is not null) result["tour"] = _tour;
             if (_voice is not null) result["voice"] = _voice;
             if (_startMenu is not null) result["startMenu"] = _startMenu;
@@ -199,6 +200,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await SettingsPages();
         await TourTest();
         await TrayTest();
+        await DesktopTest();
         await Keyboard();
         await NotchTest();
         await SideIndicatorTest();
@@ -663,6 +665,63 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             _tour = "failed: " + e.Message.Split('\n')[0].Trim();
             Log.Error("measurement: tour", e);
         }
+    }
+
+    private string? _desktop;
+
+    /// <summary>Three widgets on the desktop: placed, one large, one dragged beside another, two stacked, raised and edited, then gone.</summary>
+    private async Task DesktopTest()
+    {
+        var parts = new List<string>();
+        var added = new List<DockItemNode>();
+        try
+        {
+            foreach (var (type, size) in new[] { ("clock", "small"), ("system", "medium"), ("calendar", "large") })
+            {
+                var item = DockItemNode.NewWidget(type, host.WidgetVariantsOf(type).FirstOrDefault());
+                DockHub.Core.Desktop.DesktopStacks.ToDesktop(item, null);
+                item.DesktopSize = size;
+                added.Add(item);
+                host.Shared.AddItem(item);
+            }
+            await Task.Delay(3000);
+            if (host.Desktop?.Windows.FirstOrDefault() is not { } window)
+            {
+                _desktop = "no window";
+                return;
+            }
+            var cards = window.Cards.ToList();
+            parts.Add("cards: " + string.Join(", ", cards.Select(c => $"{c.Front.Widget} {c.Width:0}x{c.Height:0} at {c.X:0},{c.Y:0}{(c.HasPanel ? " with panel" : "")}")));
+            // Over the test background, which would otherwise cover them.
+            host.Desktop.Toggle();
+            await Task.Delay(900);
+            Save("desktop-raised", window.Rect);
+            var (x, y) = window.DragTo(cards[1], cards[0].X - 3, cards[0].Y + 200);
+            parts.Add($"dragged to {x:0},{y:0}");
+            host.Desktop.SetEditing(true);
+            await Task.Delay(900);
+            Save("desktop-edit", window.Rect);
+            var items = host.Shared.Items;
+            DockHub.Core.Desktop.DesktopStacks.Join(items, items.First(i => i.Id == added[0].Id), items.First(i => i.Id == added[1].Id));
+            host.Shared.NotifyItemsChanged();
+            await Task.Delay(700);
+            var stack = window.Cards.First(c => c.Members.Count == 2);
+            string? before = stack.Front.Widget;
+            stack.Turn(1);
+            parts.Add($"stack of {stack.Members.Count}: {before} then {stack.Front.Widget}, cards {window.Cards.Count}");
+            host.Desktop.SetEditing(false);
+            await Task.Delay(500);
+            parts.Add($"raised after: {host.Desktop.Raised}");
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: desktop widgets", e);
+        }
+        foreach (var item in added) host.Shared.RemoveItem(item.Id);
+        await Task.Delay(500);
+        parts.Add($"windows left: {host.Desktop?.Windows.Count ?? 0}");
+        _desktop = string.Join("; ", parts);
     }
 
     private string? _tray;

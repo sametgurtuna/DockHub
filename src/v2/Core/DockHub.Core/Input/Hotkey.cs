@@ -99,6 +99,9 @@ public static class HotkeyActions
     /// <summary>Listens for one spoken sentence. Only registered while voice commands are on (2.0's own setting).</summary>
     public const string Voice = "voice";
 
+    /// <summary>1.x's: the widgets on the desktop over the windows, and back.</summary>
+    public const string DesktopWidgets = "desktop-widgets";
+
     // 1.x's window shortcuts.
     public const string SnapLeft = "snap-left";
     public const string SnapRight = "snap-right";
@@ -132,6 +135,7 @@ public static class HotkeyActions
         new HotkeyAction(SnapNextDisplay, "Ctrl+Alt+Shift+Right"),
         new HotkeyAction(SnapPreviousDisplay, "Ctrl+Alt+Shift+Left"),
         new HotkeyAction(OpenLauncher, "Win+Alt+Space"),
+        new HotkeyAction(DesktopWidgets, "Win+Alt+W"),
         new HotkeyAction(Voice, "Win+Alt+V"),
     };
 

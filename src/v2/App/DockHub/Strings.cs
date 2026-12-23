@@ -154,6 +154,7 @@ internal static class Strings
         "toggle-auto-hide" => T("Turn auto-hide on or off", "Otomatik gizlemeyi aç ya da kapat"),
         "control-center" => T("Open the control center", "Kontrol merkezini aç"),
         "open-launcher" => T("Open the Start menu to search", "Aramak için Başlat menüsünü aç"),
+        "desktop-widgets" => T("Show the desktop widgets", "Masaüstü widget'larını göster"),
         "voice" => T("Speak a command", "Sesli komut ver"),
         "snap-left" => T("Window to the left", "Pencere sola"),
         "snap-right" => T("Window to the right", "Pencere sağa"),
@@ -195,7 +196,7 @@ internal static class Strings
     public static string Separator => T("Separator", "Ayırıcı");
     public static string GroupOf(int count) => T($"Group of {count}", $"{count} öğelik grup");
     public static string WidgetNotIn2 => T("Not in 2.0 yet: kept for 1.x", "2.0'da henüz yok: 1.x için saklanıyor");
-    public static string OnTheDesktop => T("On the desktop (1.x)", "Masaüstünde (1.x)");
+    public static string OnTheDesktop => T("On the desktop", "Masaüstünde");
     public static string PageAbout => T("About", "Hakkında");
     public static string EdgeHint => T("The screen edge the dock stands on.", "Dock'un durduğu ekran kenarı.");
     public static string DisplayHint => T("With several displays, the one the dock is on.", "Birden çok ekran varsa dock'un olduğu ekran.");
@@ -408,6 +409,22 @@ internal static class Strings
     public static string ShowOn => T("Show on", "Göster");
     public static string MainDock => T("Main dock", "Ana dock");
     public static string MoveToBar => T("Move to the top bar", "Üst çubuğa taşı");
+    public static string MoveToDesktop => T("Move to the desktop", "Masaüstüne taşı");
+    public static string Desktop => T("Desktop", "Masaüstü");
+    public static string DesktopWidgets => T("Desktop widgets", "Masaüstü widget'ları");
+    public static string DesktopEdit => T("Edit desktop widgets", "Masaüstü widget'larını düzenle");
+    public static string DesktopEditHint => T("Drag to move, hold Alt to place freely. Arrow keys move the selected one.", "Taşımak için sürükleyin, serbest bırakmak için Alt'ı basılı tutun. Ok tuşları seçileni kaydırır.");
+    public static string DesktopResize => T("Drag to resize", "Boyutlandırmak için sürükleyin");
+    public static string DesktopStackWith => T("Stack with", "Üst üste koy");
+    public static string DesktopNextInStack => T("Next in the stack", "Yığında sonraki");
+    public static string DesktopSmartStack => T("Turn by itself to what matters now", "O an önemli olana kendiliğinden dön");
+    public static string DesktopLeaveStack => T("Take out of the stack", "Yığından çıkar");
+    public static string DesktopLook => T("Cards", "Kartlar");
+    public static string DesktopLookGlass => T("Glass", "Cam");
+    public static string DesktopLookSolid => T("Solid", "Düz");
+    public static string DesktopLookClear => T("None", "Yok");
+    public static string DesktopCorner => T("Corner roundness", "Köşe yuvarlaklığı");
+    public static string DesktopHint => T("Move a widget to the desktop from its menu on the dock, or on the items page.", "Bir widget'ı dock'taki menüsünden ya da öğeler sayfasından masaüstüne taşıyın.");
     public static string MoveToDock => T("Move to the dock", "Dock'a taşı");
     public static string RemoveFromBar => T("Remove from the top bar", "Üst çubuktan kaldır");
     public static string TurnOffTopBar => T("Turn off the top bar", "Üst çubuğu kapat");
@@ -513,8 +530,8 @@ internal static class Strings
     public static string TourWelcome => T("Welcome to DockHub 2.0", "DockHub 2.0'a hoş geldiniz");
     public static string TourWelcomeNew => T("A dock, a Start menu, widgets and a notification center for Windows 11. A few choices, all of which you can change later in the settings.",
         "Windows 11 için dock, Başlat menüsü, widget'lar ve bildirim merkezi. Birkaç seçim yapalım; hepsini sonra ayarlardan değiştirebilirsiniz.");
-    public static string TourWelcomeFrom1x => T("Your 1.x settings came along, and a copy of them was kept first: going back to 1.7 loses nothing. DockHub is redrawn from the ground up, and a few 1.7 features (desktop widgets, scenes, automations and others) are not in 2.0 yet; the release notes list them.",
-        "1.x ayarlarınız olduğu gibi geldi ve önce bir kopyası alındı: 1.7'ye dönerseniz hiçbir şey kaybolmaz. DockHub baştan çizildi; bazı 1.7 özellikleri (masaüstü widget'ları, sahneler, otomasyonlar ve başkaları) 2.0'da henüz yok, listesi sürüm notlarında.");
+    public static string TourWelcomeFrom1x => T("Your 1.x settings came along, and a copy of them was kept first: going back to 1.7 loses nothing. DockHub is redrawn from the ground up, and a few 1.7 features (scenes, automations, focus mode and others) are not in 2.0 yet; the release notes list them.",
+        "1.x ayarlarınız olduğu gibi geldi ve önce bir kopyası alındı: 1.7'ye dönerseniz hiçbir şey kaybolmaz. DockHub baştan çizildi; bazı 1.7 özellikleri (sahneler, otomasyonlar, odak modu ve başkaları) 2.0'da henüz yok, listesi sürüm notlarında.");
     public static string TourDock => T("The dock", "Dock");
     public static string TourDockText => T("Drag an app onto the dock to pin it, drag items to move them, and right-click anything for its menu. The Windows taskbar always comes back when DockHub closes.",
         "Sabitlemek için bir uygulamayı dock'a sürükleyin, yerini değiştirmek için öğeleri sürükleyin, menüsü için sağ tıklayın. DockHub kapanınca Windows görev çubuğu her zaman geri gelir.");

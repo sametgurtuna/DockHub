@@ -10,6 +10,9 @@ public enum TaskbarMode { Replace, ShowBoth }
 /// <summary>Auto: dark from sunset to sunrise, or between set times.</summary>
 public enum ThemePreference { Dark, Light, System, Auto }
 
+/// <summary>1.x's cards on the desktop: glass, solid, or none (the widget straight on the wallpaper).</summary>
+public enum DesktopWidgetLook { Glass, Solid, Clear }
+
 /// <summary>1.x's glass: Blur (DWM blur), Acrylic, Solid (no blur), Transparent (a tint over the plain desktop).</summary>
 public enum BackdropKind { Blur, Acrylic, Solid, Transparent }
 

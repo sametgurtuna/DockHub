@@ -36,6 +36,7 @@ internal sealed class WidgetPanelWindow
     private readonly nint _hwnd;
     private readonly Win32.SubclassProc _subclass;
     private RectInt32 _anchor;
+    private RectInt32? _area;
     private bool _activated, _closed, _acrylic;
     private Size _size;
 
@@ -120,7 +121,7 @@ internal sealed class WidgetPanelWindow
     public void Press(string action, string? text = null) => OnPressed(action, text);
 
     /// <summary>Opens the widget's panel, or closes it when it is the one open.</summary>
-    public static void Toggle(AppHost host, DockWindow dock, string id, RectInt32? anchor)
+    public static void Toggle(AppHost host, DockWindow dock, string id, RectInt32? anchor, RectInt32? area = null)
     {
         if (Current is { } open)
         {
@@ -130,16 +131,17 @@ internal sealed class WidgetPanelWindow
         }
         // The click on the widget that took the focus from its panel (and closed it) must not open it again.
         if (s_lastId == id && DateTime.UtcNow - s_lastClosed < TimeSpan.FromMilliseconds(250)) return;
-        Open(host, dock, id, anchor);
+        Open(host, dock, id, anchor, area);
     }
 
-    public static WidgetPanelWindow? Open(AppHost host, DockWindow dock, string id, RectInt32? anchor)
+    /// <param name="area">For a widget that isn't on a dock: the work area it is in; the panel goes above it, or below without room.</param>
+    public static WidgetPanelWindow? Open(AppHost host, DockWindow dock, string id, RectInt32? anchor, RectInt32? area = null)
     {
         if (host.LastWidgetPanel(id) is not { } panel) return null;
         Current?.Close();
         try
         {
-            var window = new WidgetPanelWindow(host, dock, id, anchor ?? dock.WindowRect);
+            var window = new WidgetPanelWindow(host, dock, id, anchor ?? dock.WindowRect) { _area = area };
             Current = window;
             window.Show(panel);
             window.Place();
@@ -240,11 +242,12 @@ internal sealed class WidgetPanelWindow
     {
         if (_size == default) Measure();
         double scale = Win32.GetDpiForWindow(_hwnd) is var dpi and > 0 ? dpi / 96.0 : 1;
-        var area = _dock.Display.WorkArea;
+        var area = _area ?? _dock.Display.WorkArea;
         int w = (int)Math.Ceiling(_size.Width * scale), h = (int)Math.Ceiling(_size.Height * scale), gap = (int)(10 * scale);
         int cx = _anchor.X + _anchor.Width / 2, cy = _anchor.Y + _anchor.Height / 2;
         int x, y;
-        switch (_dock.EdgeOf)
+        var edge = _area is null ? _dock.EdgeOf : _anchor.Y - h - gap < area.Y ? DockEdge.Top : DockEdge.Bottom;
+        switch (edge)
         {
             case DockEdge.Left:
                 x = _anchor.X + _anchor.Width + gap;

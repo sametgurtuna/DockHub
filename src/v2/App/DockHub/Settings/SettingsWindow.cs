@@ -334,6 +334,13 @@ internal sealed partial class SettingsWindow
                 if (Places() is { Length: > 1 } places)
                     tools.Children.Add(Choice(PlaceOf(node), places, v => Change(() =>
                     {
+                        if (v == "desktop")
+                        {
+                            DockHub.Core.Desktop.DesktopStacks.ToDesktop(node, null);
+                            Shared.NotifyItemsChanged();
+                            return;
+                        }
+                        DockHub.Core.Desktop.DesktopStacks.Leave(Shared.Items, node);
                         node.Surface = v == "bar" ? WidgetPlacement.BarSurface : null;
                         node.Display = v.StartsWith('\\') ? v : null;
                         Shared.NotifyItemsChanged();
@@ -376,6 +383,7 @@ internal sealed partial class SettingsWindow
     {
         var places = new List<(string, string)> { ("", Strings.MainDock) };
         if (_host.Bar is not null) places.Add(("bar", Strings.TopBar));
+        places.Add(("desktop", Strings.Desktop));
         var all = Displays.All();
         foreach (var dock in _host.SecondaryDocks)
         {
@@ -387,6 +395,7 @@ internal sealed partial class SettingsWindow
 
     private string PlaceOf(DockItemNode node)
     {
+        if (DockHub.Core.Desktop.DesktopStacks.IsOnDesktop(node)) return "desktop";
         if (WidgetPlacement.OnBar(node) && _host.Bar is not null) return "bar";
         return node.Display is { } display && _host.SecondaryDisplays.Contains(display) ? display : "";
     }
@@ -433,6 +442,11 @@ internal sealed partial class SettingsWindow
         p.Children.Add(Row(Strings.Motion, null, Choice(Shared.Motion, [
             (MotionPreference.System, Strings.MotionSystem), (MotionPreference.Full, Strings.MotionFull),
             (MotionPreference.Reduced, Strings.MotionReduced), (MotionPreference.Off, Strings.MotionOff)], v => Shared.Motion = v)));
+
+        p.Children.Add(_kit.Heading(Strings.DesktopWidgets));
+        p.Children.Add(Row(Strings.DesktopLook, Strings.DesktopHint, Choice(Shared.DesktopWidgetLook, [
+            (DesktopWidgetLook.Glass, Strings.DesktopLookGlass), (DesktopWidgetLook.Solid, Strings.DesktopLookSolid), (DesktopWidgetLook.Clear, Strings.DesktopLookClear)], v => Shared.DesktopWidgetLook = v)));
+        p.Children.Add(Row(Strings.DesktopCorner, null, Slider(Shared.DesktopWidgetCorner, 0, 32, 1, v => $"{v:0} px", v => Shared.DesktopWidgetCorner = v)));
 
         // 1.x's top bar, with its settings while it is on.
         var bar = Shared.TopBar;

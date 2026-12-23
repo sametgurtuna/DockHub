@@ -121,6 +121,14 @@ public sealed class SharedConfig
 
     public bool StartWithWindows { get => Root.GetBool("startWithWindows", true); set => SetBool("startWithWindows", value); }
 
+    public DesktopWidgetLook DesktopWidgetLook { get => Root.GetEnum("desktopWidgetLook", DesktopWidgetLook.Glass); set => SetEnum("desktopWidgetLook", value); }
+
+    /// <summary>How round the desktop widgets' corners are, in DIP.</summary>
+    public double DesktopWidgetCorner { get => Math.Clamp(Root.GetDouble("desktopWidgetCorner", 18), 0, 32); set => SetNumber("desktopWidgetCorner", Math.Clamp(value, 0, 32)); }
+
+    /// <summary>A desktop widget was moved or a stack turned: saved, without anything being built again.</summary>
+    public void NotifyDesktopMoved() => Changed?.Invoke("desktopPlaces");
+
     /// <summary>Other apps' notification area icons on the dock while the taskbar is hidden. 1.x's "showTray" (on).</summary>
     public bool ShowTray { get => Root.GetBool("showTray", true); set => SetBool("showTray", value); }
 

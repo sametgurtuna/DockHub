@@ -30,6 +30,18 @@ public static class WindowStyles
         else ChangeExStyle(hwnd, WS_EX_NOACTIVATE);
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WINDOWPOS { public nint hwnd, hwndInsertAfter; public int x, y, cx, cy; public uint flags; }
+
+    /// <summary>For WM_WINDOWPOSCHANGING: a change of order puts the window under all others.</summary>
+    public static void KeepAtBottom(nint windowPos)
+    {
+        var pos = Marshal.PtrToStructure<WINDOWPOS>(windowPos);
+        if ((pos.flags & SWP_NOZORDER) != 0) return;
+        pos.hwndInsertAfter = HWND_BOTTOM;
+        Marshal.StructureToPtr(pos, windowPos, false);
+    }
+
     /// <summary>Windows 11 draws a thin border around every window; the dock has none. Asked again after every glass change.</summary>
     public static void HideBorder(nint hwnd)
     {

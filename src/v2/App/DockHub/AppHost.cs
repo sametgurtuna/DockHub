@@ -284,6 +284,12 @@ internal sealed class AppHost
                 foreach (var dock in Docks) dock.SyncItems();
                 Bar?.OnSettingChanged(name);
                 RunWidgets();
+                SyncDesktop();
+                break;
+            case "desktopPlaces":
+                break;
+            case "desktopWidgetLook" or "desktopWidgetCorner":
+                _desktop?.Restyle();
                 break;
             case "showTray":
                 Tray.Sync();
@@ -543,6 +549,19 @@ internal sealed class AppHost
 
     public DockHub.Voice.VoiceService Voice => _voice ??= new DockHub.Voice.VoiceService(this);
 
+    private DockHub.Desktop.DesktopWidgets? _desktop;
+
+    /// <summary>1.x's widgets on the desktop; null until there is one.</summary>
+    public DockHub.Desktop.DesktopWidgets? Desktop => _desktop;
+
+    private void SyncDesktop()
+    {
+        if (_exiting) return;
+        if (_desktop is null && !Shared.Items.Any(DockHub.Core.Desktop.DesktopStacks.IsOnDesktop)) return;
+        _desktop ??= new DockHub.Desktop.DesktopWidgets(this);
+        _desktop.Sync();
+    }
+
     private TrayHost? _tray;
 
     /// <summary>Other apps' notification area icons, while DockHub has the taskbar's place.</summary>
@@ -649,7 +668,6 @@ internal sealed class AppHost
     /// <summary>Tells the widget process exactly which widgets the dock has (it starts, stops and restarts what differs).</summary>
     public void RunWidgets()
     {
-        // Desktop widgets have no place in 2.0 yet: they don't run.
         bool barOn = Bar is not null;
         // The top bar lies across the screen while the dock may stand on a side: its widgets get their own layout.
         bool barCompact = Bar is { } bar && DockGeometry.IsVertical(bar.EdgeOf);
@@ -660,6 +678,8 @@ internal sealed class AppHost
                 ? new WidgetInstance(i.Id, i.Widget!, i.Variant, i.Settings, WidgetPlacement.BarSurface, barCompact)
                 : new WidgetInstance(i.Id, i.Widget!, i.Variant, i.Settings))
             .ToList();
+        instances.AddRange(Shared.Items.Where(i => DockHub.Core.Desktop.DesktopStacks.IsOnDesktop(i) && !string.IsNullOrEmpty(i.Widget))
+            .Select(i => new WidgetInstance(i.Id, i.Widget!, i.Variant, i.Settings, WidgetPlacement.DesktopSurface, false)));
         // The Start menu's widgets run too, so the menu opens with them drawn.
         instances.AddRange(V2.StartWidgets.Where(w => w.Type.Length > 0).Select(w => new WidgetInstance(w.Id, w.Type, w.Variant, w.Settings, null, false)));
         var globals = new JsonObject
@@ -693,6 +713,7 @@ internal sealed class AppHost
                 }
                 foreach (var dock in Docks) dock.ShowWidget(view.Id, view.Width, view.Root);
                 Bar?.ShowWidget(view.Id, view.Width, view.Root);
+                _desktop?.Show(view.Id);
                 global::DockHub.Start.StartMenuWindow.Current?.WidgetChanged(view.Id);
                 break;
             case WidgetNotifyEvent notify:
@@ -716,12 +737,15 @@ internal sealed class AppHost
                     _widgetPanels.Remove(error.Id);
                     foreach (var dock in Docks) dock.WidgetStopped(error.Id);
                     Bar?.WidgetStopped(error.Id);
+                    _desktop?.Dim(error.Id);
                 }
                 break;
             case HostStateEvent state:
                 Log.Info($"widget process: {state.State}" + (state.Reason is { } why ? $" ({why})" : ""));
                 foreach (var dock in Docks) dock.OnWidgetHostState(state.State);
                 Bar?.OnWidgetHostState(state.State);
+                if (state.State == HostState.Running) SyncDesktop();
+                else if (state.State is HostState.Restarting or HostState.Failed) _desktop?.Dim(null);
                 break;
         }
     }
@@ -739,6 +763,7 @@ internal sealed class AppHost
         SaveNow();
         Emergency();
         DragZones?.Dispose();
+        _desktop?.Close();
         Notch?.Close();
         SideIndicator?.Close();
         ControlCenter.ControlCenterWindow.Current?.Close();

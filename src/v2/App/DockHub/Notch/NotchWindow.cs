@@ -40,7 +40,7 @@ namespace DockHub.Notch;
 /// bars move on the compositor, so the UI thread sleeps while music plays.
 /// </para>
 /// </summary>
-internal sealed class NotchWindow
+internal sealed partial class NotchWindow
 {
     private const double W = NotchRules.WindowWidth, H = NotchRules.WindowHeight;
     private static readonly double[] BarPeriods = [0.62, 0.48, 0.71];
@@ -397,6 +397,7 @@ internal sealed class NotchWindow
     {
         if (_closed) return;
         var now = DateTimeOffset.Now;
+        TendLive(now);
         if (!Shows(now)) GoTo(NotchState.Hidden);
         else if (_state == NotchState.Hidden) GoTo(_peeking ? NotchState.Compact : NotchState.Collapsed);
         _lingerTimer.Stop();
@@ -850,11 +851,12 @@ internal sealed class NotchWindow
     /// Shows a notice for a moment. Notices are off with their setting unless <paramref name="force"/> (the wheel on the
     /// notch itself), never over a full-screen app, and wait while the hand is busy on the open controls.
     /// </summary>
-    private void ShowActivity(Activity activity, bool force = false)
+    private void ShowActivity(Activity activity, bool force = false, bool lasting = false, TimeSpan? time = null)
     {
         if (_closed || _host.Dock.FullscreenApp) return;
         if (!force && (_host.Shared.MediaNotchNoActivities || _menuOpen || _volumeDragging || _seeking)) return;
         _activity = activity;
+        _lasting = lasting;
         _activityIcon.Glyph = activity.Glyph;
         _activityTitle.Text = activity.Title;
         _activityDetail.Text = activity.Detail;
@@ -866,7 +868,8 @@ internal sealed class NotchWindow
         _activityTrack.Visibility = _activityFill.Visibility = level ? Visibility.Visible : Visibility.Collapsed;
         _activityFill.Width = Math.Round(ActivityTrackWidth * Math.Clamp(activity.Level ?? 0, 0, 1));
         _activityTimer.Stop();
-        _activityTimer.Start();
+        _activityTimer.Interval = time ?? ActivityFor;
+        if (!lasting) _activityTimer.Start();
         _hoverTimer.Stop();
         if (_state == NotchState.Hidden) GoTo(NotchState.Collapsed);
         else Retarget();
@@ -879,6 +882,7 @@ internal sealed class NotchWindow
         _activityTimer.Stop();
         if (_activity is null) return;
         _activity = null;
+        _lasting = false;
         if (_state == NotchState.Collapsed && _pointerIn) GoTo(NotchState.Compact);
         Retarget();
         UpdateMovement();
@@ -991,6 +995,7 @@ internal sealed class NotchWindow
         // A click on a notice puts it away.
         if (_activity is not null)
         {
+            if (_lasting) _putAway = _host.WebWidgets.Live?.Request.Id;
             EndActivity();
             return;
         }
@@ -1085,6 +1090,7 @@ internal sealed class NotchWindow
         if (_closed) return;
         _closed = true;
         _loop.Stop();
+        _liveTimer?.Stop();
         foreach (var timer in new[] { _hoverTimer, _leaveTimer, _peekTimer, _lingerTimer, _clockTimer, _lyricsTimer, _activityTimer }) timer.Stop();
         if (_devices is not null)
         {

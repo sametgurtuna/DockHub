@@ -107,6 +107,7 @@ internal sealed class DesktopWindow
             if (ReferenceEquals(_selected, _cards[gone])) _selected = null;
             if (ReferenceEquals(_dragged, _cards[gone])) _dragged = null;
             _canvas.Children.Remove(_cards[gone].Outer);
+            _cards[gone].Close();
             _cards.Remove(gone);
         }
         for (int i = 0; i < cards.Count; i++)
@@ -291,6 +292,7 @@ internal sealed class DesktopWindow
     {
         var e = card.Outer;
         card.OpenPanel += () => OpenPanel(card);
+        card.MenuRequested += at => CardMenu(card, at.X >= 0 ? card.Outer.TransformToVisual(_root).TransformPoint(at) : at);
         e.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, a) =>
         {
             var point = a.GetCurrentPoint(_root);
@@ -609,11 +611,14 @@ internal sealed class DesktopWindow
 
     private void CardMenu(DesktopCard card, Windows.Foundation.Point at)
     {
+        // A right-click in an HTML widget is told by the page and may be seen here as well.
+        if (_menuOpen) return;
         var node = card.Front;
         var menu = new MenuFlyout();
-        var variants = node.Widget is { } type ? _host.WidgetVariantsOf(type) : [];
+        string type = node.Widget ?? "";
+        var variants = _host.WidgetVariantsOf(type);
         if (variants.Count > 1)
-            menu.Items.Add(Radio(Strings.Variant, variants.Select(v => (Strings.WidgetVariant(v), v == (node.Variant ?? variants[0]), (Action)(() => Changed(() => node.Variant = v))))));
+            menu.Items.Add(Radio(Strings.Variant, variants.Select(v => (_host.WidgetVariantName(type, v), v == (node.Variant ?? variants[0]), (Action)(() => Changed(() => node.Variant = v))))));
         var now = DesktopCells.Parse(node.DesktopSize);
         var sizes = new List<(DesktopSize Size, string Label)> { (DesktopSize.Small, Strings.Small), (DesktopSize.Medium, Strings.Medium) };
         if (card.HasPanel) sizes.Add((DesktopSize.Large, Strings.Large));
@@ -624,7 +629,7 @@ internal sealed class DesktopWindow
         {
             var stack = new MenuFlyoutSubItem { Text = Strings.DesktopStackWith };
             foreach (var other in others)
-                stack.Items.Add(Item(Strings.Widget(other.Front.Widget ?? "?"), () => Changed(() => DesktopStacks.Join(Items, Live(node), Live(other.Front)))));
+                stack.Items.Add(Item(_host.WidgetName(other.Front.Widget ?? "?"), () => Changed(() => DesktopStacks.Join(Items, Live(node), Live(other.Front)))));
             menu.Items.Add(stack);
         }
         if (card.Members.Count > 1)
@@ -652,6 +657,12 @@ internal sealed class DesktopWindow
                     member.DesktopX = member.DesktopY = null;
                 }
             }))))));
+        if (card.Web is { } page)
+        {
+            foreach (var (id, label) in page.Menu) menu.Items.Add(Item(label, () => page.PressMenu(id)));
+            menu.Items.Add(Item(Strings.L("Reload"), page.Reload));
+            menu.Items.Add(Item(Strings.L("Settings"), () => DockHub.Settings.SettingsWindow.OpenWebWidget(_host, node.Id)));
+        }
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Item(Strings.MoveToDock, () => Changed(() => DesktopStacks.ToDock(Items, node))));
         menu.Items.Add(Item(_owner.Editing ? Strings.Done : Strings.DesktopEdit, () => _owner.SetEditing(!_owner.Editing)));
@@ -741,6 +752,7 @@ internal sealed class DesktopWindow
     {
         if (_closed) return;
         _closed = true;
+        foreach (var card in _cards.Values) card.Close();
         try { _window.Close(); }
         catch (Exception e) { Log.Warn("desktop widgets didn't close: " + e.Message); }
     }

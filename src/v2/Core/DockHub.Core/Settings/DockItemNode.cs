@@ -38,6 +38,12 @@ public sealed class DockItemNode
     /// <summary>A widget's own settings, as the widget wrote them.</summary>
     public JsonObject? Settings => Node["settings"] as JsonObject;
 
+    public void SetSetting(string key, JsonNode? value)
+    {
+        if (Node["settings"] is not JsonObject settings) Node["settings"] = settings = new JsonObject();
+        settings[key] = value;
+    }
+
     /// <summary>A widget's place: "bar" (the top bar), "desktop", or null for the dock (see WidgetPlacement).</summary>
     public string? Surface { get => Node.GetString("surface"); set => Node.SetOrRemove("surface", value); }
 

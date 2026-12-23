@@ -42,5 +42,12 @@
   "The file \"{0}\" is outside the plugin's folder.": "\"{0}\" dosyası eklentinin klasörünün dışında.",
   "The secret couldn't be saved.": "Gizli değer kaydedilemedi.",
   "The secret setting \"{0}\" can't have a default.": "\"{0}\" gizli ayarının varsayılanı olamaz.",
-  "The setting \"{0}\" has an unknown type.": "\"{0}\" ayarının türü bilinmiyor."
+  "The setting \"{0}\" has an unknown type.": "\"{0}\" ayarının türü bilinmiyor.",
+  "A GitHub folder, a manifest.json or a .dockwidget file.": "Bir GitHub klasörü, manifest.json ya da .dockwidget dosyası.",
+  "Install from a link": "Bağlantıdan yükle",
+  "It leaves the dock, the top bar and the desktop too.": "Dock'tan, üst çubuktan ve masaüstünden de kalkar.",
+  "No web widgets yet": "Henüz web widget'ı yok",
+  "Small web pages by others, for the dock, the top bar and the desktop. Each one reaches only what it shows before it is installed.": "Dock, üst çubuk ve masaüstü için başkalarının yaptığı küçük web sayfaları. Her biri yalnızca yüklenmeden önce gösterdiği yerlere erişir.",
+  "Web widgets may show a timer or a progress there.": "Web widget'ları orada sayaç ya da ilerleme gösterebilir.",
+  "Widget update": "Widget güncellemesi"
 }

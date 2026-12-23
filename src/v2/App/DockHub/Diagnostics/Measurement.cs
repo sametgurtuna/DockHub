@@ -86,6 +86,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_routines is not null) result["routines"] = _routines;
             if (_extras is not null) result["extras"] = _extras;
             if (_plugins is not null) result["plugins"] = _plugins;
+            if (_webWidgets is not null) result["webWidgets"] = _webWidgets;
             if (_tour is not null) result["tour"] = _tour;
             if (_voice is not null) result["voice"] = _voice;
             if (_startMenu is not null) result["startMenu"] = _startMenu;
@@ -1740,6 +1741,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await RoutinesTest();
         await ExtrasTest();
         await PluginTest();
+        await WebWidgetTest();
         foreach (var process in started)
         {
             try
@@ -1817,6 +1819,131 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             DockHub.Start.StartMenuWindow.Current?.Close();
         }
         _plugins = string.Join("; ", parts);
+    }
+
+    private string? _webWidgets;
+
+    /// <summary>
+    /// An HTML widget from a package: what the install asks, its page on the dock (settings, storage, a blocked address,
+    /// a menu entry), a live activity and an alert in the notch, the desktop, a new version, and its removal.
+    /// </summary>
+    private async Task WebWidgetTest()
+    {
+        var parts = new List<string>();
+        var shared = host.Shared;
+        var service = host.WebWidgets;
+        string temp = Path.Combine(Path.GetTempPath(), "dockhub-web-widget");
+        bool notch = shared.MediaNotch;
+        try
+        {
+            if (Directory.Exists(temp)) Directory.Delete(temp, true);
+            string Package(string version)
+            {
+                string folder = Path.Combine(temp, version);
+                Directory.CreateDirectory(folder);
+                File.WriteAllText(Path.Combine(folder, "manifest.json"), """
+                    { "id": "test.dockhub.page", "name": "Test page", "version": "VERSION", "author": "DockHub", "description": "A page for the measurement.",
+                      "variants": [ { "id": "standard", "name": "Standard", "size": "standard" }, { "id": "wide", "name": "Wide", "size": "wide" } ],
+                      "settings": [ { "key": "name", "type": "text", "label": "Name", "default": "there" } ],
+                      "permissions": { "network": [], "notifications": false, "activities": true } }
+                    """.Replace("VERSION", version));
+                File.WriteAllText(Path.Combine(folder, "index.html"), """
+                    <!doctype html><meta charset="utf-8">
+                    <style>body{margin:0;height:44px;display:flex;align-items:center;gap:8px;padding:0 8px;box-sizing:border-box;font:600 13px var(--dh-font);color:var(--dh-text)}i{width:10px;height:26px;border-radius:5px;background:var(--dh-accent)}</style>
+                    <i></i><span id="t"></span>
+                    <script>
+                    (async () => {
+                      const s = {};
+                      const show = v => { s.name = v.name; document.getElementById('t').textContent = 'Hello ' + v.name; };
+                      const tell = () => dockhub.contextMenu.set([{ id: 'x', label: 'Hello ' + s.name + ', stored ' + s.stored + ', blocked ' + s.blocked + ', notify ' + s.notify + ', size ' + dockhub.size }]);
+                      show(await dockhub.settings.get());
+                      dockhub.settings.onChange(v => { show(v); tell(); });
+                      dockhub.onSize(tell);
+                      await dockhub.storage.set('k', 41);
+                      s.stored = await dockhub.storage.get('k') + 1;
+                      s.blocked = await dockhub.http.request({ url: 'https://example.com/' }).then(() => 'no', () => 'yes');
+                      s.notify = await dockhub.notify({ title: 'x' }).then(() => 'allowed', () => 'refused');
+                      await dockhub.activity.start({ id: 'run', title: 'Test timer', countdown: 90, icon: 'timer' }).catch(e => s.stored += ' ' + e.message);
+                      tell();
+                    })();
+                    </script>
+                    """);
+                string file = Path.Combine(temp, version + ".dockwidget");
+                System.IO.Compression.ZipFile.CreateFromDirectory(folder, file);
+                return file;
+            }
+
+            shared.MediaNotch = true;
+            string first = Package("1.0.0"), second = Package("1.1.0");
+            // As Explorer would: another start leaves the file and this one asks.
+            DockHub.Web.WebWidgetService.HandOver(host.Store.Paths, first);
+            parts.Add("handed over: " + service.TakeHandedPackage());
+            await Task.Delay(900);
+            ShotScreen("settings-webwidgets");
+            var manifest = DockHub.Core.WebWidgets.WebWidgetCatalog.Inspect(first, out _, out string? error);
+            if (manifest is null)
+            {
+                parts.Add("package refused: " + error);
+                return;
+            }
+            service.Install(manifest);
+            var node = DockItemNode.NewWidget(manifest.WidgetId, "standard");
+            shared.AddItem(node);
+            DockHub.Web.WebWidgetView? View() => host.Dock.Items.FirstOrDefault(i => i.Id == node.Id)?.Web;
+            string Told() => View()?.Menu.FirstOrDefault().Label ?? "nothing";
+            var clock = Stopwatch.StartNew();
+            await Until(() => View() is { Menu.Count: > 0 } || View()?.State.StartsWith("failed") == true, TimeSpan.FromSeconds(20));
+            parts.Add($"page {View()?.State} after {clock.ElapsedMilliseconds} ms: {Told()}");
+            await Task.Delay(600);
+            Shot("dock-webwidget");
+            parts.Add($"notch: {host.Notch?.ActivityText ?? "nothing"}");
+            ShotScreen("notch-live");
+
+            node.SetSetting("values", new System.Text.Json.Nodes.JsonObject { ["name"] = "kanka" });
+            node.Variant = "wide";
+            shared.NotifyItemsChanged();
+            await Until(() => Told().Contains("kanka") && Told().Contains("wide"), TimeSpan.FromSeconds(3));
+            parts.Add($"changed: {Told()}, width {View()?.Width}");
+
+            var alert = DockHub.Core.Media.ActivityRequest.FromJson(new System.Text.Json.Nodes.JsonObject { ["id"] = "a", ["title"] = "Build failed", ["detail"] = "main" }, DockHub.Core.Media.ActivityRequest.Kind.Alert, "Test page");
+            parts.Add($"alert: {service.Apply(alert) ?? "shown"}, {host.Notch?.ActivityText}");
+
+            var before = View();
+            if (DockHub.Core.WebWidgets.WebWidgetCatalog.Inspect(second, out _, out _) is { } newer) service.Install(newer);
+            await Until(() => View() is { State: "loaded", Menu.Count: > 0 }, TimeSpan.FromSeconds(10));
+            parts.Add($"updated: {service.Catalog.Installed.FirstOrDefault(m => m.Id == manifest.Id)?.Version}, same place {ReferenceEquals(before, View())}, {View()?.State}");
+
+            DockHub.Core.Desktop.DesktopStacks.ToDesktop(node, null);
+            node.DesktopSize = "medium";
+            shared.NotifyItemsChanged();
+            await Task.Delay(2500);
+            parts.Add($"desktop: on the dock {View() is not null}, notch {host.Notch?.ActivityText ?? "nothing"}");
+            if (Settings.SettingsWindow.Current is { } settings)
+            {
+                Settings.SettingsWindow.OpenWebWidget(host, node.Id);
+                await Task.Delay(700);
+                ShotScreen("settings-webwidget");
+                parts.Add($"page: {settings.WebWidgetsShown.Installed} installed, {settings.WebWidgetsShown.Community} in the list");
+                settings.Close();
+            }
+            await Task.Delay(400);
+            ShotScreen("desktop-webwidget");
+
+            service.Uninstall(manifest);
+            await Task.Delay(2600);
+            parts.Add($"removed: items {shared.Items.Count(i => i.Widget == manifest.WidgetId)}, folder {Directory.Exists(Path.Combine(service.Catalog.WidgetsDir, manifest.Id))}, notch {host.Notch?.ActivityText ?? "nothing"}");
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: web widgets", e);
+        }
+        finally
+        {
+            shared.MediaNotch = notch;
+            Settings.SettingsWindow.Current?.Close();
+            _webWidgets = string.Join("; ", parts);
+        }
     }
 
     private string? _extras;

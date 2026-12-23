@@ -160,7 +160,7 @@ internal sealed partial class DockWindow
         {
             var add = new MenuFlyoutSubItem { Text = Strings.AddWidget };
             foreach (string type in types.Order())
-                add.Items.Add(Item(Strings.Widget(type), () =>
+                add.Items.Add(Item(_host.WidgetName(type), () =>
                 {
                     var widget = DockItemNode.NewWidget(type, _host.WidgetVariantsOf(type).FirstOrDefault());
                     widget.Surface = WidgetPlacement.BarSurface;

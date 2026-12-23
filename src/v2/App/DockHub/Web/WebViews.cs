@@ -24,6 +24,9 @@ internal static class WebViews
         return await s_environment;
     }
 
+    /// <summary>The browser process died: the next page starts a new one.</summary>
+    public static void Forget() => s_environment = null;
+
     private static async Task<CoreWebView2Environment> CreateAsync() =>
         await CoreWebView2Environment.CreateWithOptionsAsync("", Path.Combine(LocalFolder, "WebView2"), new CoreWebView2EnvironmentOptions());
 

@@ -11,6 +11,7 @@ namespace DockHub;
 /// Command line: --exit (closes the running DockHub, 1.x or 2.0), --restore-taskbar (shows the Windows taskbar and
 /// ends; the uninstaller runs it), --measure &lt;file.json&gt; [--screenshots &lt;folder&gt;]
 /// [--quick] (a fixed test run that writes a report and exits), --glass shaped|acrylic|accent|color (this run only).
+/// --install-widget &lt;file.dockwidget&gt; (Explorer runs it: the running DockHub asks before installing).
 /// DOCKHUB_HOME points at another settings folder (tests, CI).
 /// </summary>
 internal sealed class Options
@@ -21,6 +22,7 @@ internal sealed class Options
     public string? ScreenshotDir { get; private init; }
     public bool Quick { get; private init; }
     public GlassKind? Glass { get; private init; }
+    public string? InstallWidget { get; private init; }
 
     public static Options Parse(string[] args)
     {
@@ -37,6 +39,7 @@ internal sealed class Options
             MeasurePath = Value("--measure"),
             ScreenshotDir = Value("--screenshots"),
             Quick = Has("--quick"),
+            InstallWidget = Value("--install-widget"),
             Glass = Enum.TryParse<GlassKind>(Value("--glass"), ignoreCase: true, out var g) ? g : null,
         };
     }
@@ -79,6 +82,8 @@ internal static class Program
             }
             return 0;
         }
+        // Left for the DockHub that runs, or for this one once it is up.
+        if (Options.InstallWidget is { } package) Web.WebWidgetService.HandOver(Paths, package);
         if (!instance.TryAcquire(Options.MeasurePath is null ? TimeSpan.Zero : TimeSpan.FromSeconds(5)))
         {
             // Another DockHub (1.x or 2.0) runs: it is told the user started it again, and this one ends.

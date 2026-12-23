@@ -51,9 +51,21 @@ internal sealed class AppHost
     internal DockHub.Widgets.DockWidgets DockWidgets { get; }
 
     /// <summary>Every widget type there is: the widget process's and the dock's own.</summary>
-    public IReadOnlyCollection<string> WidgetTypes => Widgets.Types.Concat(DockWidgets.Types).Distinct().ToArray();
+    public IReadOnlyCollection<string> WidgetTypes => Widgets.Types.Concat(DockWidgets.Types).Concat(WebWidgets.Catalog.Installed.Select(m => m.WidgetId)).Distinct().ToArray();
 
-    public IReadOnlyList<string> WidgetVariantsOf(string type) => DockWidgets.VariantsOf(type) ?? Widgets.VariantsOf(type);
+    public IReadOnlyList<string> WidgetVariantsOf(string type) => WebWidgets.Catalog.ForWidgetId(type) is { } web ? web.Variants.Select(v => v.Id).ToArray() : DockWidgets.VariantsOf(type) ?? Widgets.VariantsOf(type);
+
+    /// <summary>A widget's look by name; an HTML widget names its own.</summary>
+    public string WidgetVariantName(string type, string variant) =>
+        WebWidgets.Catalog.ForWidgetId(type)?.Variants.FirstOrDefault(v => v.Id == variant)?.Name ?? Strings.WidgetVariant(variant);
+
+    /// <summary>A widget's name; an HTML widget brings its own.</summary>
+    public string WidgetName(string type) => WebWidgets.Catalog.ForWidgetId(type)?.Name ?? Strings.Widget(type);
+
+    /// <summary>1.x's HTML widgets; no web view runs unless one is on the dock, the bar or the desktop.</summary>
+    public DockHub.Web.WebWidgetService WebWidgets => _webWidgets ??= new DockHub.Web.WebWidgetService(this);
+
+    private DockHub.Web.WebWidgetService? _webWidgets;
 
     /// <summary>A widget's button: the dock's own widgets take it here, the rest go to the widget process.</summary>
     public void PressWidget(string id, string action, string? text = null)
@@ -250,7 +262,10 @@ internal sealed class AppHost
         Dock.DisplaysChanged += SyncSecondaryDocks;
 
         Program.Instance.Listen(
-            onActivate: () => _ui.TryEnqueue(() => Dock.Greet()),
+            onActivate: () => _ui.TryEnqueue(() =>
+            {
+                if (!WebWidgets.TakeHandedPackage()) Dock.Greet();
+            }),
             onExit: () => _ui.TryEnqueue(() => Exit("asked by another start")));
 
         // The daily copy of the settings, once things have settled.
@@ -263,6 +278,7 @@ internal sealed class AppHost
         IdleMemory = new IdleMemory(_ui);
         IdleMemory.Start();
 
+        if (Program.Options.InstallWidget is not null) _ui.TryEnqueue(DispatcherQueuePriority.Low, () => WebWidgets.TakeHandedPackage());
         if (Program.Options.MeasurePath is null)
         {
             Updates.Start();
@@ -604,6 +620,15 @@ internal sealed class AppHost
     /// <summary>1.x's widgets on the desktop; null until there is one.</summary>
     public DockHub.Desktop.DesktopWidgets? Desktop => _desktop;
 
+    /// <summary>The installed HTML widgets changed: every place that shows widgets looks again.</summary>
+    public void SyncWidgetPlaces()
+    {
+        if (_exiting) return;
+        foreach (var dock in Docks) dock.SyncItems();
+        Bar?.OnSettingChanged("items");
+        SyncDesktop();
+    }
+
     private void SyncDesktop()
     {
         if (_exiting) return;
@@ -768,13 +793,13 @@ internal sealed class AppHost
         // The top bar lies across the screen while the dock may stand on a side: its widgets get their own layout.
         bool barCompact = Bar is { } bar && DockGeometry.IsVertical(bar.EdgeOf);
         var instances = Shared.Items
-            .Where(i => i.Kind == DockItemKind.Widget && !string.IsNullOrEmpty(i.Widget))
+            .Where(i => i.Kind == DockItemKind.Widget && !string.IsNullOrEmpty(i.Widget) && !DockHub.Web.WebWidgetService.IsWeb(i.Widget))
             .Where(i => WidgetPlacement.ShowsOn(i, DockRole.Main, barOn) || WidgetPlacement.ShowsOn(i, DockRole.Bar, barOn))
             .Select(i => barOn && WidgetPlacement.OnBar(i)
                 ? new WidgetInstance(i.Id, i.Widget!, i.Variant, i.Settings, WidgetPlacement.BarSurface, barCompact)
                 : new WidgetInstance(i.Id, i.Widget!, i.Variant, i.Settings))
             .ToList();
-        instances.AddRange(Shared.Items.Where(i => DockHub.Core.Desktop.DesktopStacks.IsOnDesktop(i) && !string.IsNullOrEmpty(i.Widget))
+        instances.AddRange(Shared.Items.Where(i => DockHub.Core.Desktop.DesktopStacks.IsOnDesktop(i) && !string.IsNullOrEmpty(i.Widget) && !DockHub.Web.WebWidgetService.IsWeb(i.Widget))
             .Select(i => new WidgetInstance(i.Id, i.Widget!, i.Variant, i.Settings, WidgetPlacement.DesktopSurface, false)));
         // The Start menu's widgets run too, so the menu opens with them drawn.
         instances.AddRange(V2.StartWidgets.Where(w => w.Type.Length > 0).Select(w => new WidgetInstance(w.Id, w.Type, w.Variant, w.Settings, null, false)));
@@ -873,6 +898,7 @@ internal sealed class AppHost
         }
         _sync?.Stop();
         _plugins?.StopAll();
+        _webWidgets?.Stop();
         SaveNow();
         Emergency();
         DragZones?.Dispose();

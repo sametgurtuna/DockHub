@@ -22,6 +22,7 @@ internal sealed class DesktopCard
     private readonly Border _frame = new();
     private readonly StackPanel _dots = new() { Spacing = 4, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0) };
     private WidgetView? _view;
+    private string? _webFor;
     private (string Id, DesktopSize Size, bool Panel)? _built;
     private DateTime? _turnedByHand;
 
@@ -54,6 +55,18 @@ internal sealed class DesktopCard
 
     public event Action? OpenPanel;
 
+    /// <summary>A right-click in the HTML widget's page, at a point of <see cref="Outer"/>.</summary>
+    public event Action<Windows.Foundation.Point>? MenuRequested;
+
+    /// <summary>The page, when the front widget is an HTML one.</summary>
+    public DockHub.Web.WebWidgetView? Web { get; private set; }
+
+    public void Close()
+    {
+        Web?.Close();
+        Web = null;
+    }
+
     public void SetMembers(IReadOnlyList<DockItemNode> members)
     {
         Members = members;
@@ -68,7 +81,20 @@ internal sealed class DesktopCard
         var size = DesktopCells.Parse(Front.DesktopSize);
         var last = _host.LastWidgetView(Front.Id);
         var panel = size == DesktopSize.Large ? _host.LastWidgetPanel(Front.Id) : null;
-        double width = last?.Width ?? 120;
+        var page = _host.WebWidgets.Catalog.ForWidgetId(Front.Widget);
+        if (page is not null && _webFor == Front.Id) Web?.Update();
+        else
+        {
+            Close();
+            _webFor = null;
+            if (page is not null)
+            {
+                var web = Web = new DockHub.Web.WebWidgetView(_host, Front.Id, page);
+                _webFor = Front.Id;
+                web.MenuRequested += at => MenuRequested?.Invoke(web.Element.TransformToVisual(Outer).TransformPoint(at));
+            }
+        }
+        double width = Web?.Width ?? last?.Width ?? 120;
         var (w, h) = size == DesktopSize.Natural ? (width + 2 * Pad, NaturalHeight + Pad) : DesktopCells.SizeOf(size);
         bool changed = w != Width || h != Height;
         (Width, Height) = (w, h);
@@ -76,7 +102,17 @@ internal sealed class DesktopCard
         Outer.Height = Inner.Height = h;
 
         var built = (Front.Id, size, panel is not null);
-        if (_view is null || _built != built)
+        if (Web is { } shown)
+        {
+            if (_view is not null || _built != built || _frame.Child is not Viewbox)
+            {
+                _view = null;
+                _built = built;
+                if (shown.Element.Parent is Viewbox was) was.Child = null;
+                _frame.Child = new Viewbox { Child = shown.Element, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            }
+        }
+        else if (_view is null || _built != built)
         {
             _built = built;
             string id = Front.Id;
@@ -97,14 +133,21 @@ internal sealed class DesktopCard
         if (_frame.Child is Viewbox box)
         {
             double scale = size == DesktopSize.Natural ? 1 : DesktopCells.Fit(width, NaturalHeight, w - 2 * Pad, h - 2 * Pad);
-            _view.Element.Width = width;
-            _view.Element.Height = NaturalHeight;
+            if (_view is not null)
+            {
+                _view.Element.Width = width;
+                _view.Element.Height = NaturalHeight;
+            }
             box.Width = width * scale;
             box.Height = NaturalHeight * scale;
         }
-        if ((panel ?? last?.Root) is JsonObject tree) _view.Show(tree, palette);
-        else if (restyle) _view.Restyle(palette);
-        _frame.Opacity = last is null ? 0.5 : 1;
+        if (Web is not null)
+        {
+            if (restyle) Web.Restyle();
+        }
+        else if ((panel ?? last?.Root) is JsonObject tree) _view!.Show(tree, palette);
+        else if (restyle) _view!.Restyle(palette);
+        _frame.Opacity = last is null && Web is null ? 0.5 : 1;
 
         var look = _host.Shared.DesktopWidgetLook;
         _frame.CornerRadius = new CornerRadius(_host.Shared.DesktopWidgetCorner);

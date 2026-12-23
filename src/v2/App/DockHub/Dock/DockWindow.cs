@@ -173,6 +173,7 @@ internal sealed partial class DockWindow
         StopClock();
         _preview?.Close();
         _hotkeys?.Dispose();
+        foreach (var item in _items.Concat(_leaving)) item.Web?.Close();
         _winNumbers?.Dispose();
         Window.Close();
     }

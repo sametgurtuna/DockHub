@@ -102,6 +102,7 @@ internal sealed partial class DockWindow
         {
             if (item.TitleText is not null || item.Kind is ItemKind.Start or ItemKind.Separator or ItemKind.Group or ItemKind.Clock or ItemKind.ControlCenter or ItemKind.TrayMore) SizeItem(item);
             item.Widget?.Restyle(_palette);
+            item.Web?.Restyle();
         }
         UpdateIndicators();
         RestyleLabel();

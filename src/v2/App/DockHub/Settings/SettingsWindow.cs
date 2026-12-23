@@ -77,6 +77,7 @@ internal sealed partial class SettingsWindow
             ("automations", Strings.L("Automations"), Glyphs.Automation),
             ("focus", Strings.L("Focus and screen time"), Glyphs.Focus),
             ("plugins", Strings.L("Plugins"), Glyphs.Command),
+            ("webwidgets", Strings.L("Web widgets"), Glyphs.Web),
             ("phone", Strings.PagePhone, Glyphs.Phone),
             ("designer", Strings.PageDesigner, Glyphs.Look),
             ("about", Strings.PageAbout, Glyphs.Info),
@@ -108,6 +109,7 @@ internal sealed partial class SettingsWindow
             CloseRoutines();
             CloseLook();
             ClosePlugins();
+            CloseWebWidgets();
             _host.Phone.Changed -= OnPhoneChanged;
             _host.Updates.Changed -= OnUpdateChanged;
             _host.Tray.Changed -= OnTrayChanged;
@@ -228,6 +230,7 @@ internal sealed partial class SettingsWindow
                 "automations" => Strings.L("Automations"),
                 "focus" => Strings.L("Focus and screen time"),
                 "plugins" => Strings.L("Plugins"),
+                "webwidgets" => Strings.L("Web widgets"),
                 "phone" => Strings.PagePhone,
                 "about" => Strings.PageAbout,
                 _ => Strings.PageDock,
@@ -256,6 +259,9 @@ internal sealed partial class SettingsWindow
                 break;
             case "plugins":
                 PluginsPage(panel);
+                break;
+            case "webwidgets":
+                WebWidgetsPage(panel);
                 break;
             case "windows":
                 WindowsPage(panel);
@@ -330,7 +336,7 @@ internal sealed partial class SettingsWindow
         var widgets = new MenuFlyout();
         foreach (string type in _host.WidgetTypes.Order())
         {
-            var item = new MenuFlyoutItem { Text = Strings.Widget(type) };
+            var item = new MenuFlyoutItem { Text = _host.WidgetName(type) };
             item.Click += (_, _) => Change(() => Shared.AddItem(DockItemNode.NewWidget(type, _host.WidgetVariantsOf(type).FirstOrDefault())));
             widgets.Items.Add(item);
         }
@@ -349,7 +355,7 @@ internal sealed partial class SettingsWindow
             {
                 var variants = _host.WidgetVariantsOf(type);
                 if (variants.Count > 1)
-                    tools.Children.Add(Choice(node.Variant ?? variants[0], variants.Select(v => (v, Strings.WidgetVariant(v))).ToArray(), v => Change(() =>
+                    tools.Children.Add(Choice(node.Variant ?? variants[0], variants.Select(v => (v, _host.WidgetVariantName(type, v))).ToArray(), v => Change(() =>
                     {
                         node.Variant = v;
                         Shared.NotifyItemsChanged();
@@ -386,7 +392,7 @@ internal sealed partial class SettingsWindow
     private string ItemName(DockItemNode node) => node.Kind switch
     {
         DockItemKind.App => node.Name is { Length: > 0 } name ? name : System.IO.Path.GetFileNameWithoutExtension(node.Path ?? "") is { Length: > 0 } file ? file : Strings.App,
-        DockItemKind.Widget => Strings.Widget(node.Widget ?? "?"),
+        DockItemKind.Widget => _host.WidgetName(node.Widget ?? "?"),
         DockItemKind.Group => node.GroupName is { Length: > 0 } group ? group : Strings.Group,
         DockItemKind.Separator => Strings.Separator,
         _ => node.Kind.ToString(),

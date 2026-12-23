@@ -162,6 +162,7 @@ internal sealed partial class DockWindow
             if (old.Remove(id, out var existing) && existing.Kind == kind)
             {
                 _items.Add(existing);
+                if (existing.Web?.Update() == true) SizeItem(existing);
                 nint window = windowOf.GetValueOrDefault(id);
                 if (existing.Window != window)
                 {
@@ -173,7 +174,7 @@ internal sealed partial class DockWindow
             }
             if (existing is not null) Leave(existing);
             _items.Add(Create(id, kind, node, windowOf.GetValueOrDefault(id)));
-            if (kind == ItemKind.Widget) newWidgets.Add(id);
+            if (kind == ItemKind.Widget && _items[^1].Web is null) newWidgets.Add(id);
         }
         foreach (var gone in old.Values) Leave(gone);
         UpdateIndicators();
@@ -203,13 +204,19 @@ internal sealed partial class DockWindow
         });
         item.Window = window;
         if (kind == ItemKind.Running) item.App = _running.Find(id[RunningPrefix.Length..].Split(WindowMark)[0]);
-        if (kind == ItemKind.Widget)
+        if (kind == ItemKind.Widget && _host.WebWidgets.Catalog.ForWidgetId(node?.Widget) is { } page)
+        {
+            item.Web = new DockHub.Web.WebWidgetView(_host, id, page);
+            HookWeb(item);
+        }
+        else if (kind == ItemKind.Widget)
         {
             item.Widget = new WidgetView();
             item.Dimmed = true;
             item.Replace(WidgetContent(item));
         }
-        _root.Children.Insert(_root.Children.IndexOf(_hitArea), item.Container);
+        // A page takes the pointer itself, so it lies over the area that takes it for the rest of the dock.
+        _root.Children.Insert(_root.Children.IndexOf(_hitArea) + (item.Web is null ? 0 : 1), item.Container);
         SizeItem(item);
         return item;
     }
@@ -262,6 +269,11 @@ internal sealed partial class DockWindow
                 item.Depth = m.Icon;
                 item.Length = Math.Round(m.Icon * (item.Kind == ItemKind.Tray ? 0.6 : 0.5));
                 item.Replace(item.Kind == ItemKind.Tray ? TrayMark(item) : TrayMoreMark());
+                break;
+            case ItemKind.Widget when item.Web is { } web:
+                item.Depth = m.WidgetHeight;
+                item.Length = Vertical ? m.WidgetHeight : web.Width;
+                ShowWeb(item, web);
                 break;
             case ItemKind.Widget:
                 item.Depth = m.WidgetHeight;
@@ -564,6 +576,7 @@ internal sealed partial class DockWindow
     private void Remove(DockItemView item)
     {
         _root.Children.Remove(item.Container);
+        item.Web?.Close();
         _leaving.Remove(item);
     }
 

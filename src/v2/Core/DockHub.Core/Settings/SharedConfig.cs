@@ -303,6 +303,12 @@ public sealed class SharedConfig
         return true;
     }
 
+    /// <summary>1.x's developer mode, set by hand in config.json: a page's developer tools, and widgets reload as their files change.</summary>
+    public bool DebugLogging => Root.GetBool("debugLogging", false);
+
+    /// <summary>1.x's setting: no live activities from widgets in the notch.</summary>
+    public bool NotchNoAppActivities { get => Root.GetBool("notchNoAppActivities", false); set => SetBool("notchNoAppActivities", value); }
+
     /// <summary>For code that changed an item through its DockItemNode.</summary>
     public void NotifyItemsChanged() => Changed?.Invoke("items");
 

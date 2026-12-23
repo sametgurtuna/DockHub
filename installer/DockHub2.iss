@@ -64,7 +64,7 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=no
 RestartApplications=no
-; 1.x's .dockwidget file type goes (see Registry).
+; The .dockwidget file type (see Registry).
 ChangesAssociations=yes
 
 [Languages]
@@ -114,11 +114,14 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 ; The app reads this on its first run to pick the default for its own setting.
 Root: HKCU; Subkey: "Software\DockHub"; ValueType: dword; ValueName: "StartWithWindows"; ValueData: 1; Tasks: startup; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\DockHub"; ValueType: dword; ValueName: "StartWithWindows"; ValueData: 0; Tasks: not startup; Flags: uninsdeletekey
-; 1.x's Explorer verbs and .dockwidget file type: 2.0 answers neither, so an upgrade takes them away.
+; 1.x's Explorer verbs: 2.0 doesn't answer them, so an upgrade takes them away.
 Root: HKCU; Subkey: "Software\Classes\exefile\shell\DockHub.Pin"; ValueType: none; Flags: deletekey
 Root: HKCU; Subkey: "Software\Classes\lnkfile\shell\DockHub.Pin"; ValueType: none; Flags: deletekey
-Root: HKCU; Subkey: "Software\Classes\DockHub.Widget"; ValueType: none; Flags: deletekey
-Root: HKCU; Subkey: "Software\Classes\.dockwidget"; ValueType: none; Flags: deletekey
+; HTML widget packages open in DockHub, which asks before it installs one.
+Root: HKCU; Subkey: "Software\Classes\.dockwidget"; ValueType: string; ValueName: ""; ValueData: "DockHub.Widget"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\DockHub.Widget"; ValueType: string; ValueName: ""; ValueData: "DockHub widget"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\DockHub.Widget\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExe},0"
+Root: HKCU; Subkey: "Software\Classes\DockHub.Widget\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExe}"" --install-widget ""%1"""
 
 [Run]
 Filename: "{app}\{#MyAppExe}"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent

@@ -41,6 +41,9 @@ internal sealed class DockItemView
     public FrameworkElement Content { get; private set; }
     public WidgetView? Widget { get; set; }
 
+    /// <summary>An HTML widget's page, instead of <see cref="Widget"/>.</summary>
+    public DockHub.Web.WebWidgetView? Web { get; set; }
+
     /// <summary>The app of a <see cref="ItemKind.Running"/> item.</summary>
     public DockHub.Core.Apps.RunningApp? App { get; set; }
 

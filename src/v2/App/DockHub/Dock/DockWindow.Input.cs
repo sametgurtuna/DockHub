@@ -224,7 +224,7 @@ internal sealed partial class DockWindow
                     string current = node.Variant ?? variants[0];
                     foreach (string variant in variants)
                     {
-                        var choice = new RadioMenuFlyoutItem { Text = Strings.WidgetVariant(variant), GroupName = "variant", IsChecked = variant == current };
+                        var choice = new RadioMenuFlyoutItem { Text = _host.WidgetVariantName(type, variant), GroupName = "variant", IsChecked = variant == current };
                         choice.Click += (_, _) =>
                         {
                             node.Variant = variant;
@@ -270,6 +270,7 @@ internal sealed partial class DockWindow
                     DockHub.Core.Desktop.DesktopStacks.ToDesktop(node, SecondaryDevice);
                     Shared.NotifyItemsChanged();
                 }));
+            if (item.Web is { } page) AddWebMenu(menu, page, node);
             menu.Items.Add(Item(IsBar ? Strings.RemoveFromBar : Strings.RemoveFromDock, () => Shared.RemoveItem(node.Id)));
             menu.Items.Add(new MenuFlyoutSeparator());
         }
@@ -315,7 +316,7 @@ internal sealed partial class DockWindow
         {
             var add = new MenuFlyoutSubItem { Text = Strings.AddWidget };
             foreach (string type in types.Order())
-                add.Items.Add(Item(Strings.Widget(type), () => Shared.AddItem(DockItemNode.NewWidget(type, _host.WidgetVariantsOf(type).FirstOrDefault()))));
+                add.Items.Add(Item(_host.WidgetName(type), () => Shared.AddItem(DockItemNode.NewWidget(type, _host.WidgetVariantsOf(type).FirstOrDefault()))));
             menu.Items.Add(add);
         }
 

@@ -42,5 +42,12 @@
   "The file \"{0}\" is outside the plugin's folder.": "El archivo \"{0}\" está fuera de la carpeta del complemento.",
   "The secret couldn't be saved.": "No se pudo guardar el valor secreto.",
   "The secret setting \"{0}\" can't have a default.": "El ajuste secreto \"{0}\" no puede tener un valor predeterminado.",
-  "The setting \"{0}\" has an unknown type.": "El ajuste \"{0}\" tiene un tipo desconocido."
+  "The setting \"{0}\" has an unknown type.": "El ajuste \"{0}\" tiene un tipo desconocido.",
+  "A GitHub folder, a manifest.json or a .dockwidget file.": "Una carpeta de GitHub, un manifest.json o un archivo .dockwidget.",
+  "Install from a link": "Instalar desde un enlace",
+  "It leaves the dock, the top bar and the desktop too.": "También desaparece del dock, de la barra superior y del escritorio.",
+  "No web widgets yet": "Aún no hay widgets web",
+  "Small web pages by others, for the dock, the top bar and the desktop. Each one reaches only what it shows before it is installed.": "Pequeñas páginas web de otros para el dock, la barra superior y el escritorio. Cada una accede solo a lo que muestra antes de instalarse.",
+  "Web widgets may show a timer or a progress there.": "Los widgets web pueden mostrar ahí un temporizador o un progreso.",
+  "Widget update": "Actualización de widget"
 }

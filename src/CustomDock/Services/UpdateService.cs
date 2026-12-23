@@ -154,6 +154,9 @@ public sealed class UpdateService
     public static bool IsNewer(ReleaseVersion release, ReleaseVersion current, bool betaChannel)
         => (betaChannel || !release.IsPrerelease) && release > current;
 
+    /// <summary>DockHub 2.0 and later need Windows 11 (build 22000): Windows 10 stays on 1.x and its fixes.</summary>
+    public static bool RunsOn(ReleaseVersion release, int windowsBuild) => release.Number.Major < 2 || windowsBuild >= 22000;
+
     /// <summary>The release to offer among the newest ones: the highest that is not a draft (and not a prerelease off the beta channel).</summary>
     internal static T? PickNewest<T>(IEnumerable<T> releases, Func<T, ReleaseVersion?> version, Func<T, bool> draft, Func<T, bool> prerelease, bool betaChannel) where T : class
         => releases
@@ -240,9 +243,11 @@ public sealed class UpdateService
         try
         {
             bool beta = AppServices.Config.IncludePrereleases;
-            GitHubRelease? release = beta
+            int build = Environment.OSVersion.Version.Build;
+            // On Windows 10 the latest release may be one it can't run, so the newest that it can is looked for.
+            GitHubRelease? release = beta || build < 22000
                 ? PickNewest(await Http.GetFromJsonAsync<List<GitHubRelease>>(RecentReleasesUrl).ConfigureAwait(true) ?? new(),
-                    r => ReleaseVersion.TryParse(r.TagName), r => r.Draft, r => r.Prerelease, betaChannel: true)
+                    r => ReleaseVersion.TryParse(r.TagName) is { } v && RunsOn(v, build) ? v : null, r => r.Draft, r => r.Prerelease, beta)
                 : await Http.GetFromJsonAsync<GitHubRelease>(LatestReleaseUrl).ConfigureAwait(true);
             _state.LastCheck = DateTime.Now;
             JsonStore.SaveData("update-state", _state);

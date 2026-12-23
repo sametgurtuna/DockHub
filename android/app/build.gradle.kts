@@ -13,8 +13,11 @@ android {
         applicationId = "dev.dockhub.phone"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "2.0.0"
+        // The version is DockHub's (src/v2/Directory.Build.props); 2.1.3 is code 20103.
+        val version = Regex("<Version>([0-9.]+)</Version>").find(rootDir.resolve("../src/v2/Directory.Build.props").readText())!!.groupValues[1]
+        val (major, minor, patch) = version.split(".").map(String::toInt)
+        versionCode = major * 10000 + minor * 100 + patch
+        versionName = version
     }
 
     compileOptions {
@@ -22,9 +25,21 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // The release key comes from the release workflow (android/README.md); without it only debug builds are signed.
+    val keystore = System.getenv("ANDROID_KEYSTORE_FILE")
+    signingConfigs {
+        if (keystore != null) create("release") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias = "dockhub"
+            keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (keystore != null) signingConfig = signingConfigs.getByName("release")
         }
     }
 

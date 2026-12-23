@@ -78,4 +78,15 @@ final class UpdateServiceTests: XCTestCase {
         XCTAssertTrue(UpdateService.isCheckDue(lastCheck: now.addingTimeInterval(-60 * 60), now: now))
         XCTAssertTrue(UpdateService.isCheckDue(lastCheck: now.addingTimeInterval(5 * 60), now: now))
     }
+
+    func testNewestForMacNeedsADmg() throws {
+        let json = """
+        [{"tag_name":"v2.0.0","html_url":"https://x","draft":false,"prerelease":false,"assets":[{"name":"DockHub-Setup-2.0.0-x64.exe","size":1,"browser_download_url":"https://x"}]},
+         {"tag_name":"v1.7.0","html_url":"https://x","draft":false,"prerelease":false,"assets":[{"name":"DockHub-1.7.0.dmg","size":1,"browser_download_url":"https://x"}]},
+         {"tag_name":"v1.10.0","html_url":"https://x","draft":false,"prerelease":false,"assets":[{"name":"DockHub-1.10.0.dmg","size":1,"browser_download_url":"https://x"}]}]
+        """
+        let releases = try JSONDecoder().decode([GitHubReleaseInfo].self, from: Data(json.utf8))
+        XCTAssertEqual(UpdateService.newestForMac(releases)?.tagName, "v1.10.0")
+        XCTAssertNil(UpdateService.newestForMac([releases[0]]))
+    }
 }

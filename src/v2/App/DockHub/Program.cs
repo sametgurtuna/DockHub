@@ -8,13 +8,15 @@ using Microsoft.UI.Xaml;
 namespace DockHub;
 
 /// <summary>
-/// Command line: --exit (closes the running DockHub, 1.x or 2.0), --measure &lt;file.json&gt; [--screenshots &lt;folder&gt;]
+/// Command line: --exit (closes the running DockHub, 1.x or 2.0), --restore-taskbar (shows the Windows taskbar and
+/// ends; the uninstaller runs it), --measure &lt;file.json&gt; [--screenshots &lt;folder&gt;]
 /// [--quick] (a fixed test run that writes a report and exits), --glass shaped|acrylic|accent|color (this run only).
 /// DOCKHUB_HOME points at another settings folder (tests, CI).
 /// </summary>
 internal sealed class Options
 {
     public bool Exit { get; private init; }
+    public bool RestoreTaskbar { get; private init; }
     public string? MeasurePath { get; private init; }
     public string? ScreenshotDir { get; private init; }
     public bool Quick { get; private init; }
@@ -31,6 +33,7 @@ internal sealed class Options
         return new Options
         {
             Exit = Has("--exit"),
+            RestoreTaskbar = Has("--restore-taskbar"),
             MeasurePath = Value("--measure"),
             ScreenshotDir = Value("--screenshots"),
             Quick = Has("--quick"),
@@ -58,6 +61,12 @@ internal static class Program
         Paths = SettingsPaths.FromEnvironment();
         Log.WriteTo(Paths.Logs);
         Log.Info($"DockHub {typeof(Program).Assembly.GetName().Version} on Windows {Environment.OSVersion.Version}, settings in {Paths.Root}");
+
+        if (Options.RestoreTaskbar)
+        {
+            Taskbar.ForceShow(new SessionFile(Paths.Session));
+            return 0;
+        }
 
         using var instance = new SingleInstance();
         Instance = instance;

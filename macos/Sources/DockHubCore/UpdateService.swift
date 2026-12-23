@@ -74,9 +74,21 @@ public final class UpdateService: @unchecked Sendable {
 
     public init() {}
 
-    /// GitHub'dan en son yayinlanan surumu sorgular.
+    /// Son surumlerin listesi: 2.0 yalniz Windows icin, "latest" ucunun gosterdigi surumde DMG olmayabilir.
+    public static let recentReleasesURL = URL(string: "https://api.github.com/repos/sametgurtuna/DockHub/releases?per_page=20")!
+
+    /// DMG'si olan en yeni kararli surum; Mac'e kurulamayan surumler onerilmez.
+    public static func newestForMac(_ releases: [GitHubReleaseInfo]) -> GitHubReleaseInfo? {
+        releases
+            .filter { r in !r.draft && !r.prerelease && r.assets.contains { $0.name.lowercased().hasSuffix(".dmg") } }
+            .max { compareVersions(number($0.tagName), number($1.tagName)) < 0 }
+    }
+
+    private static func number(_ tag: String) -> String { tag.hasPrefix("v") ? String(tag.dropFirst()) : tag }
+
+    /// GitHub'dan Mac icin en son yayinlanan surumu sorgular.
     public func checkLatestRelease() async throws -> MacRelease? {
-        var req = URLRequest(url: Self.latestReleaseURL)
+        var req = URLRequest(url: Self.recentReleasesURL)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         req.setValue("DockHub-macOS", forHTTPHeaderField: "User-Agent")
         req.timeoutInterval = 15
@@ -86,10 +98,9 @@ public final class UpdateService: @unchecked Sendable {
             return nil
         }
 
-        let release = try JSONDecoder().decode(GitHubReleaseInfo.self, from: data)
-        if release.draft { return nil }
+        guard let release = Self.newestForMac(try JSONDecoder().decode([GitHubReleaseInfo].self, from: data)) else { return nil }
 
-        let version = release.tagName.hasPrefix("v") ? String(release.tagName.dropFirst()) : release.tagName
+        let version = Self.number(release.tagName)
         let dmgAsset = release.assets.first { $0.name.lowercased().hasSuffix(".dmg") }
         let sumAsset = release.assets.first { $0.name.lowercased().hasSuffix(".dmg.sha256") }
 

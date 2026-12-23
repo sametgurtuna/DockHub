@@ -492,6 +492,39 @@ internal static class Strings
     public static string Clear => T("Clear", "Temizle");
     public static string ShowLess => T("Show less", "Daha az göster");
     public static string ShowMore(int n) => T($"{n} more", $"{n} tane daha");
+    public static string Updates => T("Updates", "Güncellemeler");
+    public static string UpdatesLook => T("Look for updates", "Güncellemeleri denetle");
+    public static string UpdatesLookHint => T("Asks GitHub every few hours. An update is only installed when you say so.", "Birkaç saatte bir GitHub'a sorar. Güncelleme yalnızca siz isteyince kurulur.");
+    public static string UpdateCheck => T("Check now", "Şimdi denetle");
+    public static string UpdateChecking => T("Checking…", "Denetleniyor…");
+    public static string UpdateNone => T("DockHub is up to date.", "DockHub güncel.");
+    public static string UpdateFound(string version) => T($"DockHub {version} is out", $"DockHub {version} çıktı");
+    public static string UpdateFoundHint => T("Install it from DockHub settings, About.", "DockHub ayarları, Hakkında sayfasından kurabilirsiniz.");
+    public static string UpdateInstall => T("Install", "Kur");
+    public static string UpdateDownloading(int percent) => T($"Downloading: {percent}%", $"İndiriliyor: %{percent}");
+    public static string UpdateInstalling => T("Installing. DockHub closes and comes back.", "Kuruluyor. DockHub kapanıp geri gelecek.");
+    public static string UpdateFailed => T("The update didn't work. Check the connection and try again.", "Güncelleme olmadı. Bağlantıyı denetleyip yeniden deneyin.");
+    public static string TourShow => T("Show the tour", "Turu göster");
+    public static string TourWelcome => T("Welcome to DockHub 2.0", "DockHub 2.0'a hoş geldiniz");
+    public static string TourWelcomeNew => T("A dock, a Start menu, widgets and a notification center for Windows 11. A few choices, all of which you can change later in the settings.",
+        "Windows 11 için dock, Başlat menüsü, widget'lar ve bildirim merkezi. Birkaç seçim yapalım; hepsini sonra ayarlardan değiştirebilirsiniz.");
+    public static string TourWelcomeFrom1x => T("Your 1.x settings came along, and a copy of them was kept first: going back to 1.7 loses nothing. DockHub is redrawn from the ground up; here is what to look at.",
+        "1.x ayarlarınız olduğu gibi geldi ve önce bir kopyası alındı: 1.7'ye dönerseniz hiçbir şey kaybolmaz. DockHub baştan çizildi; bakmaya değer yerler şunlar.");
+    public static string TourDock => T("The dock", "Dock");
+    public static string TourDockText => T("Drag an app onto the dock to pin it, drag items to move them, and right-click anything for its menu. The Windows taskbar always comes back when DockHub closes.",
+        "Sabitlemek için bir uygulamayı dock'a sürükleyin, yerini değiştirmek için öğeleri sürükleyin, menüsü için sağ tıklayın. DockHub kapanınca Windows görev çubuğu her zaman geri gelir.");
+    public static string TourLook => T("The look", "Görünüm");
+    public static string TourLookText => T("Change these and watch the dock.", "Bunları değiştirip dock'a bakın.");
+    public static string TourStart => T("Start menu and search", "Başlat menüsü ve arama");
+    public static string TourStartText => T("Win+Alt+Space opens the menu ready to type: apps, files, settings, sums, units and currency. Click the clock for your notifications.",
+        "Win+Alt+Boşluk menüyü yazmaya hazır açar: uygulamalar, dosyalar, ayarlar, hesap, birim ve döviz. Bildirimler için saate tıklayın.");
+    public static string TourMore => T("If you want more", "Daha fazlası için");
+    public static string TourMoreText => T("The assistant, voice commands and the phone link are off until you turn them on. Workspaces keep a dock for each kind of work, and the designer makes widgets without code.",
+        "Asistan, sesli komut ve telefon bağlantısı siz açana kadar kapalı. Çalışma alanları her iş için ayrı bir dock tutar, tasarımcı da kodsuz widget yapar.");
+    public static string TourOpen => T("Open", "Aç");
+    public static string TourBack => T("Back", "Geri");
+    public static string TourNext => T("Next", "İleri");
+    public static string TourDone => T("Done", "Bitti");
     public static string VoiceOn => T("Voice commands", "Sesli komut");
     public static string VoiceOnHint => T("Off by default. Listens only after the shortcut or the microphone button, for one sentence, with Windows' speech recognition. Windows' online speech recognition sends what you say to Microsoft; DockHub keeps no sound.",
         "Varsayılan olarak kapalı. Yalnızca kısayola ya da mikrofon düğmesine basınca, tek bir cümle için Windows'un konuşma tanımasıyla dinler. Windows'un çevrimiçi konuşma tanıması söylediklerinizi Microsoft'a gönderir; DockHub hiçbir ses saklamaz.");

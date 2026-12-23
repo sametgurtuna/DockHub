@@ -251,6 +251,12 @@ internal sealed class AppHost
         IdleMemory = new IdleMemory(_ui);
         IdleMemory.Start();
 
+        if (Program.Options.MeasurePath is null)
+        {
+            Updates.Start();
+            if (!V2.TourDone) _ui.TryEnqueue(DispatcherQueuePriority.Low, () => Tour.TourWindow.Open(this));
+        }
+
         if (Program.Options.MeasurePath is { } path)
             _ = new Diagnostics.Measurement(this, path, Program.Options.ScreenshotDir, Program.Options.Quick).RunAsync();
     }
@@ -527,6 +533,10 @@ internal sealed class AppHost
 
     public DockHub.Voice.VoiceService Voice => _voice ??= new DockHub.Voice.VoiceService(this);
 
+    private DockHub.Updates.UpdateService? _updates;
+
+    public DockHub.Updates.UpdateService Updates => _updates ??= new DockHub.Updates.UpdateService(this);
+
     private PhoneLink? _phone;
 
     /// <summary>The phone link (listens only while the setting is on).</summary>
@@ -744,6 +754,7 @@ internal sealed class AppHost
         try { DockWidgets.StopAll(); } catch (Exception e) { Log.Error("dock widgets stop", e); }
         try { Widgets.Dispose(); } catch (Exception e) { Log.Error("widget process stop", e); }
         try { Power.Dispose(); } catch (Exception e) { Log.Error("power", e); }
+        _updates?.Dispose();
         try { _phone?.Dispose(); } catch (Exception e) { Log.Error("phone link", e); }
     }
 }

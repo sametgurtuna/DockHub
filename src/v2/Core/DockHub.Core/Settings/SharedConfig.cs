@@ -121,6 +121,9 @@ public sealed class SharedConfig
 
     public bool StartWithWindows { get => Root.GetBool("startWithWindows", true); set => SetBool("startWithWindows", value); }
 
+    /// <summary>Look for a newer DockHub on GitHub now and then. 1.x's "checkForUpdates".</summary>
+    public bool CheckForUpdates { get => Root.GetBool("checkForUpdates", true); set => SetBool("checkForUpdates", value); }
+
     public bool ShowStartButton { get => Root.GetBool("showStartButton", true); set => SetBool("showStartButton", value); }
 
     /// <summary>1.x's switch for the control center's button (on the top bar).</summary>

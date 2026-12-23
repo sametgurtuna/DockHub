@@ -51,4 +51,11 @@ public class UpdateVersionTests
     }
 
     private sealed record Box((string, bool, bool) R);
+
+    [Theory]
+    [InlineData("1.7.1", 19045, true)]
+    [InlineData("2.0.0", 19045, false)]
+    [InlineData("2.0.0", 22000, true)]
+    public void Windows_10_stays_on_1x(string version, int build, bool runs)
+        => Assert.Equal(runs, UpdateService.RunsOn(ReleaseVersion.TryParse(version)!, build));
 }

@@ -9,11 +9,13 @@ on:
     paths:
       - 'src/v2/**'
       - 'tests/fixtures/**'
+      - 'installer/**'
       - '.github/workflows/v2.yml'
   pull_request:
     paths:
       - 'src/v2/**'
       - 'tests/fixtures/**'
+      - 'installer/**'
       - '.github/workflows/v2.yml'
   workflow_dispatch:
 
@@ -190,6 +192,48 @@ jobs:
             if (-not $row.Value) { Write-Output "::warning::Exit check failed: $($row.Key)" }
           }
           Get-Content (Join-Path $env:DOCKHUB_HOME 'logs/dockhub.log') -Tail 40 -ErrorAction SilentlyContinue
+
+      # The installer: over a folder left by 1.x (its program files go), started once, then uninstalled with nothing left.
+      - name: Install and uninstall
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress | Out-Null
+          New-Item -ItemType Directory -Force artifacts/publish-v2 | Out-Null
+          Copy-Item artifacts/dockhub artifacts/publish-v2/win-x64 -Recurse
+          pwsh installer/build-v2.ps1 -Stage Installer -Runtime win-x64
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $setup = Get-ChildItem installer/Output/DockHub-Setup-2*-x64.exe | Select-Object -First 1
+          "Installer: $($setup.Name), $([math]::Round($setup.Length / 1MB, 1)) MB" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+          $app = Join-Path $env:RUNNER_TEMP 'installed'
+          New-Item -ItemType Directory -Force $app | Out-Null
+          Set-Content (Join-Path $app 'ManagedShell.dll') 'left by 1.x'
+          New-Item -Force 'HKCU:\Software\Classes\exefile\shell\DockHub.Pin' | Out-Null
+          $env:DOCKHUB_HOME = Join-Path $env:RUNNER_TEMP 'home-installed'
+          $install = Start-Process $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/CURRENTUSER', "/DIR=$app", "/LOG=$env:RUNNER_TEMP\setup.log" -PassThru
+          if (-not $install.WaitForExit(180000)) { $install.Kill($true); throw 'the installer did not finish' }
+          Start-Sleep -Seconds 8
+          $checks = [ordered]@{
+            'installer ended well' = $install.ExitCode -eq 0
+            '1.x files gone' = -not (Test-Path (Join-Path $app 'ManagedShell.dll'))
+            '1.x Explorer verb gone' = -not (Test-Path 'HKCU:\Software\Classes\exefile\shell\DockHub.Pin')
+            'widget process installed' = Test-Path (Join-Path $app 'DockHub.WidgetHost.exe')
+            'started after a silent install' = [bool](Get-Process DockHub -ErrorAction SilentlyContinue)
+          }
+          $uninstall = Start-Process (Join-Path $app 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
+          $uninstall.WaitForExit(120000) | Out-Null
+          Start-Sleep -Seconds 6
+          $checks['closed by the uninstaller'] = -not (Get-Process DockHub, DockHub.WidgetHost -ErrorAction SilentlyContinue)
+          $checks['program files gone'] = -not (Test-Path (Join-Path $app 'DockHub.exe'))
+          $checks['settings kept'] = Test-Path (Join-Path $env:DOCKHUB_HOME 'config.v2.json')
+          @('', '### Install and uninstall', '', '| Check | Result |', '|---|---|') | Add-Content $env:GITHUB_STEP_SUMMARY
+          $failed = 0
+          foreach ($check in $checks.GetEnumerator()) {
+            $ok = if ($check.Value) { 'yes' } else { 'NO' }
+            "| $($check.Key) | $ok |" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+            if (-not $check.Value) { $failed++; Write-Output "::error::Installer check failed: $($check.Key)" }
+          }
+          if ($failed) { Get-Content "$env:RUNNER_TEMP\setup.log" -Tail 40; Get-Content (Join-Path $env:DOCKHUB_HOME 'logs/dockhub.log') -Tail 30 -ErrorAction SilentlyContinue; exit 1 }
 
       # Base64 in the log as well, for readers that can fetch logs but not artifacts.
       - name: Print the screenshots

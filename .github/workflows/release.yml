@@ -2,7 +2,8 @@ name: Release
 
 on:
   push:
-    tags: ['v*']
+    # 2.0 and later: release-v2.yml.
+    tags: ['v*', '!v2.*']
 
 permissions:
   contents: write

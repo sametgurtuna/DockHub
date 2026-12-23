@@ -97,9 +97,11 @@ internal sealed partial class SettingsWindow
         _host.Shared.Changed += OnSettingChanged;
         _host.Dock.PaletteChanged += OnPaletteChanged;
         _host.Phone.Changed += OnPhoneChanged;
+        _host.Updates.Changed += OnUpdateChanged;
         _window.Closed += (_, _) =>
         {
             _host.Phone.Changed -= OnPhoneChanged;
+            _host.Updates.Changed -= OnUpdateChanged;
             _host.Shared.Changed -= OnSettingChanged;
             _host.Dock.PaletteChanged -= OnPaletteChanged;
             if (ReferenceEquals(Current, this)) Current = null;
@@ -606,7 +608,31 @@ internal sealed partial class SettingsWindow
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         buttons.Children.Add(Button(Strings.SettingsFolder, () => ShellLaunch.Start(_host.Store.Paths.Root)));
         buttons.Children.Add(Button(Strings.CopyReport, () => _host.Dock.CopyReport()));
+        buttons.Children.Add(Button(Strings.TourShow, () => DockHub.Tour.TourWindow.Open(_host)));
         p.Children.Add(buttons);
+
+        var updates = _host.Updates;
+        p.Children.Add(_kit.Heading(Strings.Updates));
+        p.Children.Add(Row(Strings.UpdatesLook, Strings.UpdatesLookHint, Toggle(Shared.CheckForUpdates, on => Shared.CheckForUpdates = on)));
+        var button = updates.State is DockHub.Updates.UpdateState.Available || (updates.State is DockHub.Updates.UpdateState.Failed && updates.Release is not null)
+            ? Button(Strings.UpdateInstall, () => _ = updates.InstallAsync())
+            : Button(Strings.UpdateCheck, () => _ = updates.CheckAsync());
+        button.IsEnabled = updates.State is not (DockHub.Updates.UpdateState.Checking or DockHub.Updates.UpdateState.Downloading or DockHub.Updates.UpdateState.Installing);
+        p.Children.Add(Row(updates.State switch
+        {
+            DockHub.Updates.UpdateState.Checking => Strings.UpdateChecking,
+            DockHub.Updates.UpdateState.UpToDate => Strings.UpdateNone,
+            DockHub.Updates.UpdateState.Available => Strings.UpdateFound(updates.Release!.Version.ToString()),
+            DockHub.Updates.UpdateState.Downloading => Strings.UpdateDownloading(updates.Percent),
+            DockHub.Updates.UpdateState.Installing => Strings.UpdateInstalling,
+            DockHub.Updates.UpdateState.Failed => Strings.UpdateFailed,
+            _ => Strings.Version(version),
+        }, null, button));
+    }
+
+    private void OnUpdateChanged()
+    {
+        if (_page == "about") Build();
     }
 
     // ---------------------------------------------------------------- Parts

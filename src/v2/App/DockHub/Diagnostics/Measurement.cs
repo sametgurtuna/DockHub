@@ -81,6 +81,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_notifications is not null) result["notifications"] = _notifications;
             if (_workspaces is not null) result["workspaces"] = _workspaces;
             if (_phone is not null) result["phone"] = _phone;
+            if (_tour is not null) result["tour"] = _tour;
             if (_voice is not null) result["voice"] = _voice;
             if (_startMenu is not null) result["startMenu"] = _startMenu;
             if (_assistant is not null) result["assistant"] = _assistant;
@@ -195,6 +196,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         }
         await PinByDrop();
         await SettingsPages();
+        await TourTest();
         await Keyboard();
         await NotchTest();
         await SideIndicatorTest();
@@ -628,6 +630,38 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     private string? _notifications;
 
     private string? _workspaces;
+
+    private string? _tour;
+
+    /// <summary>The first start's tour, page by page; closing it marks it as seen.</summary>
+    private async Task TourTest()
+    {
+        try
+        {
+            if (DockHub.Tour.TourWindow.Open(host) is not { } tour)
+            {
+                _tour = "not opened: control styles missing";
+                return;
+            }
+            for (int i = 0; i < DockHub.Tour.TourWindow.PageCount; i++)
+            {
+                tour.Go(i);
+                await Task.Delay(700);
+                var position = tour.Window.AppWindow.Position;
+                var size = tour.Window.AppWindow.Size;
+                Save("tour-" + (i + 1), new Win32.RECT { Left = position.X, Top = position.Y, Right = position.X + size.Width, Bottom = position.Y + size.Height });
+            }
+            int last = tour.Page + 1;
+            tour.Go(DockHub.Tour.TourWindow.PageCount);
+            await Task.Delay(500);
+            _tour = $"{last} pages, closed: {DockHub.Tour.TourWindow.Current is null}, seen: {host.V2.TourDone}";
+        }
+        catch (Exception e)
+        {
+            _tour = "failed: " + e.Message.Split('\n')[0].Trim();
+            Log.Error("measurement: tour", e);
+        }
+    }
 
     private string? _voice;
 

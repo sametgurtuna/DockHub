@@ -26,6 +26,21 @@ public static class Phrases
 
     public static string Get(string code, string english) => Find(code, english) ?? english;
 
+    /// <summary>For texts that carry their Turkish words beside the English ones: those, or the table's for the others.</summary>
+    public static string Pick(string code, string english, string turkish) => code == "tr" ? turkish : Get(code, english);
+
+    public static string Pick(string code, Phrase english, Phrase turkish) => code == "tr" ? turkish.ToString() : english.In(code);
+
+    /// <summary>"tr", "de", "es" or "en" for the language setting; System follows Windows.</summary>
+    public static string CodeOf(Settings.UiLanguage language) => language switch
+    {
+        Settings.UiLanguage.English => "en",
+        Settings.UiLanguage.Turkish => "tr",
+        Settings.UiLanguage.German => "de",
+        Settings.UiLanguage.Spanish => "es",
+        _ => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName is var windows && Codes.Contains(windows) ? windows : "en",
+    };
+
     public static IReadOnlyDictionary<string, string>? Table(string code)
     {
         if (!Codes.Contains(code)) return null;

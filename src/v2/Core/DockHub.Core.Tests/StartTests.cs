@@ -82,8 +82,8 @@ public class StartQueryTests
         new("Voice access", @"shell:AppsFolder\VoiceAccess", StartCategories.Of("Voice access", "shell:AppsFolder\\VoiceAccess")),
     ];
 
-    private static IReadOnlyList<StartHit> Find(string query, bool turkish = false) =>
-        StartQuery.Instant(query, Apps, new Dictionary<string, double>(), [new StartEntry("look", "DockHub: Look", "theme glass")], [], turkish);
+    private static IReadOnlyList<StartHit> Find(string query, string code = "en") =>
+        StartQuery.Instant(query, Apps, new Dictionary<string, double>(), [new StartEntry("look", "DockHub: Look", "theme glass")], [], code);
 
     [Fact]
     public void A_good_match_drops_the_loose_ones()
@@ -108,7 +108,7 @@ public class StartQueryTests
     public void Windows_settings_are_found_in_both_languages()
     {
         Assert.Contains(Find("wallpaper"), h => h.Kind == StartHitKind.WindowsSetting && h.Target == "ms-settings:personalization-background");
-        var turkish = Find("duvar kağıdı", turkish: true);
+        var turkish = Find("duvar kağıdı", code: "tr");
         Assert.Contains(turkish, h => h.Title == "Arka plan");
     }
 

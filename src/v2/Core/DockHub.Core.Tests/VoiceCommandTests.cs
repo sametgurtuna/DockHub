@@ -18,6 +18,11 @@ public class VoiceCommandTests
     [InlineData("McDonald's order", VoiceKind.Search, "McDonald's order")]
     [InlineData("", VoiceKind.Search, "")]
     [InlineData("aç", VoiceKind.Search, "aç")]
+    [InlineData("Öffne Spotify", VoiceKind.OpenApp, "Spotify")]
+    [InlineData("Visual Studio Code öffnen", VoiceKind.OpenApp, "Visual Studio Code")]
+    [InlineData("Suche nach Rechnung", VoiceKind.Search, "Rechnung")]
+    [InlineData("Abre Spotify", VoiceKind.OpenApp, "Spotify")]
+    [InlineData("Anota comprar leche", VoiceKind.Note, "comprar leche")]
     public void Sentences_with_words(string spoken, VoiceKind kind, string text)
     {
         var command = VoiceCommands.Parse(spoken);
@@ -30,6 +35,9 @@ public class VoiceCommandTests
     [InlineData("sesi %50'ye getir", 50)]
     [InlineData("Set the volume to 100 percent", 100)]
     [InlineData("volume twenty five", 25)]
+    [InlineData("Lautstärke auf 40 Prozent", 40)]
+    [InlineData("Lautstärke dreißig", 30)]
+    [InlineData("Pon el volumen al 20 por ciento", 20)]
     public void Volume_to_a_level(string spoken, int percent) => Assert.Equal(new VoiceCommand(VoiceKind.SetVolume, Number: percent), VoiceCommands.Parse(spoken));
 
     [Theory]

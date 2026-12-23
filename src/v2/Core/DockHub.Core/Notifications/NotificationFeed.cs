@@ -88,11 +88,11 @@ public static class NotificationFeed
             .OrderByDescending(g => g.Newest)];
 
     /// <summary>A short "now", "5 min", "14:20" or "Mon" for when it came.</summary>
-    public static string When(DateTime at, DateTime now, bool turkish)
+    public static string When(DateTime at, DateTime now, string code)
     {
         var ago = now - at;
-        if (ago < TimeSpan.FromMinutes(1)) return turkish ? "şimdi" : "now";
-        if (ago < TimeSpan.FromHours(1)) return turkish ? $"{(int)ago.TotalMinutes} dk" : $"{(int)ago.TotalMinutes} min";
+        if (ago < TimeSpan.FromMinutes(1)) return Language.Phrases.Pick(code, "now", "şimdi");
+        if (ago < TimeSpan.FromHours(1)) return Language.Phrases.Pick(code, $"{(int)ago.TotalMinutes} min", $"{(int)ago.TotalMinutes} dk");
         if (at.Date == now.Date) return at.ToString("t");
         if (ago < TimeSpan.FromDays(6)) return at.ToString("ddd");
         return at.ToString("d");

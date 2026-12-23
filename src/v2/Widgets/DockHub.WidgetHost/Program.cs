@@ -63,8 +63,9 @@ internal static class Program
                 Environment.Exit(4);
             }
             // Beats go on while a busy thread is still under the stuck limit, so the dock's silence check can't
-            // restart the process before the stuck widget is named (a race seen on a slow runner).
-            if (++tick % 2 == 0 && (busy is null || busy.Value.For < StuckLimit))
+            // restart the process before the stuck widget is named (a race seen on a slow runner). They come at every
+            // look then, for more room when the machine is slow.
+            if (busy is null ? ++tick % 2 == 0 : busy.Value.For < StuckLimit)
                 Send(WidgetProtocol.Message(WidgetProtocol.Heartbeat));
         }, null, TimeSpan.FromMilliseconds(500), TimeSpan.FromMilliseconds(500));
 

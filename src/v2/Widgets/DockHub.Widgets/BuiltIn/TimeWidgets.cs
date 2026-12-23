@@ -66,7 +66,7 @@ public sealed class TimeProgressWidget : Widget
             var (s, left) = Progress(mode, now);
             return View.Button("mode:" + mode, Ui.Panel(3,
                 View.Row(8, View.Text(Name(mode), "body", mode == Mode ? "accent" : "default"), View.Text(Ui.Percent(s), "body"),
-                    View.Text(T($"{Ui.Span(left, false)} left", $"{Ui.Span(left, true)} kaldı"), "caption", "dim")),
+                    View.Text(T($"{Ui.Span(left, Context.Globals.Code)} left", $"{Ui.Span(left, "tr")} kaldı"), "caption", "dim")),
                 View.Bar(s, mode == Mode ? "accent" : "dim")));
         });
         var panel = Ui.Panel(8, new[] { Ui.Header(T("Time progress", "Zaman ilerlemesi"), T("Pick what the widget shows", "Widget'ın göstereceğini seçin")) }.Concat(rows));
@@ -96,7 +96,7 @@ public sealed class UptimeWidget : Widget
         var panel = Ui.Panel(8,
             Ui.Header(T("Uptime", "Açık kalma süresi")),
             View.Text(shortText, "display"),
-            View.Text(T($"Up for {Ui.Span(up, false)}", $"{Ui.Span(up, true)} süredir açık"), "body"),
+            View.Text(T($"Up for {Ui.Span(up, Context.Globals.Code)}", $"{Ui.Span(up, "tr")} süredir açık"), "body"),
             View.Text(T("Since ", "Açılış: ") + since.ToString("g", CultureInfo.CurrentCulture), "caption", "dim"),
             up.TotalDays >= 7 ? View.Text(T("A restart now and then keeps Windows quick.", "Arada bir yeniden başlatmak Windows'u hızlı tutar."), "caption", "warn") : null);
         Context.Show(view, Context.Globals.Compact ? 44 : Context.Variant == "details" ? 84 : 92, panel);

@@ -75,7 +75,7 @@ public sealed class ChanceWidget : Widget
             Ui.Header(T("Dice and wheel", "Zar ve çark")),
             View.Row(12, View.Text(faces, "display", "accent"), _dice.Length > 1 && _last.Length > 0 && _pick is null ? View.Text("= " + _dice.Sum(), "title") : null),
             View.Row(8, Ui.Action("roll", Ui.Dice, T("Roll", "At"), "accent"),
-                Ui.Chips(new[] { 1, 2, 3 }.Select(n => Ui.Chip("dice:" + n, n + T(n == 1 ? " die" : " dice", " zar"), n == DiceCount)))),
+                Ui.Chips(new[] { 1, 2, 3 }.Select(n => Ui.Chip("dice:" + n, n == 1 ? T("1 die", "1 zar") : T($"{n} dice", $"{n} zar"), n == DiceCount)))),
             View.Text(T("Wheel", "Çark"), "caption", "dim"),
             _pick is not null ? View.Text("🎯 " + _pick, "title", "good") : null,
             options.Count > 0 ? View.Wrap(string.Join(" · ", options), "dim") : null,
@@ -144,7 +144,7 @@ public sealed class HydrationWidget : Widget
             ? View.Button("add", View.Ring(share, 34, tone, View.Text(counted, "caption")))
             : Context.Variant == "timer"
                 ? View.Row(6, View.Button("add", View.Text("💧", "title")),
-                    View.Button(View.OpenPanel, View.Column(0, View.Text(next > TimeSpan.Zero ? Ui.Span(next, Context.Globals.Turkish) : T("Now", "Şimdi"), "body"), View.Text(counted, "caption", "dim"))))
+                    View.Button(View.OpenPanel, View.Column(0, View.Text(next > TimeSpan.Zero ? Ui.Span(next, Context.Globals.Code) : T("Now", "Şimdi"), "body"), View.Text(counted, "caption", "dim"))))
                 : View.Row(6, View.Button("add", View.Ring(share, 30, tone, View.Glyph(Ui.Add, 12, tone))),
                     View.Button(View.OpenPanel, View.Column(0, View.Text(counted, "title"), View.Text(T("glasses", "bardak"), "caption", "dim"))));
         double liters = count * GlassMl / 1000.0;

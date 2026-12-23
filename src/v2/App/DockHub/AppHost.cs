@@ -286,7 +286,7 @@ internal sealed class AppHost
         }
 
         if (Program.Options.MeasurePath is { } path)
-            _ = new Diagnostics.Measurement(this, path, Program.Options.ScreenshotDir, Program.Options.Quick).RunAsync();
+            _ = new Diagnostics.Measurement(this, path, Program.Options.ScreenshotDir, Program.Options.Quick, Program.Options.Part).RunAsync();
     }
 
     // ---------------------------------------------------------------- Settings
@@ -814,7 +814,7 @@ internal sealed class AppHost
         };
         _focus?.KeepSessions(instances.Select(i => i.Id));
         Widgets.Run(instances, globals, PowerProfile.Saving);
-        DockWidgets.Run(instances, DockGeometry.IsVertical(Shared.Edge), Strings.IsTurkish);
+        DockWidgets.Run(instances, DockGeometry.IsVertical(Shared.Edge), Strings.Code);
     }
 
     private void OnWidgetEvent(HostEvent e)

@@ -15,7 +15,7 @@ namespace DockHub.Diagnostics;
 /// themes and the side edges over a colorful background (with --screenshots), the widget process crashed and hung,
 /// ten idle seconds, then the report is written and DockHub exits. --quick: startup, one screenshot, the report.
 /// </summary>
-internal sealed class Measurement(AppHost host, string path, string? screenshotDir, bool quick)
+internal sealed class Measurement(AppHost host, string path, string? screenshotDir, bool quick, string? part = null)
 {
     private TestBackground? _background;
 
@@ -48,7 +48,8 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                     // The plain dock, before the tour opens menus, groups, settings and previews (each loads more of
                     // WinUI, which stays loaded): workingSetMb at the end is after all of them.
                     result["workingSetBeforeTourMb"] = Math.Round(Environment.WorkingSet / 1048576.0, 1);
-                    await Screenshots();
+                    if (part != "features") await ShellTour();
+                    if (part != "shell") await FeatureTour();
                 }
                 _background.Close();
                 _background = null;
@@ -59,7 +60,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 // Idle first, while the widget process is settled: right after a restart its start-up would count.
                 // The screenshots' last change (the edge back to the bottom) reloads icons: let that finish first.
                 await Task.Delay(5000);
-                await Idle(result);
+                if (part != "features") await Idle(result);
                 host.Widgets.Fault("crash");
                 await Until(() => host.Widgets.RecoveryMs.ContainsKey("crash"), TimeSpan.FromSeconds(10));
                 host.Widgets.Fault("hang");
@@ -87,6 +88,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_extras is not null) result["extras"] = _extras;
             if (_plugins is not null) result["plugins"] = _plugins;
             if (_webWidgets is not null) result["webWidgets"] = _webWidgets;
+            if (_languages is not null) result["languages"] = _languages;
             if (_tour is not null) result["tour"] = _tour;
             if (_voice is not null) result["voice"] = _voice;
             if (_startMenu is not null) result["startMenu"] = _startMenu;
@@ -117,7 +119,8 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         host.Exit("measurement done");
     }
 
-    private async Task Screenshots()
+    /// <summary>The dock itself and what stands around it. The build runs this and <see cref="FeatureTour"/> on two machines at once.</summary>
+    private async Task ShellTour()
     {
         var dock = host.Dock;
         var shared = host.Shared;
@@ -213,6 +216,14 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await WorkspacesTest();
         await PhoneTest();
         await VoiceTest();
+    }
+
+    /// <summary>Plugins, HTML widgets, languages, the Start menu, the top bar and the widgets.</summary>
+    private async Task FeatureTour()
+    {
+        await PluginTest();
+        await WebWidgetTest();
+        await LanguageTest();
         await StartMenuTest();
         await AssistantTest();
         await TopBarTest();
@@ -1740,8 +1751,6 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await DragZonesTest();
         await RoutinesTest();
         await ExtrasTest();
-        await PluginTest();
-        await WebWidgetTest();
         foreach (var process in started)
         {
             try
@@ -1784,8 +1793,9 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             parts.Add("found: " + menu.Shown.Contains("Colors"));
             var clock = Stopwatch.StartNew();
             menu.Search("color #3478F6");
-            await Until(() => menu.PluginRows.Count > 0 || menu.PluginShows == DockHub.Core.Plugins.PluginViewKind.Problem, TimeSpan.FromSeconds(25));
+            await Until(() => menu.IsClosed || menu.PluginRows.Count > 0 || menu.PluginShows == DockHub.Core.Plugins.PluginViewKind.Problem, TimeSpan.FromSeconds(25));
             parts.Add($"{menu.PluginMode} after {clock.ElapsedMilliseconds} ms: {menu.PluginShows} {string.Join(" / ", menu.PluginRows)}{(menu.PluginRows.Count == 0 ? menu.ChatText : "")}");
+            if (menu.IsClosed) parts.Add("the menu closed while the plugin started");
             await Task.Delay(400);
             ShotScreen("start-plugin");
             menu.Close();
@@ -1793,7 +1803,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             {
                 clock.Restart();
                 second.Search("dev hello");
-                await Until(() => second.PluginRows.Count > 0 || second.PluginShows == DockHub.Core.Plugins.PluginViewKind.Problem, TimeSpan.FromSeconds(25));
+                await Until(() => second.IsClosed || second.PluginRows.Count > 0 || second.PluginShows == DockHub.Core.Plugins.PluginViewKind.Problem, TimeSpan.FromSeconds(25));
                 parts.Add($"{second.PluginMode} after {clock.ElapsedMilliseconds} ms: {second.PluginRows.Count} rows, first {second.PluginRows.FirstOrDefault()}");
                 second.Close();
             }
@@ -1819,6 +1829,43 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             DockHub.Start.StartMenuWindow.Current?.Close();
         }
         _plugins = string.Join("; ", parts);
+    }
+
+    private string? _languages;
+
+    /// <summary>The app in German and Spanish: its settings, the Start menu and a widget's own words.</summary>
+    private async Task LanguageTest()
+    {
+        var parts = new List<string>();
+        var before = host.Shared.Language;
+        try
+        {
+            foreach (var language in new[] { UiLanguage.German, UiLanguage.Spanish })
+            {
+                host.Shared.Language = language;
+                Settings.SettingsWindow.Open(host, "behavior");
+                await Task.Delay(900);
+                ShotScreen($"settings-{Strings.Code}");
+                Settings.SettingsWindow.Current?.Close();
+                if (DockHub.Start.StartMenuWindow.Open(host, host.Dock, null) is { } menu)
+                {
+                    await Task.Delay(700);
+                    ShotScreen($"start-menu-{Strings.Code}");
+                    menu.Close();
+                }
+                parts.Add($"{Strings.Code}: {Strings.Settings}, {Strings.PageBehavior}, {Strings.Minutes(5)}");
+            }
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: languages", e);
+        }
+        finally
+        {
+            host.Shared.Language = before;
+            _languages = string.Join("; ", parts);
+        }
     }
 
     private string? _webWidgets;

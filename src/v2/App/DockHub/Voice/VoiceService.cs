@@ -82,7 +82,7 @@ internal sealed class VoiceService(AppHost host)
     /// <summary>DockHub's language when Windows can hear it, else the one Windows is set to listen in.</summary>
     private static Language PickLanguage()
     {
-        string want = Strings.IsTurkish ? "tr" : "en";
+        string want = Strings.Code;
         var system = SpeechRecognizer.SystemSpeechLanguage;
         if (system.LanguageTag.StartsWith(want, StringComparison.OrdinalIgnoreCase)) return system;
         return SpeechRecognizer.SupportedTopicLanguages.FirstOrDefault(l => l.LanguageTag.StartsWith(want, StringComparison.OrdinalIgnoreCase)) ?? system;

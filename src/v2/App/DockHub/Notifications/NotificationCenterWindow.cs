@@ -273,7 +273,7 @@ internal sealed class NotificationCenterWindow
                 var head = _kit.Text(item.Title, TypeRamp.Body, _palette.Text, strong: true);
                 head.TextTrimming = TextTrimming.CharacterEllipsis;
                 top.Children.Add(head);
-                var when = _kit.Text(NotificationFeed.When(item.At, DateTime.Now, Strings.IsTurkish), TypeRamp.Caption, _palette.TextDim);
+                var when = _kit.Text(NotificationFeed.When(item.At, DateTime.Now, Strings.Code), TypeRamp.Caption, _palette.TextDim);
                 Grid.SetColumn(when, 1);
                 top.Children.Add(when);
                 line.Children.Add(top);

@@ -133,7 +133,7 @@ public sealed class AlarmWidget : Widget
     {
         var next = Next(Enabled, Time, DateTime.Now);
         string time = Time is { } t ? DateTime.Today.Add(t).ToString("t", CultureInfo.CurrentCulture) : "--:--";
-        string left = next is { } n ? Ui.Span(n - DateTime.Now, Context.Globals.Turkish) : T("Off", "Kapalı");
+        string left = next is { } n ? Ui.Span(n - DateTime.Now, Context.Globals.Code) : T("Off", "Kapalı");
         var view = Context.Globals.Compact
             ? View.Button(View.OpenPanel, View.Column(0, View.Glyph(0xE823, 16, Enabled ? "accent" : "dim"), View.Text(time, "caption", Enabled ? "default" : "dim")))
             : View.Row(8, View.Button("toggle", View.Glyph(0xE823, 16, Enabled ? "accent" : "dim")),
@@ -439,8 +439,8 @@ public sealed class MeetingsWidget : Widget
         var current = Now(now);
         var next = _events.FirstOrDefault(e => e.Start > now && e.Start.Date == now.Date);
         string title = current is not null ? Ui.Short(current.Title, 18) : next is not null ? Ui.Short(next.Title, 18) : _error is null ? T("No more meetings", "Toplantı kalmadı") : T("Meetings", "Toplantılar");
-        string caption = current is not null ? T($"{Ui.Span(current.End - now, Context.Globals.Turkish)} left", $"{Ui.Span(current.End - now, Context.Globals.Turkish)} kaldı")
-            : next is not null ? T($"in {Ui.Span(next.Start - now, Context.Globals.Turkish)}", $"{Ui.Span(next.Start - now, Context.Globals.Turkish)} sonra") : _error ?? "";
+        string caption = current is not null ? T($"{Ui.Span(current.End - now, Context.Globals.Code)} left", $"{Ui.Span(current.End - now, Context.Globals.Code)} kaldı")
+            : next is not null ? T($"in {Ui.Span(next.Start - now, Context.Globals.Code)}", $"{Ui.Span(next.Start - now, Context.Globals.Code)} sonra") : _error ?? "";
         double share = current is not null ? (now - current.Start) / (current.End - current.Start) : 0;
         string tone = current is not null ? "accent" : next is not null && next.Start - now < TimeSpan.FromMinutes(5) ? "warn" : "dim";
         bool canJoin = (current ?? next)?.JoinUrl is not null;

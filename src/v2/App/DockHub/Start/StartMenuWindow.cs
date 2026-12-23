@@ -111,7 +111,7 @@ internal sealed partial class StartMenuWindow
         {
             if (e.WindowActivationState == WindowActivationState.Deactivated)
             {
-                if (_activated && _holdOpen == 0) _host.Ui.TryEnqueue(Close);
+                if (_activated && _holdOpen == 0) _host.Ui.TryEnqueue(CloseUnlessPluginStarts);
                 return;
             }
             _activated = true;
@@ -251,6 +251,22 @@ internal sealed partial class StartMenuWindow
         if (_chat) _host.Assistant.Changed -= OnChatChanged;
         LastClosed = DateTime.UtcNow;
         if (ReferenceEquals(Current, this)) Current = null;
+    }
+
+    /// <summary>Another window came to the front: the menu closes, unless it is the web view of the plugin being opened.</summary>
+    private void CloseUnlessPluginStarts()
+    {
+        if (_closed) return;
+        nint front = Win32.GetForegroundWindow();
+        string name = front == 0 ? "none" : Win32.ClassOf(front);
+        if (_plugin is not null && _view is null && (front == 0 || front == ScriptWindow.Current || name.StartsWith("Chrome_WidgetWin", StringComparison.Ordinal)))
+        {
+            Log.Info($"start menu: kept open while a plugin starts (front: {name})");
+            WindowTracker.Activate(_hwnd);
+            return;
+        }
+        if (_plugin is not null) Log.Info($"start menu: closed, another window came to the front ({name})");
+        Close();
     }
 
     private void ShowNow()
@@ -440,7 +456,7 @@ internal sealed partial class StartMenuWindow
         }
         if (query.Length > 0)
         {
-            _instant = StartQuery.Instant(query, s_apps, usage, Pages(), Commands(), Strings.IsTurkish);
+            _instant = StartQuery.Instant(query, s_apps, usage, Pages(), Commands(), Strings.Code);
             ShowHits(_instant);
             if (LauncherUnits.TryParseCurrency(query, CurrencyRates.Codes) is { } money) _ = ConvertCurrencyAsync(query, money);
             else if (query.Length >= WindowsSearchQuery.MinLength && !_instant.Any(h => h.Kind is StartHitKind.Calculation or StartHitKind.Conversion or StartHitKind.Emoji or StartHitKind.Note))

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro">Empareja este teléfono con DockHub en tu PC con Windows a través de tu red doméstica. Las notificaciones, lo que suena, el texto copiado y los archivos compartidos van al PC; nada pasa por un servidor.</string>
+    <string name="pair_steps">En el PC: configuración de DockHub, Teléfono, activa el enlace con el teléfono y luego Emparejar un teléfono. Introduce la dirección y el código que muestra.</string>
+    <string name="address_hint">Dirección (192.168.1.10:47830)</string>
+    <string name="code_hint">Código (XXXX-XXXX-XXXX)</string>
+    <string name="pair">Emparejar</string>
+    <string name="pairing">Emparejando…</string>
+    <string name="pair_failed">No emparejado: código incorrecto o el emparejamiento está cerrado en el PC.</string>
+    <string name="pair_unreachable">No se pudo acceder al PC. ¿Misma Wi-Fi? ¿Está activado el enlace con el teléfono?</string>
+    <string name="pair_bad_address">Introduce la dirección como 192.168.1.10:47830</string>
+    <string name="paired_with">Emparejado con %1$s</string>
+    <string name="connected">Conectado a %1$s</string>
+    <string name="looking">Buscando %1$s…</string>
+    <string name="stopped">El enlace está detenido.</string>
+    <string name="notification_access">Permitir acceso a las notificaciones</string>
+    <string name="notification_access_ok">El acceso a las notificaciones está activado</string>
+    <string name="send_clipboard">Enviar el portapapeles al PC</string>
+    <string name="sent">Enviado al PC</string>
+    <string name="not_connected">Sin conexión con el PC</string>
+    <string name="start">Iniciar</string>
+    <string name="stop">Detener</string>
+    <string name="unpair">Desemparejar</string>
+    <string name="channel">Enlace con el PC</string>
+    <string name="clip_arrived">Copiado del PC</string>
+    <string name="sending">Enviando %1$s al PC…</string>
+    <string name="too_large">%1$s es demasiado grande (200 MB como máximo)</string>
+    <string name="send_failed">No se pudo enviar %1$s</string>
+</resources>

@@ -1,3 +1,4 @@
+using DockHub.Core.Language;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using DockHub.Core.Protocol;
@@ -27,20 +28,20 @@ public sealed record Forecast(double Temperature, double Feels, int Code, bool D
         _ => "🌡️",
     };
 
-    public static string Describe(int code, bool turkish) => code switch
+    public static string Describe(int weather, string code) => weather switch
     {
-        0 => turkish ? "Açık" : "Clear",
-        1 => turkish ? "Çoğunlukla açık" : "Mostly clear",
-        2 => turkish ? "Parçalı bulutlu" : "Partly cloudy",
-        3 => turkish ? "Kapalı" : "Overcast",
-        45 or 48 => turkish ? "Sisli" : "Fog",
-        >= 51 and <= 57 => turkish ? "Çisenti" : "Drizzle",
-        >= 61 and <= 67 => turkish ? "Yağmurlu" : "Rain",
-        >= 71 and <= 77 => turkish ? "Karlı" : "Snow",
-        >= 80 and <= 82 => turkish ? "Sağanak" : "Showers",
-        85 or 86 => turkish ? "Kar sağanağı" : "Snow showers",
-        >= 95 => turkish ? "Fırtına" : "Thunderstorm",
-        _ => turkish ? "Bilinmiyor" : "Unknown",
+        0 => Phrases.Pick(code, "Clear", "Açık"),
+        1 => Phrases.Pick(code, "Mostly clear", "Çoğunlukla açık"),
+        2 => Phrases.Pick(code, "Partly cloudy", "Parçalı bulutlu"),
+        3 => Phrases.Pick(code, "Overcast", "Kapalı"),
+        45 or 48 => Phrases.Pick(code, "Fog", "Sisli"),
+        >= 51 and <= 57 => Phrases.Pick(code, "Drizzle", "Çisenti"),
+        >= 61 and <= 67 => Phrases.Pick(code, "Rain", "Yağmurlu"),
+        >= 71 and <= 77 => Phrases.Pick(code, "Snow", "Karlı"),
+        >= 80 and <= 82 => Phrases.Pick(code, "Showers", "Sağanak"),
+        85 or 86 => Phrases.Pick(code, "Snow showers", "Kar sağanağı"),
+        >= 95 => Phrases.Pick(code, "Thunderstorm", "Fırtına"),
+        _ => Phrases.Pick(code, "Unknown", "Bilinmiyor"),
     };
 
     public static string Url(Place place) =>
@@ -120,7 +121,7 @@ public sealed class WeatherWidget : Widget
         string query = text.Trim();
         _searching = query;
         Render();
-        string language = Context.Globals.Turkish ? "tr" : "en";
+        string language = Context.Globals.Code;
         Context.Run(() => Place.Find(query, language), found =>
         {
             _searching = null;
@@ -170,7 +171,7 @@ public sealed class WeatherWidget : Widget
         else if (Context.Variant == "conditions")
         {
             view = View.Button(View.OpenPanel, View.Row(6, View.Text(Forecast.Emoji(f.Code, f.Day), "title"),
-                View.Column(0, View.Text(Degrees(f.Temperature), "body"), View.Text(Ui.Short(Forecast.Describe(f.Code, Context.Globals.Turkish), 14), "caption", "dim"))));
+                View.Column(0, View.Text(Degrees(f.Temperature), "body"), View.Text(Ui.Short(Forecast.Describe(f.Code, Context.Globals.Code), 14), "caption", "dim"))));
             width = 112;
         }
         else
@@ -184,7 +185,7 @@ public sealed class WeatherWidget : Widget
         if (f is not null)
         {
             lines.Add(View.Row(12, View.Text(Forecast.Emoji(f.Code, f.Day), "display"),
-                Ui.Panel(2, View.Text(Degrees(f.Temperature), "display"), View.Text(Forecast.Describe(f.Code, Context.Globals.Turkish), "body"))));
+                Ui.Panel(2, View.Text(Degrees(f.Temperature), "display"), View.Text(Forecast.Describe(f.Code, Context.Globals.Code), "body"))));
             lines.Add(View.Text(T($"Feels like {Degrees(f.Feels)}, humidity {f.Humidity}%, wind {Math.Round(f.Wind)} km/h",
                 $"Hissedilen {Degrees(f.Feels)}, nem %{f.Humidity}, rüzgâr {Math.Round(f.Wind)} km/sa"), "caption", "dim"));
             var hours = f.Hours.Where(h => h.Time > DateTime.Now.AddMinutes(-30)).Take(7).ToList();

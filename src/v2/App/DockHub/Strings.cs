@@ -4,8 +4,8 @@ using DockHub.Core.Settings;
 namespace DockHub;
 
 /// <summary>
-/// The words DockHub shows, in English and Turkish for now (German and Spanish follow with the settings window, as
-/// in 1.x). The language setting is shared with 1.x; System follows Windows.
+/// The words DockHub shows. English and Turkish are here; German and Spanish come from the tables by the English words, as
+/// in 1.x. The language setting is shared with 1.x; System follows Windows.
 /// </summary>
 internal static partial class Strings
 {
@@ -16,14 +16,7 @@ internal static partial class Strings
 
     public static void Apply(UiLanguage language)
     {
-        Code = language switch
-        {
-            UiLanguage.English => "en",
-            UiLanguage.Turkish => "tr",
-            UiLanguage.German => "de",
-            UiLanguage.Spanish => "es",
-            _ => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName is "tr" or "de" or "es" ? CultureInfo.CurrentUICulture.TwoLetterISOLanguageName : "en",
-        };
+        Code = DockHub.Core.Language.Phrases.CodeOf(language);
         DockHub.Core.Language.Phrases.Current = Code;
         _turkish = Code == "tr";
     }
@@ -35,7 +28,7 @@ internal static partial class Strings
 
     private static string T(string english, string turkish) => _turkish ? turkish : L(english);
 
-    public static bool IsTurkish => _turkish;
+    private static string T(DockHub.Core.Language.Phrase english, DockHub.Core.Language.Phrase turkish) => DockHub.Core.Language.Phrases.Pick(Code, english, turkish);
 
     static Strings() => DockHub.Core.Assistant.AssistantText.Translate = AssistantSentence;
 
@@ -645,7 +638,7 @@ internal static partial class Strings
     public static string DesignerProblem(string why) => T("Not yet: ", "Henüz olmadı: ") + why;
     public static string DesignerEvery => T("Read every", "Okuma sıklığı");
     public static string Minutes(int n) => T($"{n} min", $"{n} dk");
-    public static string Hours(int n) => T(n == 1 ? "1 hour" : $"{n} hours", $"{n} saat");
+    public static string Hours(int n) => n == 1 ? T("1 hour", "1 saat") : T($"{n} hours", $"{n} saat");
     public static string Refresh => T("Refresh", "Yenile");
     public static string DesignerLayout => T("Layout", "Yerleşim");
     public static string DesignerColumn => T("Lines one under another", "Satırlar alt alta");
@@ -714,7 +707,7 @@ internal static partial class Strings
     };
 
     /// <summary>The assistant's own sentences (the confirmation card, the command line's errors), in Turkish.</summary>
-    public static string AssistantSentence(string english) => !_turkish ? english : english switch
+    public static string AssistantSentence(string english) => !_turkish ? L(english) : english switch
     {
         "left" => "sola", "right" => "sağa", "top" => "üste", "bottom" => "alta",
         "Move the dock to the {0}" => "Dock'u {0} taşı",

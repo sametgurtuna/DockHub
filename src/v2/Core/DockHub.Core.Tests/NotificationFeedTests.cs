@@ -46,7 +46,7 @@ public class NotificationFeedTests
         Assert.Equal(["mail", "chat"], groups.Select(g => g.AppId.ToLowerInvariant()));
         Assert.Equal(["c", "a"], groups[0].Items.Select(i => i.Title));
         Assert.Equal(["3"], NotificationFeed.Arrived(items[..2], items).Select(i => i.Key));
-        Assert.Equal("now", NotificationFeed.When(now.AddSeconds(-20), now, false));
-        Assert.Equal("5 dk", NotificationFeed.When(now.AddMinutes(-5), now, true));
+        Assert.Equal("now", NotificationFeed.When(now.AddSeconds(-20), now, "en"));
+        Assert.Equal("5 dk", NotificationFeed.When(now.AddMinutes(-5), now, "tr"));
     }
 }

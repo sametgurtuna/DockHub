@@ -1,3 +1,4 @@
+using DockHub.Core.Language;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using DockHub.Core.Protocol;
@@ -42,10 +43,10 @@ internal static class Ui
     }
 
     /// <summary>"3 d 4 h", "4 h 12 min", "12 min": the two largest parts.</summary>
-    public static string Span(TimeSpan t, bool turkish)
+    public static string Span(TimeSpan t, string code)
     {
         if (t < TimeSpan.Zero) t = TimeSpan.Zero;
-        string d = turkish ? "g" : "d", h = turkish ? "sa" : "h", m = turkish ? "dk" : "min";
+        string d = Phrases.Pick(code, "d", "g"), h = Phrases.Pick(code, "h", "sa"), m = Phrases.Pick(code, "min", "dk");
         if (t.TotalDays >= 1) return $"{(int)t.TotalDays} {d} {t.Hours} {h}";
         if (t.TotalHours >= 1) return $"{(int)t.TotalHours} {h} {t.Minutes} {m}";
         return $"{Math.Max(0, t.Minutes)} {m}";

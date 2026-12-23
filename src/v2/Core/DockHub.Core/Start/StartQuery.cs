@@ -1,3 +1,4 @@
+using DockHub.Core.Language;
 namespace DockHub.Core.Start;
 
 /// <summary>What a row of the Start menu's search is.</summary>
@@ -30,7 +31,7 @@ public static class StartQuery
 
     /// <summary>What can be found at once, as the user types.</summary>
     public static IReadOnlyList<StartHit> Instant(string query, IEnumerable<StartApp> apps, IReadOnlyDictionary<string, double> usage,
-        IEnumerable<StartEntry> pages, IEnumerable<StartEntry> commands, bool turkish)
+        IEnumerable<StartEntry> pages, IEnumerable<StartEntry> commands, string code)
     {
         string q = query.Trim();
         var hits = new List<StartHit>();
@@ -44,7 +45,7 @@ public static class StartQuery
         }
         if (QuickNote.From(q) is { } note)
         {
-            hits.Add(new StartHit(StartHitKind.Note, (turkish ? "Notlara ekle: " : "Add to notes: ") + note, null, note, 1000));
+            hits.Add(new StartHit(StartHitKind.Note, Phrases.Pick(code, "Add to notes: ", "Notlara ekle: ") + note, null, note, 1000));
             return hits;
         }
         if (LauncherMath.TryEvaluate(q, out double value))
@@ -63,7 +64,7 @@ public static class StartQuery
             hits.Add(new StartHit(StartHitKind.App, app.Name, null, app.Launch, StartMatch.Score(app.Name, app.Category.ToString(), q) + 10) { App = app });
         foreach (var page in WindowsSettingsPages.All)
         {
-            string title = turkish ? page.Turkish : page.English;
+            string title = Phrases.Pick(code, page.English, page.Turkish);
             int score = StartMatch.Score(title, page.English + " " + page.Turkish + " " + page.Keywords, q);
             if (score > 0) hits.Add(new StartHit(StartHitKind.WindowsSetting, title, null, page.Uri, score));
         }

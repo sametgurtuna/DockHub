@@ -27,7 +27,7 @@ internal sealed class AssistantToolRunner(AppHost host)
 
     private IEnumerable<DockItemNode> PinnedApps => Config.Items.Where(i => i.Kind == DockItemKind.App && i.Path is not null);
 
-    public Task<string> SystemPromptAsync() => Task.FromResult(AssistantLogic.SystemPrompt(DateTime.Now, Strings.IsTurkish ? "tr" : "en", "Windows",
+    public Task<string> SystemPromptAsync() => Task.FromResult(AssistantLogic.SystemPrompt(DateTime.Now, Strings.Code, "Windows",
         [], [], PinnedApps.Select(ItemName)));
 
     private static async Task<StartApp?> FindAppAsync(string? name)

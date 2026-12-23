@@ -308,7 +308,7 @@ public sealed class NewsWidget : Widget
         var mine = (Context.Settings.GetString("feeds") ?? "").Split(['\n', ',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(u => Uri.TryCreate(u, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https").Take(6).ToList();
         if (mine.Count > 0) return mine;
-        string language = Context.Globals.Turkish ? "tr" : "en";
+        string language = Context.Globals.Code;
         return [.. FeedParser.SuggestionsFor(language).Where(s => s.Topic is "News" or "Technology").Take(2).Select(s => s.Url)];
     }
 

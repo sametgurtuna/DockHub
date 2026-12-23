@@ -34,8 +34,14 @@ jobs:
           dotnet test src/v2/Core/DockHub.Core.Tests/DockHub.Core.Tests.csproj -c Release
           dotnet test src/v2/Widgets/DockHub.Widgets.Tests/DockHub.Widgets.Tests.csproj -c Release
 
+  # Twice at once: the measured tour is long, so one machine looks at the dock (shell) and one at plugins, widgets, the
+  # Start menu and languages (features). The checks of the program files run on the first only.
   windows:
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [shell, features]
     steps:
       - uses: actions/checkout@v4
 
@@ -44,6 +50,7 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Tests
+        if: matrix.part == 'shell'
         shell: pwsh
         run: |
           dotnet test src/v2/Core/DockHub.Core.Tests/DockHub.Core.Tests.csproj -c Release
@@ -95,7 +102,7 @@ jobs:
           $exe = Resolve-Path artifacts/dockhub/DockHub.exe
           Add-Type -AssemblyName System.Windows.Forms
           $before = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-          $process = Start-Process $exe -ArgumentList '--measure', $result, '--screenshots', $shots -PassThru
+          $process = Start-Process $exe -ArgumentList '--measure', $result, '--screenshots', $shots, '--part', '${{ matrix.part }}' -PassThru
           if (-not $process.WaitForExit(300000)) { $process.Kill($true); Write-Output '::warning::DockHub did not finish its measurement' }
           Write-Output "Exit code: $($process.ExitCode)"
           # The rule: the taskbar, and the screen space the dock reserved, always come back.
@@ -129,6 +136,7 @@ jobs:
 
       # A PC on 1.7: 2.0 takes its settings over, keeps a copy first and leaves config.json exactly as it was.
       - name: Take over 1.x settings
+        if: matrix.part == 'shell'
         continue-on-error: true
         timeout-minutes: 3
         shell: pwsh
@@ -162,6 +170,7 @@ jobs:
 
       # The way the installer closes DockHub: "DockHub.exe --exit" ends the running one, which gives everything back.
       - name: Exit on request
+        if: matrix.part == 'shell'
         continue-on-error: true
         timeout-minutes: 2
         shell: pwsh
@@ -197,6 +206,7 @@ jobs:
 
       # The installer: over a folder left by 1.x (its program files go), started once, then uninstalled with nothing left.
       - name: Install and uninstall
+        if: matrix.part == 'shell'
         timeout-minutes: 8
         shell: pwsh
         run: |
@@ -252,6 +262,7 @@ jobs:
           }
 
       - name: Upload DockHub 2.0
+        if: matrix.part == 'shell'
         uses: actions/upload-artifact@v4
         with:
           name: dockhub-2.0-win-x64
@@ -261,6 +272,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: dockhub-2.0-measurement
+          name: dockhub-2.0-measurement-${{ matrix.part }}
           path: ${{ runner.temp }}/shots
           if-no-files-found: warn

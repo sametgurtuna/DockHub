@@ -21,6 +21,9 @@ internal sealed class Options
     public string? MeasurePath { get; private init; }
     public string? ScreenshotDir { get; private init; }
     public bool Quick { get; private init; }
+
+    /// <summary>Measurement: only this half of the tour, "shell" or "features" (both without it).</summary>
+    public string? Part { get; private init; }
     public GlassKind? Glass { get; private init; }
     public string? InstallWidget { get; private init; }
 
@@ -39,6 +42,7 @@ internal sealed class Options
             MeasurePath = Value("--measure"),
             ScreenshotDir = Value("--screenshots"),
             Quick = Has("--quick"),
+            Part = Value("--part"),
             InstallWidget = Value("--install-widget"),
             Glass = Enum.TryParse<GlassKind>(Value("--glass"), ignoreCase: true, out var g) ? g : null,
         };

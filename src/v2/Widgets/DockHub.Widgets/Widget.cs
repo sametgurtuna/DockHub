@@ -1,3 +1,4 @@
+using DockHub.Core.Language;
 using System.Text.Json.Nodes;
 using DockHub.Core.Settings;
 
@@ -31,8 +32,10 @@ public abstract class Widget
     /// <summary>The widget was removed or the process is stopping. Timers stop by themselves.</summary>
     public virtual void Stop() { }
 
-    /// <summary>English or Turkish, by DockHub's language setting (System follows Windows).</summary>
-    protected string T(string english, string turkish) => Context.Globals.Turkish ? turkish : english;
+    /// <summary>A text in DockHub's language (System follows Windows); German and Spanish come from the tables, by the English words.</summary>
+    protected string T(string english, string turkish) => Phrases.Pick(Context.Globals.Code, english, turkish);
+
+    protected string T(Phrase english, Phrase turkish) => Phrases.Pick(Context.Globals.Code, english, turkish);
 }
 
 /// <summary>What a widget can do.</summary>
@@ -104,9 +107,8 @@ public sealed record WidgetGlobals(string TimeFormat, string Language, bool Comp
         ? Default
         : new(o.GetString("timeFormat") ?? "System", o.GetString("language") ?? "System", o.GetBool("compact", false), o.GetString("data"));
 
-    /// <summary>Turkish words: the setting says so, or it is System and Windows speaks Turkish.</summary>
-    public bool Turkish => Language == "Turkish"
-        || (Language == "System" && System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr");
+    /// <summary>The language to write in: "en", "tr", "de" or "es".</summary>
+    public string Code => Phrases.CodeOf(Enum.TryParse<UiLanguage>(Language, out var language) ? language : UiLanguage.System);
 
     public JsonObject ToJson()
     {

@@ -209,7 +209,7 @@ public sealed class SportsWidget : Widget
         if (IsF1)
         {
             var race = _f1.Next;
-            string left = race is null ? "" : Ui.Span(race.Start - DateTime.UtcNow, Context.Globals.Turkish);
+            string left = race is null ? "" : Ui.Span(race.Start - DateTime.UtcNow, Context.Globals.Code);
             view = View.Button(View.OpenPanel, compact
                 ? View.Column(0, View.Text("F1", "body", "accent"), View.Text(race is null ? "–" : left, "caption", "dim"))
                 : View.Row(6, View.Text("🏁", "title"), View.Column(0, View.Text(Ui.Short(race?.Name ?? _error ?? "Formula 1", 20), "body"),

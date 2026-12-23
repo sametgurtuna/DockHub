@@ -1,3 +1,4 @@
+using DockHub.Core.Language;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using DockHub.Core.Hosting;
@@ -19,7 +20,7 @@ internal abstract class DockWidget
     public string Variant { get; set; } = "";
     public JsonObject Settings { get; set; } = [];
     public bool Compact { get; set; }
-    public bool Turkish { get; set; }
+    public string Code { get; set; } = "en";
     public AppHost Host { get; set; } = null!;
     public Action<DockWidget> Changed { get; set; } = _ => { };
 
@@ -28,7 +29,9 @@ internal abstract class DockWidget
     /// <summary>Timers of dock widgets running now, all widgets together (measurement).</summary>
     public static int LiveTimers;
 
-    protected string T(string en, string tr) => Turkish ? tr : en;
+    protected string T(string en, string tr) => Phrases.Pick(Code, en, tr);
+
+    protected string T(Phrase en, Phrase tr) => Phrases.Pick(Code, en, tr);
 
     protected void Redraw() => Changed(this);
 
@@ -99,14 +102,14 @@ internal sealed class DockWidgets(AppHost host, Action<WidgetViewEvent> view)
 
     public int Count => _running.Count;
 
-    public void Run(IEnumerable<WidgetInstance> instances, bool compact, bool turkish)
+    public void Run(IEnumerable<WidgetInstance> instances, bool compact, string code)
     {
         var wanted = new Dictionary<string, (string Key, WidgetInstance Instance)>();
         foreach (var i in instances)
         {
             if (Kinds.All(k => k.Id != i.Type)) continue;
             bool small = i.Compact ?? compact;
-            wanted[i.Id] = ($"{i.Type}|{i.Variant}|{small}|{turkish}|{i.Settings?.ToJsonString()}", i);
+            wanted[i.Id] = ($"{i.Type}|{i.Variant}|{small}|{code}|{i.Settings?.ToJsonString()}", i);
         }
         foreach (var id in _running.Keys.ToList())
             if (!wanted.TryGetValue(id, out var w) || w.Key != _running[id].Key)
@@ -118,7 +121,7 @@ internal sealed class DockWidgets(AppHost host, Action<WidgetViewEvent> view)
         {
             if (_running.ContainsKey(id)) continue;
             var kind = Kinds.First(k => k.Id == i.Type);
-            var widget = Init(kind.Create(), id, kind.Variants.Contains(i.Variant ?? "") ? i.Variant! : kind.Variants[0], i.Settings, i.Compact ?? compact, turkish);
+            var widget = Init(kind.Create(), id, kind.Variants.Contains(i.Variant ?? "") ? i.Variant! : kind.Variants[0], i.Settings, i.Compact ?? compact, code);
             _running[id] = (key, widget);
             try { widget.Start(); }
             catch (Exception e) { Log.Error("dock widget " + i.Type, e); }
@@ -126,13 +129,13 @@ internal sealed class DockWidgets(AppHost host, Action<WidgetViewEvent> view)
         }
     }
 
-    private DockWidget Init(DockWidget widget, string id, string variant, JsonObject? settings, bool compact, bool turkish)
+    private DockWidget Init(DockWidget widget, string id, string variant, JsonObject? settings, bool compact, string code)
     {
         widget.Id = id;
         widget.Variant = variant;
         widget.Settings = settings?.DeepClone() as JsonObject ?? [];
         widget.Compact = compact;
-        widget.Turkish = turkish;
+        widget.Code = code;
         widget.Host = host;
         widget.Changed = Show;
         return widget;

@@ -10,6 +10,9 @@ public static class ScriptWindow
 {
     private static nint s_hwnd;
 
+    /// <summary>The window if there is one, else 0.</summary>
+    public static nint Current => s_hwnd;
+
     public static nint Handle
     {
         get

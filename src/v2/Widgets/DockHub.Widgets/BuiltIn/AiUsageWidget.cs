@@ -176,7 +176,7 @@ public sealed class AiUsageWidget : Widget
     {
         "week" => T("Week", "Hafta"),
         "today" => T("Today", "Bugün"),
-        _ => label.EndsWith('h') ? T(label[..^1] + " hours", label[..^1] + " saat") : label,
+        _ => label.EndsWith('h') ? T($"{label[..^1]} hours", $"{label[..^1]} saat") : label,
     };
 
     private string Problem => _problem switch

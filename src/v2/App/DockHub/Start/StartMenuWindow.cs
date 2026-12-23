@@ -926,7 +926,10 @@ internal sealed partial class StartMenuWindow
     {
         if (!_widgetViews.TryGetValue(id, out var view)) return;
         var tree = _host.LastWidgetPanel(id) ?? _host.LastWidgetView(id)?.Root;
-        if (tree is not null) view.Show(tree, _palette);
+        if (tree is null) return;
+        view.Show(tree, _palette);
+        view.Element.HorizontalAlignment = (string?)tree["align"] == "start" ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+        view.Element.Margin = new Thickness(6);
     }
 
     /// <summary>A widget drew again: its card follows, if the menu shows it.</summary>

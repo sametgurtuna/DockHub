@@ -18,7 +18,7 @@ internal static class Ui
     public static JsonObject Panel(double gap, IEnumerable<JsonObject?> children) => View.Stack("v", gap, children, "start");
 
     public static JsonObject Header(string title, string? detail = null)
-        => Panel(4, View.Text(title, "title"), detail is null ? null : View.Text(detail, "caption", "dim"));
+        => Panel(7, View.Text(title, "title"), detail is null ? null : View.Text(detail, "caption", "dim"));
 
     /// <summary>A number with its name under it, marked by a dot of its color (1.x's "numbers" look).</summary>
     public static JsonObject Stat(string value, string name, string tone)

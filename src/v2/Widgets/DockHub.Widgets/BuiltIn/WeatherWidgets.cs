@@ -194,9 +194,9 @@ public sealed class WeatherWidget : Widget
                     View.Weather(h.Code, h.Day, 16), View.Text(Degrees(h.Temperature), "caption")))]));
             foreach (var day in f.Days.Take(6))
                 lines.Add(View.Row(10,
-                    View.Text(day.Day == DateOnly.FromDateTime(DateTime.Today) ? T("Today", "Bugün") : day.Day.ToString("ddd", CultureInfo.CurrentCulture), "body"),
+                    View.Cell(day.Day == DateOnly.FromDateTime(DateTime.Today) ? T("Today", "Bugün") : day.Day.ToString("ddd", CultureInfo.CurrentCulture), 44),
                     View.Weather(day.Code, true, 20),
-                    View.Text($"{Degrees(day.Low)} / {Degrees(day.High)}", "body"),
+                    View.Cell($"{Degrees(day.Low)} / {Degrees(day.High)}", 72),
                     day.Rain is int r && r >= 20 ? View.Text($"💧{r}%", "caption", "accent") : null));
         }
         lines.Add(View.Input("city", "", T("Another city", "Başka bir şehir")));

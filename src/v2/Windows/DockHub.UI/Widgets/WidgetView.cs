@@ -139,12 +139,14 @@ public sealed class WidgetView
             case "text":
             {
                 string style = Str(node, "style");
+                double wide = node["width"] is null ? double.NaN : Num(node, "width");
                 if (_card)
                 {
                     var (size, line) = CardType.Of(style);
                     return new TextBlock
                     {
                         Text = Str(node, "text"),
+                        Width = wide,
                         FontSize = size,
                         LineHeight = line,
                         LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
@@ -159,6 +161,7 @@ public sealed class WidgetView
                 return new TextBlock
                 {
                     Text = Str(node, "text"),
+                    Width = wide,
                     FontSize = TypeRamp.Size(style),
                     FontWeight = TypeRamp.Strong(style) ? FontWeights.SemiBold : FontWeights.Normal,
                     Foreground = Brushes.Of(_palette.Tone(Str(node, "tone"))),

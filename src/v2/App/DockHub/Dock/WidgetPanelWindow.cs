@@ -75,7 +75,7 @@ internal sealed class WidgetPanelWindow
 
         _scroll.Content = _view.Element;
         _view.Element.Margin = new Thickness(Pad);
-        _view.Element.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _view.Element.HorizontalAlignment = HorizontalAlignment.Left;
         _view.Element.VerticalAlignment = VerticalAlignment.Top;
         _root.Children.Add(_scroll);
         _root.KeyDown += OnKey;
@@ -165,6 +165,8 @@ internal sealed class WidgetPanelWindow
     {
         if (_closed) return;
         _view.Show(panel, _host.Dock.Palette);
+        // A list starts at the left; a panel of centered lines (the clock) stays in the middle of a wider window.
+        _view.Element.HorizontalAlignment = (string?)panel["align"] == "start" ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         var old = _size;
         Measure();
         if (old != _size && old != default) Place();
@@ -233,10 +235,12 @@ internal sealed class WidgetPanelWindow
 
     private void Measure()
     {
+        // The rim takes a DIP of the window on every side.
+        const double rim = 2;
         _view.Element.Measure(new Windows.Foundation.Size(420, double.PositiveInfinity));
         var desired = _view.Element.DesiredSize;
         // DesiredSize holds the view's margin (the padding) already.
-        _size = new Size(Math.Max(MinWidth, Math.Ceiling(desired.Width)), Math.Min(MaxHeight, Math.Ceiling(desired.Height)));
+        _size = new Size(Math.Max(MinWidth, Math.Ceiling(desired.Width) + rim), Math.Min(MaxHeight, Math.Ceiling(desired.Height) + rim));
     }
 
     /// <summary>Beside the widget, on the screen's side of the dock, kept inside the work area.</summary>

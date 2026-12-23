@@ -24,6 +24,14 @@ public static class View
     public static JsonObject Text(string text, string style = "body", string tone = "default")
         => new() { ["k"] = "text", ["text"] = text, ["style"] = style, ["tone"] = tone };
 
+    /// <summary>A text as wide as this whatever it says, from its left edge: the columns of a list line up.</summary>
+    public static JsonObject Cell(string text, double width, string style = "body", string tone = "default")
+    {
+        var cell = Text(text, style, tone);
+        cell["width"] = width;
+        return cell;
+    }
+
     public static JsonObject Bar(double value, string tone = "accent") => new() { ["k"] = "bar", ["value"] = Math.Clamp(value, 0, 1), ["tone"] = tone };
 
     public static JsonObject Ring(double value, double size = 32, string tone = "accent", JsonObject? child = null)

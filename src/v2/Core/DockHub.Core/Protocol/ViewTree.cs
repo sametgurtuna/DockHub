@@ -12,7 +12,7 @@ namespace DockHub.Core.Protocol;
 /// Nodes ("k" is the kind):
 /// <list type="bullet">
 /// <item>stack: o ("h" or "v"), gap (0-32), align ("start", "center", "end"), children</item>
-/// <item>text: text, style ("huge", "display", "title", "body", "caption"), tone</item>
+/// <item>text: text, style ("huge", "display", "title", "body", "caption"), tone, width (optional: a column of a list)</item>
 /// <item>bar: value (0-1), tone</item>
 /// <item>ring: value (0-1), size (12-64), tone, child (optional, drawn inside)</item>
 /// <item>spark: values (up to 60 numbers, 0-1), tone</item>
@@ -100,7 +100,7 @@ public static class ViewTree
                 shape.Append(']');
                 break;
             case "text":
-                shape.Append(':').Append(Str(node, "style")).Append(':').Append(Str(node, "tone"));
+                shape.Append(':').Append(Str(node, "style")).Append(':').Append(Str(node, "tone")).Append(':').Append(Num(node, "width"));
                 break;
             case "ring":
                 shape.Append(':').Append(Num(node, "size")).Append(':').Append(Str(node, "tone")).Append('(');
@@ -203,6 +203,7 @@ public static class ViewTree
                 if (budget.Text > MaxTotalText) throw new InvalidViewException($"more than {MaxTotalText} characters of text");
                 clean["text"] = text;
                 clean["style"] = OneOf(Str(o, "style"), Styles, "body");
+                if (o["width"] is not null) clean["width"] = Clamp(Num(o, "width", 0), 8, 400);
                 clean["tone"] = OneOf(Str(o, "tone"), Tones, "default");
                 break;
             }

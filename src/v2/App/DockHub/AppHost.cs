@@ -218,6 +218,8 @@ internal sealed class AppHost
         // A dock on a side starts below the bar, which holds its strip only now.
         if (Bar is { Reserving: true }) Dock.Relayout(snap: true);
         ApplyTaskbar();
+        // After the first frame: apps answer the call for their icons one by one.
+        _ui.TryEnqueue(DispatcherQueuePriority.Low, () => Tray.Sync());
         Power.Register(Dock.Hwnd);
 
         DragZones = new Zones.DragZones(this);
@@ -283,8 +285,16 @@ internal sealed class AppHost
                 Bar?.OnSettingChanged(name);
                 RunWidgets();
                 break;
+            case "showTray":
+                Tray.Sync();
+                break;
+            case "trayIcons":
+                break;
             case "taskbarMode":
+                // The tray first when the taskbar comes back, after when it goes: apps always find one.
+                if (!ReplacesTaskbar) Tray.Sync();
                 ApplyTaskbar();
+                Tray.Sync();
                 foreach (var dock in Docks)
                 {
                     dock.Relayout(snap: true);
@@ -533,6 +543,11 @@ internal sealed class AppHost
 
     public DockHub.Voice.VoiceService Voice => _voice ??= new DockHub.Voice.VoiceService(this);
 
+    private TrayHost? _tray;
+
+    /// <summary>Other apps' notification area icons, while DockHub has the taskbar's place.</summary>
+    public TrayHost Tray => _tray ??= new TrayHost(this);
+
     private DockHub.Updates.UpdateService? _updates;
 
     public DockHub.Updates.UpdateService Updates => _updates ??= new DockHub.Updates.UpdateService(this);
@@ -745,6 +760,7 @@ internal sealed class AppHost
             if (_emergencyDone) return;
             _emergencyDone = true;
         }
+        try { _tray?.Stop(); } catch (Exception e) { Log.Error("tray stop", e); }
         try { Taskbar.Restore(); } catch (Exception e) { Log.Error("taskbar restore", e); }
         try { Dock?.ReleaseEdge(); } catch (Exception e) { Log.Error("appbar remove", e); }
         try { Bar?.ReleaseEdge(); } catch (Exception e) { Log.Error("bar appbar remove", e); }

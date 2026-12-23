@@ -91,18 +91,42 @@ public static class ShellIcons
         finally { Marshal.ReleaseComObject(factory); }
     }
 
-    private static IconPixels? Pixels(nint bitmap)
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ICONINFO { public int fIcon, xHotspot, yHotspot; public nint hbmMask, hbmColor; }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetIconInfo(nint icon, out ICONINFO info);
+
+    /// <summary>An icon handle's picture (another program's too); null for one that can't be read.</summary>
+    public static IconPixels? FromHandle(nint icon)
     {
-        if (GetObject(bitmap, Marshal.SizeOf<BITMAP>(), out var info) == 0 || info.bmWidth <= 0 || info.bmHeight == 0) return null;
-        int width = info.bmWidth, height = Math.Abs(info.bmHeight);
+        if (!GetIconInfo(icon, out var info)) return null;
+        try
+        {
+            return info.hbmColor == 0 ? null : Pixels(info.hbmColor, info.hbmMask);
+        }
+        finally
+        {
+            if (info.hbmColor != 0) DeleteObject(info.hbmColor);
+            if (info.hbmMask != 0) DeleteObject(info.hbmMask);
+        }
+    }
+
+    private static byte[]? Bits(nint bitmap, int width, int height)
+    {
         var header = new BITMAPINFOHEADER { biSize = Marshal.SizeOf<BITMAPINFOHEADER>(), biWidth = width, biHeight = -height, biPlanes = 1, biBitCount = 32 };
         var bgra = new byte[width * height * 4];
         nint screen = GetDC(0);
-        try
-        {
-            if (GetDIBits(screen, bitmap, 0, (uint)height, bgra, ref header, 0) == 0) return null;
-        }
+        try { return GetDIBits(screen, bitmap, 0, (uint)height, bgra, ref header, 0) == 0 ? null : bgra; }
         finally { ReleaseDC(0, screen); }
+    }
+
+    /// <param name="mask">For a picture without alpha: white where nothing is drawn (0: none, all opaque).</param>
+    private static IconPixels? Pixels(nint bitmap, nint mask = 0)
+    {
+        if (GetObject(bitmap, Marshal.SizeOf<BITMAP>(), out var info) == 0 || info.bmWidth <= 0 || info.bmHeight == 0) return null;
+        int width = info.bmWidth, height = Math.Abs(info.bmHeight);
+        if (Bits(bitmap, width, height) is not { } bgra) return null;
 
         // Some icons come without alpha (all zero): those are opaque. Others come straight, not premultiplied.
         bool anyAlpha = false, straight = false;
@@ -112,10 +136,16 @@ public static class ShellIcons
             if (a != 0) anyAlpha = true;
             if (bgra[i] > a || bgra[i + 1] > a || bgra[i + 2] > a) straight = true;
         }
+        var holes = !anyAlpha && mask != 0 ? Bits(mask, width, height) : null;
         for (int i = 0; i < bgra.Length; i += 4)
         {
             if (!anyAlpha)
             {
+                if (holes is not null && holes[i] != 0)
+                {
+                    bgra[i] = bgra[i + 1] = bgra[i + 2] = 0;
+                    continue;
+                }
                 bgra[i + 3] = 255;
                 continue;
             }

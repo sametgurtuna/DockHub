@@ -121,6 +121,27 @@ public sealed class SharedConfig
 
     public bool StartWithWindows { get => Root.GetBool("startWithWindows", true); set => SetBool("startWithWindows", value); }
 
+    /// <summary>Other apps' notification area icons on the dock while the taskbar is hidden. 1.x's "showTray" (on).</summary>
+    public bool ShowTray { get => Root.GetBool("showTray", true); set => SetBool("showTray", value); }
+
+    /// <summary>The tray icons always shown on the dock, and the ones seen before. 1.x's "pinnedTrayIcons" and "knownTrayIcons".</summary>
+    public IReadOnlyList<string> PinnedTrayIcons => Texts("pinnedTrayIcons");
+
+    public IReadOnlyList<string> KnownTrayIcons => Texts("knownTrayIcons");
+
+    public void SetTrayIcons(IEnumerable<string> pinned, IEnumerable<string> known)
+    {
+        var p = new JsonArray([.. pinned.Select(k => (JsonNode?)JsonValue.Create(k))]);
+        var k = new JsonArray([.. known.Select(x => (JsonNode?)JsonValue.Create(x))]);
+        Root["pinnedTrayIcons"] = p;
+        Root["knownTrayIcons"] = k;
+        Changed?.Invoke("trayIcons");
+    }
+
+    private string[] Texts(string name) => Root[name] is JsonArray array
+        ? [.. array.Select(n => n is JsonValue v && v.TryGetValue(out string? s) ? s : null).OfType<string>()]
+        : [];
+
     /// <summary>Look for a newer DockHub on GitHub now and then. 1.x's "checkForUpdates".</summary>
     public bool CheckForUpdates { get => Root.GetBool("checkForUpdates", true); set => SetBool("checkForUpdates", value); }
 

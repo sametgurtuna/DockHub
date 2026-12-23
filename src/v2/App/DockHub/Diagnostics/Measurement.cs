@@ -81,6 +81,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_notifications is not null) result["notifications"] = _notifications;
             if (_workspaces is not null) result["workspaces"] = _workspaces;
             if (_phone is not null) result["phone"] = _phone;
+            if (_tray is not null) result["tray"] = _tray;
             if (_tour is not null) result["tour"] = _tour;
             if (_voice is not null) result["voice"] = _voice;
             if (_startMenu is not null) result["startMenu"] = _startMenu;
@@ -197,6 +198,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         await PinByDrop();
         await SettingsPages();
         await TourTest();
+        await TrayTest();
         await Keyboard();
         await NotchTest();
         await SideIndicatorTest();
@@ -661,6 +663,59 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             _tour = "failed: " + e.Message.Split('\n')[0].Trim();
             Log.Error("measurement: tour", e);
         }
+    }
+
+    private string? _tray;
+
+    /// <summary>
+    /// A notification area icon as an app makes it: on the dock, clicked, always shown, found by Windows, gone; and
+    /// Explorer's own window is the one apps find once the taskbar is back.
+    /// </summary>
+    private async Task TrayTest()
+    {
+        var parts = new List<string>();
+        var mode = host.Shared.TaskbarMode;
+        try
+        {
+            host.Shared.TaskbarMode = TaskbarMode.Replace;
+            await Task.Delay(1000);
+            parts.Add($"listening: {host.Tray.Running}, other apps' icons: {host.Tray.All.Count}");
+            using (var icon = new TestTrayIcon("DockHub test icon"))
+            {
+                await Task.Delay(700);
+                var mine = host.Tray.All.FirstOrDefault(i => i.Tip == "DockHub test icon");
+                parts.Add($"added: {icon.Added}, on the dock: {mine is not null}, picture: {mine?.Pixels?.Width}");
+                if (mine is not null)
+                {
+                    parts.Add($"behind the arrow: {host.Dock.OpenTrayRest()}");
+                    await Task.Delay(700);
+                    Shot("dock-tray-rest");
+                    host.Dock.CloseTrayRest();
+                    await Task.Delay(400);
+                    host.Tray.Pin(mine.Key, true);
+                    await Task.Delay(900);
+                    Shot("dock-tray");
+                    host.Dock.PressTray(mine.Key);
+                    host.Tray.Click(mine.Key, DockHub.Core.Tray.TrayButton.Right);
+                    await Task.Delay(400);
+                    parts.Add($"always shown: {host.Tray.Shown.Any(i => i.Key == mine.Key)}, heard: {string.Join(' ', icon.Heard.Select(m => m.ToString("x")))}, place: {icon.Place()}");
+                    host.Tray.Pin(mine.Key, false);
+                }
+            }
+            await Task.Delay(500);
+            parts.Add($"removed: {host.Tray.All.All(i => i.Tip != "DockHub test icon")}");
+            host.Shared.TaskbarMode = TaskbarMode.ShowBoth;
+            await Task.Delay(1000);
+            parts.Add($"with the taskbar: listening {host.Tray.Running}, icons {host.Tray.All.Count}, Explorer's window first {Win32.FindWindow("Shell_TrayWnd", null) == SystemTray.ExplorerTray()}");
+        }
+        catch (Exception e)
+        {
+            parts.Add("failed: " + e.Message.Split('\n')[0].Trim());
+            Log.Error("measurement: tray", e);
+        }
+        host.Shared.TaskbarMode = mode;
+        await Task.Delay(800);
+        _tray = string.Join("; ", parts);
     }
 
     private string? _voice;

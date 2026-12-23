@@ -110,6 +110,7 @@ internal sealed partial class DockWindow
         }
         foreach (var node in nodes.Where(n => n.PinnedEnd))
             AddWanted(node);
+        AddTray(wanted);
         // The bar's end: the control center's button and the clock, as on 1.x's bar.
         if (IsBar)
         {
@@ -225,6 +226,11 @@ internal sealed partial class DockWindow
                 item.Depth = m.Icon;
                 item.Length = Math.Round(m.Icon * 0.8);
                 item.Replace(ControlCenterMark());
+                break;
+            case ItemKind.Tray or ItemKind.TrayMore:
+                item.Depth = m.Icon;
+                item.Length = Math.Round(m.Icon * (item.Kind == ItemKind.Tray ? 0.6 : 0.5));
+                item.Replace(item.Kind == ItemKind.Tray ? TrayMark(item) : TrayMoreMark());
                 break;
             case ItemKind.Widget:
                 item.Depth = m.WidgetHeight;

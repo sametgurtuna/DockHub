@@ -7,8 +7,8 @@ using Microsoft.UI.Xaml.Hosting;
 
 namespace DockHub.Dock;
 
-/// <summary>Running: an app with windows and no pin.</summary>
-internal enum ItemKind { Start, App, Group, Widget, Separator, Running, Clock, ControlCenter }
+/// <summary>Running: an app with windows and no pin. Tray: another app's notification area icon; TrayMore: the arrow to the rest.</summary>
+internal enum ItemKind { Start, App, Group, Widget, Separator, Running, Clock, ControlCenter, Tray, TrayMore }
 
 /// <summary>
 /// One thing on the dock. Three nested elements, each moved by a different hand: the container is placed with
@@ -66,8 +66,8 @@ internal sealed class DockItemView
 
     public bool Magnifies => Kind is ItemKind.App or ItemKind.Start or ItemKind.Group or ItemKind.Running;
 
-    /// <summary>The top bar's clock and control center button, at the far end of a full-width bar.</summary>
-    public bool AtEnd => Kind is ItemKind.Clock or ItemKind.ControlCenter;
+    /// <summary>The tray icons, and the top bar's clock and control center button, at the far end of a full-width bar.</summary>
+    public bool AtEnd => Kind is ItemKind.Clock or ItemKind.ControlCenter or ItemKind.Tray or ItemKind.TrayMore;
 
     /// <summary>A widget the host stopped for errors, or that has no view yet, is shown dimmed.</summary>
     public bool Dimmed { get; set; }

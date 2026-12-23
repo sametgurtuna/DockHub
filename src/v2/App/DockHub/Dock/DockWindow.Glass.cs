@@ -100,7 +100,7 @@ internal sealed partial class DockWindow
         ApplyTint();
         foreach (var item in _items)
         {
-            if (item.Kind is ItemKind.Start or ItemKind.Separator or ItemKind.Group or ItemKind.Clock or ItemKind.ControlCenter) SizeItem(item);
+            if (item.Kind is ItemKind.Start or ItemKind.Separator or ItemKind.Group or ItemKind.Clock or ItemKind.ControlCenter or ItemKind.TrayMore) SizeItem(item);
             item.Widget?.Restyle(_palette);
         }
         UpdateIndicators();

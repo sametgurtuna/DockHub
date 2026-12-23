@@ -26,7 +26,13 @@ internal sealed partial class DockWindow
             var point = e.GetPosition(_root);
             if (ItemAt(MainOf(point)) is { } item) Press(item, point);
         };
-        _hitArea.RightTapped += (_, e) => ShowMenu(e.GetPosition(_hitArea), ItemAt(MainOf(e.GetPosition(_root))));
+        _hitArea.RightTapped += (_, e) =>
+        {
+            var item = ItemAt(MainOf(e.GetPosition(_root)));
+            // A tray icon's menu is its app's own.
+            if (item?.Kind == ItemKind.Tray) ClickTray(item, Core.Tray.TrayButton.Right);
+            else ShowMenu(e.GetPosition(_hitArea), item);
+        };
     }
 
     private double MainOf(Point p)
@@ -129,6 +135,12 @@ internal sealed partial class DockWindow
             case ItemKind.Running when item.App is { } app:
                 if (ShiftDown && app.Exe is { } exe) ShellLaunch.Start(exe);
                 else PressRunning(item, app);
+                break;
+            case ItemKind.Tray:
+                ClickTray(item, Core.Tray.TrayButton.Left);
+                break;
+            case ItemKind.TrayMore:
+                OpenTrayMore(item);
                 break;
             case ItemKind.Group:
                 OpenGroup(item);

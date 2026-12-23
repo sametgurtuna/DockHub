@@ -492,6 +492,11 @@ internal static class Strings
     public static string Clear => T("Clear", "Temizle");
     public static string ShowLess => T("Show less", "Daha az göster");
     public static string ShowMore(int n) => T($"{n} more", $"{n} tane daha");
+    public static string ShowTray => T("Notification area icons", "Bildirim alanı simgeleri");
+    public static string ShowTrayHint => T("Other apps' icons at the end of the dock, while the Windows taskbar is hidden.", "Windows görev çubuğu gizliyken diğer uygulamaların simgeleri dock'un sonunda durur.");
+    public static string TrayAlways => T("Always on the dock", "Her zaman dock'ta");
+    public static string TrayMore => T("More icons", "Diğer simgeler");
+    public static string TrayChoose => T("Choose what always shows", "Hep görünecekleri seç");
     public static string Updates => T("Updates", "Güncellemeler");
     public static string UpdatesLook => T("Look for updates", "Güncellemeleri denetle");
     public static string UpdatesLookHint => T("Asks GitHub every few hours. An update is only installed when you say so.", "Birkaç saatte bir GitHub'a sorar. Güncelleme yalnızca siz isteyince kurulur.");

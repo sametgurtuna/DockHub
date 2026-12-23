@@ -98,10 +98,12 @@ internal sealed partial class SettingsWindow
         _host.Dock.PaletteChanged += OnPaletteChanged;
         _host.Phone.Changed += OnPhoneChanged;
         _host.Updates.Changed += OnUpdateChanged;
+        _host.Tray.Changed += OnTrayChanged;
         _window.Closed += (_, _) =>
         {
             _host.Phone.Changed -= OnPhoneChanged;
             _host.Updates.Changed -= OnUpdateChanged;
+            _host.Tray.Changed -= OnTrayChanged;
             _host.Shared.Changed -= OnSettingChanged;
             _host.Dock.PaletteChanged -= OnPaletteChanged;
             if (ReferenceEquals(Current, this)) Current = null;
@@ -145,7 +147,7 @@ internal sealed partial class SettingsWindow
     {
         // A new language rebuilds even when chosen here: every word changes. The notch's and the bar's switches show or hide their rows.
         // The items page lists them: a change from the dock (a pin, a drag) shows there.
-        if ((_writing && name is not ("language" or "mediaNotch" or "topBar.enabled" or "assistantEnabled" or "assistantProvider")) || _rebuildQueued || (name == "items" && _page != "items")) return;
+        if ((_writing && name is not ("language" or "mediaNotch" or "topBar.enabled" or "assistantEnabled" or "assistantProvider" or "taskbarMode" or "showTray")) || _rebuildQueued || name == "trayIcons" || (name == "items" && _page != "items")) return;
         _rebuildQueued = true;
         _host.Ui.TryEnqueue(() =>
         {
@@ -510,6 +512,13 @@ internal sealed partial class SettingsWindow
         p.Children.Add(Header(Strings.PageBehavior));
         p.Children.Add(Row(Strings.ReplaceTaskbar, Strings.ReplaceTaskbarHint, Toggle(Shared.TaskbarMode == TaskbarMode.Replace,
             on => Shared.TaskbarMode = on ? TaskbarMode.Replace : TaskbarMode.ShowBoth)));
+        if (_host.ReplacesTaskbar)
+        {
+            p.Children.Add(Row(Strings.ShowTray, Strings.ShowTrayHint, Toggle(Shared.ShowTray, on => Shared.ShowTray = on)));
+            if (Shared.ShowTray)
+                foreach (var icon in _host.Tray.All)
+                    p.Children.Add(Row(_host.Tray.NameOf(icon.Key) ?? icon.Path, Strings.TrayAlways, Toggle(_host.Tray.IsPinned(icon.Key), on => _host.Tray.Pin(icon.Key, on))));
+        }
         p.Children.Add(Row(Strings.ShowStartButton, null, Toggle(Shared.ShowStartButton, on => Shared.ShowStartButton = on)));
         p.Children.Add(Row(Strings.StartButtonOpens, null, Choice(_host.V2.StartMenu, [
             (StartMenuChoice.DockHub, Strings.DockHubStart), (StartMenuChoice.Windows, Strings.WindowsStart)],
@@ -628,6 +637,11 @@ internal sealed partial class SettingsWindow
             DockHub.Updates.UpdateState.Failed => Strings.UpdateFailed,
             _ => Strings.Version(version),
         }, null, button));
+    }
+
+    private void OnTrayChanged()
+    {
+        if (_page == "behavior") _host.Ui.TryEnqueue(Build);
     }
 
     private void OnUpdateChanged()

@@ -54,7 +54,7 @@ public sealed class Taskbar : IDisposable
         lock (_gate)
         {
             if (IsHidden) return;
-            nint tray = FindWindow("Shell_TrayWnd", null);
+            nint tray = SystemTray.ExplorerTray();
             if (tray == 0)
             {
                 Log.Warn("Windows taskbar not found");
@@ -81,7 +81,7 @@ public sealed class Taskbar : IDisposable
             if (!IsHidden) return;
             IsHidden = false;
             _timer.Change(Timeout.Infinite, Timeout.Infinite);
-            nint tray = FindWindow("Shell_TrayWnd", null);
+            nint tray = SystemTray.ExplorerTray();
             if (tray != 0) SetState(tray, _originalState);
             SetVisible(tray, true);
             _session.TaskbarRestored();
@@ -116,7 +116,7 @@ public sealed class Taskbar : IDisposable
             if (!IsHidden) return;
             if (DateTime.UtcNow > _fastUntil) _timer.Change(SlowCheck, SlowCheck);
 
-            nint tray = FindWindow("Shell_TrayWnd", null);
+            nint tray = SystemTray.ExplorerTray();
             bool visible = (tray != 0 && IsWindowVisible(tray)) || AnySecondaryVisible();
             if (!visible || LauncherOpen?.Invoke() == true || ShellFlyouts.Contains(ClassOf(GetForegroundWindow())))
             {
@@ -143,7 +143,7 @@ public sealed class Taskbar : IDisposable
     /// <summary>Emergency: shows the taskbar whatever state it is in.</summary>
     public static void ForceShow(SessionFile session, int? state = null)
     {
-        nint tray = FindWindow("Shell_TrayWnd", null);
+        nint tray = SystemTray.ExplorerTray();
         if (tray != 0 && (state ?? session.HiddenTaskbarState) is int s) SetState(tray, s);
         SetVisible(tray, true);
         session.TaskbarRestored();

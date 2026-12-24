@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using DockHub.Core.Protocol;
 using DockHub.Core.Settings;
+using DockHub.Widgets.BuiltIn;
 
 namespace DockHub.Widgets.Runtime;
 
@@ -57,6 +58,9 @@ public sealed class WidgetRunner : IDisposable
             case WidgetProtocol.Power:
                 SetPower(message.GetBool("saving", false));
                 break;
+            case WidgetProtocol.Facts:
+                AnswerFacts(message.GetBool("news", false));
+                break;
         }
     }
 
@@ -101,6 +105,33 @@ public sealed class WidgetRunner : IDisposable
                 });
             }
         }
+    }
+
+    /// <summary>
+    /// What the widgets know about today, gathered off the widget thread. Their settings are copied on it, where they
+    /// change.
+    /// </summary>
+    private void AnswerFacts(bool news)
+    {
+        Instance[] instances;
+        lock (_gate) instances = [.. _instances.Values];
+        var globals = _globals;
+        _loop.Post("", () =>
+        {
+            var widgets = instances.Select(i => new DailyFacts.Source(i.Kind.Id, (JsonObject)i.Settings.DeepClone(), i.Kind.Id is "todo" ? i.LoadData() : i.Kind.Id is "reminders" ? i.LoadData("reminders") : [])).ToList();
+            _ = Task.Run(async () =>
+            {
+                var facts = await DailyFacts.Gather(widgets, news, globals.Code, DateTime.Now).ConfigureAwait(false);
+                _send(WidgetProtocol.Message(WidgetProtocol.Facts, m =>
+                {
+                    foreach (var (name, value) in facts.ToList())
+                    {
+                        facts.Remove(name);
+                        m[name] = value;
+                    }
+                }));
+            });
+        });
     }
 
     private void SetPower(bool saving)

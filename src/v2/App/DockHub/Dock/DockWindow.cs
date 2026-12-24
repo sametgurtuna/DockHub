@@ -169,6 +169,7 @@ internal sealed partial class DockWindow
     {
         StopTracking();
         _loop.Stop();
+        StopRefraction();
         ReleaseEdge();
         if (!IsBar && !IsSecondary) _host.Taskbar.StopWatching();
         StopClock();
@@ -198,6 +199,9 @@ internal sealed partial class DockWindow
                 break;
             case "tintOpacity" or "backdrop":
                 ApplyTint();
+                break;
+            case "liquidRefraction":
+                UpdateRefraction();
                 break;
             case "glass":
                 ApplyGlass();

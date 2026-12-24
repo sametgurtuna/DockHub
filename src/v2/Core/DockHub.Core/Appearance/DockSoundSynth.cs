@@ -56,9 +56,11 @@ public static class DockSoundSynth
     }
 
     /// <summary>The sound as a WAV file in memory.</summary>
-    public static byte[] Wav(DockSound sound)
+    public static byte[] Wav(DockSound sound) => Wav(Samples(sound), SampleRate);
+
+    /// <summary>Samples (16-bit mono) as a WAV file in memory.</summary>
+    public static byte[] Wav(short[] samples, int rate)
     {
-        var samples = Samples(sound);
         using var stream = new MemoryStream();
         using var w = new BinaryWriter(stream);
         int data = samples.Length * 2;
@@ -69,8 +71,8 @@ public static class DockSoundSynth
         w.Write(16);
         w.Write((short)1);          // PCM
         w.Write((short)1);          // mono
-        w.Write(SampleRate);
-        w.Write(SampleRate * 2);    // bytes per second
+        w.Write(rate);
+        w.Write(rate * 2);    // bytes per second
         w.Write((short)2);          // block align
         w.Write((short)16);         // bits per sample
         w.Write("data"u8);

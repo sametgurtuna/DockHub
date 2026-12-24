@@ -18,6 +18,20 @@ internal static class DockSounds
         Preview(sound);
     }
 
+    /// <summary>The pet was petted, and its own setting asks for a sound; not during focus.</summary>
+    public static void Pet(AppHost host, bool dog)
+    {
+        if (host.FocusIfStarted is { Active: true }) return;
+        try
+        {
+            ShortSound.Play(dog ? "pet-dog" : "pet-cat", () => DockHub.Core.Pets.PetSoundSynth.Wav(dog));
+        }
+        catch (Exception e)
+        {
+            Log.Warn("pet sound: " + e.Message);
+        }
+    }
+
     /// <summary>Plays it whatever the setting says (the settings page's button).</summary>
     public static bool Preview(DockSound sound)
     {

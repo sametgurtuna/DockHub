@@ -15,6 +15,10 @@
     <Compile Include="..\..\..\CustomDock\Services\Battery\DeviceBatteryService.*.cs" Exclude="..\..\..\CustomDock\Services\Battery\DeviceBatteryService.Bluetooth.cs" LinkBase="Hid" />
     <EmbeddedResource Include="..\..\..\CustomDock\Resources\battery-devices.json" LogicalName="CustomDock.Resources.battery-devices.json" />
   </ItemGroup>
+  <!-- 1.x's lens for the shaped glass's refraction: the same optics in both. -->
+  <ItemGroup>
+    <Compile Include="..\..\..\CustomDock\Core\LiquidLens.cs" Link="Glass\LiquidLens.cs" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="System.Management" />
     <!-- The Start menu's file search (Windows Search index, Search.CollatorDSO), as in 1.x. -->

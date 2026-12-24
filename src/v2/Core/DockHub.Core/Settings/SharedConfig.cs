@@ -386,6 +386,25 @@ public sealed class SharedConfig
 
     public void RemoveAutomation(string id) => RemoveFromList("automations", id);
 
+    /// <summary>
+    /// Moves 1.2's profile rules, if any are left, into the automations and off the profiles, as 1.3 and later do. True
+    /// if anything moved.
+    /// </summary>
+    public bool MoveProfileRules()
+    {
+        if (Root["profiles"] is not JsonArray profiles) return false;
+        bool moved = false;
+        foreach (var profile in profiles.OfType<JsonObject>())
+        {
+            var rules = AutomationLogic.FromProfile(profile);
+            if (rules.Count == 0) continue;
+            foreach (string name in new[] { "autoApp", "autoTimeFrom", "autoTimeTo", "autoWeekdaysOnly", "autoDisplayCount" }) profile.Remove(name);
+            foreach (var rule in rules) SaveAutomation(rule);
+            moved = true;
+        }
+        return moved;
+    }
+
     private T[] ReadList<T>(string name) where T : class
     {
         if (Root[name] is not JsonArray array) return [];
@@ -496,6 +515,22 @@ public sealed class SharedConfig
 
     /// <summary>A local server's address, or a command line program's file. 1.x's "assistantAddress".</summary>
     public string AssistantAddress { get => Root.GetString("assistantAddress") ?? ""; set => SetString("assistantAddress", value.Trim()); }
+
+    /// <summary>A few sentences about the day every morning (off by default). 1.x's "assistantDailySummary".</summary>
+    public bool AssistantDailySummary { get => Root.GetBool("assistantDailySummary", false); set => SetBool("assistantDailySummary", value); }
+
+    /// <summary>When the summary comes, "HH:mm". 1.x's "assistantSummaryTime" (08:00).</summary>
+    public string AssistantSummaryTime
+    {
+        get => DockHub.Core.Assistant.AssistantLogic.NormalizeTime(Root.GetString("assistantSummaryTime"));
+        set => SetString("assistantSummaryTime", DockHub.Core.Assistant.AssistantLogic.NormalizeTime(value));
+    }
+
+    /// <summary>The summary also has a few headlines. 1.x's "assistantSummaryNews".</summary>
+    public bool AssistantSummaryNews { get => Root.GetBool("assistantSummaryNews", false); set => SetBool("assistantSummaryNews", value); }
+
+    /// <summary>The shaped glass bends what is behind the dock at its edges (off by default). 1.x's "liquidRefraction".</summary>
+    public bool LiquidRefraction { get => Root.GetBool("liquidRefraction", false); set => SetBool("liquidRefraction", value); }
 
     // ------------------------------------------------------------------ Notch
 

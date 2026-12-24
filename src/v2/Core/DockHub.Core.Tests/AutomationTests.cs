@@ -57,6 +57,44 @@ public class AutomationTests
     }
 
     [Fact]
+    public void Old_profile_rules_become_automations_once()
+    {
+        var root = System.Text.Json.Nodes.JsonNode.Parse("""
+            {"profiles":[
+              {"id":"work","name":"Work","autoApp":"Steam.exe","autoTimeFrom":"09:00","autoTimeTo":"17:30","autoWeekdaysOnly":true,"autoDisplayCount":2,"items":[]},
+              {"id":"home","name":"Home","autoTimeFrom":"9","items":[]}],
+             "automations":[{"id":"mine","name":"Mine","trigger":{"kind":"focusOn"},"actions":[]}]}
+            """)!.AsObject();
+        var shared = new SharedConfig(root);
+        Assert.True(shared.MoveProfileRules());
+        var rules = shared.Automations;
+        Assert.Equal(4, rules.Count);
+        Assert.Equal("Mine", rules[0].Name);
+        Assert.Equal((K.AppOpen, "steam", true), (rules[1].Trigger.Kind, rules[1].Trigger.Text, rules[1].UndoWhenOver));
+        Assert.Equal((K.Hours, "09:00", "17:30", true), (rules[2].Trigger.Kind, rules[2].Trigger.Text, rules[2].Trigger.To, rules[2].Trigger.WeekdaysOnly));
+        Assert.Equal((K.Displays, 2, false), (rules[3].Trigger.Kind, rules[3].Trigger.Number, rules[3].UndoWhenOver));
+        Assert.All(rules.Skip(1), r => Assert.Equal(("work", K.Profile, "work"), (r.FromProfile, r.Actions[0].Kind, r.Actions[0].Text)));
+        var profile = root["profiles"]![0]!.AsObject();
+        Assert.False(profile.ContainsKey("autoApp") || profile.ContainsKey("autoDisplayCount") || profile.ContainsKey("autoTimeFrom"));
+        // Moved once: nothing is added at the next start.
+        Assert.False(shared.MoveProfileRules());
+        Assert.Equal(4, shared.Automations.Count);
+    }
+
+    [Fact]
+    public void Pet_sounds_are_short_wav_files()
+    {
+        foreach (bool dog in new[] { false, true })
+        {
+            byte[] wav = DockHub.Core.Pets.PetSoundSynth.Wav(dog);
+            Assert.Equal("RIFF", System.Text.Encoding.ASCII.GetString(wav, 0, 4));
+            Assert.Equal(22050, BitConverter.ToInt32(wav, 24));
+            Assert.Equal(wav.Length - 44, BitConverter.ToInt32(wav, 40));
+            Assert.InRange((wav.Length - 44) / 2 / 22050.0, 0.2, 0.5);
+        }
+    }
+
+    [Fact]
     public void Hours_may_pass_midnight_and_skip_weekends()
     {
         var night = new AutomationState { Kind = K.Hours, Text = "22:00", To = "06:00", WeekdaysOnly = true };

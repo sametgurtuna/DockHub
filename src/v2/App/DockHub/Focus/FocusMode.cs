@@ -206,8 +206,8 @@ internal sealed class FocusMode
         Log.Info("focus mode paused " + what);
         if (_lastPaused.TryGetValue(what, out var last) && now - last < TimeSpan.FromSeconds(20)) return;
         _lastPaused[what] = now;
-        // The notch's messages have no buttons: five more minutes are given from the Start menu's search or the settings.
-        _host.Notch?.ShowMessage(Glyph, Strings.L("Paused for focus"), what);
+        // Also in the Start menu's search and the settings, for when the notch is off.
+        _host.Notch?.ShowMessage(Glyph, Strings.L("Paused for focus"), what, new Notch.NotchAction(Strings.L("Allow 5 minutes"), () => Allow(what)));
     }
 
     public void Exit()

@@ -134,6 +134,9 @@ public sealed class WidgetHostClient : IDisposable
         if (text is not null) m["text"] = text.Length > 2000 ? text[..2000] : text;
     }));
 
+    /// <summary>Asks what the widgets know about today; a <see cref="WidgetFactsEvent"/> follows if a host runs.</summary>
+    public void AskFacts(bool news) => Send(WidgetProtocol.Message(WidgetProtocol.Facts, m => m["news"] = news));
+
     public void SetPower(bool saving)
     {
         lock (_gate) _run["saving"] = saving;
@@ -271,6 +274,10 @@ public sealed class WidgetHostClient : IDisposable
                 case WidgetProtocol.State when Text(message, "id") is { } id && Text(message, "name") is { } name:
                     raised = new WidgetStateEvent(id, name, message["on"] is JsonValue ov && ov.TryGetValue(out bool on) && on);
                     break;
+                case WidgetProtocol.Facts:
+                    raised = new WidgetFactsEvent(Lines(message, "calendar"), Lines(message, "todos"), Text(message, "weather"),
+                        Lines(message, "reminders"), Lines(message, "headlines"));
+                    break;
                 case WidgetProtocol.Save when Text(message, "id") is { } id && message["settings"] is JsonObject settings:
                     raised = new WidgetSaveEvent(id, (JsonObject)settings.DeepClone());
                     UpdateRunSettings(id, settings);
@@ -279,6 +286,10 @@ public sealed class WidgetHostClient : IDisposable
         }
         if (raised is not null) Event?.Invoke(raised);
     }
+
+    private static List<string> Lines(JsonObject o, string name) => o[name] is JsonArray list
+        ? [.. list.OfType<JsonValue>().Select(v => v.TryGetValue(out string? s) ? s : null).OfType<string>().Where(s => s.Trim().Length > 0).Take(12).Select(s => s.Length > 200 ? s[..200] : s)]
+        : [];
 
     private static string? Text(JsonObject o, string name) => o[name] is JsonValue v && v.TryGetValue(out string? s) ? s : null;
 

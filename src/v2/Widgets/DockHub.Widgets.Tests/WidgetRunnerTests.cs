@@ -89,6 +89,65 @@ public class WidgetRunnerTests
     }
 
     [Fact]
+    public void The_daily_facts_are_the_open_todos_and_todays_reminders()
+    {
+        var now = new DateTime(2026, 12, 24, 9, 0, 0);
+        var reminders = (JsonObject)JsonNode.Parse("""{"items":[{"id":"a","text":"Call mom","due":"2026-12-24T18:30:00"},{"id":"b","text":"Over","due":"2026-12-24T08:00:00"},{"id":"c","text":"Later","due":"2026-12-25T10:00:00"}]}""")!;
+        Assert.Equal(new[] { "18:30 Call mom" }, DailyFacts.Reminders(reminders, now));
+        Assert.Equal(new[] { "Buy milk" }, DailyFacts.Todos((JsonObject)JsonNode.Parse("""{"items":[{"id":"1","text":" Buy milk "},{"id":"2","text":" "}]}""")!));
+        var entries = new[]
+        {
+            new CalendarEntry("Standup", now.AddHours(1), now.AddHours(2), false, null, null),
+            new CalendarEntry("Holiday", now.Date.AddDays(-1), now.Date.AddDays(1), true, null, null),
+            new CalendarEntry("Tomorrow", now.AddDays(1), now.AddDays(1), false, null, null),
+        };
+        Assert.Equal(new[] { "10:00 Standup", "Holiday" }, DailyFacts.Today(entries, now));
+    }
+
+    [Fact]
+    public void The_assistant_adds_a_reminder_and_takes_it_back()
+    {
+        using var h = new Harness();
+        h.Run(("rem", "reminders", null));
+        void Input(string action, string text)
+        {
+            h.Runner.Handle(WidgetProtocol.Message(WidgetProtocol.Action, m => { m["id"] = "rem"; m["action"] = action; m["text"] = text; }));
+            h.Runner.Drain();
+        }
+        string Shown() => h.Of(WidgetProtocol.View).Last().ToJsonString();
+        Input("add-at:helper", "2099-01-02T18:30|Call the dentist");
+        Assert.Contains("Call the dentist", Shown());
+        Input("add-at:bad", "soon|Nothing");
+        Assert.DoesNotContain("Nothing\"", Shown());
+        h.Act("rem", "remove:helper");
+        Assert.DoesNotContain("Call the dentist", Shown());
+    }
+
+    [Fact]
+    public async Task The_host_answers_what_its_widgets_know()
+    {
+        using var h = new Harness();
+        h.Run(("facts-todo", "todo", null));
+        h.Runner.Handle(WidgetProtocol.Message(WidgetProtocol.Action, m => { m["id"] = "facts-todo"; m["action"] = "add"; m["text"] = "Buy milk"; }));
+        h.Runner.Handle(WidgetProtocol.Message(WidgetProtocol.Facts, m => m["news"] = false));
+        for (int i = 0; i < 100 && h.Of(WidgetProtocol.Facts).Count == 0; i++) await Task.Delay(50);
+        var facts = Assert.Single(h.Of(WidgetProtocol.Facts));
+        Assert.Equal("Buy milk", Assert.Single(facts["todos"]!.AsArray())!.GetValue<string>());
+        Assert.Null(facts["weather"]);
+    }
+
+    [Fact]
+    public void A_pet_makes_a_sound_only_when_asked_to()
+    {
+        using var h = new Harness();
+        h.Run(("quiet", "pet", null), ("loud", "pet", new JsonObject { ["sound"] = true, ["kind"] = "dog" }));
+        h.Act("quiet", "pet");
+        h.Act("loud", "pet");
+        var state = Assert.Single(h.Of(WidgetProtocol.State));
+        Assert.Equal(("loud", "sound:dog"), (state["id"]!.GetValue<string>(), state["name"]!.GetValue<string>()));
+    }
+
+    [Fact]
     public void Hello_names_the_protocol_and_the_types()
     {
         using var h = new Harness();

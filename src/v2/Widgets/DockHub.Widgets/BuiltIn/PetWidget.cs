@@ -24,6 +24,8 @@ public sealed class PetWidget : Widget
     private bool Dog => Context.Settings.GetString("kind") == "dog";
     private string Color => Context.Settings.GetString("color") is { } c && Colors.ContainsKey(c) ? c : "ginger";
     private bool Walks => Context.Settings["walks"] is not JsonValue w || !w.TryGetValue(out bool on) || on;
+    /// <summary>A little sound when it is petted (off by default). 1.x's "sound".</summary>
+    private bool Sound => Context.Settings.GetBool("sound", false);
     private string Name => (Context.Settings.GetString("name") ?? "").Trim();
     private string DisplayName => Name.Length > 0 ? Name : Dog ? T("Your dog", "Köpeğiniz") : T("Your cat", "Kediniz");
 
@@ -56,6 +58,7 @@ public sealed class PetWidget : Widget
                 _heartUntil = DateTime.Now.AddSeconds(3);
                 _sit = false;
                 Context.SaveData(new JsonObject { ["hearts"] = _hearts }, "pet");
+                if (Sound) Context.Report(Dog ? "sound:dog" : "sound:cat", true);
                 break;
             case "cat" or "dog":
                 Context.Settings["kind"] = action;
@@ -63,6 +66,10 @@ public sealed class PetWidget : Widget
                 break;
             case "walks":
                 Context.Settings["walks"] = !Walks;
+                Context.SaveSettings();
+                break;
+            case "sound":
+                Context.Settings["sound"] = !Sound;
                 Context.SaveSettings();
                 break;
             default:
@@ -103,7 +110,7 @@ public sealed class PetWidget : Widget
             View.Input("name", Name, T("Its name", "Adı")),
             Ui.Chips([Ui.Chip("cat", T("Cat", "Kedi"), !Dog), Ui.Chip("dog", T("Dog", "Köpek"), Dog)]),
             Ui.Chips(Colors.Keys.Select(c => Ui.Chip("color:" + c, ColorName(c), c == Color))),
-            Ui.Chips([Ui.Chip("walks", T("Walks along the dock", "Dock boyunca yürür"), Walks)]));
+            Ui.Chips([Ui.Chip("walks", T("Walks along the dock", "Dock boyunca yürür"), Walks), Ui.Chip("sound", T("Makes a sound", "Ses çıkarır"), Sound)]));
         Context.Show(root, Context.Globals.Compact ? 48 : 64, panel);
     }
 

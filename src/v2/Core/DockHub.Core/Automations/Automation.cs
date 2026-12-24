@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using DockHub.Core.Settings;
 
 namespace DockHub.Core.Automations;
 
@@ -228,6 +230,33 @@ public static class AutomationLogic
     /// <summary>On the named network, or on any Wi-Fi when no name is given.</summary>
     private static bool OnWifi(string? name, AutomationSignals s)
         => s.Wifi is { } wifi && (string.IsNullOrWhiteSpace(name) || string.Equals(wifi, name.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// 1.2's profile rules (autoApp, autoTimeFrom, autoTimeTo, autoWeekdaysOnly, autoDisplayCount on a profile in
+    /// config.json) as automations, as 1.3 and later make them: one while an app runs, one for hours, one for displays.
+    /// </summary>
+    public static List<AutomationRule> FromProfile(JsonObject profile)
+    {
+        var rules = new List<AutomationRule>();
+        if (profile.GetString("id") is not { Length: > 0 } id) return rules;
+        string name = profile.GetString("name") ?? "";
+        void Add(string what, AutomationState trigger, bool undo) => rules.Add(new AutomationRule
+        {
+            Name = $"{name}: {what}",
+            Trigger = trigger,
+            Actions = { new AutomationAction { Kind = AutomationKinds.Profile, Text = id } },
+            UndoWhenOver = undo,
+            FromProfile = id,
+        });
+        if (profile.GetString("autoApp") is { } app && !string.IsNullOrWhiteSpace(app))
+            Add(app, new AutomationState { Kind = AutomationKinds.AppOpen, Text = AppRules.NormalizeApp(app) }, undo: true);
+        if (profile.GetString("autoTimeFrom") is { } from && profile.GetString("autoTimeTo") is { } to
+            && AppRules.TryParseTime(from, out _) && AppRules.TryParseTime(to, out _))
+            Add($"{from}-{to}", new AutomationState { Kind = AutomationKinds.Hours, Text = from, To = to, WeekdaysOnly = profile.GetBool("autoWeekdaysOnly", false) }, undo: true);
+        if (profile.GetInt("autoDisplayCount", 0) is > 0 and var displays)
+            Add(displays.ToString(System.Globalization.CultureInfo.InvariantCulture), new AutomationState { Kind = AutomationKinds.Displays, Number = displays }, undo: false);
+        return rules;
+    }
 
     /// <summary>A problem with the rule that keeps it from running, or null.</summary>
     public static string? Problem(AutomationRule rule)

@@ -86,13 +86,17 @@ internal sealed partial class NotchWindow
     private readonly Vector3Transition _lyricsSlide = new() { Duration = TimeSpan.FromMilliseconds(320) };
 
     // A notice (a device, the charger, the battery, the wheel's volume): the compact size for a moment, over the music.
-    private sealed record Activity(string Glyph, string Title, string Detail, double? Level);
+    private sealed record Activity(string Glyph, string Title, string Detail, double? Level, NotchAction? Action = null);
     private static readonly TimeSpan ActivityFor = TimeSpan.FromSeconds(1.8);
+    /// <summary>A message with a button stays long enough to reach it.</summary>
+    private static readonly TimeSpan MessageFor = TimeSpan.FromSeconds(8);
     private const double ActivityTrackWidth = 72;
     private readonly Canvas _activityView;
     private readonly FontIcon _activityIcon;
     private readonly TextBlock _activityTitle, _activityDetail;
     private readonly Rectangle _activityTrack, _activityFill;
+    private readonly Border _activityButton;
+    private readonly TextBlock _activityButtonText;
     private readonly DispatcherQueueTimer _activityTimer;
     private Activity? _activity;
     private DeviceNoticeSource? _devices;
@@ -276,6 +280,20 @@ internal sealed partial class NotchWindow
         Place(_activityView, _activityTrack, c.Width - 18 - ActivityTrackWidth, 23);
         Place(_activityView, _activityFill, c.Width - 18 - ActivityTrackWidth, 23);
 
+        // What a message offers to do, on the right.
+        _activityButtonText = _kit.Text("", 11.5, strong: true);
+        _activityButtonText.HorizontalAlignment = HorizontalAlignment.Center;
+        _activityButtonText.VerticalAlignment = VerticalAlignment.Center;
+        _activityButton = new Border { Height = 26, CornerRadius = new CornerRadius(13), Child = _activityButtonText, Visibility = Visibility.Collapsed };
+        _activityButton.PointerReleased += (_, args) =>
+        {
+            args.Handled = true;
+            var action = _activity?.Action;
+            EndActivity();
+            action?.Run();
+        };
+        Place(_activityView, _activityButton, 0, 12);
+
         foreach (var view in new[] { _collapsed, _compact, _expanded, _activityView })
         {
             view.Opacity = 0;
@@ -449,8 +467,10 @@ internal sealed partial class NotchWindow
 
     /// <summary>The size of a view now: the expanded one is taller while it has lyrics, and a notice is compact.</summary>
     private PillSize SizeFor(NotchState state) => _activity is not null && state != NotchState.Hidden
-        ? NotchRules.Compact
+        ? ActivitySize
         : NotchRules.SizeOf(state, LyricsShown);
+
+    private PillSize ActivitySize => _activity?.Action is null ? NotchRules.Compact : NotchRules.Message;
 
     /// <summary>The springs head for the current view's size (again, when the lyrics come or go).</summary>
     private void Retarget()
@@ -491,7 +511,7 @@ internal sealed partial class NotchWindow
         Fade(_collapsed, music && _state == NotchState.Collapsed, SizeFor(NotchState.Collapsed), w, h);
         Fade(_compact, music && _state == NotchState.Compact, SizeFor(NotchState.Compact), w, h);
         Fade(_expanded, music && _state == NotchState.Expanded, SizeFor(NotchState.Expanded), w, h);
-        Fade(_activityView, !music && _state != NotchState.Hidden, NotchRules.Compact, w, h);
+        Fade(_activityView, !music && _state != NotchState.Hidden, ActivitySize, w, h);
         double f = _scale * _dpi;
         SetRegion((int)Math.Floor(left * f), 0, (int)Math.Ceiling(w * f), (int)Math.Ceiling(h * f));
     }
@@ -863,12 +883,24 @@ internal sealed partial class NotchWindow
         bool detail = activity.Detail.Length > 0, level = activity.Level is not null;
         _activityDetail.Visibility = detail ? Visibility.Visible : Visibility.Collapsed;
         Canvas.SetTop(_activityTitle, detail ? 8 : 16);
-        double textWidth = NotchRules.Compact.Width - 52 - 18 - (level ? ActivityTrackWidth + 12 : 0);
+        var size = ActivitySize;
+        _activityView.Width = size.Width;
+        Canvas.SetLeft(_activityView, (W - size.Width) / 2);
+        double button = 0;
+        if (activity.Action is { } action)
+        {
+            _activityButtonText.Text = action.Label;
+            button = Math.Clamp(Math.Ceiling(action.Label.Length * 6.4) + 24, 56, 148);
+            _activityButton.Width = button;
+            Canvas.SetLeft(_activityButton, size.Width - 14 - button);
+        }
+        _activityButton.Visibility = button > 0 ? Visibility.Visible : Visibility.Collapsed;
+        double textWidth = size.Width - 52 - 18 - (level ? ActivityTrackWidth + 12 : 0) - (button > 0 ? button + 6 : 0);
         _activityTitle.Width = _activityDetail.Width = textWidth;
         _activityTrack.Visibility = _activityFill.Visibility = level ? Visibility.Visible : Visibility.Collapsed;
         _activityFill.Width = Math.Round(ActivityTrackWidth * Math.Clamp(activity.Level ?? 0, 0, 1));
         _activityTimer.Stop();
-        _activityTimer.Interval = time ?? ActivityFor;
+        _activityTimer.Interval = time ?? (activity.Action is null ? ActivityFor : MessageFor);
         if (!lasting) _activityTimer.Start();
         _hoverTimer.Stop();
         if (_state == NotchState.Hidden) GoTo(NotchState.Collapsed);
@@ -956,7 +988,16 @@ internal sealed partial class NotchWindow
     }
 
     /// <summary>A message for a moment (a widget's notification when Windows won't show it), even with notices off.</summary>
-    public void ShowMessage(string glyph, string title, string detail) => ShowActivity(new Activity(glyph, title, detail, null), force: true);
+    public void ShowMessage(string glyph, string title, string detail, NotchAction? action = null) => ShowActivity(new Activity(glyph, title, detail, null, action), force: true);
+
+    /// <summary>Presses the message's button (measurement).</summary>
+    public string? PressAction()
+    {
+        if (_activity?.Action is not { } action) return null;
+        EndActivity();
+        action.Run();
+        return action.Label;
+    }
 
     /// <summary>A device notice as if a device made it (measurement: the CI machine plugs nothing in).</summary>
     public void SimulateNotice(DeviceNotice notice) => OnDeviceNotice(notice);
@@ -978,11 +1019,18 @@ internal sealed partial class NotchWindow
         if (inside)
         {
             _leaveTimer.Stop();
+            // A message with a button waits while the pointer is on it.
+            if (_activity?.Action is not null) _activityTimer.Stop();
             if (_state == NotchState.Collapsed && _activity is null) _hoverTimer.Start();
         }
         else
         {
             _hoverTimer.Stop();
+            if (_activity?.Action is not null)
+            {
+                _activityTimer.Interval = ActivityFor;
+                _activityTimer.Start();
+            }
             if (_peeking && _state == NotchState.Compact) return;
             _leaveTimer.Interval = TimeSpan.FromMilliseconds(_state == NotchState.Expanded ? 500 : 250);
             _leaveTimer.Start();
@@ -1077,6 +1125,8 @@ internal sealed partial class NotchWindow
         _activityDetail.Foreground = Brushes.Of(_dim);
         _activityTrack.Fill = Brushes.Of(_faint);
         _activityFill.Fill = Brushes.Of(_accent);
+        _activityButton.Background = Brushes.Of(_text);
+        _activityButtonText.Foreground = Brushes.Of(pill | 0xFF000000);
         _lyricsIndex = int.MinValue;
         FollowLyrics(animate: false);
     }

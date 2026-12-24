@@ -75,6 +75,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             if (_drop is not null) result["drop"] = _drop;
             if (_settings is not null) result["settings"] = _settings;
             if (_accent is not null) result["accent"] = _accent;
+            if (_refraction is not null) result["refraction"] = _refraction;
             if (_preview is not null) result["preview"] = _preview;
             if (_keyboard is not null) result["keyboard"] = _keyboard;
             if (_notch is not null) result["notch"] = _notch;
@@ -139,6 +140,17 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
         _labels.Add($"pin: {dock.LabelText ?? "(none)"}");
         dock.EndHover();
         await Task.Delay(800);
+
+        // 1.x's refraction, for two seconds; the dock is out of screen copies meanwhile, so its last frame is held for the picture.
+        shared.LiquidRefraction = true;
+        await Task.Delay(2000);
+        _refraction = dock.RefractionState;
+        dock.HoldRefraction();
+        await Task.Delay(300);
+        Shot("dock-refraction");
+        shared.LiquidRefraction = false;
+        await Task.Delay(300);
+        _refraction += ", after: " + dock.RefractionState;
 
         var theme = shared.Theme;
         shared.Theme = ThemePreference.Light;
@@ -301,6 +313,7 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
     private string? _designer;
 
     private string? _accent;
+    private string? _refraction;
 
     /// <summary>
     /// The "Move focus to the dock" shortcut typed as a user would, two Rights, then Esc. Its default (Win+Alt+T, 1.x's)
@@ -440,6 +453,13 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
             await Task.Delay(800);
             parts.Add($"battery '{notch.ActivityText}'");
             ShotNotch("notch-battery", notch);
+            // A message with a button: it stays past a notice's time, and the button does its work.
+            bool pressed = false;
+            notch.ShowMessage("\uE71C", Strings.L("Paused for focus"), "notepad", new Notch.NotchAction(Strings.L("Allow 5 minutes"), () => pressed = true));
+            await Task.Delay(2400);
+            parts.Add($"message '{notch.ActivityText}' in {notch.PillRect.Width}x{notch.PillRect.Height}");
+            ShotNotch("notch-message", notch);
+            parts.Add($"its button '{notch.PressAction()}': {pressed}, put away {notch.ActivityText is null}");
             shared.MediaNotchNoActivities = true;
             await Task.Delay(400);
             notch.SimulateNotice(new Core.Media.DeviceNotice(Core.Media.NoticeKind.Disconnected, "test:off", Core.Media.DeviceGlyphs.Mouse, "Mouse"));
@@ -1560,6 +1580,9 @@ internal sealed class Measurement(AppHost host, string path, string? screenshotD
                 + string.Join(" / ", added.Select(n => n.Widget + " " + string.Join(" ", host.LastWidgetView(n.Id) is { } v ? Texts(v.Root).Take(3) : [])))
                 + $", notification: {Notifier.Last ?? "none"}");
             Shot("dock-widgets-planning");
+            // What the daily summary would be written from; nothing goes to any provider.
+            var facts = await host.Summary.FactsAsync().WaitAsync(TimeSpan.FromSeconds(50));
+            parts.Add($"daily facts: {facts.Calendar.Count} events, {facts.Todos.Count} to-dos, {facts.Reminders.Count} reminders, weather '{facts.Weather ?? "none"}'");
             foreach (var node in added) shared.RemoveItem(node.Id);
             added.Clear();
             if (!hadReminders) try { File.Delete(remindersFile); } catch (IOException) { }

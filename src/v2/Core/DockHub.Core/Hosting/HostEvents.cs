@@ -38,4 +38,11 @@ public sealed record WidgetNotifyEvent(string Id, string Title, string Body) : H
 /// <summary>A widget started or stopped doing something the dock follows ("focus": a focus session).</summary>
 public sealed record WidgetStateEvent(string Id, string Name, bool On) : HostEvent;
 
+/// <summary>What the widgets know about today, asked for with <see cref="WidgetHostClient.AskFacts"/>.</summary>
+public sealed record WidgetFactsEvent(IReadOnlyList<string> Calendar, IReadOnlyList<string> Todos, string? Weather,
+    IReadOnlyList<string> Reminders, IReadOnlyList<string> Headlines) : HostEvent
+{
+    public bool Empty => Calendar.Count == 0 && Todos.Count == 0 && string.IsNullOrWhiteSpace(Weather) && Reminders.Count == 0 && Headlines.Count == 0;
+}
+
 public sealed record HostStateEvent(HostState State, string? Reason) : HostEvent;

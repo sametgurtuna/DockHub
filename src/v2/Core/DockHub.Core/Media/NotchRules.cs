@@ -22,6 +22,8 @@ public static class NotchRules
     public static readonly PillSize Hidden = new(90, 0, 13);
     public static readonly PillSize Collapsed = new(164, 30, 13);
     public static readonly PillSize Compact = new(300, 50, 20);
+    /// <summary>A message with a button.</summary>
+    public static readonly PillSize Message = new(352, 50, 20);
     /// <summary>The cover, the words, the progress, the controls and the volume.</summary>
     public static readonly PillSize Expanded = new(360, 204, 28);
 

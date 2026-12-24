@@ -223,6 +223,25 @@ internal sealed class AssistantService
         }
     }
 
+    /// <summary>One answer without tools or history (the daily summary); null when none came.</summary>
+    public async Task<string?> CompleteAsync(string system, string prompt)
+    {
+        var text = new StringBuilder();
+        await foreach (var e in StreamAsync(system, new[] { AssistantMessage.User(prompt) }, [], CancellationToken.None))
+        {
+            switch (e)
+            {
+                case AssistantEvent.Failed failed:
+                    Log.Warn("assistant: " + failed.Message);
+                    return null;
+                case AssistantEvent.Text t:
+                    text.Append(t.Delta);
+                    break;
+            }
+        }
+        return text.Length > 0 ? text.ToString().Trim() : null;
+    }
+
     // ---------------------------------------------------------------- Conversation
 
     /// <summary>
@@ -244,7 +263,7 @@ internal sealed class AssistantService
         _lastUndo.Clear();
         _history.Messages.Add(AssistantMessage.User(question.Trim()));
         Raise();
-        var tools = AssistantTools.Supported(AssistantToolRunner.Supported);
+        var tools = AssistantTools.Supported(_tools.Supported);
         try
         {
             string system = await _tools.SystemPromptAsync();

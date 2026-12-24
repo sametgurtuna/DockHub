@@ -181,6 +181,11 @@ internal sealed class AppHost
 
     private DockHub.Assistant.AssistantService? _assistant;
 
+    /// <summary>1.x's daily summary; made only once it is turned on.</summary>
+    public DockHub.Assistant.AssistantSummary Summary => _summary ??= new DockHub.Assistant.AssistantSummary(this);
+
+    private DockHub.Assistant.AssistantSummary? _summary;
+
     /// <summary>1.x's launcher plugins, in the Start menu's search; none runs before it is used.</summary>
     public DockHub.Plugins.PluginService Plugins => _plugins ??= new DockHub.Plugins.PluginService(this);
 
@@ -255,7 +260,11 @@ internal sealed class AppHost
         // The phone link: only when the user turned it on.
         if (V2.PhoneEnabled) _ui.TryEnqueue(DispatcherQueuePriority.Low, () => Phone.Apply());
         // Stage manager, automations and screen time, where they are used: once the open windows are known.
-        _ui.TryEnqueue(DispatcherQueuePriority.Low, SyncRoutines);
+        _ui.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        {
+            if (Shared.MoveProfileRules()) Log.Info("1.x's profile rules are automations now");
+            SyncRoutines();
+        });
         if (Shared.SyncFolder is not null) _ui.TryEnqueue(DispatcherQueuePriority.Low, () => Sync.Sync());
         // The other displays' docks come after the first frame; they follow the displays from then on.
         _ui.TryEnqueue(DispatcherQueuePriority.Low, SyncSecondaryDocks);
@@ -414,6 +423,9 @@ internal sealed class AppHost
             case "focusModeWithTimer" or "focusBlockedApps" or "focusBlockedSites" or "focusKeepNotifications" or "focusHideDock"
                 or "focusSound" or "focusSoundVolume" or "focusSoundManual" or "focusWeeklyGoal":
                 _focus?.OnSettingChanged(name);
+                break;
+            case "assistantEnabled" or "assistantDailySummary":
+                SyncRoutines();
                 break;
             case "notchLyricsOff":
                 Notch?.OnLyricsSettingChanged();
@@ -673,6 +685,7 @@ internal sealed class AppHost
         if (_stage is not null || Shared.StageManager) Stage.Sync();
         if (_screenTime is not null || Shared.ScreenTime) ScreenTime.Apply();
         if (_automations is not null || Shared.Automations.Count > 0) Automations.Sync();
+        if (_summary is not null || (Shared.AssistantEnabled && Shared.AssistantDailySummary)) Summary.Sync();
     }
 
     /// <summary>The shortcuts of scenes and automations, for the dock to register with its own.</summary>
@@ -777,6 +790,7 @@ internal sealed class AppHost
         PowerProfile = profile;
         Log.Info($"power: {(profile.Saving ? "saving" : "normal")} (battery {state.OnBattery}, energy saver {state.EnergySaver})");
         Widgets.SetPower(profile.Saving);
+        foreach (var dock in Docks) dock.UpdateRefraction();
     }
 
     // ---------------------------------------------------------------- Widgets
@@ -791,6 +805,11 @@ internal sealed class AppHost
         info.ArgumentList.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
         return info;
     }
+
+    private List<WidgetInstance> _running = [];
+
+    /// <summary>A running widget of this type, wherever it stands; null without one.</summary>
+    public string? WidgetOf(string type) => _running.FirstOrDefault(w => w.Type == type)?.Id;
 
     /// <summary>Tells the widget process exactly which widgets the dock has (it starts, stops and restarts what differs).</summary>
     public void RunWidgets()
@@ -819,6 +838,7 @@ internal sealed class AppHost
             ["data"] = Program.Paths.Data,
         };
         _focus?.KeepSessions(instances.Select(i => i.Id));
+        _running = instances;
         Widgets.Run(instances, globals, PowerProfile.Saving);
         DockWidgets.Run(instances, DockGeometry.IsVertical(Shared.Edge), Strings.Code);
     }
@@ -846,6 +866,12 @@ internal sealed class AppHost
                 break;
             case WidgetStateEvent { Name: "focus" } focusing:
                 Focus.Report(focusing.Id, focusing.On);
+                break;
+            case WidgetStateEvent { Name: "sound:cat" or "sound:dog" } petted:
+                Appearance.DockSounds.Pet(this, dog: petted.Name == "sound:dog");
+                break;
+            case WidgetFactsEvent facts:
+                _summary?.OnFacts(facts);
                 break;
             case WidgetNotifyEvent notify:
                 Notifier.Show(this, notify.Title, notify.Body);
@@ -902,6 +928,7 @@ internal sealed class AppHost
         {
             Log.Error("focus and stage stop", e);
         }
+        _summary?.Stop();
         _pets?.Stop();
         _sync?.Stop();
         _plugins?.StopAll();

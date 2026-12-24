@@ -80,6 +80,7 @@ internal sealed partial class DockWindow
         Relayout(snap: true);
         WindowStyles.HideBorder(Hwnd);
         Log.Info($"glass: {glass} ({GlassStatus})");
+        UpdateRefraction();
     }
 
     // ---------------------------------------------------------------- Theme

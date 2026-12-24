@@ -55,6 +55,11 @@ public static class WidgetProtocol
     /// <summary>{ saving }: power saving turned on or off; widgets update less often while it is on.</summary>
     public const string Power = "power";
 
+    /// <summary>{ news }: asks what the running widgets know about today, for the assistant's daily summary. The host
+    /// answers with the same type: { calendar: [...], todos: [...], weather?, reminders: [...], headlines: [...] }. Added
+    /// within protocol 2: an older host doesn't answer.</summary>
+    public const string Facts = "facts";
+
     /// <summary>{ kind: "crash" | "hang" }: tests only, to see the dock recover.</summary>
     public const string Fault = "fault";
 

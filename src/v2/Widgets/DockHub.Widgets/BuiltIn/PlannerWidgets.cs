@@ -216,6 +216,17 @@ public sealed class RemindersWidget : Widget
 
     public override void OnInput(string action, string text)
     {
+        // The assistant's: an id of its own (so it can be taken back) and an exact local time.
+        if (action.StartsWith("add-at:", StringComparison.Ordinal))
+        {
+            int bar = text.IndexOf('|');
+            if (bar < 0 || !DateTime.TryParseExact(text[..bar], "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at)) return;
+            string about = text[(bar + 1)..].Trim();
+            if (about.Length == 0) return;
+            Context.SaveData(Write(Items.Append(new Reminder(action[7..], about.Length > 120 ? about[..120] : about, at))), "reminders");
+            Render();
+            return;
+        }
         if (action != "add" || text.Trim().Length == 0) return;
         var (what, due) = Parse(text.Length > 120 ? text[..120] : text, _minutes, DateTime.Now);
         if (what.Length == 0) return;

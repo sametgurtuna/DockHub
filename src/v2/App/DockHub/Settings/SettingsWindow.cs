@@ -463,6 +463,9 @@ internal sealed partial class SettingsWindow
         p.Children.Add(Row(Strings.Glass, Strings.GlassHint, Choice(_host.Glass, [
             (GlassKind.Shaped, Strings.GlassShaped), (GlassKind.Acrylic, Strings.GlassAcrylic),
             (GlassKind.Accent, Strings.GlassAccent), (GlassKind.Color, Strings.GlassColor)], _host.SetGlass)));
+        if (_host.Glass == GlassKind.Shaped)
+            p.Children.Add(Row(Strings.L("Real refraction"), Strings.L("The dock bends what is behind it at its edges, like the edge of a lens, with the colors coming apart a little. It copies the screen under the dock about 30 times a second, so it uses more of the graphics card and pauses on battery. While it is on, the dock doesn't appear in screenshots."),
+                Toggle(Shared.LiquidRefraction, on => Shared.LiquidRefraction = on)));
         p.Children.Add(Row(Strings.Theme, null, Choice(Shared.Theme is ThemePreference.Auto ? ThemePreference.System : Shared.Theme, [
             (ThemePreference.Dark, Strings.Dark), (ThemePreference.Light, Strings.Light), (ThemePreference.System, Strings.FollowWindows)], v => Shared.Theme = v)));
         p.Children.Add(Row(Strings.AccentColor, Strings.AccentHint, AccentPicker()));
@@ -627,6 +630,33 @@ internal sealed partial class SettingsWindow
         }));
         test.Children.Add(result);
         p.Children.Add(Row(Strings.AssistantUsage, null, test));
+        SummarySection(p);
+    }
+
+    /// <summary>1.x's daily summary.</summary>
+    private void SummarySection(StackPanel p)
+    {
+        p.Children.Add(_kit.Subheading(Strings.L("Daily summary")));
+        p.Children.Add(Row(Strings.L("Summary of my day"), Strings.L("Every morning, a few sentences about today's calendar, to-dos, weather and reminders, in the notch and as a notification. Only those go to the provider."),
+            Toggle(Shared.AssistantDailySummary, on =>
+            {
+                Shared.AssistantDailySummary = on;
+                _host.Ui.TryEnqueue(Build);
+            })));
+        if (!Shared.AssistantDailySummary) return;
+        p.Children.Add(Row(Strings.L("Time"), Strings.L("When it comes (HH:mm). If the PC is off then, it comes when DockHub starts later that day."),
+            TextField(Shared.AssistantSummaryTime, v => Shared.AssistantSummaryTime = v)));
+        p.Children.Add(Row(Strings.L("Add news headlines"), Strings.L("Three headlines from a news site in your language."),
+            Toggle(Shared.AssistantSummaryNews, on => Shared.AssistantSummaryNews = on)));
+        var said = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 320 };
+        var show = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        show.Children.Add(Button(Strings.L("Show it now"), async () =>
+        {
+            said.Text = Strings.L("Writing…");
+            said.Text = await _host.Summary.ShowAsync(manual: true) ?? Strings.L("Shown in the notch.");
+        }));
+        show.Children.Add(said);
+        p.Children.Add(Row(Strings.L("Try the summary"), null, show));
     }
 
     /// <summary>A text box that saves when it loses the focus or on Enter.</summary>
@@ -734,6 +764,11 @@ internal sealed partial class SettingsWindow
             "EdgeMargin" => 0xE9A6,
             "Even widget widths" => 0xE9A6,
             "Magnification" => 0xE71E,
+            "Real refraction" => 0xE7B3,
+            "Summary of my day" => 0xE706,
+            "Time" => 0xE823,
+            "Add news headlines" => 0xE12A,
+            "Try the summary" => 0xE768,
             "AutoHide" => 0xE89F,
             "Glass" => 0xE727,
             "Theme" or "NotchColors" => 0xE790,

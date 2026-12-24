@@ -16,7 +16,7 @@ Start menu, running apps, tray and 55 live widgets in one floating dock. No admi
 [![macOS CI](https://img.shields.io/github/actions/workflow/status/sametgurtuna/DockHub/macos.yml?branch=master&style=flat-square&label=macOS%20CI)](https://github.com/sametgurtuna/DockHub/actions/workflows/macos.yml)
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/sametgurtuna)
 
-[**Download**](https://github.com/sametgurtuna/DockHub/releases/latest) · [**Live demo**](https://sametgurtuna.github.io/dockhub-website/) · [**Widgets**](docs/widgets.md) · [**Docs**](#documentation)
+[**Download**](#install) · [**Live demo**](https://sametgurtuna.github.io/dockhub-website/) · [**Widgets**](docs/widgets.md) · [**Docs**](#documentation)
 
 <img src="docs/images/dock-overview.jpg" alt="DockHub with pinned apps, a sticky note, media controls, clock, AI usage rings, an app folder and weather" width="100%">
 
@@ -56,9 +56,9 @@ Start menu, running apps, tray and 55 live widgets in one floating dock. No admi
 
 ## Install
 
-**Windows 10 (1809+) or 11**, x64 or ARM64
+**Windows 11**, x64 or ARM64: DockHub 2.0
 
-Download `DockHub-Setup-1.7.1-x64.exe` (or `-arm64.exe`) from the [latest release](https://github.com/sametgurtuna/DockHub/releases/latest), or:
+Download `DockHub-Setup-2.0.0-x64.exe` (or `-arm64.exe`) from the [2.0.0 release](https://github.com/sametgurtuna/DockHub/releases/tag/v2.0.0), or:
 
 ```powershell
 winget install SametGurtuna.DockHub
@@ -66,9 +66,13 @@ winget install SametGurtuna.DockHub
 
 The installer is per-user, bundles the .NET 10 runtime and starts DockHub with Windows (you can turn that off).
 
+**Windows 10 (1809+)**, x64 or ARM64: DockHub 1.7
+
+Download `DockHub-Setup-1.7.1-x64.exe` (or `-arm64.exe`) from the [1.7.1 release](https://github.com/sametgurtuna/DockHub/releases/tag/v1.7.1).
+
 **macOS 15 Sequoia or newer**, Apple Silicon or Intel
 
-Download `DockHub-1.7.1.dmg`, drag **DockHub.app** to Applications and launch it. DockHub can hide the native Dock while it runs (*Settings › General*). Since 1.5 the Mac app has the widgets of 1.4.2 and 1.4.3, a notch for alerts, music and timers, and updates itself; 1.6 brings the assistant, the new widgets, magnification, icon packs, sounds and a quick launcher (Option+Space) to it too, and 1.7 desktop widgets, window shortcuts and scenes, the menu bar and a control center.
+Download `DockHub-1.7.1.dmg` from the [1.7.1 release](https://github.com/sametgurtuna/DockHub/releases/tag/v1.7.1), drag **DockHub.app** to Applications and launch it. DockHub can hide the native Dock while it runs (*Settings › General*). Since 1.5 the Mac app has the widgets of 1.4.2 and 1.4.3, a notch for alerts, music and timers, and updates itself; 1.6 brings the assistant, the new widgets, magnification, icon packs, sounds and a quick launcher (Option+Space) to it too, and 1.7 desktop widgets, window shortcuts and scenes, the menu bar and a control center.
 
 DockHub looks for a new version every hour and installs it when you click the notice, or from *Settings › About*. Turn on *Get beta versions* there to try the next version's previews before they are final.
 
@@ -77,12 +81,12 @@ DockHub looks for a new version every hour and installs it when you click the no
 
 ## DockHub 2.0
 
-2.0 is a rewrite for Windows 11, developed in [`src/v2`](src/v2) and not released yet: a new design, DockHub's own Start menu and search, a notification center, workspaces, widgets in a process of their own, voice commands and a [phone link](docs/phone.md) for Android. Windows 10 and the Mac stay on 1.7.x. See the [draft release notes](docs/release-notes/v2.0.0.md), which also list what 1.7 has and 2.0 doesn't.
+2.0 is a rewrite for Windows 11 in [`src/v2`](src/v2): a new design, DockHub's own Start menu and search, a notification center, workspaces, widgets in a process of their own, voice commands and a [phone link](docs/phone.md) for Android. Your 1.7 settings come along. Windows 10 and the Mac stay on 1.7.x. See the [release notes](docs/release-notes/v2.0.0.md), which also list what works differently from 1.7. The feature pages below describe 1.7; most of it is the same in 2.0.
 
 ## Build from source
 
 ```powershell
-# Windows: .NET 10 SDK
+# Windows: .NET 10 SDK (DockHub 1.7; 2.0 is in src/v2/App/DockHub)
 git clone https://github.com/sametgurtuna/DockHub.git
 cd DockHub
 dotnet run --project src/CustomDock -c Release

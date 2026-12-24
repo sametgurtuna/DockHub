@@ -153,9 +153,17 @@ jobs:
           $process = Start-Process $exe -ArgumentList '--measure', $result, '--screenshots', $shots, '--quick' -PassThru
           if (-not $process.WaitForExit(90000)) { $process.Kill($true); Write-Output '::warning::DockHub did not finish the migration run' }
           $backup = Get-ChildItem (Join-Path $home1x 'backups') -Filter 'before-2.0-config-*.json' -ErrorAction SilentlyContinue | Select-Object -First 1
+          # 1.2's rules in profiles become automations at the first start; nothing else in 1.x's file may change.
+          function Rest($file) {
+            $all = Get-Content $file -Raw | ConvertFrom-Json -AsHashtable
+            $all.Remove('automations')
+            foreach ($p in $all.profiles) { 'autoApp', 'autoTimeFrom', 'autoTimeTo', 'autoWeekdaysOnly', 'autoDisplayCount' | ForEach-Object { $p.Remove($_) } }
+            $all | ConvertTo-Json -Depth 60 -Compress
+          }
           $checks = [ordered]@{
             'copy made first' = $backup -and (Get-FileHash $backup.FullName).Hash -eq $hash
-            'config.json untouched' = (Get-FileHash $config).Hash -eq $hash
+            'config.json changed only by the profile rules' = $backup -and (Rest $backup.FullName) -eq (Rest $config)
+            'profile rules are automations' = @((Get-Content $config -Raw | ConvertFrom-Json).automations | Where-Object fromProfile).Count -gt 0
             'config.v2.json written' = Test-Path (Join-Path $home1x 'config.v2.json')
             'measurement written' = Test-Path $result
           }

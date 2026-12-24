@@ -134,7 +134,7 @@ jobs:
           if ($m.workingSetMb -gt 200) { Write-Output "::warning::Working set after the tour $($m.workingSetMb) MB (menus, groups, settings and previews loaded)" }
           if ($m.idleCpuPercent -gt 0.5) { Write-Output "::warning::Idle CPU $($m.idleCpuPercent)% (budget 0.5%)" }
 
-      # A PC on 1.7: 2.0 takes its settings over, keeps a copy first and leaves config.json exactly as it was.
+      # A PC on 1.7: 2.0 takes its settings over, keeps a copy first and changes nothing in config.json but 1.2's profile rules.
       - name: Take over 1.x settings
         if: matrix.part == 'shell'
         continue-on-error: true
@@ -158,11 +158,13 @@ jobs:
             $all = Get-Content $file -Raw | ConvertFrom-Json -AsHashtable
             $all.Remove('automations')
             foreach ($p in $all.profiles) { 'autoApp', 'autoTimeFrom', 'autoTimeTo', 'autoWeekdaysOnly', 'autoDisplayCount' | ForEach-Object { $p.Remove($_) } }
-            $all | ConvertTo-Json -Depth 60 -Compress
+            ($all | ConvertTo-Json -Depth 60) -split "\r?\n"
           }
+          $changed = @(if ($backup) { Compare-Object (Rest $backup.FullName) (Rest $config) })
+          foreach ($line in $changed) { Write-Output "changed: $($line.SideIndicator) $($line.InputObject)" }
           $checks = [ordered]@{
             'copy made first' = $backup -and (Get-FileHash $backup.FullName).Hash -eq $hash
-            'config.json changed only by the profile rules' = $backup -and (Rest $backup.FullName) -eq (Rest $config)
+            'config.json changed only by the profile rules' = $backup -and $changed.Count -eq 0
             'profile rules are automations' = @((Get-Content $config -Raw | ConvertFrom-Json).automations | Where-Object fromProfile).Count -gt 0
             'config.v2.json written' = Test-Path (Join-Path $home1x 'config.v2.json')
             'measurement written' = Test-Path $result

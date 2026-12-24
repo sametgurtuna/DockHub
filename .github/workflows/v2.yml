@@ -156,6 +156,8 @@ jobs:
           # 1.2's rules in profiles become automations at the first start; nothing else in 1.x's file may change.
           function Rest($file) {
             $all = Get-Content $file -Raw | ConvertFrom-Json -AsHashtable
+            # 2.0 writes its own version number, which 1.7 reads without trouble.
+            $all.Remove('version')
             $all.Remove('automations')
             foreach ($p in $all.profiles) { 'autoApp', 'autoTimeFrom', 'autoTimeTo', 'autoWeekdaysOnly', 'autoDisplayCount' | ForEach-Object { $p.Remove($_) } }
             ($all | ConvertTo-Json -Depth 60) -split "\r?\n"
